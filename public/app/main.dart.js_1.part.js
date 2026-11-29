@@ -600,7 +600,7 @@ v=A.aK(a1,a1,a1,B.bL,a1,a1,a6,a1,a1,a1,"Back",a1)
 u=a0.gba7()
 t=a0.gb7p()
 s=y.p
-v=A.cz(A.a([A.aK(a1,a1,a1,B.xk,a1,a1,u,a1,a1,a1,"Download Sample CSV",a1),A.aK(a1,a1,a1,B.C5,a1,a1,t,a1,a1,a1,"Copy Header Columns",a1)],s),a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,v,a1,!0,a1,a1,a1,a1,a1,D.cOe,a1,a1,a1,1,a1,!0)
+v=A.cz(A.a([A.aK(a1,a1,a1,B.xk,a1,a1,u,a1,a1,a1,"Download Sample CSV",a1),A.aK(a1,a1,a1,B.C5,a1,a1,t,a1,a1,a1,"Copy Header Columns",a1)],s),a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,v,a1,!0,a1,a1,a1,a1,a1,D.cOd,a1,a1,a1,1,a1,!0)
 r=A.i(16)
 q=a4.to
 p=q==null
@@ -654,7 +654,7 @@ i=a0.w
 h=A.ac(i).i("av<1>")
 i=A.Z(new A.av(i,new C.c16(),h),h.i("P.E"))
 r=A.bp(A.CK(A.a([l,k,j,a0.Xo(i)],s),r),280,a1)
-l=A.lQ(B.a9,B.nF,a1,new C.c17(a0),D.cQe,D.d1x,a0.ay,a1)
+l=A.lQ(B.a9,B.nF,a1,new C.c17(a0),D.cQd,D.d1x,a0.ay,a1)
 k=a4.RG
 k=(k==null?a4.k2:k).m(0.45)
 j=A.i(16)
@@ -665,11 +665,11 @@ p=A.w(a1,A.W(B.tT,B.bo,a1,a1,20),B.n,a1,a1,new A.x(B.fA,a1,a1,p,a1,a1,B.t),a1,a1
 i=a4.rx
 h=i==null
 p=A.u(A.a([p,B.am,A.K(A.z(A.a([D.cVs,A.c('Configure admission dates for records without an "AdmissionDate" column.',a1,a1,a1,a1,A.A(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11.5,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),1,a1)],s),B.k,B.f,B.i,0,a1,a1)
-g=A.u(A.a([A.K(A.c("Batch Admission Date: "+A.aL(a2,a1).a7(a0.ch),a1,a1,a1,a1,B.dV,a1,a1,a1),1,a1),A.ch(B.LW,D.cOS,a0.gbq1(),a1)],s),B.k,B.f,B.i,0,a1,a1)
-f=A.c8(B.a2,A.a([A.hg(a1,a1,D.cK_,a1,a1,new C.c18(a0),a1,a1,a1),A.hg(a1,a1,B.QE,a1,a1,new C.c19(a0),a1,a1,a1),A.hg(a1,a1,B.aqL,a1,a1,new C.c1a(a0),a1,a1,a1)],s),B.b6,B.a2,4,8)
+g=A.u(A.a([A.K(A.c("Batch Admission Date: "+A.aL(a2,a1).a7(a0.ch),a1,a1,a1,a1,B.dV,a1,a1,a1),1,a1),A.ch(B.LW,D.cOR,a0.gbq1(),a1)],s),B.k,B.f,B.i,0,a1,a1)
+f=A.c8(B.a2,A.a([A.hg(a1,a1,D.cJZ,a1,a1,new C.c18(a0),a1,a1,a1),A.hg(a1,a1,B.QE,a1,a1,new C.c19(a0),a1,a1,a1),A.hg(a1,a1,B.aqL,a1,a1,new C.c1a(a0),a1,a1,a1)],s),B.b6,B.a2,4,8)
 e=a0.CW
 d=e?"Subscriptions expire on the last day of the admission month ("+A.aL(a2,a1).a7(A.aA(a0.ch.gbG(),a0.ch.gbB()+1,0,0,0,0,0))+").":"Subscriptions expire exactly 30 days after admission date."
-t=A.a([B.br,t,B.Q,o,B.E,r,B.Q,l,B.E,A.w(a1,A.z(A.a([p,B.E,B.c3,B.E,g,B.N,f,B.E,A.fe(B.a9,a1,new C.c1b(a0),a1,A.c(d,a1,a1,a1,a1,A.A(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1),D.cT5,e),A.fe(B.a9,a1,new C.c11(a0),a1,D.d2u,D.cIY,a0.cx)],s),B.x,a1,B.f,B.i,0,B.o),B.n,a1,a1,new A.x(k,a1,q,j,a1,a1,B.t),a1,a1,a1,B.eg,B.aA,a1,a1,a1)],s)
+t=A.a([B.br,t,B.Q,o,B.E,r,B.Q,l,B.E,A.w(a1,A.z(A.a([p,B.E,B.c3,B.E,g,B.N,f,B.E,A.fe(B.a9,a1,new C.c1b(a0),a1,A.c(d,a1,a1,a1,a1,A.A(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1),D.cT4,e),A.fe(B.a9,a1,new C.c11(a0),a1,D.d2u,D.cIY,a0.cx)],s),B.x,a1,B.f,B.i,0,B.o),B.n,a1,a1,new A.x(k,a1,q,j,a1,a1,B.t),a1,a1,a1,B.eg,B.aA,a1,a1,a1)],s)
 if(a0.y)B.h.B(t,A.a([A.z4(a1,a1,a1,a1,a0.z,a1),B.N,A.c(a0.Q,a1,a1,a1,a1,B.ca,B.ak,a1,a1),B.Q],s))
 else if(!a0.ax){r=A.wA(a1,a1,B.av,a1,a1,a1,a1,a1,a1,B.B,a1,a1,B.cp,a1,new A.at(A.i(12),B.F),a1,a1,a1,a1,a1)
 n=A.c("Import "+n+" Students Now",a1,a1,a1,a1,B.dW,a1,a1,a1)
@@ -945,21 +945,21 @@ D.c3E=x(["gender","sex"],y.s)
 D.c46=x(["year","year of study","semester","sem","current year"],y.s)
 D.c6_=x(["admission date","admissiondate","admission_date","joining date","joiningdate","join date","admitted on","enrolled on","admission","doj"],y.s)
 D.c9s=x(["email","email id","e-mail","mail","email address"],y.s)
-D.cTG=new A.f("CSV Header columns copied to clipboard!",null,null,null,null,null,null,null,null,null,null)
-D.cwY=new A.bI(D.cTG,null,null,null,null,null,null,null,B.aa,null,null,null,null,B.L,!1,null,null,null,B.z,null)
-D.cNd=new A.f("Sample CSV template downloaded successfully!",null,null,null,null,null,null,null,null,null,null)
-D.cx3=new A.bI(D.cNd,null,null,null,null,null,null,null,B.aa,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cTF=new A.f("CSV Header columns copied to clipboard!",null,null,null,null,null,null,null,null,null,null)
+D.cwY=new A.bI(D.cTF,null,null,null,null,null,null,null,B.aa,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cNc=new A.f("Sample CSV template downloaded successfully!",null,null,null,null,null,null,null,null,null,null)
+D.cx3=new A.bI(D.cNc,null,null,null,null,null,null,null,B.aa,null,null,null,null,B.L,!1,null,null,null,B.z,null)
 D.cIY=new A.f("Silent Migration (Suppress Welcome Alerts)",null,B.kZ,null,null,null,null,null,null,null,null)
 D.cIZ=new A.f("Copy Columns",null,null,null,null,null,null,null,null,null,null)
 D.cJe=new A.f("Download Sample CSV",null,null,null,null,null,null,null,null,null,null)
-D.cK_=new A.f("1st of This Month",null,B.ci,null,null,null,null,null,null,null,null)
-D.cOe=new A.f("Bulk Student Import",null,null,null,null,null,null,null,null,null,null)
-D.cOS=new A.f("Change Date",null,B.bX,null,null,null,null,null,null,null,null)
-D.cQe=new A.f("Only records with valid name, mobile, and no duplicates will be imported.",null,B.bX,null,null,null,null,null,null,null,null)
-D.cT5=new A.f("Align Membership Expiry to Calendar Month-End",null,B.kZ,null,null,null,null,null,null,null,null)
+D.cJZ=new A.f("1st of This Month",null,B.ci,null,null,null,null,null,null,null,null)
+D.cOd=new A.f("Bulk Student Import",null,null,null,null,null,null,null,null,null,null)
+D.cOR=new A.f("Change Date",null,B.bX,null,null,null,null,null,null,null,null)
+D.cQd=new A.f("Only records with valid name, mobile, and no duplicates will be imported.",null,B.bX,null,null,null,null,null,null,null,null)
+D.cT4=new A.f("Align Membership Expiry to Calendar Month-End",null,B.kZ,null,null,null,null,null,null,null,null)
 D.cVs=new A.f("Admission Date & Billing Cycle Settings",null,B.ck,null,null,null,null,null,null,null,null)
 D.d10=new A.f("Prepare your student admissions spreadsheet with these column names:",null,B.hH,null,null,null,null,null,null,null,null)
 D.d1x=new A.f("Skip invalid rows and duplicates automatically",null,B.j2,null,null,null,null,null,null,null,null)
 D.d2u=new A.f("Recommended for existing students so they are not spammed with welcome notifications during bulk data onboarding.",null,B.ci,null,null,null,null,null,null,null,null)
 D.d38=new A.f("View Student Directory",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["jsjcXrLZdLTWjFLdVHdghBEM3QA="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["ZdvkG/R/Md3tRHxpjD3J9+YZA3o="]=a.current})($__dart_deferred_initializers__);

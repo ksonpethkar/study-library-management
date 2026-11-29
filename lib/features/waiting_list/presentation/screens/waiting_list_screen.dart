@@ -1047,7 +1047,7 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                         Text(
                           MessageTemplateService.substitute(
                             _notificationTemplateController.text,
-                            studentName: 'Shubham',
+                            studentName: 'Ashish Wagesh Chaudhari',
                             libraryName: libraryName,
                             seatLabel: 'Seat #14',
                             planName: 'Monthly Full-Day',

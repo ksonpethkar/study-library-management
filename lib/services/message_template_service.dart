@@ -17,7 +17,7 @@ class TemplateVariable {
 class MessageTemplateService {
   /// Friendly metadata for all available variable tags for UI insertion chips
   static const List<TemplateVariable> variableDefinitions = [
-    TemplateVariable(tag: '{studentName}', label: 'Student Name', example: 'Shubham Kandukatle', description: 'Full name of student (alias: {name})'),
+    TemplateVariable(tag: '{studentName}', label: 'Student Name', example: 'Ashish Wagesh Chaudhari', description: 'Full name of student (alias: {name})'),
     TemplateVariable(tag: '{membershipId}', label: 'Member ID', example: 'CC20260014', description: 'Student admission / membership ID'),
     TemplateVariable(tag: '{seatLabel}', label: 'Desk / Seat', example: 'Seat #14', description: 'Allocated study desk label (alias: {seat}, {desk})'),
     TemplateVariable(tag: '{planName}', label: 'Plan Name', example: 'Monthly Full-Day', description: 'Enrolled plan name (alias: {plan})'),
@@ -256,7 +256,7 @@ class MessageTemplateService {
   }) {
     return substitute(
       template,
-      studentName: 'Shubham Kandukatle',
+      studentName: 'Ashish Wagesh Chaudhari',
       planName: 'Monthly Full-Day',
       expiryDate: '30 Nov 2026',
       validFromDate: '01 Nov 2026',

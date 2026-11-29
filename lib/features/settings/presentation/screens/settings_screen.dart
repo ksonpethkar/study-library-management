@@ -2387,7 +2387,7 @@ class SettingsScreen extends ConsumerWidget {
                       Text(
                         soundbox.formatAnnouncement(
                           amount: 700,
-                          studentName: 'Shubham',
+                          studentName: 'Ashish Wagesh Chaudhari',
                           seatLabel: '14',
                           libraryName: libName,
                           languageOverride: activeLang,

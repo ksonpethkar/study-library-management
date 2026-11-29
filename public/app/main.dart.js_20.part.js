@@ -245,7 +245,7 @@ if(x==null)x=0
 x=q.aqP(B.pU,x,"Permanently deletes soft-deleted records past their 30-day recovery window.",B.Br,new C.clq(q),"Purge Expired Recycle Bin (>30 Days)")
 v=A.i(14)
 u=e.ch.m(0.3)
-u=A.bS(A.c2(!1,B.kA,p,p,!0,p,p,p,!0,p,p,D.aAZ,p,p,p,p,p,!1,p,p,p,p,p,D.cS_,p,p,D.cWN,p,A.la(D.cPr,new C.clr(q,d),p),p),p,p,0,p,p,new A.at(v,new A.aI(u,1,B.S,-1)))
+u=A.bS(A.c2(!1,B.kA,p,p,!0,p,p,p,!0,p,p,D.aAZ,p,p,p,p,p,!1,p,p,p,p,p,D.cRZ,p,p,D.cWN,p,A.la(D.cPq,new C.clr(q,d),p),p),p,p,0,p,p,new A.at(v,new A.aI(u,1,B.S,-1)))
 v=q.y
 t=v?B.j_:B.C7
 s=A.c(v?"Cleaning Database...":"Run Safe 1-Tap Database Cleanup",p,p,p,p,p,p,p,p)
@@ -344,7 +344,7 @@ return A.m($async$$1,w)},
 $S:1867}
 C.cly.prototype={
 $1(d){var x=null,w=A.c("This will automatically release "+this.a.ga3L()+" orphaned/misaligned desks and clear ghost student IDs. All changes will be logged in the library audit trail.\n\nProceed?",x,x,x,x,x,x,x,x)
-return A.c9(A.a([A.bj(B.b2,x,x,x,new C.clw(d),x,x),A.cx(D.cST,new C.clx(d),A.b4(B.av,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,D.cqL,x)},
+return A.c9(A.a([A.bj(B.b2,x,x,x,new C.clw(d),x,x),A.cx(D.cSS,new C.clx(d),A.b4(B.av,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,D.cqL,x)},
 $S:5}
 C.clw.prototype={
 $0(){A.a7(this.a,!1).R(!1)
@@ -362,7 +362,7 @@ $0(){return this.a.x=!1},
 $S:0}
 C.clF.prototype={
 $1(d){var x=null
-return A.c9(A.a([A.bj(B.b2,x,x,x,new C.clD(d),x,x),A.cx(D.cKv,new C.clE(d),A.b4(B.pU,x,x,x,x,x,x,x,x))],y.p),x,x,D.cO3,x,x,x,D.cqJ,x)},
+return A.c9(A.a([A.bj(B.b2,x,x,x,new C.clD(d),x,x),A.cx(D.cKu,new C.clE(d),A.b4(B.pU,x,x,x,x,x,x,x,x))],y.p),x,x,D.cO2,x,x,x,D.cqJ,x)},
 $S:5}
 C.clD.prototype={
 $0(){A.a7(this.a,!1).R(!1)
@@ -493,13 +493,13 @@ D.aAq=new A.da(B.a4,null,null,D.aES,null)
 D.aPu=new A.a1(62971,"MaterialIcons",null,!1)
 D.aUe=new A.y(D.aPu,20,B.B,null,null)
 D.aAZ=new A.k7(D.aUe,B.l5,null,null,null,null)
-D.cSN=new A.f("System Diagnostics",null,B.fM,null,null,null,null,null,null,null,null)
+D.cSM=new A.f("System Diagnostics",null,B.fM,null,null,null,null,null,null,null,null)
 D.cZ7=new A.f("Database metrics & auto-healer",null,B.ci,null,null,null,null,null,null,null,null)
-D.bVP=x([D.cSN,D.cZ7],y.p)
+D.bVP=x([D.cSM,D.cZ7],y.p)
 D.aEJ=new A.eA(B.al,B.f,B.i,B.x,null,B.o,null,0,D.bVP,null)
-D.cNx=new A.f("Firebase Spark Plan: 100% Free Quota",null,B.dW,null,null,null,null,null,null,null,null)
-D.cTP=new A.f("All daily operational usage is fully covered by Google Free Tier",null,B.aqt,null,null,null,null,null,null,null,null)
-D.bXm=x([D.cNx,D.cTP],y.p)
+D.cNw=new A.f("Firebase Spark Plan: 100% Free Quota",null,B.dW,null,null,null,null,null,null,null,null)
+D.cTO=new A.f("All daily operational usage is fully covered by Google Free Tier",null,B.aqt,null,null,null,null,null,null,null,null)
+D.bXm=x([D.cNw,D.cTO],y.p)
 D.aF1=new A.eA(B.al,B.f,B.i,B.x,null,B.o,null,0,D.bXm,null)
 D.aMk=new A.de(1,B.bp,D.aF1,null)
 D.aQt=new A.a1(983080,"MaterialIcons",null,!1)
@@ -521,23 +521,23 @@ D.aLt=new A.de(1,B.bp,D.d3W,null)
 D.c7B=x([D.b_w,B.D,D.aLt],y.p)
 D.cqJ=new A.c3(B.ae,B.f,B.i,B.k,null,B.o,null,0,D.c7B,null)
 D.b1E=new A.y(B.Bw,null,B.av,null,null)
-D.cJL=new A.f("Auto-Heal Database Invariants",null,null,null,null,null,null,null,null,null,null)
-D.c6u=x([D.b1E,B.D,D.cJL],y.p)
+D.cJK=new A.f("Auto-Heal Database Invariants",null,null,null,null,null,null,null,null,null,null)
+D.c6u=x([D.b1E,B.D,D.cJK],y.p)
 D.cqL=new A.c3(B.ae,B.f,B.i,B.k,null,B.o,null,0,D.c6u,null)
 D.aB7=new A.nt(2,null,null,null,null,B.av,null,null,null,null)
 D.cvx=new A.cU(16,16,D.aB7,null)
 D.cX7=new A.f("Please wait for diagnostics to finish loading.",null,null,null,null,null,null,null,null,null,null)
 D.cwI=new A.bI(D.cX7,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
-D.cKE=new A.f("Could not open external browser for Firebase console.",null,null,null,null,null,null,null,null,null,null)
-D.cxk=new A.bI(D.cKE,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cKD=new A.f("Could not open external browser for Firebase console.",null,null,null,null,null,null,null,null,null,null)
+D.cxk=new A.bI(D.cKD,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
 D.cVf=new A.f("\u2713 Local caches flushed successfully!",null,null,null,null,null,null,null,null,null,null)
 D.cxH=new A.bI(D.cVf,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
 D.cCw=new A.R(!0,B.aK,null,null,null,null,null,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cKv=new A.f("Start Cleanup",null,null,null,null,null,null,null,null,null,null)
-D.cO3=new A.f("This will safely delete read notifications older than 30 days and recycle bin items older than 30 days. Active students, past receipts, and current plans will NEVER be touched.\n\nProceed with cleanup?",null,null,null,null,null,null,null,null,null,null)
-D.cPr=new A.f("Flush",null,null,null,null,null,null,null,null,null,null)
-D.cS_=new A.f("Clears in-memory Flutter image cache and invalidates local state streams.",null,B.bX,null,null,null,null,null,null,null,null)
-D.cST=new A.f("Heal Database",null,null,null,null,null,null,null,null,null,null)
+D.cKu=new A.f("Start Cleanup",null,null,null,null,null,null,null,null,null,null)
+D.cO2=new A.f("This will safely delete read notifications older than 30 days and recycle bin items older than 30 days. Active students, past receipts, and current plans will NEVER be touched.\n\nProceed with cleanup?",null,null,null,null,null,null,null,null,null,null)
+D.cPq=new A.f("Flush",null,null,null,null,null,null,null,null,null,null)
+D.cRZ=new A.f("Clears in-memory Flutter image cache and invalidates local state streams.",null,B.bX,null,null,null,null,null,null,null,null)
+D.cSS=new A.f("Heal Database",null,null,null,null,null,null,null,null,null,null)
 D.cWN=new A.f("Flush Local Device Image & In-Memory Cache",null,B.i6,null,null,null,null,null,null,null,null)
 D.cYz=new A.f("HEALTHY \ud83d\udfe2",null,B.jJ,null,null,null,null,null,null,null,null)
 D.cHq=new A.R(!0,B.av,null,null,null,null,10,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
@@ -546,4 +546,4 @@ D.d0D=new A.f("All Database Invariants 100% Intact",null,B.cY,null,null,null,nul
 D.d3k=new A.f("View Real-Time Google Cloud Quota in Firebase Console",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
 x($,"eq4","anK",()=>B.HQ.$1$1(new C.dcA(),y._))
 x($,"eqn","anO",()=>B.HQ.$1$1(new C.ddv(),y.P))})()};
-(a=>{a["yJpaxpGhUkEqoXpJ2ixbws0swoQ="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["Gfi1A+lSfiCbC8tQlboV2RpyG6E="]=a.current})($__dart_deferred_initializers__);

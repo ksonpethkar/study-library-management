@@ -731,7 +731,7 @@ return A.m($async$Jl,w)},
 P(d){var x,w,v,u,t=this,s=null,r=A.H(d),q=A.aK(s,s,s,B.bL,s,s,t.gbtM(),s,s,s,"Back",s),p=A.aK(s,s,s,D.aUT,s,s,t.gay7(),s,s,s,"Lookup Student Manually",s),o=t.w
 o===$&&A.b()
 x=y.p
-q=A.cz(A.a([p,A.aK(s,s,s,new A.nb(o,new C.bWs(),s,s,y.n),s,s,t.gbzB(),s,s,s,"Torch",s),A.aK(s,s,s,D.aYx,s,s,t.gbye(),s,s,s,"Switch Camera",s)],x),s,s,!0,!0,s,s,1,!0,s,s,!1,s,!1,s,s,q,s,!0,s,s,s,s,s,D.cKk,s,s,s,1,s,!0)
+q=A.cz(A.a([p,A.aK(s,s,s,new A.nb(o,new C.bWs(),s,s,y.n),s,s,t.gbzB(),s,s,s,"Torch",s),A.aK(s,s,s,D.aYx,s,s,t.gbye(),s,s,s,"Switch Camera",s)],x),s,s,!0,!0,s,s,1,!0,s,s,!1,s,!1,s,s,q,s,!0,s,s,s,s,s,D.cKj,s,s,s,1,s,!0)
 p=A.aF(A.w(s,s,B.n,s,s,new A.x(s,s,A.a3(r.ax.b,3),A.i(16),s,s,B.t),s,260,s,s,s,s,s,260),s,s)
 w=B.a0.m(0.7)
 v=A.i(20)
@@ -884,7 +884,7 @@ r=w.X
 if(r!=null)x.push(new C.Dg("Previous Scan",A.aL("dd MMM, hh:mm a",s).a7(r.D6()),B.iq,s,s))
 x.push(B.aZ)
 if(t.z||t.Q)B.h.B(x,A.a([A.bp(A.bt(B.a_y,D.cYg,new C.bWm(t.a,d,w),A.b4(B.av,s,s,s,B.fp,s,s,s,s)),s,1/0),B.aj],m))
-x.push(A.bp(A.ch(D.aZ8,D.cRv,new C.bWn(d),s),s,1/0))
+x.push(A.bp(A.ch(D.aZ8,D.cRu,new C.bWn(d),s),s,1/0))
 return A.c4(new A.S(D.aKf,A.z(x,B.k,s,B.f,B.i,0,B.o),s),e,B.H,s,s,s,s,B.al)},
 $S:1861}
 C.bWm.prototype={
@@ -1057,10 +1057,10 @@ D.cwP=new A.bI(D.d0Y,null,null,null,null,null,null,null,B.aa,null,null,null,null
 D.cCT=new A.R(!0,B.bx,null,null,null,null,13,null,null,null,null,null,1.3,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.cE8=new A.R(!0,B.B,null,null,null,null,null,B.aU,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.cFx=new A.R(!0,null,null,null,null,null,34,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cKk=new A.f("Scan Student ID",null,null,null,null,null,null,null,null,null,null)
-D.cRv=new A.f("Scan Another Student",null,null,null,null,null,null,null,null,null,null)
+D.cKj=new A.f("Scan Student ID",null,null,null,null,null,null,null,null,null,null)
+D.cRu=new A.f("Scan Another Student",null,null,null,null,null,null,null,null,null,null)
 D.cYg=new A.f("Record Renewal Payment",null,null,null,null,null,null,null,null,null,null)
 D.d1E=new A.f("Manual Lookup",null,null,null,null,null,null,null,null,null,null)
 D.d27=new A.f("Restart Camera",null,null,null,null,null,null,null,null,null,null)
 D.d2i=new A.f("Camera Access Notice",null,B.yY,null,null,null,null,null,null,null,null)})();(function staticFields(){$.ayV=null})()};
-(a=>{a["GLmVq8BWP7SGQFgIV2FF/wc5KsM="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["hp5pS6LRNQejdxIdfFwnheL7G8I="]=a.current})($__dart_deferred_initializers__);

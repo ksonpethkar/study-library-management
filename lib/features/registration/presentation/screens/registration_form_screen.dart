@@ -1057,7 +1057,7 @@ class _RegistrationFormScreenState
                     _field(
                       controller: _nameController,
                       label: _label('name', 'Full Name'),
-                      hintText: 'e.g. Rahul Sharma',
+                      hintText: 'e.g. Ashish Wagesh Chaudhari',
                       helperText: 'Full legal name as shown on Government ID',
                       trackKey: 'name',
                       icon: Icons.person_rounded,
@@ -1098,7 +1098,7 @@ class _RegistrationFormScreenState
                       _field(
                         controller: _fatherNameController,
                         label: _label('fatherName', "Father's / Guardian's Name"),
-                        hintText: "e.g. Suresh Sharma",
+                        hintText: "e.g. Wagesh Chaudhari",
                         helperText: "Father or legal guardian's name",
                         trackKey: 'fatherName',
                         icon: Icons.family_restroom_rounded,

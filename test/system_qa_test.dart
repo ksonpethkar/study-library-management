@@ -3881,7 +3881,7 @@ void main() {
         helpline: '+91 91569 44773',
       );
       expect(liveMrPreview, contains('The Cozy Corner Study Centre मध्ये आपले सहर्ष स्वागत आहे!'));
-      expect(liveMrPreview, contains('Shubham Kandukatle'));
+      expect(liveMrPreview, contains('Ashish Wagesh Chaudhari'));
       expect(liveMrPreview, contains('+91 91569 44773'));
 
       // 4. LibraryModel Template Integration, Defaults & Serialization Round-Trip

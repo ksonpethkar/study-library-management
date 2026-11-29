@@ -724,7 +724,7 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Rahul Sharma',
+                        'Ashish Wagesh Chaudhari',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,

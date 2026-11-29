@@ -1838,7 +1838,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                                       Text('STUDENT & DESK', style: _previewFontStyle(fontSize: 7, fontWeight: FontWeight.bold, color: _primaryColor)),
                                       const SizedBox(height: 3),
                                       if (showStudentName)
-                                        Text('Sample Student', style: _previewFontStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                        Text('Ashish Wagesh Chaudhari', style: _previewFontStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Colors.black87)),
                                       if (showSeat)
                                         Text('Seat #12', style: _previewFontStyle(fontSize: 8, fontWeight: FontWeight.bold, color: _primaryColor)),
                                     ],

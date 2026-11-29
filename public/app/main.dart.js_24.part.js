@@ -2138,7 +2138,7 @@ p=r.m(0.15)
 p=A.w(h,A.W(D.aPT,r,h,h,24),C.n,h,h,new A.x(p,h,h,h,h,h,C.aq),h,h,h,h,C.cu,h,h,h)
 o=v.rx
 n=x.p
-q=A.bS(new A.S(C.bU,A.u(A.a([p,C.dD,A.K(A.z(A.a([D.cU7,C.da,A.c("All files are formatted as clean, sanitized CSVs compatible with Microsoft Excel, Google Sheets, and accounting software.",h,h,h,h,A.A(h,h,o==null?v.k3:o,h,h,h,h,h,h,h,h,12,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h,h)],n),C.x,h,C.f,C.i,0,C.o),1,h)],n),C.k,C.f,C.i,0,h,h),h),h,u,0,h,h,new A.at(s,new A.aI(q,1,C.S,-1)))
+q=A.bS(new A.S(C.bU,A.u(A.a([p,C.dD,A.K(A.z(A.a([D.cU6,C.da,A.c("All files are formatted as clean, sanitized CSVs compatible with Microsoft Excel, Google Sheets, and accounting software.",h,h,h,h,A.A(h,h,o==null?v.k3:o,h,h,h,h,h,h,h,h,12,h,h,h,h,h,!0,h,h,h,h,h,h,h,h),h,h,h)],n),C.x,h,C.f,C.i,0,C.o),1,h)],n),C.k,C.f,C.i,0,h,h),h),h,u,0,h,h,new A.at(s,new A.aI(q,1,C.S,-1)))
 s=g.ok.x
 u=A.c("Filter by Period",h,h,h,h,s==null?h:s.b6(C.w),h,h,h)
 s=t?h:i.gbq2()
@@ -2219,7 +2219,7 @@ h=A.K(A.z(A.a([t,C.aH,A.c(a6,m,m,m,m,A.A(m,m,r?i.k3:s,m,m,m,m,m,m,m,m,12.5,m,m,m
 g=a1?m:a5
 t=a3?A.bp(A.Se(m,i.b,m,m,m,m,m,2,m,m),14,14):D.Zu
 i=i.b.m(0.4)
-i=A.ch(t,D.cKp,g,A.cR(m,m,m,m,m,m,m,m,m,m,m,m,C.hw,m,new A.at(A.i(10),C.F),new A.aI(i,1,C.S,-1),m,m,m,m))
+i=A.ch(t,D.cKo,g,A.cR(m,m,m,m,m,m,m,m,m,m,m,m,C.hw,m,new A.at(A.i(10),C.F),new A.aI(i,1,C.S,-1),m,m,m,m))
 g=a1?m:a4
 t=a2?C.kU:C.xn
 q=A.u(A.a([k,C.dD,h,C.lu,A.u(A.a([i,C.am,A.bt(t,D.ard,g,A.b4(m,m,m,m,C.hw,new A.at(A.i(10),C.F),m,m,m))],q),C.k,C.f,C.C,0,m,m)],q),C.k,C.f,C.i,0,m,m)
@@ -2240,7 +2240,7 @@ t=a1?m:a5
 s=a3?A.bp(A.Se(m,i.b,m,m,m,m,m,2,m,m),14,14):D.Zu
 if(g){h=i.C
 i=h==null?i.k3:h}else i=h
-i=A.K(A.ch(s,D.cN3,t,A.cR(m,m,m,m,m,m,m,m,m,m,m,m,D.VS,m,new A.at(A.i(10),C.F),new A.aI(i,1,C.S,-1),m,m,m,C.ap)),1,m)
+i=A.K(A.ch(s,D.cN2,t,A.cR(m,m,m,m,m,m,m,m,m,m,m,m,D.VS,m,new A.at(A.i(10),C.F),new A.aI(i,1,C.S,-1),m,m,m,C.ap)),1,m)
 h=a1?m:a4
 g=a2?C.kU:C.xn
 n=A.z(A.a([k,C.a8,A.u(A.a([i,C.am,A.K(A.bt(g,D.ard,h,A.b4(m,m,m,m,D.VS,new A.at(A.i(10),C.F),m,m,C.ap)),1,m)],n),C.k,C.f,C.i,0,m,m)],n),C.x,m,C.f,C.i,0,C.o)
@@ -2357,7 +2357,7 @@ q=A.a([n,C.a3,A.K(A.z(A.a([v,C.aM,A.c(p.c,1,C.Y,r,r,A.A(r,r,u==null?q.k3:u,r,r,r
 if(!f){p=s.w
 o=p?r:s.gavK()
 p=p?C.kU:C.xn
-C.h.B(q,A.a([C.a3,A.bt(p,D.cQ1,o,A.b4(r,r,r,r,C.hx,r,r,r,C.ap))],t))}q.push(C.at)
+C.h.B(q,A.a([C.a3,A.bt(p,D.cQ0,o,A.b4(r,r,r,r,C.hx,r,r,r,C.ap))],t))}q.push(C.at)
 q.push(A.aK(r,r,r,C.et,r,r,new B.cDI(d),r,r,r,"Close Preview",r))
 return new A.S(D.aJH,A.u(q,C.k,C.f,C.i,0,r,r),r)},
 b3n(d,e,f){return new A.fG(new B.cDK(this,f,e),null)},
@@ -2436,7 +2436,7 @@ if(t==null)t=w.k3}else t=v
 t=A.W(C.L_,t,r,r,52)
 if(u){v=w.C
 w=v==null?w.k3:v}else w=v
-return A.aF(new A.S(C.fq,A.z(A.a([t,C.E,D.cMC,C.aB,A.c("There are no entries logged for this report in the selected period.",r,r,r,r,A.A(r,r,w,r,r,r,r,r,r,r,r,12,r,r,r,r,r,!0,r,r,r,r,r,r,r,r),C.ak,r,r)],x.p),C.k,r,C.f,C.C,0,C.o),r),r,r)}w=d.ax
+return A.aF(new A.S(C.fq,A.z(A.a([t,C.E,D.cMB,C.aB,A.c("There are no entries logged for this report in the selected period.",r,r,r,r,A.A(r,r,w,r,r,r,r,r,r,r,r,12,r,r,r,r,r,!0,r,r,r,r,r,r,r,r),C.ak,r,r)],x.p),C.k,r,C.f,C.C,0,C.o),r),r,r)}w=d.ax
 v=w.ry
 u=v==null
 if(u){t=w.C
@@ -2455,7 +2455,7 @@ if(q){r=s.C
 s=r==null?s.k3:r}else s=r
 r=x.p
 s=A.u(A.a([w,C.ao,A.c("Synced "+t+" \u2022 "+v.w+" total entries",u,u,u,u,A.A(u,u,s,u,u,u,u,u,u,u,u,11,u,u,u,u,u,!0,u,u,u,u,u,u,u,u),u,u,u)],r),C.k,C.f,C.i,0,u,u)
-v=A.a([A.la(D.cNE,new B.cDH(d),A.cR(u,u,u,u,u,u,u,u,u,u,u,u,C.hx,u,u,u,u,u,u,C.ap))],r)
+v=A.a([A.la(D.cND,new B.cDH(d),A.cR(u,u,u,u,u,u,u,u,u,u,u,u,C.hx,u,u,u,u,u,u,C.ap))],r)
 if(f){q=this.w
 w=q?u:this.gavK()
 q=q?C.kU:C.xn
@@ -4856,8 +4856,8 @@ D.cuX=new A.al(1/0,64)
 D.cve=new A.al(496,164)
 D.cvS=new A.xl(C.aj,null)
 D.cvT=new A.xl(C.Q,null)
-D.cOK=new A.f("No phone number recorded for this student.",null,null,null,null,null,null,null,null,null,null)
-D.cx9=new A.bI(D.cOK,null,null,null,null,null,null,null,null,null,null,null,null,C.L,!1,null,null,null,C.z,null)
+D.cOJ=new A.f("No phone number recorded for this student.",null,null,null,null,null,null,null,null,null,null)
+D.cx9=new A.bI(D.cOJ,null,null,null,null,null,null,null,null,null,null,null,null,C.L,!1,null,null,null,C.z,null)
 D.czm=new B.Is(0,"top")
 D.apk=new B.Is(1,"middle")
 D.czn=new B.Is(2,"bottom")
@@ -4865,12 +4865,12 @@ D.czo=new B.Is(3,"baseline")
 D.apl=new B.Is(4,"fill")
 D.czp=new B.Is(5,"intrinsicHeight")
 D.cGi=new A.R(!0,null,null,null,null,null,14.5,C.w,null,-0.1,null,null,1.25,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cKp=new A.f("View",null,C.eN,null,null,null,null,null,null,null,null)
-D.cMC=new A.f("No Records Found",null,C.dW,null,null,null,null,null,null,null,null)
-D.cN3=new A.f("View Preview",null,C.kZ,null,null,null,null,null,null,null,null)
-D.cNE=new A.f("Close",null,C.bX,null,null,null,null,null,null,null,null)
-D.cQ1=new A.f("Export CSV",null,C.bX,null,null,null,null,null,null,null,null)
-D.cU7=new A.f("Excel & Spreadsheet Ready Exports",null,C.ck,null,null,null,null,null,null,null,null)
+D.cKo=new A.f("View",null,C.eN,null,null,null,null,null,null,null,null)
+D.cMB=new A.f("No Records Found",null,C.dW,null,null,null,null,null,null,null,null)
+D.cN2=new A.f("View Preview",null,C.kZ,null,null,null,null,null,null,null,null)
+D.cND=new A.f("Close",null,C.bX,null,null,null,null,null,null,null,null)
+D.cQ0=new A.f("Export CSV",null,C.bX,null,null,null,null,null,null,null,null)
+D.cU6=new A.f("Excel & Spreadsheet Ready Exports",null,C.ck,null,null,null,null,null,null,null,null)
 D.cWo=new A.f("Clear Search Filter",null,null,null,null,null,null,null,null,null,null)
 D.ard=new A.f("Export CSV",null,C.eN,null,null,null,null,null,null,null,null)
 D.d4i=new A.f("CSV",null,C.bX,null,null,null,null,null,null,null,null)
@@ -4882,4 +4882,4 @@ D.at1=new B.Zb(3,"highlightAll")
 D.dbs=new B.aON(null)})();(function lazyInitializers(){var w=a.lazyFinal
 w($,"efD","dFH",()=>A.e_w())
 w($,"epO","dLS",()=>A.hY(new B.dbU(),x.B))})()};
-(a=>{a["J0rTGuKW9hfjEkqEu/DsF9SBhUc="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["M8KgSTb1FUXBB8/sCmOD3GjcWSM="]=a.current})($__dart_deferred_initializers__);

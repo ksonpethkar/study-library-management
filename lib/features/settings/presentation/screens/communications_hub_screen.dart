@@ -1370,7 +1370,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                               child: Text(
                                 soundbox.formatAnnouncement(
                                   amount: 500,
-                                  studentName: 'Shubham',
+                                  studentName: 'Ashish Wagesh Chaudhari',
                                   seatLabel: '14',
                                   libraryName: libName,
                                 ),

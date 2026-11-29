@@ -1909,7 +1909,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                                         controller: _managerNameController,
                                         decoration: const InputDecoration(
                                           labelText: 'Manager Name',
-                                          hintText: 'e.g. Rahul Deshmukh',
+                                          hintText: 'e.g. Ashish Wagesh Chaudhari',
                                           border: OutlineInputBorder(),
                                           prefixIcon: Icon(Icons.person_pin_outlined),
                                           isDense: true,

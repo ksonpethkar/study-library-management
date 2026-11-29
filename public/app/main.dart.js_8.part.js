@@ -316,7 +316,7 @@ if(!l.gU().a3($.dh8(),y.y))return A.ck(A.cz(k,k,k,!0,!0,k,k,1,k,k,k,!1,k,!1,k,k,
 x=A.aK(k,k,k,B.bL,k,k,new C.cI7(d),k,k,k,"Back",k)
 w=l.gblb()
 v=y.p
-x=A.cz(A.a([A.aK(k,k,k,B.M7,k,k,new C.cI8(d),k,k,k,"Operating Expenses",k),A.aK(k,k,k,B.i0,k,k,w,k,k,k,"Refresh",k)],v),k,k,!0,!0,k,k,1,k,k,k,!1,k,!1,k,k,x,k,!0,k,k,k,k,k,D.cNA,k,k,k,1,k,!0)
+x=A.cz(A.a([A.aK(k,k,k,B.M7,k,k,new C.cI8(d),k,k,k,"Operating Expenses",k),A.aK(k,k,k,B.i0,k,k,w,k,k,k,"Refresh",k)],v),k,k,!0,!0,k,k,1,k,k,k,!1,k,!1,k,k,x,k,!0,k,k,k,k,k,D.cNz,k,k,k,1,k,!0)
 if(l.x)w=B.be
 else{u=l.w
 t=A.i(16)
@@ -563,6 +563,6 @@ D.aFn=new C.yp("month","Month",y.x)
 D.aFq=new C.yp("year","Year",y.x)
 D.aFo=new C.yp("all","All Time",y.x)
 D.c7z=x([D.aFp,D.aFn,D.aFq,D.aFo],A.az("a2<yp<e>>"))
-D.cNA=new A.f("Revenue & Net Profit",null,null,null,null,null,null,null,null,null,null)
+D.cNz=new A.f("Revenue & Net Profit",null,null,null,null,null,null,null,null,null,null)
 D.cXf=new A.f("Revenue Dashboard",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["83w+HKkL+87/ez61hMv7/ypi4N0="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["tRDSa+d+2h1lRuJrQbexBT9pMyY="]=a.current})($__dart_deferred_initializers__);

@@ -371,7 +371,7 @@ r.push(B.E)
 r.push(new A.fG(new C.bZL(p),o))
 r.push(B.fK)
 u=A.K(A.z(A.a([A.c("Daily Cloud Snapshots",o,o,o,o,t?o:u.b6(B.w),o,o,o),A.c("Rolling 7-day compressed history",o,o,o,o,A.A(o,o,B.az,o,o,o,o,o,o,o,o,11.5,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],w),B.x,o,B.f,B.i,0,B.o),1,o)
-r.push(A.u(A.a([u,B.D,A.es(D.aRM,D.cSY,p.w||p.x?o:p.gbzS(),o)],w),B.k,B.f,B.i,0,o,o))
+r.push(A.u(A.a([u,B.D,A.es(D.aRM,D.cSX,p.w||p.x?o:p.gbzS(),o)],w),B.k,B.f,B.i,0,o,o))
 r.push(B.N)
 if(m.length!==0){w=$.h
 q=(w==null?$.h=$.M():w).D("[DEFAULT]")
@@ -405,7 +405,7 @@ return new A.fN(new C.bZy(x.a,x.b,x.c,x.d),null)},
 $S:21}
 C.bZy.prototype={
 $2(d,e){var x=this,w=null,v=y.p,u=A.u(A.a([D.aYG,B.D,A.K(A.c(x.b,w,w,w,w,D.cCS,w,w,w),1,w)],v),B.k,B.f,B.i,0,w,w),t=A.c(x.c,w,w,w,w,D.cFt,w,w,w),s=B.bq.m(0.08),r=A.i(10),q=A.a3(B.bq.m(0.3),1),p=x.a
-r=A.c4(A.z(A.a([t,B.a8,A.w(w,A.lQ(B.a9,w,!0,new C.bZv(p,e),D.cRS,D.cLf,p.a,w),B.n,w,w,new A.x(s,w,q,r,w,w,B.t),w,w,w,w,B.cu,w,w,w)],v),B.x,w,B.f,B.C,0,B.o),w,B.H,w,w,w,w,B.al)
+r=A.c4(A.z(A.a([t,B.a8,A.w(w,A.lQ(B.a9,w,!0,new C.bZv(p,e),D.cRR,D.cLe,p.a,w),B.n,w,w,new A.x(s,w,q,r,w,w,B.t),w,w,w,w,B.cu,w,w,w)],v),B.x,w,B.f,B.C,0,B.o),w,B.H,w,w,w,w,B.al)
 q=A.bj(B.b2,w,w,w,new C.bZw(d),w,w)
 s=A.b4(B.a7,w,w,w,w,w,w,w,w)
 return A.c9(A.a([q,A.cx(A.c(x.d,w,w,w,w,w,w,w,w),new C.bZx(p,d),s)],v),w,w,r,w,w,w,u,w)},
@@ -599,12 +599,12 @@ D.cCS=new A.R(!0,null,null,null,null,null,17,null,null,null,null,null,null,null,
 D.cFt=new A.R(!0,null,null,null,null,null,13.5,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.cJ0=new A.f("No daily snapshots created yet.",null,null,null,null,null,null,null,null,null,null)
 D.cJA=new A.f("Restore",null,null,null,null,null,null,null,null,null,null)
-D.cLf=new A.f("Strict Snapshot Replace Mode",null,B.eN,null,null,null,null,null,null,null,null)
-D.cRS=new A.f("Replaces entire document fields to revert edits made after this snapshot (instead of merging).",null,B.dw,null,null,null,null,null,null,null,null)
-D.cSY=new A.f("Snapshot Now",null,null,null,null,null,null,null,null,null,null)
+D.cLe=new A.f("Strict Snapshot Replace Mode",null,B.eN,null,null,null,null,null,null,null,null)
+D.cRR=new A.f("Replaces entire document fields to revert edits made after this snapshot (instead of merging).",null,B.dw,null,null,null,null,null,null,null,null)
+D.cSX=new A.f("Snapshot Now",null,null,null,null,null,null,null,null,null,null)
 D.ar3=new A.f("Restore from File",null,null,null,null,null,null,null,null,null,null)
 D.d22=new A.f("Backup & Restore",null,null,null,null,null,null,null,null,null,null)
 D.d2X=new A.f("Automated Cloud Backups Active",null,B.dW,null,null,null,null,null,null,null,null)
 D.d3u=new A.f("Export Library Backup",null,null,null,null,null,null,null,null,null,null)
 D.d4e=new A.f("Export Full Library Backup",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["aMu2wGOa4EE8mTH2t0YmlYsXhcg="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["pzR91OQoS2+fUQzoyP1rz3/Ly1Y="]=a.current})($__dart_deferred_initializers__);

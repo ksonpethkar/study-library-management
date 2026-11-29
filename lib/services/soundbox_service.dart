@@ -193,7 +193,7 @@ class SoundboxService {
     await Future.delayed(const Duration(milliseconds: 320));
     final speechText = formatAnnouncement(
       amount: 500,
-      studentName: 'Shubham',
+      studentName: 'Ashish Wagesh Chaudhari',
       seatLabel: 'Seat 14',
       libraryName: libraryName,
       languageOverride: lang,

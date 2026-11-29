@@ -147,7 +147,7 @@ class TypographySettingsSheet extends ConsumerWidget {
                                 radius: 18,
                                 backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
                                 child: Text(
-                                  'SD',
+                                  'AC',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: theme.colorScheme.primary,
@@ -161,7 +161,7 @@ class TypographySettingsSheet extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text(
-                                      'Shubham Dixit',
+                                      'Ashish Wagesh Chaudhari',
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15,

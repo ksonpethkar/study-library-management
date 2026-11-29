@@ -412,7 +412,7 @@ return A.h9(!1,A.asC(A.ck(A.cz(u,o,o,!0,!0,o,A.xv(o,o,o,2,!0,o,o,o,new B.cAo(p),
 var z=a.updateTypes(["a8(vP)","F(vP,vP)"])
 B.czX.prototype={
 $1(d){var x=null,w=A.c('Desk "'+this.a+'" is currently assigned to active student "'+A.q(this.b)+'".\n\nTo prevent a double-booking collision, would you like to restore this student with an unassigned seat status?',x,x,x,x,x,x,x,x)
-return A.c9(A.a([A.bj(C.b2,x,x,x,new B.czV(d),x,x),A.cx(D.cLb,new B.czW(d),x)],y.p),x,x,w,x,x,x,D.crD,x)},
+return A.c9(A.a([A.bj(C.b2,x,x,x,new B.czV(d),x,x),A.cx(D.cLa,new B.czW(d),x)],y.p),x,x,w,x,x,x,D.crD,x)},
 $S:5}
 B.czV.prototype={
 $0(){A.a7(this.a,!1).R(!1)
@@ -700,20 +700,20 @@ w(A.oO,[B.cA1,B.cAj,B.cAq,B.cAp,B.cAg,B.cAf,B.cA6,B.cAd,B.cAc])})()
 A.vW(b.typeUniverse,JSON.parse('{"Hw":{"ak":[],"v":[]},"aQG":{"ap":["Hw"]}}'))
 var y=(function rtii(){var x=A.az
 return{s:x("a2<e>"),p:x("a2<v>"),j:x("Q<@>"),P:x("af<e,@>"),f:x("af<@,@>"),K:x("Y"),C:x("dq<af<e,@>>"),N:x("e"),v:x("vP"),q:x("qx"),y:x("a8"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.cOf=new A.f("Recycle Bin",null,null,null,null,null,null,null,null,null,null)
-D.Xf=new A.lv(C.cm,C.a4,D.cOf,null)
+D.cOe=new A.f("Recycle Bin",null,null,null,null,null,null,null,null,null,null)
+D.Xf=new A.lv(C.cm,C.a4,D.cOe,null)
 D.aSV=new A.y(C.d2,36,C.a7,null,null)
 D.b_A=new A.y(C.jq,48,C.a7,null,null)
 D.b1U=new A.y(C.Br,null,C.a7,null,null)
 D.aZy=new A.y(C.d2,null,C.bq,null,null)
-D.cSF=new A.f("Seat Already Occupied",null,null,null,null,null,null,null,null,null,null)
-D.bZE=x([D.aZy,C.D,D.cSF],y.p)
+D.cSE=new A.f("Seat Already Occupied",null,null,null,null,null,null,null,null,null,null)
+D.bZE=x([D.aZy,C.D,D.cSE],y.p)
 D.crD=new A.c3(C.ae,C.f,C.i,C.k,null,C.o,null,0,D.bZE,null)
 D.cZw=new A.f("Permanently deleted.",null,null,null,null,null,null,null,null,null,null)
 D.cwG=new A.bI(D.cZw,null,null,null,null,null,null,null,null,null,null,null,null,C.L,!1,null,null,null,C.z,null)
-D.cK7=new A.f("Recycle bin emptied.",null,null,null,null,null,null,null,null,null,null)
-D.cxl=new A.bI(D.cK7,null,null,null,null,null,null,null,null,null,null,null,null,C.L,!1,null,null,null,C.z,null)
-D.cLb=new A.f("Restore Without Seat",null,null,null,null,null,null,null,null,null,null)
+D.cK6=new A.f("Recycle bin emptied.",null,null,null,null,null,null,null,null,null,null)
+D.cxl=new A.bI(D.cK6,null,null,null,null,null,null,null,null,null,null,null,null,C.L,!1,null,null,null,C.z,null)
+D.cLa=new A.f("Restore Without Seat",null,null,null,null,null,null,null,null,null,null)
 D.d31=new A.f("Delete Permanently",null,null,null,null,null,null,null,null,null,null)
 D.d3v=new A.f("Empty All",null,C.kl,null,null,null,null,null,null,null,null)})()};
-(a=>{a["MoIj+AbMPXuIyi+FcfzYa84IXZg="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["Ns7cienwWlJbvqOjQKr6TDsT8D8="]=a.current})($__dart_deferred_initializers__);
