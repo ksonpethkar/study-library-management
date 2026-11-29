@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:study_library/core/constants/app_constants.dart';
 
 /// Reusable modal sheet that previews a formatted WhatsApp message before
 /// opening the external WhatsApp application.
@@ -8,6 +9,7 @@ class WhatsAppPreviewSheet extends StatefulWidget {
   final String phone;
   final String message;
   final String? recipientName;
+  final String? libraryName;
   final String? title;
   final Map<String, String>? multilingualMessages;
   final String? defaultLanguage;
@@ -17,6 +19,7 @@ class WhatsAppPreviewSheet extends StatefulWidget {
     required this.phone,
     required this.message,
     this.recipientName,
+    this.libraryName,
     this.title,
     this.multilingualMessages,
     this.defaultLanguage,
@@ -29,6 +32,7 @@ class WhatsAppPreviewSheet extends StatefulWidget {
     required String phone,
     required String message,
     String? recipientName,
+    String? libraryName,
     String? title,
     Map<String, String>? multilingualMessages,
     String? defaultLanguage,
@@ -41,6 +45,7 @@ class WhatsAppPreviewSheet extends StatefulWidget {
         phone: phone,
         message: message,
         recipientName: recipientName,
+        libraryName: libraryName,
         title: title,
         multilingualMessages: multilingualMessages,
         defaultLanguage: defaultLanguage,
@@ -64,7 +69,12 @@ class _WhatsAppPreviewSheetState extends State<WhatsAppPreviewSheet> {
     super.initState();
     _messagesByLang = widget.multilingualMessages != null
         ? Map<String, String>.from(widget.multilingualMessages!)
-        : _generateMultilingualMessages(widget.message, widget.recipientName, initialLang: widget.defaultLanguage);
+        : _generateMultilingualMessages(
+            widget.message,
+            widget.recipientName,
+            initialLang: widget.defaultLanguage,
+            libraryName: widget.libraryName,
+          );
 
     final preferred = widget.defaultLanguage ??
         (widget.multilingualMessages?.containsKey('mr') == true
@@ -80,7 +90,15 @@ class _WhatsAppPreviewSheetState extends State<WhatsAppPreviewSheet> {
     _controller = TextEditingController(text: _messagesByLang[_selectedLanguage] ?? widget.message);
   }
 
-  static Map<String, String> _generateMultilingualMessages(String baseMsg, String? recipientName, {String? initialLang}) {
+  static Map<String, String> _generateMultilingualMessages(
+    String baseMsg,
+    String? recipientName, {
+    String? initialLang,
+    String? libraryName,
+  }) {
+    final libEn = (libraryName != null && libraryName.trim().isNotEmpty)
+        ? libraryName.trim()
+        : AppConstants.appName;
     final name = (recipientName != null && recipientName.trim().isNotEmpty) ? recipientName.trim() : 'विद्यार्थी मित्र';
     final nameEn = (recipientName != null && recipientName.trim().isNotEmpty) ? recipientName.trim() : 'Dear Student';
     final nameHi = (recipientName != null && recipientName.trim().isNotEmpty) ? recipientName.trim() : 'प्रिय छात्र';
@@ -95,30 +113,30 @@ class _WhatsAppPreviewSheetState extends State<WhatsAppPreviewSheet> {
     String hi;
 
     if (lower.contains('pending fee') || lower.contains('due') || lower.contains('outstanding') || baseMsg.contains('थकबाकी') || baseMsg.contains('उर्वरित') || baseMsg.contains('बाकी')) {
-      en = 'Dear $nameEn,\n\nThis is a friendly reminder that you have a pending fee due of ₹$amount for your study library subscription at The Cozy Corner Study Centre. Kindly clear your balance at the reception to maintain your seat reservation.\n\nThank you,\nThe Cozy Corner Study Centre';
-      mr = 'सस्नेह नमस्कार $name,\n\nद कोझी कॉर्नर स्टडी सेंटर मधील आपल्या अभ्यासिकेचे ₹$amount चे उर्वरित शुल्क (Pending Due) बाकी आहे. कृपया लवकरात लवकर आपले शुल्क जमा करून आपली बैठक व्यवस्था अबाधित ठेवावी.\n\nधन्यवाद,\nद कोझी कॉर्नर स्टडी सेंटर';
-      hi = 'नमस्ते $nameHi,\n\nद कोज़ी कॉर्नर स्टडी सेंटर में आपकी लाइब्रेरी सदस्यता का ₹$amount बकाया शुल्क शेष है। कृपया जल्द से जल्द अपना बकाया शुल्क जमा करके अपनी सीट सुनिश्चित रखें।\n\nधन्यवाद,\nद कोज़ी कॉर्नर स्टडी सेंटर';
+      en = 'Dear $nameEn,\n\nThis is a friendly reminder that you have a pending fee due of ₹$amount for your study library subscription at $libEn. Kindly clear your balance at the reception to maintain your seat reservation.\n\nThank you,\n$libEn';
+      mr = 'सस्नेह नमस्कार $name,\n\n$libEn मधील आपल्या अभ्यासिकेचे ₹$amount चे उर्वरित शुल्क (Pending Due) बाकी आहे. कृपया लवकरात लवकर आपले शुल्क जमा करून आपली बैठक व्यवस्था अबाधित ठेवावी.\n\nधन्यवाद,\n$libEn';
+      hi = 'नमस्ते $nameHi,\n\n$libEn में आपकी लाइब्रेरी सदस्यता का ₹$amount बकाया शुल्क शेष है। कृपया जल्द से जल्द अपना बकाया शुल्क जमा करके अपनी सीट सुनिश्चित रखें।\n\nधन्यवाद,\n$libEn';
     } else if (lower.contains('expir') || lower.contains('renew') || baseMsg.contains('नूतनीकरण') || baseMsg.contains('समाप्त') || baseMsg.contains('मुदत')) {
-      en = 'Dear $nameEn,\n\nYour study desk subscription at The Cozy Corner Study Centre will expire soon. To enjoy uninterrupted study hours and keep your reserved seat, please renew your plan at the counter.\n\nThank you,\nThe Cozy Corner Study Centre';
-      mr = 'सस्नेह नमस्कार $name,\n\nद कोझी कॉर्नर स्टडी सेंटर मधील आपली अभ्यासिकेची सदस्यता लवकरच समाप्त होत आहे. अखंड आणि शांत अभ्यासासाठी कृपया वेळेत नूतनीकरण (Renewal) करावे.\n\nधन्यवाद,\nद कोझी कॉर्नर स्टडी सेंटर';
-      hi = 'नमस्ते $nameHi,\n\nद कोज़ी कॉर्नर स्टडी सेंटर में आपकी सदस्यता की वैधता समाप्त होने वाली है। निरंतर अध्ययन जारी रखने के लिए कृपया समय पर नवीनीकरण (Renewal) कराएं।\n\nधन्यवाद,\nद कोज़ी कॉर्नर स्टडी सेंटर';
+      en = 'Dear $nameEn,\n\nYour study desk subscription at $libEn will expire soon. To enjoy uninterrupted study hours and keep your reserved seat, please renew your plan at the counter.\n\nThank you,\n$libEn';
+      mr = 'सस्नेह नमस्कार $name,\n\n$libEn मधील आपली अभ्यासिकेची सदस्यता लवकरच समाप्त होत आहे. अखंड आणि शांत अभ्यासासाठी कृपया वेळेत नूतनीकरण (Renewal) करावे.\n\nधन्यवाद,\n$libEn';
+      hi = 'नमस्ते $nameHi,\n\n$libEn में आपकी सदस्यता की वैधता समाप्त होने वाली है। निरंतर अध्ययन जारी रखने के लिए कृपया समय पर नवीनीकरण (Renewal) कराएं।\n\nधन्यवाद,\n$libEn';
     } else if (lower.contains('admiss') || lower.contains('welcom') || lower.contains('approv') || baseMsg.contains('सहर्ष स्वागत') || baseMsg.contains('प्रवेश') || baseMsg.contains('तपशील')) {
-      en = '🎉 *Welcome to The Cozy Corner Study Centre!*\n\nDear *$nameEn*,\nWe are delighted to welcome you to our study community! Your library membership registration has been confirmed.\n\nWarm regards,\n*Team The Cozy Corner Study Centre*';
-      mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\nद कोझी कॉर्नर स्टडी सेंटर मध्ये आपले हार्दिक स्वागत आहे! आपला प्रवेश आणि डेस्क यशस्वीरीत्या निश्चित झाला आहे. आपल्या उज्ज्वल भविष्यासाठी हार्दिक शुभेच्छा!\n\nद कोझी कॉर्नर स्टडी सेंटर';
-      hi = 'नमस्ते $nameHi,\n\nद कोज़ी कॉर्नर स्टडी सेंटर में आपका हार्दिक स्वागत है! आपका प्रवेश और डेस्क सफलतापूर्वक आवंटित हो गया है। आपके उज्ज्वल भविष्य के लिए शुभकामनाएं!\n\nद कोज़ी कॉर्नर स्टडी सेंटर';
+      en = '🎉 *Welcome to $libEn!*\n\nDear *$nameEn*,\nWe are delighted to welcome you to our study community! Your library membership registration has been confirmed.\n\nWarm regards,\n*Team $libEn*';
+      mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\n$libEn मध्ये आपले हार्दिक स्वागत आहे! आपला प्रवेश आणि डेस्क यशस्वीरीत्या निश्चित झाला आहे. आपल्या उज्ज्वल भविष्यासाठी हार्दिक शुभेच्छा!\n\n$libEn';
+      hi = 'नमस्ते $nameHi,\n\n$libEn में आपका हार्दिक स्वागत है! आपका प्रवेश और डेस्क सफलतापूर्वक आवंटित हो गया है। आपके उज्ज्वल भविष्य के लिए शुभकामनाएं!\n\n$libEn';
     } else if (lower.contains('receipt') || lower.contains('payment') || baseMsg.contains('पावती') || baseMsg.contains('जमा')) {
-      en = 'Dear $nameEn,\n\nThank you for your payment of ₹$amount. Your digital fee receipt has been registered in our system.\n\nThank you,\nThe Cozy Corner Study Centre';
-      mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\nद कोझी कॉर्नर स्टडी सेंटर मध्ये आपले ₹$amount चे शुल्क यशस्वीरीत्या प्राप्त झाले आहे. आपली डिजिटल पावती प्रणालीमध्ये नोंदवली गेली आहे.\n\nधन्यवाद,\nद कोझी कॉर्नर स्टडी सेंटर';
-      hi = 'नमस्ते $nameHi,\n\nद कोज़ी कॉर्नर स्टडी सेंटर में आपका ₹$amount का शुल्क सफलतापूर्वक प्राप्त हो गया है। आपकी रसीद सिस्टम में दर्ज कर दी गई है।\n\nधन्यवाद,\nद कोज़ी कॉर्नर स्टडी सेंटर';
+      en = 'Dear $nameEn,\n\nThank you for your payment of ₹$amount. Your digital fee receipt has been registered in our system.\n\nThank you,\n$libEn';
+      mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\n$libEn मध्ये आपले ₹$amount चे शुल्क यशस्वीरीत्या प्राप्त झाले आहे. आपली डिजिटल पावती प्रणालीमध्ये नोंदवली गेली आहे.\n\nधन्यवाद,\n$libEn';
+      hi = 'नमस्ते $nameHi,\n\n$libEn में आपका ₹$amount का शुल्क सफलतापूर्वक प्राप्त हो गया है। आपकी रसीद सिस्टम में दर्ज कर दी गई है।\n\nधन्यवाद,\n$libEn';
     } else {
       if (isDevanagari) {
         mr = baseMsg;
         hi = baseMsg;
-        en = 'Dear $nameEn,\n\nHere is an update regarding your library membership at The Cozy Corner Study Centre.\n\nRegards,\nThe Cozy Corner Study Centre';
+        en = 'Dear $nameEn,\n\nHere is an update regarding your library membership at $libEn.\n\nRegards,\n$libEn';
       } else {
         en = baseMsg;
-        mr = 'सस्नेह नमस्कार $name,\n\n$baseMsg\n\nधन्यवाद,\nद कोझी कॉर्नर स्टडी सेंटर';
-        hi = 'नमस्ते $nameHi,\n\n$baseMsg\n\nधन्यवाद,\nद कोज़ी कॉर्नर स्टडी सेंटर';
+        mr = 'सस्नेह नमस्कार $name,\n\n$baseMsg\n\nधन्यवाद,\n$libEn';
+        hi = 'नमस्ते $nameHi,\n\n$baseMsg\n\nधन्यवाद,\n$libEn';
       }
     }
 

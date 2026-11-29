@@ -584,7 +584,7 @@ class SettingsScreen extends ConsumerWidget {
               _buildSettingsTile(
                 icon: Icons.info_outline_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'About Cozy Corner',
+                title: 'About ${ref.watch(currentLibraryProvider).value?.name.isNotEmpty == true ? ref.watch(currentLibraryProvider).value!.name : 'Study Library'}',
                 subtitle: 'App version, build details & system info',
                 onTap: () => _showAboutAppDialog(context, ref, ver, build),
               ),
@@ -1480,7 +1480,7 @@ class SettingsScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       _buildInfoRow(context, Icons.devices_rounded, 'Platform', _getSafePlatformName()),
                       const SizedBox(height: 8),
-                      _buildInfoRow(context, Icons.copyright_rounded, 'Copyright', '© 2026 Cozy Corner'),
+                      _buildInfoRow(context, Icons.copyright_rounded, 'Copyright', '© ${DateTime.now().year} ${lib?.name.isNotEmpty == true ? lib!.name : 'Study Library'}'),
                     ],
                   ),
                 ),
@@ -1494,11 +1494,12 @@ class SettingsScreen extends ConsumerWidget {
             icon: const Icon(Icons.copy_rounded, size: 16),
             label: const Text('Copy Info'),
             onPressed: () {
+              final activeLibName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Library';
               Clipboard.setData(ClipboardData(
-                text: 'Cozy Corner (Study Library)\n'
+                text: '$activeLibName\n'
                     'Version: v$ver (Build $build)\n'
                     'Platform: ${_getSafePlatformVersion()}\n'
-                    'Library: ${lib?.name ?? 'Cozy Corner'} (ID: ${lib?.id ?? 'N/A'})',
+                    'Library: $activeLibName (ID: ${lib?.id ?? 'N/A'})',
               ));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -1514,7 +1515,7 @@ class SettingsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               showLicensePage(
                 context: context,
-                applicationName: 'Cozy Corner',
+                applicationName: lib?.name.isNotEmpty == true ? lib!.name : 'Study Library',
                 applicationVersion: 'v$ver (Build $build)',
               );
             },

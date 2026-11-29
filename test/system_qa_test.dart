@@ -12109,6 +12109,10 @@ Gender: Female
       final quickCtrlSrc = readProj('lib/features/dashboard/presentation/widgets/quick_control_center_sheet.dart');
       expect(quickCtrlSrc.contains('Icons.logout_rounded'), isTrue);
       expect(quickCtrlSrc.contains('Routes.login'), isTrue);
+
+      final holoSrc = readProj('lib/core/widgets/holographic_card_3d.dart');
+      expect(holoSrc.contains('rotateX'), isFalse);
+      expect(holoSrc.contains('rotateY(flipAngle)'), isTrue);
     });
 
     test('Test 197: REAL-TIME DUPLICATE DETECTION, NORMALIZATION, STRICT VALIDATORS & UNIQUE INDEX RULES', () {

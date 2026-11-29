@@ -2544,7 +2544,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     final bgColor = isDark ? const Color(0xFF2D1214) : const Color(0xFFFEF2F2);
     final borderColor = isDark ? const Color(0xFF991B1B) : const Color(0xFFFECACA);
 
-    final cleanContact = (library?.effectiveContact ?? library?.phone ?? '9403243830').replaceAll(RegExp(r'\D'), '');
+    final cleanContact = (library?.effectiveContact ?? library?.phone ?? '').replaceAll(RegExp(r'\D'), '');
 
     return Container(
       decoration: BoxDecoration(

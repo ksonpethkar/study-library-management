@@ -434,7 +434,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Cozy Corner Study Centre & Silent Reading Hall is equipped with dedicated personal desks, ergonomic chairs, high-speed Wi-Fi, and 24/7 security surveillance.',
+              '$libName is equipped with dedicated personal desks, ergonomic chairs, high-speed Wi-Fi, and 24/7 security surveillance.',
               style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
@@ -1480,7 +1480,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.auto_awesome_rounded,
                     iconColor: const Color(0xFF7C3AED),
-                    title: "What's New in Cozy Corner",
+                    title: "What's New in ${library?.name.isNotEmpty == true ? library!.name : AppConstants.appName}",
                     subtitle: 'Explore latest student tools & automations',
                     onTap: () => WhatsNewService.showChangelog(context, isStudent: true),
                   ),
@@ -1512,7 +1512,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.info_outline_rounded,
                     iconColor: const Color(0xFF2563EB),
-                    title: 'About Cozy Corner',
+                    title: 'About ${library?.name.isNotEmpty == true ? library!.name : AppConstants.appName}',
                     subtitle: 'Facility details & system info',
                     onTap: () => _showAboutDialog(library),
                   ),

@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_library/core/providers/library_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -991,10 +993,18 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                       if (_showWatermark && activeUrl.trim().isNotEmpty)
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: _SecurityWatermarkPainter(
-                                text: 'COZY CORNER STUDY CENTRE • ADMISSION VERIFIED • $dateStr',
-                              ),
+                            child: Consumer(
+                              builder: (_, cRef, _) {
+                                final libName = cRef.watch(currentLibraryProvider).value?.name.trim();
+                                final watermarkBrand = (libName != null && libName.isNotEmpty)
+                                    ? libName.toUpperCase()
+                                    : 'STUDY LIBRARY';
+                                return CustomPaint(
+                                  painter: _SecurityWatermarkPainter(
+                                    text: '$watermarkBrand • ADMISSION VERIFIED • $dateStr',
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),

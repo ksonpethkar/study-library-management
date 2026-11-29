@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
+import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/models/announcement_model.dart';
 
 /// Modal bottom sheet providing an accessible, mobile-optimized reading view
@@ -125,7 +126,9 @@ class _StudentNoticeDetailSheetState
 
   Future<void> _shareNotice() async {
     HapticFeedback.lightImpact();
-    final text = '📢 *${widget.announcement.title}*\n\n${widget.announcement.message}\n\n— The Cozy Corner Study Centre';
+    final libName = ref.read(currentLibraryProvider).value?.name.trim();
+    final safeLib = (libName != null && libName.isNotEmpty) ? libName : 'Study Library';
+    final text = '📢 *${widget.announcement.title}*\n\n${widget.announcement.message}\n\n— $safeLib';
     // ignore: deprecated_member_use
     await Share.share(text, subject: widget.announcement.title);
   }

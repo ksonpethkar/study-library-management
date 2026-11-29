@@ -1926,8 +1926,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                   onPressed: () {
                     final cleanPhone = studentPhone.replaceAll(RegExp(r'[^0-9]'), '');
                     final fullPhone = cleanPhone.startsWith('91') ? cleanPhone : '91$cleanPhone';
+                    final libName = ref.read(currentLibraryProvider).value?.name.trim();
+                    final safeLib = (libName != null && libName.isNotEmpty) ? libName : 'Study Library';
                     final msg = Uri.encodeComponent(
-                      'Hello $studentName, this is regarding your Cozy Corner Study Library $typeLabel request.',
+                      'Hello $studentName, this is regarding your $safeLib $typeLabel request.',
                     );
                     launchUrl(Uri.parse('https://wa.me/$fullPhone?text=$msg'), mode: LaunchMode.externalApplication);
                   },

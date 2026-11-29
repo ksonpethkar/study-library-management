@@ -1805,7 +1805,7 @@ class _SubmissionSuccessViewState extends State<_SubmissionSuccessView>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Welcome to the Cozy Corner family!',
+                        'Welcome to the ${widget.libraryName?.trim().isNotEmpty == true ? widget.libraryName!.trim() : 'Study Library'} family!',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,
