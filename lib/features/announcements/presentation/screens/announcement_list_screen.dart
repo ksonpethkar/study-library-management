@@ -472,6 +472,24 @@ class _AnnouncementListScreenState extends ConsumerState<AnnouncementListScreen>
                                         : FontWeight.normal,
                                   ),
                                 ),
+                                if (announcement.isPinned) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'Pinned • ${announcement.acknowledgedBy.length} ack',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.amber.shade900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                                 if (announcement.expiresAt != null) ...[
                                   const Spacer(),
                                   Icon(
@@ -592,6 +610,7 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
   late AnnouncementPriority _selectedPriority;
   DateTime? _expiresAt;
   late bool _isActive;
+  late bool _isPinned;
   bool _isSaving = false;
 
   bool get _isEditing => widget.announcement != null;
@@ -607,6 +626,7 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
     _selectedPriority = widget.announcement?.priority ?? AnnouncementPriority.general;
     _expiresAt = widget.announcement?.expiresAt;
     _isActive = widget.announcement?.isActive ?? true;
+    _isPinned = widget.announcement?.isPinned ?? false;
   }
 
   @override
@@ -634,6 +654,7 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
           'type': _selectedType.name,
           'priority': _selectedPriority.name,
           'isActive': _isActive,
+          'isPinned': _isPinned,
           'expiresAt': _expiresAt?.toIso8601String(),
         };
         await ref.doc(widget.announcement!.id).update(data);
@@ -647,6 +668,7 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
           type: _selectedType,
           priority: _selectedPriority,
           isActive: _isActive,
+          isPinned: _isPinned,
           createdAt: DateTime.now(),
           expiresAt: _expiresAt,
         );
@@ -919,6 +941,23 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
                   onChanged: _isSaving
                       ? null
                       : (val) => setState(() => _isActive = val),
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Pin to Student Home'),
+                  subtitle: Text(
+                    _isPinned
+                        ? 'Stays pinned on Student Home until student taps "Got it ✓"'
+                        : 'Shown only in Notice Board & toast',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  value: _isPinned,
+                  onChanged: _isSaving
+                      ? null
+                      : (val) => setState(() => _isPinned = val),
                 ),
               ],
             ),

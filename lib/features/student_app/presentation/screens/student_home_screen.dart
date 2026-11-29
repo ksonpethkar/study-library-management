@@ -17,6 +17,7 @@ import 'package:study_library/features/settings/presentation/screens/security_se
 import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/features/announcements/presentation/screens/announcement_list_screen.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_notice_detail_sheet.dart';
+import 'package:study_library/features/student_app/presentation/widgets/student_daily_focus_card.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -808,6 +809,14 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   },
                 ),
 
+                // Pinned Urgent Announcements Banner (remains until student taps "Got it ✓")
+                _buildPinnedAnnouncementsBanner(
+                  context,
+                  theme,
+                  student,
+                  library?.id ?? ref.read(currentLibraryIdProvider) ?? '',
+                ),
+
                 // Dynamic Outstanding Fee Balance / Due Payment Card
                 if ((student.pendingDueBalance ?? 0) > 0) ...[
                   _buildPendingDueCard(
@@ -925,6 +934,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                               theme,
                               student,
                               library?.id ?? ref.read(currentLibraryIdProvider) ?? '',
+                            ),
+                            const SizedBox(height: 14),
+                            StudentDailyFocusCard(
+                              student: student,
+                              seatLabel: seatLabel,
                             ),
                           ],
                         ),
@@ -4816,6 +4830,93 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     final now = DateTime.now();
     final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
     return _studyQuotes[dayOfYear % _studyQuotes.length];
+  }
+
+  Widget _buildPinnedAnnouncementsBanner(
+    BuildContext context,
+    ThemeData theme,
+    StudentModel student,
+    String libraryId,
+  ) {
+    final announcementsAsync = ref.watch(announcementsStreamProvider);
+    final announcements = announcementsAsync.value ?? const [];
+    final pinned = announcements
+        .where(
+          (a) =>
+              a.isActive &&
+              !a.isExpired &&
+              a.isPinned &&
+              !a.acknowledgedBy.contains(student.id),
+        )
+        .toList();
+    if (pinned.isEmpty) return const SizedBox.shrink();
+
+    final top = pinned.first;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF78350F).withValues(alpha: 0.35) : const Color(0xFFFFFBEB),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.push_pin_rounded, color: Color(0xFFD97706), size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    top.title,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    top.message,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () async {
+                if (libraryId.isEmpty) return;
+                try {
+                  await FirebaseFirestore.instance
+                      .collection('libraries')
+                      .doc(libraryId)
+                      .collection('announcements')
+                      .doc(top.id)
+                      .update({
+                    'acknowledgedBy': FieldValue.arrayUnion([student.id]),
+                    'readBy': FieldValue.arrayUnion([student.id]),
+                  });
+                } catch (_) {}
+              },
+              child: const Text('Got it ✓', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildExamCountdownWidget(

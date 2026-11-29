@@ -125,11 +125,15 @@ class _NotFoundScreenState extends ConsumerState<NotFoundScreen>
               child: Icon(Icons.local_library_rounded, size: 18, color: primaryColor),
             ),
             const SizedBox(width: 8),
-            Text(
-              'The Cozy Corner',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+            Flexible(
+              child: Text(
+                'The Cozy Corner',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
           ],
@@ -138,13 +142,13 @@ class _NotFoundScreenState extends ConsumerState<NotFoundScreen>
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 540),
               child: ScaleTransition(
                 scale: _scaleAnimation,
                 child: Container(
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E293B) : Colors.white,
                     borderRadius: BorderRadius.circular(24),
@@ -202,13 +206,17 @@ class _NotFoundScreenState extends ConsumerState<NotFoundScreen>
                           children: [
                             Icon(Icons.warning_amber_rounded, size: 15, color: Colors.amber),
                             SizedBox(width: 6),
-                            Text(
-                              '404 • Page Not Found',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.amber,
-                                letterSpacing: 0.2,
+                            Flexible(
+                              child: Text(
+                                '404 • Page Not Found',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.amber,
+                                  letterSpacing: 0.2,
+                                ),
                               ),
                             ),
                           ],

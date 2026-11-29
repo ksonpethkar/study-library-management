@@ -452,6 +452,28 @@ class DatabaseDiagnosticsService {
       }
     }
 
+    // Invariant Check E: Duplicate Front & Back Gov ID Image Stored on Same Student
+    for (final entry in studentMap.entries) {
+      final s = entry.value;
+      final frontUrl = (s['govIdImageUrl'] ?? '').toString().trim();
+      final backUrl = (s['govIdBackImageUrl'] ?? '').toString().trim();
+      if (frontUrl.isNotEmpty && backUrl.isNotEmpty && frontUrl == backUrl) {
+        issues.add(IntegrityIssue(
+          id: 'dup_gov_id_back_${entry.key}',
+          type: 'duplicate_gov_id_back',
+          severity: IssueSeverity.warning,
+          title: 'Duplicate Back ID on ${s['name'] ?? entry.key}',
+          description: 'Front and Back ID fields store the exact same file. Removing the duplicate Back copy frees Firestore storage.',
+          entityId: entry.key,
+          details: {
+            'studentId': entry.key,
+            'studentName': s['name'] ?? entry.key,
+          },
+          canAutoHeal: true,
+        ));
+      }
+    }
+
     final now = DateTime.now();
     final thirtyDaysAgo = now.subtract(const Duration(days: 30));
     final ninetyDaysAgo = now.subtract(const Duration(days: 90));
@@ -554,6 +576,19 @@ class DatabaseDiagnosticsService {
           });
           syncedRecords++;
           healedDescriptions.add('${issue.title} -> Cleared stale desk from ${issue.details['studentName'] ?? studentId}');
+        }
+      } else if (issue.type == 'duplicate_gov_id_back') {
+        final studentId = issue.details['studentId'] as String?;
+        if (studentId != null && studentId.isNotEmpty) {
+          final sRef = libRef.collection(FirestorePaths.students).doc(studentId);
+          batch.update(sRef, {
+            'govIdBackImageUrl': FieldValue.delete(),
+            'govIdBackDataUrl': FieldValue.delete(),
+            'govIdBackFileName': FieldValue.delete(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          syncedRecords++;
+          healedDescriptions.add('${issue.title} -> Removed duplicate Back ID copy');
         }
       } else if (issue.type == 'ghost_student_id') {
         final seat = issue.details['seat'] as Map<String, dynamic>?;

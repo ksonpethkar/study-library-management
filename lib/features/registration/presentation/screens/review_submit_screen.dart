@@ -22,6 +22,7 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 
 class ReviewSubmitScreen extends ConsumerStatefulWidget {
   const ReviewSubmitScreen({super.key});
@@ -296,7 +297,19 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         throw Exception('You already have a pending registration request for this library. Please wait for admin approval.');
       }
 
-      // 3. Multi-format phone duplicate check (RF-3 Fix)
+      // 3. Privacy-safe unique_index duplicate check across Phone, Email & Gov ID
+      final publicDupes = await DuplicateDetectionService.checkPublicUniqueIndex(
+        libraryId: libraryId,
+        phone: studentPhone,
+        email: regData['email']?.toString(),
+        govIdNumber: regData['govIdNumber']?.toString(),
+      );
+      final publicHardBlock = publicDupes.where((d) => d.isHardBlock).firstOrNull;
+      if (publicHardBlock != null) {
+        throw Exception(publicHardBlock.message);
+      }
+
+      // 3b. Multi-format phone duplicate check (RF-3 Fix)
       if (studentPhone.isNotEmpty) {
         final cleanDigits = studentPhone.replaceAll(RegExp(r'\D'), '');
         final standard10 = cleanDigits.length >= 10
@@ -507,6 +520,13 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
 
       try {
         await requestRef.set(requestPayload);
+        await DuplicateDetectionService.syncUniqueIndex(
+          libraryId: libraryId,
+          phone: studentPhone,
+          email: normalizedEmail,
+          govIdNumber: regData['govIdNumber']?.toString(),
+          status: 'pending',
+        );
       } catch (e) {
         if (softLockAcquired && hasExplicitDesk) {
           try {

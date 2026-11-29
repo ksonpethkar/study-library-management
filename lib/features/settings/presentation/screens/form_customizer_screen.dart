@@ -173,6 +173,14 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
 
     final labelController = TextEditingController(text: current?['label'] ?? '');
     final hintController = TextEditingController(text: current?['hintText'] ?? '');
+    final helperController = TextEditingController(text: current?['helperText'] ?? '');
+    final defaultValueController = TextEditingController(text: current?['defaultValue'] ?? '');
+    final minLengthController = TextEditingController(text: current?['minLength']?.toString() ?? '');
+    final maxLengthController = TextEditingController(text: current?['maxLength']?.toString() ?? '');
+    final minNumberController = TextEditingController(text: current?['minNumber']?.toString() ?? '');
+    final maxNumberController = TextEditingController(text: current?['maxNumber']?.toString() ?? '');
+    String dependsOnFieldId = (current?['dependsOnFieldId'] ?? '').toString();
+    final dependsOnValueController = TextEditingController(text: current?['dependsOnValue'] ?? '');
     final optionsController = TextEditingController(
       text: (current?['options'] as List?)?.join(', ') ?? '',
     );
@@ -267,14 +275,20 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                       DropdownMenuItem(value: 'Number', child: Text('Numeric Number')),
                       DropdownMenuItem(value: 'Phone', child: Text('Phone Number (10-digit)')),
                       DropdownMenuItem(value: 'Email', child: Text('Email Address')),
+                      DropdownMenuItem(value: 'URL', child: Text('Website / URL Link')),
                       DropdownMenuItem(value: 'Dropdown', child: Text('Dropdown Selection')),
+                      DropdownMenuItem(value: 'Radio', child: Text('Single-Choice Chips (Radio)')),
                       DropdownMenuItem(value: 'MultiSelect', child: Text('Multi-Select Tags')),
                       DropdownMenuItem(value: 'Date', child: Text('Date Picker')),
+                      DropdownMenuItem(value: 'Time', child: Text('Time Picker')),
                       DropdownMenuItem(value: 'Toggle', child: Text('Yes / No Toggle Switch')),
+                      DropdownMenuItem(value: 'FileUpload', child: Text('File / Image Attachment')),
+                      DropdownMenuItem(value: 'Signature', child: Text('Digital Signature Pad')),
+                      DropdownMenuItem(value: 'SectionHeader', child: Text('Section Header / Divider')),
                     ],
                     onChanged: isBuiltin ? null : (val) => setDialogState(() => fieldType = val ?? 'Text'),
                   ),
-                  if (fieldType == 'Dropdown' || fieldType == 'MultiSelect') ...[
+                  if (fieldType == 'Dropdown' || fieldType == 'MultiSelect' || fieldType == 'Radio') ...[
                     const SizedBox(height: 14),
                     TextField(
                       controller: optionsController,
@@ -359,6 +373,102 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                           ),
                         ),
                       ],
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: helperController,
+                      decoration: const InputDecoration(
+                        labelText: 'Helper Text (Optional)',
+                        hintText: 'e.g. Shown below field as guidance',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    if (fieldType != 'SectionHeader' && fieldType != 'FileUpload' && fieldType != 'Signature') ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: defaultValueController,
+                        decoration: const InputDecoration(
+                          labelText: 'Default Value (Optional)',
+                          hintText: 'e.g. Yes, General, etc.',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                    if (fieldType == 'Text' || fieldType == 'LongText') ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: minLengthController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Min Length', border: OutlineInputBorder()),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: maxLengthController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Max Length', border: OutlineInputBorder()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (fieldType == 'Number') ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: minNumberController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Min Value', border: OutlineInputBorder()),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: maxNumberController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Max Value', border: OutlineInputBorder()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: _fields.any((f) => f['id'] == dependsOnFieldId && f['id'] != fieldId)
+                          ? dependsOnFieldId
+                          : '',
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Conditional Logic: Show Only When Field...',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('Always Visible (No Condition)')),
+                        ..._fields
+                            .where((f) => f['id'] != fieldId && f['type'] != 'SectionHeader')
+                            .map((f) => DropdownMenuItem(
+                                  value: (f['id'] ?? '').toString(),
+                                  child: Text((f['label'] ?? f['id']).toString(), overflow: TextOverflow.ellipsis),
+                                )),
+                      ],
+                      onChanged: (v) => setDialogState(() => dependsOnFieldId = v ?? ''),
+                    ),
+                    if (dependsOnFieldId.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: dependsOnValueController,
+                        decoration: const InputDecoration(
+                          labelText: 'Equals Value (blank = any non-empty / Yes)',
+                          hintText: 'e.g. Yes, UPSC, Hosteller',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
                     ],
                   ],
                   const SizedBox(height: 14),
@@ -449,7 +559,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                 }
 
                 List<String> options = [];
-                if (fieldType == 'Dropdown' || fieldType == 'MultiSelect') {
+                if (fieldType == 'Dropdown' || fieldType == 'MultiSelect' || fieldType == 'Radio') {
                   options = optionsController.text
                       .split(',')
                       .map((e) => e.trim())
@@ -473,11 +583,16 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                   }
                 }
 
+                final minLen = int.tryParse(minLengthController.text.trim());
+                final maxLen = int.tryParse(maxLengthController.text.trim());
+                final minNum = num.tryParse(minNumberController.text.trim());
+                final maxNum = num.tryParse(maxNumberController.text.trim());
+
                 final item = {
                   'id': isEditing ? current!['id'] : 'custom_${DateTime.now().millisecondsSinceEpoch}',
                   'label': label,
                   'type': fieldType,
-                  'required': isCoreLocked ? true : isRequired,
+                  'required': (fieldType == 'SectionHeader') ? false : (isCoreLocked ? true : isRequired),
                   'visible': isCoreLocked ? true : isVisible,
                   'builtin': isBuiltin,
                   'category': isBuiltin ? (current?['category'] ?? FormFieldCategory.custom) : selectedCategory,
@@ -487,6 +602,15 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                   'showOnExport': showOnExport,
                   'readOnlyForStudent': readOnlyForStudent,
                   if (hintController.text.trim().isNotEmpty) 'hintText': hintController.text.trim(),
+                  if (helperController.text.trim().isNotEmpty) 'helperText': helperController.text.trim(),
+                  if (defaultValueController.text.trim().isNotEmpty) 'defaultValue': defaultValueController.text.trim(),
+                  if (minLen != null) 'minLength': minLen,
+                  if (maxLen != null) 'maxLength': maxLen,
+                  if (minNum != null) 'minNumber': minNum,
+                  if (maxNum != null) 'maxNumber': maxNum,
+                  if (dependsOnFieldId.isNotEmpty) 'dependsOnFieldId': dependsOnFieldId,
+                  if (dependsOnFieldId.isNotEmpty && dependsOnValueController.text.trim().isNotEmpty)
+                    'dependsOnValue': dependsOnValueController.text.trim(),
                   if (rawPattern.isNotEmpty) 'pattern': rawPattern,
                   if (patternErrorController.text.trim().isNotEmpty) 'patternError': patternErrorController.text.trim(),
                   if (options.isNotEmpty) 'options': options,
@@ -959,6 +1083,18 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                       : (v) => setState(() => field['visible'] = v),
                 ),
               ),
+              if (!isBuiltin)
+                IconButton(
+                  icon: const Icon(Icons.copy_rounded, size: 17),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Duplicate field',
+                  onPressed: () {
+                    final copy = Map<String, dynamic>.from(field);
+                    copy['id'] = 'custom_${DateTime.now().millisecondsSinceEpoch}';
+                    copy['label'] = '${field['label'] ?? 'Field'} (Copy)';
+                    setState(() => _fields.insert(index + 1, copy));
+                  },
+                ),
               IconButton(
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 visualDensity: VisualDensity.compact,

@@ -1,82 +1,82 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
-$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={d46:function d46(){},d52:function d52(){},
-dKW(){return new C.Gq(null)},
-Gq:function Gq(d){this.a=d},
-afY:function afY(d,e){var _=this
+$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={d62:function d62(){},d6Z:function d6Z(){},
+dN0(){return new C.Gu(null)},
+Gu:function Gu(d){this.a=d},
+ag6:function ag6(d,e){var _=this
 _.w=$
 _.z=_.y=_.x=!1
 _.e8$=d
-_.bx$=e
+_.by$=e
 _.d=$
 _.c=_.a=null},
-ceb:function ceb(d){this.a=d},
-ce9:function ce9(d){this.a=d},
-cea:function cea(d){this.a=d},
-cec:function cec(d){this.a=d},
-ced:function ced(d){this.a=d},
-cei:function cei(){},
-ceg:function ceg(d){this.a=d},
-ceh:function ceh(d){this.a=d},
-cej:function cej(d){this.a=d},
-cek:function cek(d){this.a=d},
-cee:function cee(d){this.a=d},
-cef:function cef(d){this.a=d},
-cel:function cel(d){this.a=d},
-ce8:function ce8(){},
-ce7:function ce7(){},
-ce6:function ce6(d,e,f){this.a=d
+cf8:function cf8(d){this.a=d},
+cf6:function cf6(d){this.a=d},
+cf7:function cf7(d){this.a=d},
+cf9:function cf9(d){this.a=d},
+cfa:function cfa(d){this.a=d},
+cff:function cff(){},
+cfd:function cfd(d){this.a=d},
+cfe:function cfe(d){this.a=d},
+cfg:function cfg(d){this.a=d},
+cfh:function cfh(d){this.a=d},
+cfb:function cfb(d){this.a=d},
+cfc:function cfc(d){this.a=d},
+cfi:function cfi(d){this.a=d},
+cf5:function cf5(){},
+cf4:function cf4(){},
+cf3:function cf3(d,e,f){this.a=d
 this.b=e
 this.c=f},
-ce1:function ce1(){},
-ce0:function ce0(){},
-ce_:function ce_(d,e){this.a=d
+ceZ:function ceZ(){},
+ceY:function ceY(){},
+ceX:function ceX(d,e){this.a=d
 this.b=e},
-cdY:function cdY(d,e){this.a=d
+ceV:function ceV(d,e){this.a=d
 this.b=e},
-cdZ:function cdZ(){},
-ce2:function ce2(d){this.a=d},
-ce3:function ce3(d){this.a=d},
-ce4:function ce4(d,e){this.a=d
+ceW:function ceW(){},
+cf_:function cf_(d){this.a=d},
+cf0:function cf0(d){this.a=d},
+cf1:function cf1(d,e){this.a=d
 this.b=e},
-ce5:function ce5(d){this.a=d},
-al7:function al7(){}},D
+cf2:function cf2(d){this.a=d},
+ali:function ali(){}},D
 J=c[1]
 A=c[0]
 B=c[2]
 C=a.updateHolder(c[10],C)
 D=c[24]
-C.Gq.prototype={
-a6(){return new C.afY(null,null)}}
-C.afY.prototype={
-au(){this.aE()
-this.w=A.I6(null,0,3,this)},
+C.Gu.prototype={
+a6(){return new C.ag6(null,null)}}
+C.ag6.prototype={
+aq(){this.aE()
+this.w=A.Ia(null,0,3,this)},
 t(){var x=this.w
 x===$&&A.b()
 x.t()
-this.aX8()},
-OX(d){return this.brB(d)},
-brB(d){var x=0,w=A.o(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
-var $async$OX=A.j(function(e,f){if(e===1){t.push(f)
-x=u}for(;;)switch(x){case 0:l=r.gV()
-k=l.G($.aE(),y.T)
+this.aXn()},
+P1(d){return this.brR(d)},
+brR(d){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
+var $async$P1=A.j(function(e,f){if(e===1){t.push(f)
+x=u}for(;;)switch(x){case 0:l=r.gU()
+k=l.G($.aD(),y.T)
 if(k==null||k.length===0){x=1
 break}n=r.c
 n.toString
 x=3
-return A.d(A.bP(null,null,!0,null,new C.ceb(d),n,null,!0,!0,y.y),$async$OX)
+return A.d(A.bM(null,null,!0,null,new C.cf8(d),n,null,!0,!0,y.y),$async$P1)
 case 3:if(f!==!0){x=1
-break}r.u(new C.cec(r))
-A.Ak()
+break}r.u(new C.cf9(r))
+A.Ar()
 u=5
-q=l.G($.QT(),y.b)
+q=l.G($.QY(),y.b)
 x=8
-return A.d(q.a_S(k,d),$async$OX)
+return A.d(q.a_Z(k,d),$async$P1)
 case 8:p=f
-l.c0($.amU())
-l.c0($.d8y())
-l.c0($.amQ())
+l.c0($.an4())
+l.c0($.dav())
+l.c0($.an0())
 l=r.c
-if(l!=null)l.M(y.q).f.a2(A.aV(null,null,null,B.at,B.ab,B.z,null,A.c("\u2713 Auto-Heal Complete: "+p.a+" desks released, "+p.b+" ghost IDs cleaned, "+p.c+" student records synced.",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(l!=null)l.L(y.q).f.a2(A.aR(null,null,null,B.au,B.aa,B.z,null,A.c("\u2713 Auto-Heal Complete: "+p.a+" desks released, "+p.b+" ghost IDs cleaned, "+p.c+" student records synced.",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 s.push(7)
 x=6
 break
@@ -84,42 +84,42 @@ case 5:u=4
 j=t.pop()
 o=A.aa(j)
 l=r.c
-if(l!=null)l.M(y.q).f.a2(A.aV(null,null,null,B.a7,null,B.z,null,A.c("Failed to auto-heal: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(l!=null)l.L(y.q).f.a2(A.aR(null,null,null,B.a7,null,B.z,null,A.c("Failed to auto-heal: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 s.push(7)
 x=6
 break
 case 4:s=[2]
 case 6:u=2
-if(r.c!=null)r.u(new C.ced(r))
+if(r.c!=null)r.u(new C.cfa(r))
 x=s.pop()
 break
-case 7:case 1:return A.m(v,w)
-case 2:return A.l(t.at(-1),w)}})
-return A.n($async$OX,w)},
-Dq(d,e,f){return this.brH(!1,e,f)},
-brG(d,e){return this.Dq(!1,d,e)},
-brH(d,e,f){var x=0,w=A.o(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
-var $async$Dq=A.j(function(g,h){if(g===1){t.push(h)
-x=u}for(;;)switch(x){case 0:l=r.gV()
-k=l.G($.aE(),y.T)
+case 7:case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$P1,w)},
+Ds(d,e,f){return this.brX(!1,e,f)},
+brW(d,e){return this.Ds(!1,d,e)},
+brX(d,e,f){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
+var $async$Ds=A.j(function(g,h){if(g===1){t.push(h)
+x=u}for(;;)switch(x){case 0:l=r.gU()
+k=l.G($.aD(),y.T)
 if(k==null||k.length===0){x=1
 break}n=r.c
 n.toString
 x=3
-return A.d(A.bP(null,null,!0,null,new C.cei(),n,null,!0,!0,y.y),$async$Dq)
+return A.d(A.bM(null,null,!0,null,new C.cff(),n,null,!0,!0,y.y),$async$Ds)
 case 3:if(h!==!0){x=1
-break}r.u(new C.cej(r))
-A.Ak()
+break}r.u(new C.cfg(r))
+A.Ar()
 u=5
-q=l.G($.QT(),y.b)
+q=l.G($.QY(),y.b)
 x=8
-return A.d(q.Fw(k,!1,e,f),$async$Dq)
+return A.d(q.Fy(k,!1,e,f),$async$Ds)
 case 8:p=h
-l.c0($.amU())
-l.c0($.d8y())
-l.c0($.amQ())
+l.c0($.an4())
+l.c0($.dav())
+l.c0($.an0())
 l=r.c
-if(l!=null)l.M(y.q).f.a2(A.aV(null,null,null,B.at,B.ab,B.z,null,A.c("\u2713 Cleanup Complete: Pruned "+p.a+" old notifications & "+p.b+" trash records.",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(l!=null)l.L(y.q).f.a2(A.aR(null,null,null,B.au,B.aa,B.z,null,A.c("\u2713 Cleanup Complete: Pruned "+p.a+" old notifications & "+p.b+" trash records.",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 s.push(7)
 x=6
 break
@@ -127,45 +127,45 @@ case 5:u=4
 j=t.pop()
 o=A.aa(j)
 l=r.c
-if(l!=null)l.M(y.q).f.a2(A.aV(null,null,null,B.a7,null,B.z,null,A.c("Cleanup failed: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(l!=null)l.L(y.q).f.a2(A.aR(null,null,null,B.a7,null,B.z,null,A.c("Cleanup failed: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 s.push(7)
 x=6
 break
 case 4:s=[2]
 case 6:u=2
-if(r.c!=null)r.u(new C.cek(r))
+if(r.c!=null)r.u(new C.cfh(r))
 x=s.pop()
 break
-case 7:case 1:return A.m(v,w)
-case 2:return A.l(t.at(-1),w)}})
-return A.n($async$Dq,w)},
-WA(){var x=0,w=A.o(y.H),v,u=this,t,s,r,q,p,o,n,m
-var $async$WA=A.j(function(d,e){if(d===1)return A.l(e,w)
-for(;;)switch(x){case 0:n=u.gV()
-m=n.G($.aE(),y.T)
+case 7:case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$Ds,w)},
+WE(){var x=0,w=A.n(y.H),v,u=this,t,s,r,q,p,o,n,m
+var $async$WE=A.j(function(d,e){if(d===1)return A.k(e,w)
+for(;;)switch(x){case 0:n=u.gU()
+m=n.G($.aD(),y.T)
 if((m==null?"":m).length===0){x=1
-break}t=n.G($.amQ(),y.J)
-s=n.G($.amU(),y.t)
+break}t=n.G($.an0(),y.J)
+s=n.G($.an4(),y.t)
 r=t.gA()
 q=s.gA()
-if(r==null||q==null){u.c.M(y.q).f.a2(D.cgf)
+if(r==null||q==null){u.c.L(y.q).f.a2(D.cha)
 x=1
-break}p=B.cU.bI(n.G($.QT(),y.b).aNo(r,q))
-o="cozy_corner_diagnostics_"+A.aL("yyyyMMdd_HHmmss",null).aa(new A.ad(Date.now(),0,!1))+".txt"
+break}p=B.ct.bs(n.G($.QY(),y.b).aND(r,q))
+o="cozy_corner_diagnostics_"+A.aL("yyyyMMdd_HHmmss",null).a9(new A.ad(Date.now(),0,!1))+".txt"
 x=3
-return A.d(A.nU(new Uint8Array(A.co(p)),o,"text/plain"),$async$WA)
+return A.d(A.nW(new Uint8Array(A.cp(p)),o,"text/plain"),$async$WE)
 case 3:n=u.c
-if(n!=null)n.M(y.q).f.a2(A.aV(null,null,null,B.at,null,B.z,null,A.c("Diagnostic report saved ("+o+") \u2713",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
-case 1:return A.m(v,w)}})
-return A.n($async$WA,w)},
-Yi(){var x=0,w=A.o(y.H),v=1,u=[],t=this,s,r,q,p,o,n
-var $async$Yi=A.j(function(d,e){if(d===1){u.push(e)
+if(n!=null)n.L(y.q).f.a2(A.aR(null,null,null,B.au,null,B.z,null,A.c("Diagnostic report saved ("+o+") \u2713",null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+case 1:return A.l(v,w)}})
+return A.m($async$WE,w)},
+Yo(){var x=0,w=A.n(y.H),v=1,u=[],t=this,s,r,q,p,o,n
+var $async$Yo=A.j(function(d,e){if(d===1){u.push(e)
 x=v}for(;;)switch(x){case 0:v=3
-s=A.d6("https://console.firebase.google.com/project/study-lib-mgmt-2026/usage",0,null)
+s=A.d7("https://console.firebase.google.com/project/study-lib-mgmt-2026/usage",0,null)
 x=6
-return A.d(A.fl(s,B.dH),$async$Yi)
+return A.d(A.fn(s,B.dI),$async$Yo)
 case 6:r=e
-if(!r&&t.c!=null)t.c.M(y.q).f.a2(D.cgR)
+if(!r&&t.c!=null)t.c.L(y.q).f.a2(D.chN)
 v=1
 x=5
 break
@@ -173,151 +173,151 @@ case 3:v=2
 n=u.pop()
 q=A.aa(n)
 o=t.c
-if(o!=null)o.M(y.q).f.a2(A.aV(null,null,null,null,null,B.z,null,A.c("Failed to open link: "+A.q(q),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(o!=null)o.L(y.q).f.a2(A.aR(null,null,null,null,null,B.z,null,A.c("Failed to open link: "+A.q(q),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
 break
-case 5:return A.m(null,w)
-case 1:return A.l(u.at(-1),w)}})
-return A.n($async$Yi,w)},
-YY(){var x=0,w=A.o(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i
-var $async$YY=A.j(function(d,e){if(d===1){t.push(e)
+case 5:return A.l(null,w)
+case 1:return A.k(u.at(-1),w)}})
+return A.m($async$Yo,w)},
+Z3(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i
+var $async$Z3=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:if(r.z){x=1
-break}r.u(new C.cee(r))
-A.Ak()
+break}r.u(new C.cfb(r))
+A.Ar()
 u=4
-n=r.gV()
-m=n.Bs($.amQ().gNH(),y.O)
-l=$.amU()
+n=r.gU()
+m=n.Bs($.an0().gNL(),y.O)
+l=$.an4()
 x=7
-return A.d(A.hz(A.a([m,n.Bs(l.gNH(),y.o)],y.D),!1,y.C),$async$YY)
+return A.d(A.hx(A.a([m,n.Bs(l.gNL(),y.o)],y.D),!1,y.C),$async$Z3)
 case 7:q=n.G(l,y.t).gA()
 n=r.c
 if(n!=null){m=q
 k=m==null?null:m.d.length
 p=k==null?0:k
-n=n.M(y.q).f
-m=A.W(J.p(p,0)?B.bS:B.cX,B.B,null,null,20)
-m=A.u(A.a([m,B.D,A.J(A.c(J.p(p,0)?"Diagnostic Scan Complete: Database invariants 100% verified.":"Diagnostic Scan Complete: Found "+A.q(p)+" issue(s) to review.",null,null,null,null,null,null,null,null),1,null)],y.p),B.k,B.f,B.i,0,null,null)
-n.a2(A.aV(null,null,null,J.p(p,0)?B.at:B.d3,B.ab,B.z,null,m,null,B.jv,null,null,null,null,null,null,null,null,null,null))}s.push(6)
+n=n.L(y.q).f
+m=A.W(J.p(p,0)?B.bU:B.cV,B.B,null,null,20)
+m=A.u(A.a([m,B.D,A.K(A.c(J.p(p,0)?"Diagnostic Scan Complete: Database invariants 100% verified.":"Diagnostic Scan Complete: Found "+A.q(p)+" issue(s) to review.",null,null,null,null,null,null,null,null),1,null)],y.p),B.k,B.f,B.i,0,null,null)
+n.a2(A.aR(null,null,null,J.p(p,0)?B.au:B.cS,B.aa,B.z,null,m,null,B.jy,null,null,null,null,null,null,null,null,null,null))}s.push(6)
 x=5
 break
 case 4:u=3
 i=t.pop()
 o=A.aa(i)
 n=r.c
-if(n!=null)n.M(y.q).f.a2(A.aV(null,null,null,B.cf,B.ab,B.z,null,A.c("Diagnostic scan failed: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
+if(n!=null)n.L(y.q).f.a2(A.aR(null,null,null,B.cc,B.aa,B.z,null,A.c("Diagnostic scan failed: "+A.q(o),null,null,null,null,null,null,null,null),null,B.L,null,null,null,null,null,null,null,null,null,null))
 s.push(6)
 x=5
 break
 case 3:s=[2]
 case 5:u=2
-if(r.c!=null)r.u(new C.cef(r))
+if(r.c!=null)r.u(new C.cfc(r))
 x=s.pop()
 break
-case 6:case 1:return A.m(v,w)
-case 2:return A.l(t.at(-1),w)}})
-return A.n($async$YY,w)},
-P(d){var x,w,v,u,t=this,s=null,r=A.G(d),q=r.ax.a===B.aw,p=t.gV(),o=p.a4($.amQ(),y.J),n=p.a4($.amU(),y.t)
-p=A.aK(s,s,s,B.bI,s,s,new C.cel(d),s,s,s,"Back to Settings",s)
-x=A.aK(s,s,s,B.wi,s,s,t.gb93(),s,s,s,"Download Diagnostic Report",s)
+case 6:case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$Z3,w)},
+P(d){var x,w,v,u,t=this,s=null,r=A.H(d),q=r.ax.a===B.ax,p=t.gU(),o=p.a4($.an0(),y.J),n=p.a4($.an4(),y.t)
+p=A.aK(s,s,s,B.bI,s,s,new C.cfi(d),s,s,s,"Back to Settings",s)
+x=A.aK(s,s,s,B.wo,s,s,t.gb9n(),s,s,s,"Download Diagnostic Report",s)
 w=t.z
-v=w?B.NJ:B.hD
+v=w?B.NR:B.hG
 u=y.p
-v=A.a([x,A.aK(s,s,s,v,s,s,w?s:t.gayb(),s,s,s,"Refresh Metrics & Re-Scan",s)],u)
+v=A.a([x,A.aK(s,s,s,v,s,s,w?s:t.gaym(),s,s,s,"Refresh Metrics & Re-Scan",s)],u)
 x=t.w
 x===$&&A.b()
-p=A.cu(v,s,s,!0,!0,s,A.xd(x,s,s,2,!0,s,B.HT,s,s,s,B.kX,D.bPa,s,s),1,s,s,s,!1,s,!1,s,s,p,s,!0,s,s,s,s,s,D.ax3,s,s,s,1,s,!0)
+p=A.cv(v,s,s,!0,!0,s,A.xh(x,s,s,2,!0,s,B.HZ,s,s,s,B.kZ,D.bPZ,s,s),1,s,s,s,!1,s,!1,s,s,p,s,!0,s,s,s,s,s,D.axh,s,s,s,1,s,!0)
 x=t.w
-return A.cf(p,s,A.Cq(A.a([t.b1Y(d,r,q,o),t.b18(d,r,q,n),t.b1s(d,r,q,n)],u),x),s,!1,s,s)},
-b1Y(d,e,f,g){return A.eQ(g,new C.ce6(this,f,e),new C.ce7(),new C.ce8())},
-b18(d,e,f,g){return A.eQ(g,new C.ce_(this,e),new C.ce0(),new C.ce1())},
-b1s(d,e,f,g){var x,w,v,u,t,s,r,q=this,p=null,o=g.gA(),n=e.ok,m=n.w
-m=A.c("Stale Document Pruning",p,p,p,p,m==null?p:m.b_(B.w),p,p,p)
+return A.ch(p,s,A.Cv(A.a([t.b2g(d,r,q,o),t.b1p(d,r,q,n),t.b1J(d,r,q,n)],u),x),s,!1,s,s)},
+b2g(d,e,f,g){return A.eU(g,new C.cf3(this,f,e),new C.cf4(),new C.cf5())},
+b1p(d,e,f,g){return A.eU(g,new C.ceX(this,e),new C.ceY(),new C.ceZ())},
+b1J(d,e,f,g){var x,w,v,u,t,s,r,q=this,p=null,o=g.gA(),n=e.ok,m=n.w
+m=A.c("Stale Document Pruning",p,p,p,p,m==null?p:m.b0(B.w),p,p,p)
 n=A.c("Safely trim obsolete alerts and expired trash to keep collections lightweight",p,p,p,p,n.Q,p,p,p)
 x=o==null
 w=x?p:o.e
 if(w==null)w=0
-w=q.aoQ(B.aP,w,"Removes old read alerts from student notification inboxes while preserving active notices.",D.aIC,new C.ce2(q),"Prune Read Notifications (>30 Days)")
+w=q.aoZ(B.aN,w,"Removes old read alerts from student notification inboxes while preserving active notices.",D.aJ_,new C.cf_(q),"Prune Read Notifications (>30 Days)")
 x=x?p:o.f
 if(x==null)x=0
-x=q.aoQ(B.p3,x,"Permanently deletes soft-deleted records past their 30-day recovery window.",B.Al,new C.ce3(q),"Purge Expired Recycle Bin (>30 Days)")
+x=q.aoZ(B.pb,x,"Permanently deletes soft-deleted records past their 30-day recovery window.",B.Aq,new C.cf0(q),"Purge Expired Recycle Bin (>30 Days)")
 v=A.i(14)
 u=e.ch.m(0.3)
-u=A.bO(A.bZ(!1,B.k7,p,p,!0,p,p,p,!0,p,p,D.atg,p,p,p,p,p,!1,p,p,p,p,p,D.cBj,p,p,D.cFX,p,A.l0(D.cyQ,new C.ce4(q,d),p),p),p,p,0,p,p,new A.at(v,new A.aI(u,1,B.S,-1)))
+u=A.bR(A.c_(!1,B.k8,p,p,!0,p,p,p,!0,p,p,D.atu,p,p,p,p,p,!1,p,p,p,p,p,D.cCt,p,p,D.cHg,p,A.l0(D.czW,new C.cf1(q,d),p),p),p,p,0,p,p,new A.at(v,new A.aI(u,1,B.S,-1)))
 v=q.y
-t=v?B.iD:B.B0
+t=v?B.iF:B.B7
 s=A.c(v?"Cleaning Database...":"Run Safe 1-Tap Database Cleanup",p,p,p,p,p,p,p,p)
-r=A.b4(B.p3,p,p,p,B.ci,new A.at(A.i(12),B.E),p,p,p)
-return A.fo(A.a([m,n,B.P,w,B.F,x,B.F,u,B.aY,A.bt(t,s,q.y?p:new C.ce5(q),r)],y.p),p,B.ax,p,p,!1)},
-aoS(d,e,f,g,h,i,j,k){var x=null,w=A.auO("#,##,###"),v=f==null?w.aa(e)+" "+k:f,u=i==null?w.aa(h)+" "+k:i,t=y.p
-return A.z(A.a([A.u(A.a([A.J(A.c(g,x,B.Y,x,x,B.dQ,x,x,x),2,x),B.am,A.J(A.c(v+" / "+u+" ("+B.l.S(j*100,1)+"%)",2,B.Y,x,x,A.A(x,x,d,x,x,x,x,x,x,x,x,12,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),B.oq,x,x),3,x)],t),B.x,B.f,B.i,0,x,x),B.az,A.iL(A.i(4),A.yK(d.m(0.15),x,x,8,j,new A.qq(d,y.K)),B.bO)],t),B.x,x,B.f,B.i,0,B.o)},
-aoR(d,e,f,g,h,i){return this.aoS(d,e,null,f,g,null,h,i)},
-b1X(d,e,f,g,h){return this.aoS(d,null,e,f,null,g,h,"")},
-zq(d,e,f,g,h){var x,w,v,u,t,s,r,q,p=null,o=this.c
+r=A.b3(B.pb,p,p,p,B.ck,new A.at(A.i(12),B.F),p,p,p)
+return A.fs(A.a([m,n,B.Q,w,B.E,x,B.E,u,B.aY,A.bs(t,s,q.y?p:new C.cf2(q),r)],y.p),p,B.az,p,p,!1)},
+ap0(d,e,f,g,h,i,j,k){var x=null,w=A.av0("#,##,###"),v=f==null?w.a9(e)+" "+k:f,u=i==null?w.a9(h)+" "+k:i,t=y.p
+return A.z(A.a([A.u(A.a([A.K(A.c(g,x,B.Y,x,x,B.dK,x,x,x),2,x),B.an,A.K(A.c(v+" / "+u+" ("+B.l.S(j*100,1)+"%)",2,B.Y,x,x,A.A(x,x,d,x,x,x,x,x,x,x,x,12,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),B.ow,x,x),3,x)],t),B.x,B.f,B.i,0,x,x),B.aA,A.iL(A.i(4),A.yP(d.m(0.15),x,x,8,j,new A.qu(d,y.K)),B.bP)],t),B.x,x,B.f,B.i,0,B.o)},
+ap_(d,e,f,g,h,i){return this.ap0(d,e,null,f,g,null,h,i)},
+b2f(d,e,f,g,h){return this.ap0(d,null,e,f,null,g,h,"")},
+zr(d,e,f,g,h){var x,w,v,u,t,s,r,q,p=null,o=this.c
 o.toString
-o=A.G(o).ax
-x=o.a===B.aw
+o=A.H(o).ax
+x=o.a===B.ax
 w=d.m(x?0.15:0.08)
 v=A.i(14)
-u=A.a5(d.m(x?0.35:0.2),1)
+u=A.a3(d.m(x?0.35:0.2),1)
 t=A.W(f,d,p,p,18)
 s=y.p
-t=A.u(A.a([t,B.am,A.J(A.c(h,p,B.Y,p,p,A.A(p,p,x?B.B:d,p,p,p,p,p,p,p,p,12,p,p,B.w,p,p,!0,p,p,p,p,p,p,p,p),p,p,p),1,p)],s),B.k,B.f,B.i,0,p,p)
-r=A.c(e,1,B.Y,p,p,B.dK,p,p,p)
+t=A.u(A.a([t,B.an,A.K(A.c(h,p,B.Y,p,p,A.A(p,p,x?B.B:d,p,p,p,p,p,p,p,p,12,p,p,B.w,p,p,!0,p,p,p,p,p,p,p,p),p,p,p),1,p)],s),B.k,B.f,B.i,0,p,p)
+r=A.c(e,1,B.Y,p,p,B.dL,p,p,p)
 q=o.rx
-return A.w(p,A.z(A.a([t,r,A.c(g,1,B.Y,p,p,A.A(p,p,q==null?o.k3:q,p,p,p,p,p,p,p,p,11,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p,p)],s),B.x,p,B.au,B.i,0,B.o),B.n,p,p,new A.x(w,p,u,v,p,p,B.u),p,p,p,p,B.aS,p,p,p)},
-aoQ(d,e,f,g,h,i){var x,w,v,u,t,s,r,q,p,o=null,n=this.c
+return A.w(p,A.z(A.a([t,r,A.c(g,1,B.Y,p,p,A.A(p,p,q==null?o.k3:q,p,p,p,p,p,p,p,p,11,p,p,p,p,p,!0,p,p,p,p,p,p,p,p),p,p,p)],s),B.x,p,B.av,B.i,0,B.o),B.n,p,p,new A.x(w,p,u,v,p,p,B.t),p,p,p,p,B.aR,p,p,p)},
+aoZ(d,e,f,g,h,i){var x,w,v,u,t,s,r,q,p,o=null,n=this.c
 n.toString
-x=A.G(n)
+x=A.H(n)
 n=A.i(14)
 w=x.ch.m(0.3)
-v=A.cU(d.m(0.15),o,A.W(g,d,o,o,20),o,o,o)
+v=A.cV(d.m(0.15),o,A.W(g,d,o,o,20),o,o,o)
 u=y.p
-t=A.J(A.z(A.a([A.c(i,o,o,o,o,B.cl,o,o,o),A.c(f,o,o,o,o,B.e8,o,o,o)],u),B.x,o,B.f,B.i,0,B.o),1,o)
+t=A.K(A.z(A.a([A.c(i,o,o,o,o,B.cg,o,o,o),A.c(f,o,o,o,o,B.dS,o,o,o)],u),B.x,o,B.f,B.i,0,B.o),1,o)
 s=e>0
-r=s?d.m(0.15):B.aI.m(0.15)
+r=s?d.m(0.15):B.aJ.m(0.15)
 q=A.i(8)
 p=""+e
-v=A.a([A.u(A.a([v,B.a3,t,A.w(o,A.c(p+" ready",o,o,o,o,A.A(o,o,s?d:B.aI,o,o,o,o,o,o,o,o,12,o,o,B.w,o,o,!0,o,o,o,o,o,o,o,o),o,o,o),B.n,o,o,new A.x(r,o,o,q,o,o,B.u),o,o,o,o,B.cW,o,o,o)],u),B.k,B.f,B.i,0,o,o)],u)
-if(s){t=A.b4(o,o,d,o,o,o,o,o,B.ay)
-B.h.B(v,A.a([B.af,new A.fx(B.e0,o,o,A.ux(A.c("Clean "+p+" Records",o,o,o,o,o,o,o,o),h,t),o)],u))}return A.bO(new A.T(B.hX,A.z(v,B.x,o,B.f,B.i,0,B.o),o),o,o,0,o,o,new A.at(n,new A.aI(w,1,B.S,-1)))}}
-C.al7.prototype={
-t(){var x=this,w=x.bx$
-if(w!=null)w.a7(x.gf_())
-x.bx$=null
+v=A.a([A.u(A.a([v,B.a3,t,A.w(o,A.c(p+" ready",o,o,o,o,A.A(o,o,s?d:B.aJ,o,o,o,o,o,o,o,o,12,o,o,B.w,o,o,!0,o,o,o,o,o,o,o,o),o,o,o),B.n,o,o,new A.x(r,o,o,q,o,o,B.t),o,o,o,o,B.d0,o,o,o)],u),B.k,B.f,B.i,0,o,o)],u)
+if(s){t=A.b3(o,o,d,o,o,o,o,o,B.ao)
+B.h.B(v,A.a([B.ai,new A.fA(B.dT,o,o,A.qC(A.c("Clean "+p+" Records",o,o,o,o,o,o,o,o),h,t),o)],u))}return A.bR(new A.S(B.i1,A.z(v,B.x,o,B.f,B.i,0,B.o),o),o,o,0,o,o,new A.at(n,new A.aI(w,1,B.S,-1)))}}
+C.ali.prototype={
+t(){var x=this,w=x.by$
+if(w!=null)w.a8(x.gf_())
+x.by$=null
 x.aA()},
 co(){this.cS()
 this.cP()
 this.f0()}}
 var z=a.updateTypes(["au<~>()"])
-C.d46.prototype={
-$1(d){return this.aNc(d)},
-aNc(d){var x=0,w=A.o(y._),v,u
-var $async$$1=A.j(function(e,f){if(e===1)return A.l(f,w)
-for(;;)switch(x){case 0:u=d.a4($.aE(),y.T)
-if(u==null||u.length===0)throw A.r(A.bN("No active library selected."))
+C.d62.prototype={
+$1(d){return this.aNr(d)},
+aNr(d){var x=0,w=A.n(y._),v,u
+var $async$$1=A.j(function(e,f){if(e===1)return A.k(f,w)
+for(;;)switch(x){case 0:u=d.a4($.aD(),y.T)
+if(u==null||u.length===0)throw A.r(A.bP("No active library selected."))
 x=3
-return A.d(d.a4($.QT(),y.b).JM(u),$async$$1)
+return A.d(d.a4($.QY(),y.b).JR(u),$async$$1)
 case 3:v=f
 x=1
 break
-case 1:return A.m(v,w)}})
-return A.n($async$$1,w)},
-$S:1854}
-C.d52.prototype={
-$1(d){return this.aNd(d)},
-aNd(d){var x=0,w=A.o(y.P),v,u=2,t=[],s,r,q,p,o,n
+case 1:return A.l(v,w)}})
+return A.m($async$$1,w)},
+$S:1858}
+C.d6Z.prototype={
+$1(d){return this.aNs(d)},
+aNs(d){var x=0,w=A.n(y.P),v,u=2,t=[],s,r,q,p,o,n
 var $async$$1=A.j(function(e,f){if(e===1){t.push(f)
-x=u}for(;;)switch(x){case 0:o=d.a4($.aE(),y.T)
-if(o==null||o.length===0)throw A.r(A.bN("No active library selected."))
+x=u}for(;;)switch(x){case 0:o=d.a4($.aD(),y.T)
+if(o==null||o.length===0)throw A.r(A.bP("No active library selected."))
 x=3
-return A.d(d.a4($.QT(),y.b).t3(o),$async$$1)
+return A.d(d.a4($.QY(),y.b).t5(o),$async$$1)
 case 3:s=f
 u=5
 x=8
-return A.d(A.cr(),$async$$1)
+return A.d(A.cl(),$async$$1)
 case 8:r=f
 x=9
 return A.d(r.bd("Int","last_health_scan_ms_"+o,Date.now()),$async$$1)
@@ -338,212 +338,212 @@ break
 case 7:v=s
 x=1
 break
-case 1:return A.m(v,w)
-case 2:return A.l(t.at(-1),w)}})
-return A.n($async$$1,w)},
-$S:1855}
-C.ceb.prototype={
-$1(d){var x=null,w=A.c("This will automatically release "+this.a.ga1Z()+" orphaned/misaligned desks and clear ghost student IDs. All changes will be logged in the library audit trail.\n\nProceed?",x,x,x,x,x,x,x,x)
-return A.ci(A.a([A.bp(B.b1,x,x,x,new C.ce9(d),x,x),A.cA(D.cC8,new C.cea(d),A.b4(B.at,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,D.caj,x)},
-$S:6}
-C.ce9.prototype={
-$0(){A.a8(this.a,!1).R(!1)
+case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$$1,w)},
+$S:1859}
+C.cf8.prototype={
+$1(d){var x=null,w=A.c("This will automatically release "+this.a.ga26()+" orphaned/misaligned desks and clear ghost student IDs. All changes will be logged in the library audit trail.\n\nProceed?",x,x,x,x,x,x,x,x)
+return A.c6(A.a([A.bi(B.b1,x,x,x,new C.cf6(d),x,x),A.ct(D.cDm,new C.cf7(d),A.b3(B.au,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,D.cbd,x)},
+$S:5}
+C.cf6.prototype={
+$0(){A.a7(this.a,!1).R(!1)
 return null},
 $S:0}
-C.cea.prototype={
-$0(){A.a8(this.a,!1).R(!0)
+C.cf7.prototype={
+$0(){A.a7(this.a,!1).R(!0)
 return null},
 $S:0}
-C.cec.prototype={
+C.cf9.prototype={
 $0(){return this.a.x=!0},
 $S:0}
-C.ced.prototype={
+C.cfa.prototype={
 $0(){return this.a.x=!1},
 $S:0}
-C.cei.prototype={
+C.cff.prototype={
 $1(d){var x=null
-return A.ci(A.a([A.bp(B.b1,x,x,x,new C.ceg(d),x,x),A.cA(D.cu4,new C.ceh(d),A.b4(B.p3,x,x,x,x,x,x,x,x))],y.p),x,x,D.cxv,x,x,x,D.cah,x)},
-$S:6}
-C.ceg.prototype={
-$0(){A.a8(this.a,!1).R(!1)
+return A.c6(A.a([A.bi(B.b1,x,x,x,new C.cfd(d),x,x),A.ct(D.cuZ,new C.cfe(d),A.b3(B.pb,x,x,x,x,x,x,x,x))],y.p),x,x,D.cyy,x,x,x,D.cbb,x)},
+$S:5}
+C.cfd.prototype={
+$0(){A.a7(this.a,!1).R(!1)
 return null},
 $S:0}
-C.ceh.prototype={
-$0(){A.a8(this.a,!1).R(!0)
+C.cfe.prototype={
+$0(){A.a7(this.a,!1).R(!0)
 return null},
 $S:0}
-C.cej.prototype={
+C.cfg.prototype={
 $0(){return this.a.y=!0},
 $S:0}
-C.cek.prototype={
+C.cfh.prototype={
 $0(){return this.a.y=!1},
 $S:0}
-C.cee.prototype={
+C.cfb.prototype={
 $0(){return this.a.z=!0},
 $S:0}
-C.cef.prototype={
+C.cfc.prototype={
 $0(){return this.a.z=!1},
 $S:0}
-C.cel.prototype={
+C.cfi.prototype={
 $0(){var x=this.a,w=A.ae(x).c
 w===$&&A.b()
 return w.cs()?A.ae(x).R(null):A.ae(x).b5("/admin/more",null)},
 $S:0}
-C.ce8.prototype={
+C.cf5.prototype={
 $0(){return B.ba},
-$S:19}
-C.ce7.prototype={
+$S:20}
+C.cf4.prototype={
 $2(d,e){var x=null
 return A.aF(A.c("Failed to load database metrics: "+A.q(d),x,x,x,x,x,x,x,x),x,x)},
-$S:21}
-C.ce6.prototype={
-$1(d){var x=null,w=A.i(16),v=B.at.m(0.3),u=this.b?B.nA.m(0.25):B.io,t=y.p,s=this.a,r=d.ch,q=d.CW
-v=A.bO(new A.T(B.ax,A.z(A.a([A.u(A.a([A.w(x,D.aMB,B.n,x,x,D.aoQ,x,x,x,x,B.aK,x,x,x),B.a3,D.aEu,A.w(x,D.cHH,B.n,x,x,new A.x(B.at,x,x,A.i(8),x,x,B.u),x,x,x,x,B.cW,x,x,x)],t),B.k,B.f,B.i,0,x,x),B.es,s.aoR(B.at,r,"Daily Firestore Reads",5e4,B.l.a9(r/5e4,0,1),"reads"),B.F,s.aoR(B.ct,q,"Daily Firestore Writes",2e4,B.l.a9(q/2e4,0,1),"writes"),B.F,s.b1X(B.cJ,d.gaGQ(),"Stored Data Size (JSON & Metadata)","1.0 GB Free Limit",B.l.a9(d.ay/1073741824,0,1))],t),B.x,x,B.f,B.i,0,B.o),x),x,u,0,x,x,new A.at(w,new A.aI(v,1,B.S,-1)))
-w=A.cj(D.aJF,D.cNn,s.gbme(),A.cQ(x,x,x,x,x,x,x,x,x,x,x,x,B.fk,x,new A.at(A.i(12),B.E),x,x,x,x,x))
+$S:23}
+C.cf3.prototype={
+$1(d){var x=null,w=A.i(16),v=B.au.m(0.3),u=this.b?B.nG.m(0.25):B.it,t=y.p,s=this.a,r=d.ch,q=d.CW
+v=A.bR(new A.S(B.az,A.z(A.a([A.u(A.a([A.w(x,D.aN1,B.n,x,x,D.ap3,x,x,x,x,B.aM,x,x,x),B.a3,D.aER,A.w(x,D.cJ2,B.n,x,x,new A.x(B.au,x,x,A.i(8),x,x,B.t),x,x,x,x,B.d0,x,x,x)],t),B.k,B.f,B.i,0,x,x),B.et,s.ap_(B.au,r,"Daily Firestore Reads",5e4,B.l.aa(r/5e4,0,1),"reads"),B.E,s.ap_(B.cu,q,"Daily Firestore Writes",2e4,B.l.aa(q/2e4,0,1),"writes"),B.E,s.b2f(B.cK,d.gaH2(),"Stored Data Size (JSON & Metadata)","1.0 GB Free Limit",B.l.aa(d.ay/1073741824,0,1))],t),B.x,x,B.f,B.i,0,B.o),x),x,u,0,x,x,new A.at(w,new A.aI(v,1,B.S,-1)))
+w=A.ce(D.aK5,D.cOP,s.gbmu(),A.cL(x,x,x,x,x,x,x,x,x,x,x,x,B.fc,x,new A.at(A.i(12),B.F),x,x,x,x,x))
 u=this.c.ok
 q=u.w
-r=A.c("Collection Document Inventory",x,x,x,x,q==null?x:q.b_(B.w),x,x,x)
+r=A.c("Collection Document Inventory",x,x,x,x,q==null?x:q.b0(B.w),x,x,x)
 u=A.c("Real-time document counts measured across all library collections",x,x,x,x,u.Q,x,x,x)
-s=A.aa8(A.a([s.zq(B.bf,""+d.a+" ("+d.b+" Active)",B.Av,"KYC & passes","Students"),s.zq(B.cJ,""+d.d,B.f1,""+d.c+" Sections","Desks / Seats"),s.zq(B.at,""+d.f,B.it,"Recorded transactions","Payments"),s.zq(B.cy,""+d.r,B.de,"GST / Fee receipts","Receipts"),s.zq(B.p3,""+d.w,B.jB,"Petty cash log","Expenses"),s.zq(B.aP,""+d.x,B.WD,"Alerts & circulars","Notifications"),s.zq(B.d8,""+d.y,B.is,"Traceability trail","Audit Logs"),s.zq(B.dg,""+d.Q,B.d5,"Prospective leads","Waiting List")],t),!0,!0,!0)
-return A.fo(A.a([v,B.P,w,B.aY,r,B.aJ,u,B.F,new A.Tk(new A.v1(2,10,10,1.8,x),s,x,B.aj,!1,x,x,B.fF,x,!0,x,0,x,x,8,B.ko,B.J,x,x,B.z,B.cz,x)],t),x,B.ax,x,x,!1)},
-$S:1856}
-C.ce1.prototype={
-$0(){return D.asI},
-$S:19}
-C.ce0.prototype={
+s=A.aag(A.a([s.zr(B.bh,""+d.a+" ("+d.b+" Active)",B.AD,"KYC & passes","Students"),s.zr(B.cK,""+d.d,B.f1,""+d.c+" Sections","Desks / Seats"),s.zr(B.au,""+d.f,B.iw,"Recorded transactions","Payments"),s.zr(B.cz,""+d.r,B.de,"GST / Fee receipts","Receipts"),s.zr(B.pb,""+d.w,B.jF,"Petty cash log","Expenses"),s.zr(B.aN,""+d.x,B.WJ,"Alerts & circulars","Notifications"),s.zr(B.d9,""+d.y,B.i5,"Traceability trail","Audit Logs"),s.zr(B.dg,""+d.Q,B.d6,"Prospective leads","Waiting List")],t),!0,!0,!0)
+return A.fs(A.a([v,B.Q,w,B.aY,r,B.aG,u,B.E,new A.Tq(new A.v5(2,10,10,1.8,x),s,x,B.ak,!1,x,x,B.fJ,x,!0,x,0,x,x,8,B.kq,B.H,x,x,B.z,B.cA,x)],t),x,B.az,x,x,!1)},
+$S:1860}
+C.ceZ.prototype={
+$0(){return D.asW},
+$S:20}
+C.ceY.prototype={
 $2(d,e){var x=null
 return A.aF(A.c("Diagnostic scan failed: "+A.q(d),x,x,x,x,x,x,x,x),x,x)},
-$S:21}
-C.ce_.prototype={
+$S:23}
+C.ceX.prototype={
 $1(d){var x,w,v,u,t,s=null,r=d.d,q=r.length
-if(q===0){r=A.w(s,D.aS8,B.n,s,s,new A.x(B.at.m(0.15),s,s,s,s,s,B.ap),s,s,s,s,B.ag,s,s,s)
-q=A.c("Scanned "+d.b+" seats across all sections and "+d.c+" student profiles. Zero orphaned desks or broken references detected.",s,s,s,s,D.cm2,B.ah,s,s)
-x=A.cQ(s,s,s,s,s,s,s,s,s,B.at,s,s,B.vM,s,new A.at(A.i(12),B.E),D.ao4,s,s,s,s)
+if(q===0){r=A.w(s,D.aSK,B.n,s,s,new A.x(B.au.m(0.15),s,s,s,s,s,B.ap),s,s,s,s,B.ac,s,s,s)
+q=A.c("Scanned "+d.b+" seats across all sections and "+d.c+" student profiles. Zero orphaned desks or broken references detected.",s,s,s,s,D.cn_,B.aj,s,s)
+x=A.cL(s,s,s,s,s,s,s,s,s,B.au,s,s,B.vT,s,new A.at(A.i(12),B.F),D.aoi,s,s,s,s)
 w=this.a
 v=w.z
-u=v?D.cf4:B.hD
+u=v?D.cg_:B.hG
 t=A.c(v?"Scanning Database...":"Re-Run Diagnostic Scan",s,s,s,s,s,s,s,s)
-return A.aF(new A.T(B.bH,A.z(A.a([r,B.bl,D.cKI,B.N,q,B.aY,A.cj(u,t,v?s:w.gayb(),x)],y.p),B.k,s,B.aX,B.i,0,B.o),s),s,s)}x=A.i(16)
+return A.aF(new A.S(B.bE,A.z(A.a([r,B.bo,D.cM7,B.O,q,B.aY,A.ce(u,t,v?s:w.gaym(),x)],y.p),B.k,s,B.aX,B.i,0,B.o),s),s,s)}x=A.i(16)
 w=y.p
-w=A.a([A.bO(new A.T(B.ax,A.u(A.a([A.W(B.cX,B.d3,s,s,36),B.a3,A.J(A.z(A.a([A.c(""+q+" Discrepancies Detected",s,s,s,s,A.A(s,s,B.bn,s,s,s,s,s,s,s,s,16,s,s,B.w,s,s,!0,s,s,s,s,s,s,s,s),s,s,s),A.c(""+d.ga1Z()+" issues can be resolved automatically right now.",s,s,s,s,A.A(s,s,B.bn,s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],w),B.x,s,B.f,B.i,0,B.o),1,s)],w),B.k,B.f,B.i,0,s,s),s),s,B.fN,0,s,s,new A.at(x,new A.aI(B.hR,1,B.S,-1))),B.P],w)
-if(d.ga1Z()>0){q=this.a
+w=A.a([A.bR(new A.S(B.az,A.u(A.a([A.W(B.cV,B.cS,s,s,36),B.a3,A.K(A.z(A.a([A.c(""+q+" Discrepancies Detected",s,s,s,s,A.A(s,s,B.bl,s,s,s,s,s,s,s,s,16,s,s,B.w,s,s,!0,s,s,s,s,s,s,s,s),s,s,s),A.c(""+d.ga26()+" issues can be resolved automatically right now.",s,s,s,s,A.A(s,s,B.bl,s,s,s,s,s,s,s,s,12,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s,s)],w),B.x,s,B.f,B.i,0,B.o),1,s)],w),B.k,B.f,B.i,0,s,s),s),s,B.fS,0,s,s,new A.at(x,new A.aI(B.hW,1,B.S,-1))),B.Q],w)
+if(d.ga26()>0){q=this.a
 x=q.x
-v=x?B.iD:D.aRB
-u=A.c(x?"Healing Invariants...":"Auto-Heal All "+d.ga1Z()+" Invariants",s,s,s,s,s,s,s,s)
-t=A.b4(B.at,s,s,s,B.ci,new A.at(A.i(12),B.E),s,s,s)
-w.push(A.bt(v,u,q.x?s:new C.cdY(q,d),t))}w.push(B.bl)
+v=x?B.iF:D.aSa
+u=A.c(x?"Healing Invariants...":"Auto-Heal All "+d.ga26()+" Invariants",s,s,s,s,s,s,s,s)
+t=A.b3(B.au,s,s,s,B.ck,new A.at(A.i(12),B.F),s,s,s)
+w.push(A.bs(v,u,q.x?s:new C.ceV(q,d),t))}w.push(B.bo)
 q=this.b.ok.w
-w.push(A.c("Discrepancy Details",s,s,s,s,q==null?s:q.b_(B.w),s,s,s))
-w.push(B.N)
-B.h.B(w,new A.Y(r,new C.cdZ(),A.ab(r).i("Y<1,v>")))
-return A.fo(w,s,B.ax,s,s,!1)},
-$S:1857}
-C.cdY.prototype={
-$0(){return this.a.OX(this.b)},
+w.push(A.c("Discrepancy Details",s,s,s,s,q==null?s:q.b0(B.w),s,s,s))
+w.push(B.O)
+B.h.B(w,new A.X(r,new C.ceW(),A.ac(r).i("X<1,v>")))
+return A.fs(w,s,B.az,s,s,!1)},
+$S:1861}
+C.ceV.prototype={
+$0(){return this.a.P1(this.b)},
 $S:0}
-C.cdZ.prototype={
-$1(d){var x,w,v=null,u=d.c===B.Ba,t=u?B.cv:B.aP,s=A.i(12),r=t.m(0.3),q=t.m(0.15)
-q=A.cU(q,v,A.W(u?B.kg:B.dq,t,v,v,20),v,v,v)
-x=A.c(d.d,v,v,v,v,B.hG,v,v,v)
-w=A.c(d.e,v,v,v,v,B.bT,v,v,v)
-return A.bO(A.bZ(!1,v,v,v,!0,v,v,v,!0,v,v,q,v,v,v,v,v,!1,v,v,v,v,v,w,v,v,x,v,d.w?A.w(v,D.cJo,B.n,v,v,new A.x(B.at.m(0.1),v,v,A.i(6),v,v,B.u),v,v,v,v,B.bK,v,v,v):v,v),v,v,0,v,B.hU,new A.at(s,new A.aI(r,1,B.S,-1)))},
-$S:1858}
-C.ce2.prototype={
-$0(){return this.a.Dq(!1,!0,!1)},
+C.ceW.prototype={
+$1(d){var x,w,v=null,u=d.c===B.Bi,t=u?B.cv:B.aN,s=A.i(12),r=t.m(0.3),q=t.m(0.15)
+q=A.cV(q,v,A.W(u?B.j4:B.dk,t,v,v,20),v,v,v)
+x=A.c(d.d,v,v,v,v,B.hL,v,v,v)
+w=A.c(d.e,v,v,v,v,B.bV,v,v,v)
+return A.bR(A.c_(!1,v,v,v,!0,v,v,v,!0,v,v,q,v,v,v,v,v,!1,v,v,v,v,v,w,v,v,x,v,d.w?A.w(v,D.cKN,B.n,v,v,new A.x(B.au.m(0.1),v,v,A.i(6),v,v,B.t),v,v,v,v,B.bK,v,v,v):v,v),v,v,0,v,B.i_,new A.at(s,new A.aI(r,1,B.S,-1)))},
+$S:1862}
+C.cf_.prototype={
+$0(){return this.a.Ds(!1,!0,!1)},
 $S:0}
-C.ce3.prototype={
-$0(){return this.a.Dq(!1,!1,!0)},
+C.cf0.prototype={
+$0(){return this.a.Ds(!1,!1,!0)},
 $S:0}
-C.ce4.prototype={
-$0(){var x=0,w=A.o(y.H),v=this,u
-var $async$$0=A.j(function(d,e){if(d===1)return A.l(e,w)
-for(;;)switch(x){case 0:A.R8()
-u=v.a.gV()
+C.cf1.prototype={
+$0(){var x=0,w=A.n(y.H),v=this,u
+var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
+for(;;)switch(x){case 0:A.Rd()
+u=v.a.gU()
 x=2
-return A.d(u.G($.QT(),y.b).aei(u),$async$$0)
+return A.d(u.G($.QY(),y.b).aet(u),$async$$0)
 case 2:u=v.b
-if(u.e!=null)u.M(y.q).f.a2(D.chd)
-return A.m(null,w)}})
-return A.n($async$$0,w)},
+if(u.e!=null)u.L(y.q).f.a2(D.ci9)
+return A.l(null,w)}})
+return A.m($async$$0,w)},
 $S:1}
-C.ce5.prototype={
-$0(){return this.a.brG(!0,!0)},
-$S:0};(function aliases(){var x=C.al7.prototype
-x.aX8=x.t})();(function installTearOffs(){var x=a._instance_0u
+C.cf2.prototype={
+$0(){return this.a.brW(!0,!0)},
+$S:0};(function aliases(){var x=C.ali.prototype
+x.aXn=x.t})();(function installTearOffs(){var x=a._instance_0u
 var w
-x(w=C.afY.prototype,"gb93","WA",0)
-x(w,"gbme","Yi",0)
-x(w,"gayb","YY",0)})();(function inheritance(){var x=a.mixinHard,w=a.inheritMany,v=a.inherit
-w(A.ma,[C.d46,C.d52,C.ceb,C.cei,C.ce6,C.ce_,C.cdZ])
-v(C.Gq,A.oB)
-v(C.al7,A.nP)
-v(C.afY,C.al7)
-w(A.oz,[C.ce9,C.cea,C.cec,C.ced,C.ceg,C.ceh,C.cej,C.cek,C.cee,C.cef,C.cel,C.ce8,C.ce1,C.cdY,C.ce2,C.ce3,C.ce4,C.ce5])
-w(A.oA,[C.ce7,C.ce0])
-x(C.al7,A.fT)})()
-A.vE(b.typeUniverse,JSON.parse('{"Gq":{"ak":[],"v":[]},"afY":{"ap":["Gq"]}}'))
-var y=(function rtii(){var x=A.ay
-return{K:x("qq<S>"),J:x("cy<wc>"),t:x("cy<wv>"),b:x("KJ"),_:x("wc"),O:x("au<wc>"),o:x("au<wv>"),P:x("wv"),D:x("a2<au<X>>"),p:x("a2<v>"),C:x("X"),q:x("qi"),y:x("a7"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.ao4=new A.aI(B.at,1.5,B.S,-1)
-D.aoQ=new A.x(B.at,null,null,null,null,null,B.ap)
-D.csY=new A.f("Scanning database invariants & seat references...",null,null,null,null,null,null,null,null,null,null)
-D.bLz=x([B.fM,B.P,D.csY],y.p)
-D.axc=new A.et(B.aj,B.aX,B.i,B.k,null,B.o,null,0,D.bLz,null)
-D.asI=new A.d4(B.a4,null,null,D.axc,null)
-D.aHD=new A.a1(62971,"MaterialIcons",null,!1)
-D.aMk=new A.y(D.aHD,20,B.B,null,null)
-D.atg=new A.kc(D.aMk,B.ky,null,null,null,null)
-D.cC3=new A.f("System Diagnostics",null,B.fs,null,null,null,null,null,null,null,null)
-D.cId=new A.f("Database metrics & auto-healer",null,B.ca,null,null,null,null,null,null,null,null)
-D.bLk=x([D.cC3,D.cId],y.p)
-D.ax3=new A.et(B.aj,B.f,B.i,B.x,null,B.o,null,0,D.bLk,null)
-D.cx_=new A.f("Firebase Spark Plan: 100% Free Quota",null,B.dK,null,null,null,null,null,null,null,null)
-D.cD3=new A.f("All daily operational usage is fully covered by Google Free Tier",null,B.aiR,null,null,null,null,null,null,null,null)
-D.bMl=x([D.cx_,D.cD3],y.p)
-D.axn=new A.et(B.aj,B.f,B.i,B.x,null,B.o,null,0,D.bMl,null)
-D.aEu=new A.dj(1,B.bv,D.axn,null)
-D.aIC=new A.a1(983080,"MaterialIcons",null,!1)
-D.aJF=new A.y(B.Jx,18,null,null,null)
-D.aMB=new A.y(B.ed,20,B.B,null,null)
-D.aRB=new A.y(B.nP,null,null,null,null)
-D.aS8=new A.y(B.bS,64,B.at,null,null)
-D.aSB=new A.y(B.JJ,20,null,null,null)
-D.ciO=new A.jn("Quota",null,D.aSB,null)
-D.aRF=new A.y(B.Aq,20,null,null,null)
-D.ciM=new A.jn("Auto-Healer",null,D.aRF,null)
-D.Wj=new A.a1(63043,"MaterialIcons",null,!1)
-D.aSV=new A.y(D.Wj,20,null,null,null)
-D.ciE=new A.jn("Optimizer",null,D.aSV,null)
-D.bPa=x([D.ciO,D.ciM,D.ciE],y.p)
-D.aSs=new A.y(D.Wj,null,B.p3,null,null)
-D.cNX=new A.f("Confirm Safe Data Pruning",null,B.ce,null,null,null,null,null,null,null,null)
-D.aDG=new A.dj(1,B.bv,D.cNX,null)
-D.bUe=x([D.aSs,B.D,D.aDG],y.p)
-D.cah=new A.c3(B.ac,B.f,B.i,B.k,null,B.o,null,0,D.bUe,null)
-D.aUA=new A.y(B.Aq,null,B.at,null,null)
-D.ctk=new A.f("Auto-Heal Database Invariants",null,null,null,null,null,null,null,null,null,null)
-D.bTr=x([D.aUA,B.D,D.ctk],y.p)
-D.caj=new A.c3(B.ac,B.f,B.i,B.k,null,B.o,null,0,D.bTr,null)
-D.atp=new A.nh(2,null,null,null,null,B.at,null,null,null,null)
-D.cf4=new A.cL(16,16,D.atp,null)
-D.cGh=new A.f("Please wait for diagnostics to finish loading.",null,null,null,null,null,null,null,null,null,null)
-D.cgf=new A.bJ(D.cGh,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
-D.cud=new A.f("Could not open external browser for Firebase console.",null,null,null,null,null,null,null,null,null,null)
-D.cgR=new A.bJ(D.cud,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
-D.cEr=new A.f("\u2713 Local caches flushed successfully!",null,null,null,null,null,null,null,null,null,null)
-D.chd=new A.bJ(D.cEr,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
-D.cm2=new A.R(!0,B.aI,null,null,null,null,null,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cu4=new A.f("Start Cleanup",null,null,null,null,null,null,null,null,null,null)
-D.cxv=new A.f("This will safely delete read notifications older than 30 days and recycle bin items older than 30 days. Active students, past receipts, and current plans will NEVER be touched.\n\nProceed with cleanup?",null,null,null,null,null,null,null,null,null,null)
-D.cyQ=new A.f("Flush",null,null,null,null,null,null,null,null,null,null)
-D.cBj=new A.f("Clears in-memory Flutter image cache and invalidates local state streams.",null,B.bT,null,null,null,null,null,null,null,null)
-D.cC8=new A.f("Heal Database",null,null,null,null,null,null,null,null,null,null)
-D.cFX=new A.f("Flush Local Device Image & In-Memory Cache",null,B.hG,null,null,null,null,null,null,null,null)
-D.cHH=new A.f("HEALTHY \ud83d\udfe2",null,B.jg,null,null,null,null,null,null,null,null)
-D.cr_=new A.R(!0,B.at,null,null,null,null,10,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cJo=new A.f("AUTO-FIX",null,D.cr_,null,null,null,null,null,null,null,null)
-D.cKI=new A.f("All Database Invariants 100% Intact",null,B.cO,null,null,null,null,null,null,null,null)
-D.cNn=new A.f("View Real-Time Google Cloud Quota in Firebase Console",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
-x($,"efF","amQ",()=>B.FZ.$1$1(new C.d46(),y._))
-x($,"efY","amU",()=>B.FZ.$1$1(new C.d52(),y.P))})()};
-(a=>{a["F3xvwf1gYTrufqn60QbQwnAlseQ="]=a.current})($__dart_deferred_initializers__);
+x(w=C.ag6.prototype,"gb9n","WE",0)
+x(w,"gbmu","Yo",0)
+x(w,"gaym","Z3",0)})();(function inheritance(){var x=a.mixinHard,w=a.inheritMany,v=a.inherit
+w(A.mb,[C.d62,C.d6Z,C.cf8,C.cff,C.cf3,C.ceX,C.ceW])
+v(C.Gu,A.oC)
+v(C.ali,A.nR)
+v(C.ag6,C.ali)
+w(A.oA,[C.cf6,C.cf7,C.cf9,C.cfa,C.cfd,C.cfe,C.cfg,C.cfh,C.cfb,C.cfc,C.cfi,C.cf5,C.ceZ,C.ceV,C.cf_,C.cf0,C.cf1,C.cf2])
+w(A.oB,[C.cf4,C.ceY])
+x(C.ali,A.fV)})()
+A.vI(b.typeUniverse,JSON.parse('{"Gu":{"ak":[],"v":[]},"ag6":{"ap":["Gu"]}}'))
+var y=(function rtii(){var x=A.az
+return{K:x("qu<T>"),J:x("cz<wg>"),t:x("cz<wz>"),b:x("KQ"),_:x("wg"),O:x("au<wg>"),o:x("au<wz>"),P:x("wz"),D:x("a2<au<Y>>"),p:x("a2<v>"),C:x("Y"),q:x("ql"),y:x("a8"),T:x("f?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+D.aoi=new A.aI(B.au,1.5,B.S,-1)
+D.ap3=new A.x(B.au,null,null,null,null,null,B.ap)
+D.ctS=new A.e("Scanning database invariants & seat references...",null,null,null,null,null,null,null,null,null,null)
+D.bMn=x([B.fR,B.Q,D.ctS],y.p)
+D.axq=new A.ev(B.ak,B.aX,B.i,B.k,null,B.o,null,0,D.bMn,null)
+D.asW=new A.d5(B.a4,null,null,D.axq,null)
+D.aI0=new A.a1(62971,"MaterialIcons",null,!1)
+D.aMM=new A.y(D.aI0,20,B.B,null,null)
+D.atu=new A.kd(D.aMM,B.kA,null,null,null,null)
+D.cDg=new A.e("System Diagnostics",null,B.fw,null,null,null,null,null,null,null,null)
+D.cJB=new A.e("Database metrics & auto-healer",null,B.ce,null,null,null,null,null,null,null,null)
+D.bM8=x([D.cDg,D.cJB],y.p)
+D.axh=new A.ev(B.ak,B.f,B.i,B.x,null,B.o,null,0,D.bM8,null)
+D.cy1=new A.e("Firebase Spark Plan: 100% Free Quota",null,B.dL,null,null,null,null,null,null,null,null)
+D.cEi=new A.e("All daily operational usage is fully covered by Google Free Tier",null,B.aj4,null,null,null,null,null,null,null,null)
+D.bN9=x([D.cy1,D.cEi],y.p)
+D.axB=new A.ev(B.ak,B.f,B.i,B.x,null,B.o,null,0,D.bN9,null)
+D.aER=new A.d9(1,B.bm,D.axB,null)
+D.aJ_=new A.a1(983080,"MaterialIcons",null,!1)
+D.aK5=new A.y(B.AB,18,null,null,null)
+D.aN1=new A.y(B.ee,20,B.B,null,null)
+D.aSa=new A.y(B.mR,null,null,null,null)
+D.aSK=new A.y(B.bU,64,B.au,null,null)
+D.aTc=new A.y(B.JP,20,null,null,null)
+D.cjK=new A.jn("Quota",null,D.aTc,null)
+D.aSg=new A.y(B.Av,20,null,null,null)
+D.cjI=new A.jn("Auto-Healer",null,D.aSg,null)
+D.Wp=new A.a1(63043,"MaterialIcons",null,!1)
+D.aTx=new A.y(D.Wp,20,null,null,null)
+D.cjA=new A.jn("Optimizer",null,D.aTx,null)
+D.bPZ=x([D.cjK,D.cjI,D.cjA],y.p)
+D.aT3=new A.y(D.Wp,null,B.pb,null,null)
+D.cPq=new A.e("Confirm Safe Data Pruning",null,B.c6,null,null,null,null,null,null,null,null)
+D.aE_=new A.d9(1,B.bm,D.cPq,null)
+D.bV1=x([D.aT3,B.D,D.aE_],y.p)
+D.cbb=new A.c1(B.ae,B.f,B.i,B.k,null,B.o,null,0,D.bV1,null)
+D.aVb=new A.y(B.Av,null,B.au,null,null)
+D.cue=new A.e("Auto-Heal Database Invariants",null,null,null,null,null,null,null,null,null,null)
+D.bUd=x([D.aVb,B.D,D.cue],y.p)
+D.cbd=new A.c1(B.ae,B.f,B.i,B.k,null,B.o,null,0,D.bUd,null)
+D.atD=new A.ni(2,null,null,null,null,B.au,null,null,null,null)
+D.cg_=new A.cP(16,16,D.atD,null)
+D.cHB=new A.e("Please wait for diagnostics to finish loading.",null,null,null,null,null,null,null,null,null,null)
+D.cha=new A.bI(D.cHB,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cv7=new A.e("Could not open external browser for Firebase console.",null,null,null,null,null,null,null,null,null,null)
+D.chN=new A.bI(D.cv7,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cFJ=new A.e("\u2713 Local caches flushed successfully!",null,null,null,null,null,null,null,null,null,null)
+D.ci9=new A.bI(D.cFJ,null,null,null,null,null,null,null,null,null,null,null,null,B.L,!1,null,null,null,B.z,null)
+D.cn_=new A.R(!0,B.aJ,null,null,null,null,null,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.cuZ=new A.e("Start Cleanup",null,null,null,null,null,null,null,null,null,null)
+D.cyy=new A.e("This will safely delete read notifications older than 30 days and recycle bin items older than 30 days. Active students, past receipts, and current plans will NEVER be touched.\n\nProceed with cleanup?",null,null,null,null,null,null,null,null,null,null)
+D.czW=new A.e("Flush",null,null,null,null,null,null,null,null,null,null)
+D.cCt=new A.e("Clears in-memory Flutter image cache and invalidates local state streams.",null,B.bV,null,null,null,null,null,null,null,null)
+D.cDm=new A.e("Heal Database",null,null,null,null,null,null,null,null,null,null)
+D.cHg=new A.e("Flush Local Device Image & In-Memory Cache",null,B.hL,null,null,null,null,null,null,null,null)
+D.cJ2=new A.e("HEALTHY \ud83d\udfe2",null,B.jk,null,null,null,null,null,null,null,null)
+D.crU=new A.R(!0,B.au,null,null,null,null,10,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.cKN=new A.e("AUTO-FIX",null,D.crU,null,null,null,null,null,null,null,null)
+D.cM7=new A.e("All Database Invariants 100% Intact",null,B.cQ,null,null,null,null,null,null,null,null)
+D.cOP=new A.e("View Real-Time Google Cloud Quota in Firebase Console",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
+x($,"ehN","an0",()=>B.G6.$1$1(new C.d62(),y._))
+x($,"ei5","an4",()=>B.G6.$1$1(new C.d6Z(),y.P))})()};
+(a=>{a["BSPSdFsvhZFMLJ3y0j+jIqr6uSM="]=a.current})($__dart_deferred_initializers__);

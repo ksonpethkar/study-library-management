@@ -280,7 +280,7 @@ async function runExpiryCheck() {
           body: `${libraryExpired} expired (${libraryReleased} seat(s) released), ${libraryGrace} moved to grace period.`,
           targetRole: 'admin',
           type: 'expiry_check',
-          actionRoute: '/admin',
+          actionRoute: '/admin/home',
           expired: libraryExpired,
           grace: libraryGrace,
           releasedSeats: libraryReleased,
@@ -337,12 +337,30 @@ async function runExpiryCheck() {
               ? ` • Today Expired: ${libraryExpired}, Seats Released: ${libraryReleased}`
               : '');
 
+          // Auto-mark older unread digest notifications as read so only the latest briefing stays unread.
+          try {
+            const oldDigests = await db
+              .collection(`libraries/${libraryId}/notifications`)
+              .where('type', '==', 'digest')
+              .get();
+            const unreadDocs = oldDigests.docs.filter((doc) => doc.data()?.read !== true);
+            if (unreadDocs.length > 0) {
+              const readBatch = db.batch();
+              for (const doc of unreadDocs) {
+                readBatch.update(doc.ref, { read: true });
+              }
+              await readBatch.commit();
+            }
+          } catch (e) {
+            console.warn(`  ⚠️ Could not mark old digests read for ${libraryName}:`, e.message);
+          }
+
           await db.collection(`libraries/${libraryId}/notifications`).add({
             title,
             body: summaryBody,
             targetRole: 'admin',
             type: 'digest',
-            actionRoute: '/admin',
+            actionRoute: '/admin/home',
             createdAt: nowTs,
             read: false,
           });

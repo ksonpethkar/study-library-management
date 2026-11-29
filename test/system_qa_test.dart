@@ -37,6 +37,7 @@ import 'package:study_library/models/library_model.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/services/poster_config_service.dart';
 import 'package:study_library/services/pdf_font_service.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/features/payments/presentation/screens/record_payment_screen.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -1803,8 +1804,8 @@ void main() {
     test('67. REAL-TIME SEAT CHANGE & MAP AMBER SYNC STABILITY', () {
       // 1. Version consistency check
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.62'));
-      expect(AppConstants.buildNumber, equals(2079));
+      expect(AppConstants.appVersion, equals('1.5.63'));
+      expect(AppConstants.buildNumber, equals(4080));
 
       // 2. Pending Seat Change Multi-Identifier Matching
       final testStudent = StudentModel(
@@ -5156,8 +5157,8 @@ void main() {
     test('109. UNIVERSAL UPDATED INFO & LEGAL VISIBILITY PARITY (STUDENT, ADMIN & PUBLIC)', () {
       // 1. Version synchronization verification
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.62'));
-      expect(AppConstants.buildNumber, equals(2079));
+      expect(AppConstants.appVersion, equals('1.5.63'));
+      expect(AppConstants.buildNumber, equals(4080));
 
       // 2. Student-facing release changes include current release highlights
       final studentTitles = WhatsNewService.studentChanges.map((c) => c.title).toList();
@@ -5178,7 +5179,7 @@ void main() {
 
       // 5. App version string formatting for student profile
       final formattedVersion = 'v${AppConstants.appVersion}+${AppConstants.buildNumber}';
-      expect(formattedVersion, equals('v1.5.62+2079'));
+      expect(formattedVersion, equals('v1.5.63+4080'));
     });
 
     test('110. 1-TAP WAITING LIST PROMOTION & MULTI-LINGUAL WHATSAPP OFFER SUITE', () async {
@@ -6228,8 +6229,8 @@ void main() {
     test('126. MOBILE PERSPECTIVE INVARIANTS: BOTTOM SCROLL CLEARANCE, TABBAR SCROLLABILITY & ZERO-TEXT-SQUISHING', () {
       // 1. Version consistency check
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.62'));
-      expect(AppConstants.buildNumber, equals(2079));
+      expect(AppConstants.appVersion, equals('1.5.63'));
+      expect(AppConstants.buildNumber, equals(4080));
 
       // 2. Minimum bottom clearance for mobile navigation bar & FAB visibility (>= 100dp)
       const standardShellBottomClearance = 110.0;
@@ -12071,6 +12072,187 @@ Gender: Female
       final publishSrc = readProj('scripts/publish_latest_build.ps1');
       expect(publishSrc.contains('--split-debug-info=build/debug-info'), isTrue);
       expect(publishSrc.contains('--obfuscate'), isTrue);
+
+      final provSrc = readProj('lib/services/student_provisioning_service.dart');
+      expect(provSrc.contains('kycVerified: hasAttachedGovId'), isTrue);
+      expect(provSrc.contains('shouldVerifyKyc'), isTrue);
+
+      final detailSrc = readProj('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(
+        detailSrc.contains('(currentPendingDue > 0 ? currentPendingDue : planPrice)'),
+        isTrue,
+      );
+
+      final idPreviewSrc = readProj('lib/features/id_cards/presentation/screens/id_card_preview_screen.dart');
+      expect(idPreviewSrc.contains('_resolveOfficialStampUrl'), isTrue);
+      expect(idPreviewSrc.contains('bottom: 44,'), isTrue);
+
+      final myIdSrc = readProj('lib/features/student_app/presentation/screens/my_id_card_screen.dart');
+      expect(myIdSrc.contains('_resolveOfficialStampUrl'), isTrue);
+      expect(myIdSrc.contains('bottom: 44,'), isTrue);
+
+      final docStudioSrc = readProj('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart');
+      expect(docStudioSrc.contains('_deleteDocument'), isTrue);
+      expect(docStudioSrc.contains('Remove Duplicate Back'), isTrue);
+
+      final regFormSrc = readProj('lib/features/registration/presentation/screens/registration_form_screen.dart');
+      expect(regFormSrc.contains('_isSinglePageCombinedId'), isTrue);
+
+      final diagSrc = readProj('lib/features/maintenance/data/services/database_diagnostics_service.dart');
+      expect(diagSrc.contains('duplicate_gov_id_back'), isTrue);
+      expect(detailSrc.contains('_buildDuplicateProfileWarning'), isTrue);
+      expect(detailSrc.contains('Remove Duplicate'), isTrue);
+
+      final adminDashSrc = readProj('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(adminDashSrc.contains('if (hasUrgentPending && displayBadgeCount == 0)'), isTrue);
+
+      final quickCtrlSrc = readProj('lib/features/dashboard/presentation/widgets/quick_control_center_sheet.dart');
+      expect(quickCtrlSrc.contains('Icons.logout_rounded'), isTrue);
+      expect(quickCtrlSrc.contains('Routes.login'), isTrue);
+    });
+
+    test('Test 197: REAL-TIME DUPLICATE DETECTION, NORMALIZATION, STRICT VALIDATORS & UNIQUE INDEX RULES', () {
+      // 1. Phone, Email, Gov ID normalization
+      expect(DuplicateDetectionService.normalizePhone10('+91 94032 43830'), '9403243830');
+      expect(DuplicateDetectionService.normalizePhone10('09403243830'), '9403243830');
+      expect(DuplicateDetectionService.normalizeEmail('  TestUser@Gmail.COM '), 'testuser@gmail.com');
+      expect(DuplicateDetectionService.normalizeGovId('5482 1234 5678'), '548212345678');
+      expect(
+        DuplicateDetectionService.uniqueIndexDocId('phone', '9403243830'),
+        DuplicateDetectionService.uniqueIndexDocId('phone', DuplicateDetectionService.normalizePhone10('+91 94032-43830')),
+      );
+
+      // 2. Strict FormValidators: repeated digits, emergency != primary, DOB, email typo hint, pincode
+      expect(FormValidators.validatePhone('9999999999'), isNotNull);
+      expect(FormValidators.validateEmergencyPhone('9403243830', primaryPhone: '+91 94032 43830'), isNotNull);
+      expect(FormValidators.validateEmergencyPhone('9876543210', primaryPhone: '9403243830'), isNull);
+      expect(FormValidators.validateDob(DateTime.now().add(const Duration(days: 1))), isNotNull);
+      expect(FormValidators.validateDob(DateTime(2002, 5, 10)), isNull);
+      expect(FormValidators.suggestEmailCorrection('student@gmial.com'), 'student@gmail.com');
+      expect(FormValidators.validatePincode('012345'), isNotNull);
+      expect(FormValidators.validatePincode('111111'), isNotNull);
+      expect(FormValidators.validatePincode('431515'), isNull);
+
+      // 3. Real-time scan & unique_index wiring
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final addSrc = readProjFile('lib/features/students/presentation/screens/add_student_screen.dart');
+      expect(addSrc.contains('DuplicateDetectionService.scanAdminDuplicates'), isTrue);
+      expect(addSrc.contains('_applyReturningStudentAutoFill'), isTrue);
+      expect(addSrc.contains('DuplicateDetectionService.syncUniqueIndex'), isTrue);
+
+      final regSrc = readProjFile('lib/features/registration/presentation/screens/registration_form_screen.dart');
+      expect(regSrc.contains('DuplicateDetectionService.checkPublicUniqueIndex'), isTrue);
+      expect(regSrc.contains('_buildPublicDuplicateBanner'), isTrue);
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains('match /unique_index/{hashId}'), isTrue);
+    });
+
+    test('Test 198: BRIEFING NOTIFICATION ROUTE, CATEGORY FILTER & UNREAD DEDUP', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final expirySrc = readProjFile('scripts/check_expiry.js');
+      expect(expirySrc.contains("actionRoute: '/admin/home'"), isTrue);
+      expect(expirySrc.contains("actionRoute: '/admin',"), isFalse);
+      expect(expirySrc.contains("where('type', '==', 'digest')"), isTrue);
+      expect(expirySrc.contains('readBatch.update(doc.ref, { read: true })'), isTrue);
+
+      final notifSheetSrc = readProjFile('lib/features/dashboard/presentation/widgets/notification_center_sheet.dart');
+      expect(notifSheetSrc.contains("type == 'expiry_check'"), isTrue);
+      expect(notifSheetSrc.contains("type == 'digest'"), isTrue);
+      expect(notifSheetSrc.contains("notif.actionRoute == '/admin' ? '/admin/home' : notif.actionRoute!"), isTrue);
+    });
+
+    test('Test 199: FORM BUILDER EXTENDED TYPES, CONDITIONAL LOGIC, PINNED ALERTS, DIRECT MESSAGE & STUDENT FOCUS INVARIANTS', () {
+      // 1. Form Builder extended field types & validation rules
+      expect(FormConfigService.supportedFieldTypes, containsAll([
+        'Radio',
+        'Time',
+        'URL',
+        'FileUpload',
+        'Signature',
+        'SectionHeader',
+      ]));
+
+      expect(
+        FormConfigService.isConditionMet(
+          {'id': 'veh_no', 'dependsOnFieldId': 'has_bike', 'dependsOnValue': 'Yes'},
+          {'has_bike': 'No'},
+        ),
+        isFalse,
+      );
+      expect(
+        FormConfigService.isConditionMet(
+          {'id': 'veh_no', 'dependsOnFieldId': 'has_bike', 'dependsOnValue': 'Yes'},
+          {'has_bike': 'Yes'},
+        ),
+        isTrue,
+      );
+
+      expect(
+        FormConfigService.validateFieldValue('not a url', {'label': 'Website', 'type': 'URL'}),
+        isNotNull,
+      );
+      expect(
+        FormConfigService.validateFieldValue('https://example.com', {'label': 'Website', 'type': 'URL'}),
+        isNull,
+      );
+      expect(
+        FormConfigService.validateFieldValue('10', {'label': 'Age', 'type': 'Number', 'minNumber': 14}),
+        isNotNull,
+      );
+      expect(
+        FormConfigService.validateFieldValue('abc', {'label': 'Code', 'type': 'Text', 'minLength': 5}),
+        isNotNull,
+      );
+      expect(
+        FormConfigService.validateFieldValue('', {'label': 'Section', 'type': 'SectionHeader', 'required': true}),
+        isNull,
+      );
+
+      // 2. AnnouncementModel isPinned & acknowledgedBy serialization
+      final ann = AnnouncementModel(
+        id: 'a1',
+        libraryId: 'lib1',
+        title: 'Power Maintenance',
+        message: '2-4 PM today',
+        type: AnnouncementType.banner,
+        isActive: true,
+        isPinned: true,
+        acknowledgedBy: ['stu_1'],
+      );
+      final parsed = AnnouncementModel.fromJson(ann.toJson());
+      expect(parsed.isPinned, isTrue);
+      expect(parsed.acknowledgedBy, contains('stu_1'));
+
+      // 3. Direct In-App Alert & Student Daily Focus wiring
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final detailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detailSrc.contains("type: 'direct_message'"), isTrue);
+      expect(detailSrc.contains('In-App Alert'), isTrue);
+
+      final studentHomeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(studentHomeSrc.contains('_buildPinnedAnnouncementsBanner'), isTrue);
+      expect(studentHomeSrc.contains('StudentDailyFocusCard'), isTrue);
+
+      final focusSrc = readProjFile('lib/features/student_app/presentation/widgets/student_daily_focus_card.dart');
+      expect(focusSrc.contains('Desk Focus Timer'), isTrue);
+      expect(focusSrc.contains("Today's 3 Study Goals"), isTrue);
+      expect(focusSrc.contains('setDailyMorningBriefing'), isTrue);
     });
   });
 }

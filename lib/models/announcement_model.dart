@@ -54,7 +54,9 @@ class AnnouncementModel {
   final AnnouncementPriority priority;
   final String targetAudience;
   final bool isActive;
+  final bool isPinned;
   final List<String> readBy;
+  final List<String> acknowledgedBy;
   final DateTime? createdAt;
   final DateTime? expiresAt;
 
@@ -67,7 +69,9 @@ class AnnouncementModel {
     this.priority = AnnouncementPriority.general,
     this.targetAudience = 'all',
     required this.isActive,
+    this.isPinned = false,
     this.readBy = const [],
+    this.acknowledgedBy = const [],
     this.createdAt,
     this.expiresAt,
   });
@@ -86,7 +90,9 @@ class AnnouncementModel {
       priority: _parsePriority(json['priority'] as String?),
       targetAudience: json['targetAudience'] as String? ?? 'all',
       isActive: json['isActive'] as bool? ?? true,
+      isPinned: json['isPinned'] as bool? ?? false,
       readBy: (json['readBy'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      acknowledgedBy: (json['acknowledgedBy'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
       createdAt: _parseDate(json['createdAt']),
       expiresAt: _parseDate(json['expiresAt']),
     );
@@ -102,7 +108,9 @@ class AnnouncementModel {
       'priority': priority.name,
       'targetAudience': targetAudience,
       'isActive': isActive,
+      'isPinned': isPinned,
       'readBy': readBy,
+      'acknowledgedBy': acknowledgedBy,
       if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
     };
@@ -117,7 +125,9 @@ class AnnouncementModel {
     AnnouncementPriority? priority,
     String? targetAudience,
     bool? isActive,
+    bool? isPinned,
     List<String>? readBy,
+    List<String>? acknowledgedBy,
     DateTime? createdAt,
     DateTime? expiresAt,
   }) {
@@ -130,7 +140,9 @@ class AnnouncementModel {
       priority: priority ?? this.priority,
       targetAudience: targetAudience ?? this.targetAudience,
       isActive: isActive ?? this.isActive,
+      isPinned: isPinned ?? this.isPinned,
       readBy: readBy ?? this.readBy,
+      acknowledgedBy: acknowledgedBy ?? this.acknowledgedBy,
       createdAt: createdAt ?? this.createdAt,
       expiresAt: expiresAt ?? this.expiresAt,
     );

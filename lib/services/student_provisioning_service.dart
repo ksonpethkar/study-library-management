@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -204,8 +205,21 @@ class StudentProvisioningService {
             ? Map<String, dynamic>.from(rawCustom)
             : <String, dynamic>{};
 
+        final hasAttachedGovId = extractedGovIdFront.isNotEmpty ||
+            (extractedGovIdBack != null && extractedGovIdBack.isNotEmpty);
+        final approver = FirebaseAuth.instance.currentUser?.email ??
+            FirebaseAuth.instance.currentUser?.displayName ??
+            'Admin';
+
         if (existingStudent != null) {
           // Student already exists -> update status & sync gov id if missing
+          final effectiveFront = existingStudent.govIdImageUrl.isNotEmpty
+              ? existingStudent.govIdImageUrl
+              : extractedGovIdFront;
+          final effectiveBack = existingStudent.govIdBackImageUrl ?? extractedGovIdBack;
+          final shouldVerifyKyc = !existingStudent.kycVerified &&
+              (effectiveFront.isNotEmpty || (effectiveBack != null && effectiveBack.isNotEmpty));
+
           final updatedStudent = existingStudent.copyWith(
             membershipStatus: isPaid ? MembershipStatus.active : MembershipStatus.inactive,
             seatId: requestedSeatId ?? existingStudent.seatId,
@@ -213,8 +227,11 @@ class StudentProvisioningService {
             planId: planId ?? existingStudent.planId,
             planStartDate: isPaid ? (planStartDate ?? existingStudent.planStartDate) : null,
             planEndDate: isPaid ? (planEndDate ?? existingStudent.planEndDate) : null,
-            govIdImageUrl: existingStudent.govIdImageUrl.isNotEmpty ? existingStudent.govIdImageUrl : extractedGovIdFront,
-            govIdBackImageUrl: existingStudent.govIdBackImageUrl ?? extractedGovIdBack,
+            govIdImageUrl: effectiveFront,
+            govIdBackImageUrl: effectiveBack,
+            kycVerified: shouldVerifyKyc ? true : existingStudent.kycVerified,
+            kycVerifiedAt: shouldVerifyKyc ? DateTime.now() : existingStudent.kycVerifiedAt,
+            kycVerifiedBy: shouldVerifyKyc ? approver : existingStudent.kycVerifiedBy,
             customFields: {
               ...existingStudent.customFields,
               ...extractedCustomFields,
@@ -245,6 +262,9 @@ class StudentProvisioningService {
             govIdNumber: (studentData['govIdNumber'] ?? studentData['idNumber'] ?? studentData['aadhaarNumber'] ?? studentData['panNumber'] ?? '').toString(),
             govIdImageUrl: extractedGovIdFront,
             govIdBackImageUrl: extractedGovIdBack,
+            kycVerified: hasAttachedGovId,
+            kycVerifiedAt: hasAttachedGovId ? DateTime.now() : null,
+            kycVerifiedBy: hasAttachedGovId ? approver : null,
             photoUrl: (studentData['photoUrl'] ?? data['photoUrl'] ?? '').toString(),
             college: studentData['college'] ?? '',
             course: studentData['course'] ?? '',

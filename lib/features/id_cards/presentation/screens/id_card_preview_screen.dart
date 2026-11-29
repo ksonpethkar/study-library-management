@@ -12,6 +12,7 @@ import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/features/settings/presentation/screens/id_card_customizer_screen.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/core/widgets/brand_color_picker_dialog.dart';
 import 'package:study_library/core/widgets/organisational_seal_stamp.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
@@ -48,6 +49,20 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
   late AnimationController _flipController;
   late Animation<double> _flipAnimation;
   bool _showBack = false;
+
+  String? _resolveOfficialStampUrl(IdCardTemplateSettings settings) {
+    final receiptSettings = ref.watch(receiptTemplateStreamProvider).value;
+    final rawReceiptStamp = (receiptSettings?['stampUrl'] as String?)?.trim();
+    final receiptStampEnabled = (receiptSettings?['stampEnabled'] as bool?) ??
+        (rawReceiptStamp != null && rawReceiptStamp.isNotEmpty);
+    if (receiptStampEnabled && rawReceiptStamp != null && rawReceiptStamp.isNotEmpty) {
+      return rawReceiptStamp;
+    }
+    if (settings.stampUrl != null && settings.stampUrl!.trim().isNotEmpty) {
+      return settings.stampUrl!.trim();
+    }
+    return null;
+  }
 
   static const List<Map<String, dynamic>> _themeOptions = [
     {
@@ -769,26 +784,27 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
               ),
             ),
 
-            // 3. Official Organisational Rubber Seal Stamp (Laminated Card Overlay)
+            // 3. Official Organisational Rubber Seal Stamp (Laminated Card Overlay, above footer bar)
             Positioned(
-              bottom: 24,
-              right: 10,
+              bottom: 44,
+              right: 14,
               child: IgnorePointer(
                 child: OrganisationalSealStamp(
                   libraryName: library.name,
                   locality: localityName,
+                  stampUrl: _resolveOfficialStampUrl(settings),
                   isInactive: !isPassActive,
-                  size: 46,
+                  size: 44,
                   rotation: -7,
                 ),
               ),
             ),
 
-            // 3. Card Content (No bottom gap, fully balanced)
+            // 3. Card Content (Footer pinned to bottom, balanced middle area)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Top Header: Logo + Name + Locality + Badge
@@ -1154,7 +1170,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                     ],
                   ),
 
-                  const SizedBox(height: 10),
+                  const Spacer(),
                   Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
                   const SizedBox(height: 6),
 
@@ -1348,19 +1364,19 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Magnetic Stripe Bar
+                // Magnetic Stripe Bar (Compact 18px to prevent bottom helpline clipping)
                 Container(
-                  height: 32,
+                  height: 18,
                   color: Colors.black.withValues(alpha: 0.55),
                   alignment: Alignment.center,
                   child: Container(
-                    height: 8,
-                    color: Colors.black.withValues(alpha: 0.35),
+                    height: 4,
+                    color: Colors.amber.withValues(alpha: 0.25),
                   ),
                 ),
 
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1368,20 +1384,20 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                       // Back Header: Title
                       const Row(
                         children: [
-                          Icon(Icons.gavel_rounded, size: 14, color: Color(0xFFFDE68A)),
-                          SizedBox(width: 6),
+                          Icon(Icons.gavel_rounded, size: 13, color: Color(0xFFFDE68A)),
+                          SizedBox(width: 5),
                           Text(
                             'TERMS OF ACCESS & CONDUCT',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                              letterSpacing: 0.8,
+                              fontSize: 9.5,
+                              letterSpacing: 0.7,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 5),
 
                       // Middle Section: Rules & Emergency Contact + QR Code & Seal
                       Row(
@@ -1546,11 +1562,11 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
 
                       // Official Rubber Stamp & Authorized Signatory Block
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -1558,8 +1574,9 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                             OrganisationalSealStamp(
                               libraryName: library.name,
                               locality: localityName,
+                              stampUrl: _resolveOfficialStampUrl(settings),
                               isInactive: !isPassActive,
-                              size: 40,
+                              size: 38,
                               rotation: -6,
                             ),
                             // Authorized Signatory
@@ -1577,7 +1594,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                           ],
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
 
                       // Bottom Contact Bar (Gated by admin settings)
                       if (settings.showHelpline)

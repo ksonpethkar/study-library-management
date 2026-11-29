@@ -374,6 +374,19 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
 
     final dataUrl = doc.dataUrl;
 
+    if (isBackSide && _currentImageUrl.isNotEmpty && dataUrl == _currentImageUrl) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Same file is already attached as Front ID — skipped duplicate Back upload to save storage.',
+          ),
+          backgroundColor: Colors.amber.shade800,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isUploadingNewImage = true);
 
     try {
@@ -434,6 +447,103 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
     } catch (e) {
       if (mounted) {
         AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'gov_id');
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingNewImage = false);
+    }
+  }
+
+  Future<void> _deleteDocument({
+    required bool isBackSide,
+    bool skipConfirm = false,
+  }) async {
+    if (!skipConfirm) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Remove ${isBackSide ? "Back" : "Front"} ID Document?'),
+          content: Text(
+            isBackSide
+                ? 'This will remove the Back ID copy from this profile and free up database storage.'
+                : 'This will remove the Front ID image from this profile. You can re-upload anytime.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _isUploadingNewImage = true);
+    try {
+      final deletePayload = <String, dynamic>{
+        if (isBackSide) ...{
+          'govIdBackImageUrl': FieldValue.delete(),
+          'govIdBackDataUrl': FieldValue.delete(),
+          'govIdBackFileName': FieldValue.delete(),
+        } else ...{
+          'govIdImageUrl': FieldValue.delete(),
+          'govIdDataUrl': FieldValue.delete(),
+          'govIdFileName': FieldValue.delete(),
+        },
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (widget.requestId != null && widget.libraryId.isNotEmpty) {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(widget.libraryId)
+            .collection('requests')
+            .doc(widget.requestId)
+            .set({
+          if (isBackSide) 'govIdBackImageUrl': FieldValue.delete() else 'govIdImageUrl': FieldValue.delete(),
+          'studentData': deletePayload,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+
+      if (widget.studentId != null && widget.libraryId.isNotEmpty) {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(widget.libraryId)
+            .collection('students')
+            .doc(widget.studentId)
+            .update(deletePayload);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        if (isBackSide) {
+          _currentBackImageUrl = null;
+          if (_showingBackSide && _currentImageUrl.isNotEmpty) {
+            _showingBackSide = false;
+          }
+        } else {
+          _currentImageUrl = '';
+        }
+      });
+
+      widget.onDocumentUpdated?.call();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${isBackSide ? "Back" : "Front"} ID document removed.'),
+          backgroundColor: Colors.green.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'document');
       }
     } finally {
       if (mounted) setState(() => _isUploadingNewImage = false);
@@ -798,10 +908,58 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                       ),
                     ),
+                    if (_showingBackSide
+                        ? (_currentBackImageUrl != null && _currentBackImageUrl!.isNotEmpty)
+                        : _currentImageUrl.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _isUploadingNewImage
+                            ? null
+                            : () => _deleteDocument(isBackSide: _showingBackSide),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                        label: Text(
+                          _showingBackSide ? 'Delete Back' : 'Delete Front',
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.5)),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
+
+            if (_currentBackImageUrl != null &&
+                _currentBackImageUrl!.isNotEmpty &&
+                _currentImageUrl.isNotEmpty &&
+                _currentBackImageUrl == _currentImageUrl)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                color: Colors.amber.withValues(alpha: 0.16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.content_copy_rounded, size: 16, color: Colors.amber),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Front & Back contain the exact same file. Remove duplicate Back copy to save storage.',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _isUploadingNewImage
+                          ? null
+                          : () => _deleteDocument(isBackSide: true, skipConfirm: true),
+                      child: const Text('Remove Duplicate Back', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ),
 
             // Document Viewport (Pan, Zoom, Rotate, Filter & Watermark)
             Expanded(
@@ -811,8 +969,13 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      if (activeUrl.trim().isEmpty || DocumentPickerService.isPdf(activeUrl))
+                      if (activeUrl.trim().isEmpty)
                         _buildFilteredImage(activeUrl)
+                      else if (DocumentPickerService.isPdf(activeUrl))
+                        RotatedBox(
+                          quarterTurns: _quarterTurns,
+                          child: _buildFilteredImage(activeUrl),
+                        )
                       else
                         ZoomableDocumentViewport(
                           minScale: 0.5,
@@ -825,7 +988,7 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                         ),
 
                       // Diagonal Security Watermark Overlay (clipped strictly inside viewport)
-                      if (_showWatermark && activeUrl.trim().isNotEmpty && !DocumentPickerService.isPdf(activeUrl))
+                      if (_showWatermark && activeUrl.trim().isNotEmpty)
                         Positioned.fill(
                           child: IgnorePointer(
                             child: CustomPaint(
@@ -1073,32 +1236,30 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
       );
     }
 
-    if (DocumentPickerService.isPdf(url)) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: InAppPdfViewer(
-          pdfUrlOrDataUrl: url,
-          title: widget.documentTitle,
-          compact: true,
-        ),
-      );
-    }
-
-    Widget imageWidget = ImageService.buildImageWidget(url, fit: BoxFit.contain);
+    final Widget contentWidget = DocumentPickerService.isPdf(url)
+        ? Padding(
+            padding: const EdgeInsets.all(12),
+            child: InAppPdfViewer(
+              pdfUrlOrDataUrl: url,
+              title: widget.documentTitle,
+              compact: true,
+            ),
+          )
+        : ImageService.buildImageWidget(url, fit: BoxFit.contain);
 
     if (_filterMode == DocumentFilterMode.highContrast) {
       return ColorFiltered(
         colorFilter: const ColorFilter.matrix(_highContrastMatrix),
-        child: imageWidget,
+        child: contentWidget,
       );
     } else if (_filterMode == DocumentFilterMode.grayscale) {
       return ColorFiltered(
         colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
-        child: imageWidget,
+        child: contentWidget,
       );
     }
 
-    return imageWidget;
+    return contentWidget;
   }
 }
 

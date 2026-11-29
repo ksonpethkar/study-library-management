@@ -265,6 +265,56 @@ class NotificationService {
     );
   }
 
+  static const int _morningBriefingNotificationId = 88001;
+
+  /// Opt-in offline daily study reminder using flutter_local_notifications (free, no Blaze needed).
+  static Future<void> setDailyMorningBriefing({
+    required bool enabled,
+    required String examName,
+    int? daysLeft,
+    String? seatLabel,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('student_daily_morning_briefing', enabled);
+    if (kIsWeb) return;
+    try {
+      await _localNotifications.cancel(id: _morningBriefingNotificationId);
+      if (!enabled) return;
+
+      final examPart = examName.isNotEmpty
+          ? (daysLeft != null && daysLeft >= 0
+              ? '$daysLeft day${daysLeft == 1 ? '' : 's'} left for $examName'
+              : 'Target: $examName')
+          : 'Your daily study goals are ready';
+      final seatPart = (seatLabel != null && seatLabel.isNotEmpty)
+          ? ' • Desk #$seatLabel is waiting'
+          : '';
+
+      const androidDetails = AndroidNotificationDetails(
+        channelGeneral,
+        'General Alerts',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        icon: '@drawable/ic_stat_notification',
+      );
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(),
+      );
+
+      await _localNotifications.periodicallyShow(
+        id: _morningBriefingNotificationId,
+        title: '🎯 Daily Study Briefing',
+        body: '$examPart$seatPart',
+        repeatInterval: RepeatInterval.daily,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('[NotificationService] Daily briefing schedule skipped: $e');
+    }
+  }
+
   /// Get the FCM registration token for this device.
   /// firebase_messaging v17: uses register() + onRegistered stream.
   /// Store the returned token in Firestore for targeted push notifications.

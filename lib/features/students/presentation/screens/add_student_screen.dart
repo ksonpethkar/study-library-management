@@ -1,13 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_validators.dart';
+import 'package:study_library/core/validators/form_validators.dart';
 import 'package:study_library/core/validators/gov_id_validator.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 import 'package:study_library/core/widgets/id_card_scanner_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
@@ -103,8 +105,13 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
     }
   }
 
+  Timer? _duplicateDebounce;
+  List<DuplicateScanResult> _duplicateMatches = const [];
+  bool _isScanningDuplicates = false;
+
   @override
   void dispose() {
+    _duplicateDebounce?.cancel();
     _nameController.dispose();
     _fatherNameController.dispose();
     _phoneController.dispose();
@@ -295,6 +302,142 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
     }
   }
 
+  void _scheduleDuplicateScan() {
+    _duplicateDebounce?.cancel();
+    _duplicateDebounce = Timer(const Duration(milliseconds: 400), () async {
+      final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+      if (libraryId.isEmpty || !mounted) return;
+      setState(() => _isScanningDuplicates = true);
+      final matches = await DuplicateDetectionService.scanAdminDuplicates(
+        libraryId: libraryId,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        govIdNumber: _govIdNumberController.text,
+      );
+      if (mounted) {
+        setState(() {
+          _duplicateMatches = matches;
+          _isScanningDuplicates = false;
+        });
+      }
+    });
+  }
+
+  void _applyReturningStudentAutoFill(StudentModel s) {
+    setState(() {
+      if (s.name.isNotEmpty) _nameController.text = s.name;
+      if (s.fatherName.isNotEmpty) _fatherNameController.text = s.fatherName;
+      if (s.phone.isNotEmpty) _phoneController.text = s.phone;
+      if (s.email.isNotEmpty) _emailController.text = s.email;
+      if (s.address.isNotEmpty) _addressController.text = s.address;
+      if (s.pincode.isNotEmpty) _pincodeController.text = s.pincode;
+      if (s.emergencyContact.isNotEmpty) _emergencyController.text = s.emergencyContact;
+      if (s.college.isNotEmpty) _collegeController.text = s.college;
+      if (s.course.isNotEmpty) _courseController.text = s.course;
+      if (s.year.isNotEmpty) _yearController.text = s.year;
+      if (s.rollNumber?.isNotEmpty == true) _rollNumberController.text = s.rollNumber!;
+      if (s.dob != null) _dob = s.dob;
+      _gender = s.gender;
+      if (s.bloodGroup?.isNotEmpty == true) _bloodGroup = s.bloodGroup!;
+      if (s.govIdNumber.isNotEmpty && !s.govIdNumber.contains('X') && !s.govIdNumber.contains('•')) {
+        _govIdType = s.govIdType;
+        _govIdNumberController.text = s.govIdNumber;
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Auto-filled details from returning profile: ${s.name}'),
+        backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildDuplicateWarningBanner() {
+    if (_isScanningDuplicates && _duplicateMatches.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 8),
+            Text('Checking existing student records...', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          ],
+        ),
+      );
+    }
+    if (_duplicateMatches.isEmpty) return const SizedBox.shrink();
+
+    final hasHardBlock = _duplicateMatches.any((m) => m.isHardBlock);
+    final bgColor = hasHardBlock ? const Color(0xFFFEF2F2) : const Color(0xFFFEF3C7);
+    final borderColor = hasHardBlock ? const Color(0xFFEF4444) : const Color(0xFFF59E0B);
+    final textColor = hasHardBlock ? const Color(0xFF991B1B) : const Color(0xFF92400E);
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _duplicateMatches.map((m) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      m.isHardBlock ? Icons.error_outline_rounded : Icons.history_rounded,
+                      size: 18,
+                      color: borderColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        m.message,
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: textColor),
+                      ),
+                    ),
+                  ],
+                ),
+                if (m.existingStudent != null) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => context.push(
+                          '/admin/students/${m.existingStudent!.id}',
+                          extra: m.existingStudent,
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                        label: const Text('Open Profile'),
+                        style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                      ),
+                      if (m.isReturningInactive)
+                        FilledButton.icon(
+                          onPressed: () => _applyReturningStudentAutoFill(m.existingStudent!),
+                          icon: const Icon(Icons.auto_fix_high_rounded, size: 15),
+                          label: const Text('Auto-Fill Details'),
+                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Future<void> _saveStudent() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -306,20 +449,20 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
       return;
     }
 
-    final cleanedPhone = _phoneController.text.trim();
-    // Check for duplicate phone
-    final existingSnap = await FirebaseFirestore.instance
-      .collection('libraries').doc(libraryId)
-      .collection('students')
-      .where('phone', isEqualTo: cleanedPhone)
-      .limit(1)
-      .get();
-
-    if (existingSnap.docs.isNotEmpty) {
+    // Strict real-time + submit-time duplicate scan across Phone, Email, Gov ID & Pending Requests
+    final dupMatches = await DuplicateDetectionService.scanAdminDuplicates(
+      libraryId: libraryId,
+      phone: _phoneController.text,
+      email: _emailController.text,
+      govIdNumber: _govIdNumberController.text,
+    );
+    final hardBlocks = dupMatches.where((m) => m.isHardBlock).toList();
+    if (hardBlocks.isNotEmpty) {
       if (mounted) {
+        setState(() => _duplicateMatches = dupMatches);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('A student with this phone number already exists.'),
+          SnackBar(
+            content: Text(hardBlocks.first.message),
             backgroundColor: Colors.red,
           ),
         );
@@ -431,6 +574,13 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
 
       final repo = ref.read(studentRepositoryProvider);
       final studentId = await repo.createStudent(libraryId, newStudent);
+      await DuplicateDetectionService.syncUniqueIndex(
+        libraryId: libraryId,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        govIdNumber: _govIdNumberController.text,
+        status: status.name,
+      );
 
       // If a seat was assigned during student registration, mark it occupied
       if (_selectedSeatId != null &&
@@ -832,20 +982,28 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                           hintText: '10-digit mobile number',
                         ),
                         keyboardType: TextInputType.phone,
-                        validator: (v) => AppValidators.phone(
+                        onChanged: (_) => _scheduleDuplicateScan(),
+                        validator: (v) => FormValidators.validatePhone(v) ?? AppValidators.phone(
                           v,
                           label: FormConfigService.getFieldLabel(formFields, 'phone', 'Mobile Number'),
                         ),
                       );
 
+                      final emailSuggestion = FormValidators.suggestEmailCorrection(_emailController.text);
                       final emailField = TextFormField(
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: fieldLabel('email', 'Email Address'),
                           prefixIcon: const Icon(Icons.email_outlined),
                           border: const OutlineInputBorder(),
+                          helperText: emailSuggestion != null ? 'Did you mean $emailSuggestion?' : null,
+                          helperStyle: const TextStyle(color: Color(0xFFD97706), fontWeight: FontWeight.w600),
                         ),
                         keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) {
+                          setState(() {});
+                          _scheduleDuplicateScan();
+                        },
                         validator: (v) => AppValidators.email(
                           v,
                           required: isReq('email'),
@@ -853,22 +1011,35 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                         ),
                       );
 
-                      if (!showEmail) return phoneField;
+                      if (!showEmail) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [phoneField, _buildDuplicateWarningBanner()],
+                        );
+                      }
 
                       if (constraints.maxWidth < 460) {
                         return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             phoneField,
                             const SizedBox(height: 12),
                             emailField,
+                            _buildDuplicateWarningBanner(),
                           ],
                         );
                       }
-                      return Row(
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: phoneField),
-                          const SizedBox(width: 12),
-                          Expanded(child: emailField),
+                          Row(
+                            children: [
+                              Expanded(child: phoneField),
+                              const SizedBox(width: 12),
+                              Expanded(child: emailField),
+                            ],
+                          ),
+                          _buildDuplicateWarningBanner(),
                         ],
                       );
                     },
@@ -1030,7 +1201,10 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                                   : null,
                             ),
                             validator: (v) => GovIdValidator.validate(_govIdType, v, isRequired: isReq('govId')),
-                            onChanged: (_) => setState(() {}),
+                            onChanged: (_) {
+                              setState(() {});
+                              _scheduleDuplicateScan();
+                            },
                           );
 
                           if (constraints.maxWidth < 560) {

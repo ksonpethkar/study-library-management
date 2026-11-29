@@ -15,6 +15,7 @@ import 'package:study_library/models/id_card_template_model.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/settings/presentation/screens/id_card_customizer_screen.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
@@ -39,6 +40,20 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
   late AnimationController _flipController;
   late Animation<double> _flipAnimation;
   bool _showBack = false;
+
+  String? _resolveOfficialStampUrl(IdCardTemplateSettings settings) {
+    final receiptSettings = ref.watch(receiptTemplateStreamProvider).value;
+    final rawReceiptStamp = (receiptSettings?['stampUrl'] as String?)?.trim();
+    final receiptStampEnabled = (receiptSettings?['stampEnabled'] as bool?) ??
+        (rawReceiptStamp != null && rawReceiptStamp.isNotEmpty);
+    if (receiptStampEnabled && rawReceiptStamp != null && rawReceiptStamp.isNotEmpty) {
+      return rawReceiptStamp;
+    }
+    if (settings.stampUrl != null && settings.stampUrl!.trim().isNotEmpty) {
+      return settings.stampUrl!.trim();
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -921,26 +936,27 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
               ),
             ),
 
-            // 3. Official Organisational Rubber Seal Stamp (Laminated Card Overlay)
+            // 3. Official Organisational Rubber Seal Stamp (Laminated Card Overlay, above footer bar)
             Positioned(
-              bottom: 24,
-              right: 10,
+              bottom: 44,
+              right: 14,
               child: IgnorePointer(
                 child: OrganisationalSealStamp(
                   libraryName: libraryName,
                   locality: localityName,
+                  stampUrl: _resolveOfficialStampUrl(settings),
                   isInactive: !isPassActive,
-                  size: 46,
+                  size: 44,
                   rotation: -7,
                 ),
               ),
             ),
 
-            // 3. Card Content (No bottom gap, fully balanced)
+            // 3. Card Content (Footer pinned to bottom, balanced middle area)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Top Header: Logo + Name + Locality + Badge
@@ -1135,7 +1151,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                 width: 20,
                                 height: 20,
                                 decoration: BoxDecoration(
-                                  color: isExpired || isBlocked
+                                  color: isInactive || isExpired || isBlocked
                                       ? const Color(0xFFEF4444)
                                       : isGrace || isPaymentPending
                                           ? const Color(0xFFF59E0B)
@@ -1146,7 +1162,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                 child: Icon(
                                   isBlocked
                                       ? Icons.block_rounded
-                                      : isExpired
+                                      : (isInactive || isExpired)
                                           ? Icons.close_rounded
                                           : isGrace
                                               ? Icons.access_time_rounded
@@ -1397,7 +1413,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                     ],
                   ),
 
-                  const SizedBox(height: 10),
+                  const Spacer(),
                   Divider(color: Colors.white.withValues(alpha: 0.15), height: 1),
                   const SizedBox(height: 6),
 
@@ -1892,6 +1908,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                             OrganisationalSealStamp(
                               libraryName: library?.name ?? 'Study Centre',
                               locality: localityName,
+                              stampUrl: _resolveOfficialStampUrl(settings),
                               isInactive: !isPassActive,
                               size: 38,
                               rotation: -6,

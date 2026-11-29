@@ -37,10 +37,82 @@ class FormValidators {
     return null;
   }
 
-  static String? validatePhone(String? value) => PhoneValidator.validate(value);
+  static String? validatePhone(String? value) {
+    final baseErr = PhoneValidator.validate(value);
+    if (baseErr != null) return baseErr;
+    final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+    final ten = digits.length >= 10 ? digits.substring(digits.length - 10) : digits;
+    if (isRepeatedDigits(ten)) {
+      return 'Please enter a real mobile number (repeated digits are not allowed).';
+    }
+    return null;
+  }
+
+  static String? validateEmergencyPhone(String? value, {String? primaryPhone}) {
+    final err = validatePhone(value);
+    if (err != null) return err;
+    final emerDigits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+    final priDigits = (primaryPhone ?? '').replaceAll(RegExp(r'\D'), '');
+    final emer10 = emerDigits.length >= 10 ? emerDigits.substring(emerDigits.length - 10) : emerDigits;
+    final pri10 = priDigits.length >= 10 ? priDigits.substring(priDigits.length - 10) : priDigits;
+    if (emer10.isNotEmpty && pri10.isNotEmpty && emer10 == pri10) {
+      return 'Emergency contact must be different from the student\'s own mobile number.';
+    }
+    return null;
+  }
+
+  static String? validateDob(DateTime? dob) {
+    if (dob == null) return null;
+    final now = DateTime.now();
+    if (dob.isAfter(now)) {
+      return 'Date of birth cannot be in the future.';
+    }
+    int age = now.year - dob.year;
+    if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
+      age--;
+    }
+    if (age < 10) return 'Student age must be at least 10 years.';
+    if (age > 90) return 'Please enter a valid date of birth.';
+    return null;
+  }
+
+  static bool isRepeatedDigits(String digits) {
+    if (digits.length < 4) return false;
+    return digits.split('').toSet().length == 1;
+  }
+
+  static String? suggestEmailCorrection(String? email) {
+    final clean = (email ?? '').trim().toLowerCase();
+    final atIdx = clean.indexOf('@');
+    if (atIdx <= 0 || atIdx == clean.length - 1) return null;
+    final local = clean.substring(0, atIdx);
+    final domain = clean.substring(atIdx + 1);
+    const typos = {
+      'gmial.com': 'gmail.com',
+      'gamil.com': 'gmail.com',
+      'gmal.com': 'gmail.com',
+      'gnail.com': 'gmail.com',
+      'gmail.co': 'gmail.com',
+      'yaho.com': 'yahoo.com',
+      'yahoo.co': 'yahoo.com',
+      'outlok.com': 'outlook.com',
+      'hotmial.com': 'hotmail.com',
+    };
+    final fixed = typos[domain];
+    return fixed != null ? '$local@$fixed' : null;
+  }
+
   static String? validateAadhaar(String? value) => AadhaarValidator.validate(value);
   static String? validatePan(String? value) => PanValidator.validate(value);
   static String? validateDrivingLicence(String? value) => DlValidator.validate(value);
   static String? validateEmail(String? value) => EmailValidator.validate(value);
-  static String? validatePincode(String? value) => PincodeValidator.validate(value);
+  static String? validatePincode(String? value) {
+    final err = PincodeValidator.validate(value);
+    if (err != null) return err;
+    final digits = (value ?? '').trim();
+    if (digits.startsWith('0') || isRepeatedDigits(digits)) {
+      return 'Please enter a valid 6-digit Indian PIN code.';
+    }
+    return null;
+  }
 }

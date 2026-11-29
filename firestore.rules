@@ -488,6 +488,16 @@ service cloud.firestore {
           allow read, write: if isOwner(libraryId) || staffCan(libraryId, 'canManageSettings');
         }
       }
+
+      // ── Privacy-Safe Unique Index (duplicate check without PII) ───────────
+      match /unique_index/{hashId} {
+        allow get: if true;
+        allow list: if false;
+        allow create, update: if isOwnerOrStaff(libraryId) ||
+          (request.resource.data.keys().hasOnly(['status', 'updatedAt']) &&
+           request.resource.data.status in ['pending', 'active', 'inactive']);
+        allow delete: if isOwnerOrStaff(libraryId);
+      }
     }
 
     // ── Users collection (role persistence & FCM tokens) ────────────────────

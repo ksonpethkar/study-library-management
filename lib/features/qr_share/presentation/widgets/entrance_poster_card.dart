@@ -131,11 +131,11 @@ class EntrancePosterCard extends ConsumerWidget {
     final hasThreeAmenityRows = amenityCols == 3 && displayAmenities.length > 6;
 
     // Budget-aware QR size guarantees generous whitespace & zero clipping even with 9 amenities + 3 steps
-    final double baseQr = config.qrSizeMode == 'large' ? 172.0 : 152.0;
-    final double qrBonus = (!hasThreeAmenityRows ? 16.0 : 0.0) +
+    final double baseQr = config.qrSizeMode == 'large' ? 152.0 : 136.0;
+    final double qrBonus = (!hasThreeAmenityRows ? 10.0 : 0.0) +
         (!config.showHowToSteps ? 14.0 : 0.0) +
         (displayAmenities.length <= 3 ? 12.0 : 0.0);
-    final qrSize = (baseQr + qrBonus).clamp(148.0, 204.0);
+    final qrSize = (baseQr + qrBonus).clamp(136.0, 184.0);
 
     // Real-Time Occupancy metrics
     final occupancy = ref.watch(occupancyProvider).value;

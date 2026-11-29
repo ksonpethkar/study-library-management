@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/services/document_picker_service.dart';
@@ -49,6 +52,7 @@ class _RegistrationFormScreenState
   String _gender = 'male';
   GovIdType _selectedGovIdType = GovIdType.aadhaar;
   bool _isScanningId = false;
+  bool _isSinglePageCombinedId = false;
   String _scanStatusMessage = '';
 
   // Tracks which fields were auto-filled from OCR
@@ -169,6 +173,91 @@ class _RegistrationFormScreenState
     trackIfFilled('prep', prepVal);
 
     _syncControllersWithConfig(FormConfigService.defaultBuiltinFields);
+    _phoneController.addListener(_schedulePublicDuplicateScan);
+    _emailController.addListener(_schedulePublicDuplicateScan);
+    _idNumberController.addListener(_schedulePublicDuplicateScan);
+  }
+
+  Timer? _dupDebounce;
+  List<DuplicateScanResult> _publicDupMatches = const [];
+  bool _isCheckingPublicDup = false;
+
+  void _schedulePublicDuplicateScan() {
+    _dupDebounce?.cancel();
+    _dupDebounce = Timer(const Duration(milliseconds: 450), () async {
+      final libId = ref.read(currentLibraryIdProvider) ?? '';
+      if (libId.isEmpty || !mounted) return;
+      setState(() => _isCheckingPublicDup = true);
+      final matches = await DuplicateDetectionService.checkPublicUniqueIndex(
+        libraryId: libId,
+        phone: _phoneController.text,
+        email: _emailController.text,
+        govIdNumber: _idNumberController.text,
+      );
+      if (mounted) {
+        setState(() {
+          _publicDupMatches = matches;
+          _isCheckingPublicDup = false;
+        });
+      }
+    });
+  }
+
+  Widget _buildPublicDuplicateBanner() {
+    if (_isCheckingPublicDup && _publicDupMatches.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 8),
+            Text('Verifying uniqueness...', style: TextStyle(fontSize: 12, color: Colors.grey)),
+          ],
+        ),
+      );
+    }
+    if (_publicDupMatches.isEmpty) return const SizedBox.shrink();
+
+    final hasHardBlock = _publicDupMatches.any((m) => m.isHardBlock);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hasHardBlock ? const Color(0xFFFEF2F2) : const Color(0xFFFEF3C7),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasHardBlock ? const Color(0xFFEF4444) : const Color(0xFFF59E0B),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _publicDupMatches.map((m) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                Icon(
+                  m.isHardBlock ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+                  size: 18,
+                  color: m.isHardBlock ? const Color(0xFFDC2626) : const Color(0xFFD97706),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    m.message,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: m.isHardBlock ? const Color(0xFF991B1B) : const Color(0xFF92400E),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
   }
 
   void _syncControllersWithConfig(List<Map<String, dynamic>> fields) {
@@ -233,6 +322,7 @@ class _RegistrationFormScreenState
 
   @override
   void dispose() {
+    _dupDebounce?.cancel();
     _nameController.dispose();
     _fatherNameController.dispose();
     _dobController.dispose();
@@ -323,6 +413,23 @@ class _RegistrationFormScreenState
     if (doc == null || !mounted) return;
 
     final dataUrl = doc.dataUrl;
+
+    if (isBackSide) {
+      final reg = ref.read(registrationNotifierProvider);
+      final frontUrl = (reg['govIdDataUrl'] ?? reg['govIdImageUrl'] ?? '').toString();
+      if (frontUrl.isNotEmpty && dataUrl == frontUrl) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Same file already attached as Front ID — no need to upload a duplicate Back copy.',
+            ),
+            backgroundColor: Colors.amber.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
 
     setState(() {
       _isScanningId = true;
@@ -677,6 +784,16 @@ class _RegistrationFormScreenState
 
   void _onNext() {
     if (!_formKey.currentState!.validate()) return;
+    final hardBlock = _publicDupMatches.where((m) => m.isHardBlock).firstOrNull;
+    if (hardBlock != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hardBlock.message),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     final customData = <String, String>{};
     for (final entry in _customControllers.entries) {
@@ -1277,6 +1394,7 @@ class _RegistrationFormScreenState
                         ),
                       ),
                     ],
+                    _buildPublicDuplicateBanner(),
                     const SizedBox(height: 24),
 
                     // ── ID Details ─────────────────────────────────────────
@@ -1530,7 +1648,7 @@ class _RegistrationFormScreenState
                                             icon: const Icon(Icons.refresh_rounded, size: 16),
                                             label: const Text('Replace ID', style: TextStyle(fontSize: 12)),
                                           ),
-                                          if (hasTwoSides && !hasBack) ...[
+                                          if (hasTwoSides && !hasBack && !_isSinglePageCombinedId) ...[
                                             const SizedBox(height: 6),
                                             TextButton.icon(
                                               style: TextButton.styleFrom(
@@ -1547,6 +1665,34 @@ class _RegistrationFormScreenState
                                       ),
                                     ],
                                   ),
+                                  if (hasTwoSides && !hasBack)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: InkWell(
+                                        onTap: () => setState(() => _isSinglePageCombinedId = !_isSinglePageCombinedId),
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Row(
+                                          children: [
+                                            SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: Checkbox(
+                                                value: _isSinglePageCombinedId,
+                                                onChanged: (v) => setState(() => _isSinglePageCombinedId = v ?? false),
+                                                visualDensity: VisualDensity.compact,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            const Expanded(
+                                              child: Text(
+                                                'Front & Back are on one page (e.g. Passport / e-Aadhaar)',
+                                                style: TextStyle(fontSize: 11.5),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             );

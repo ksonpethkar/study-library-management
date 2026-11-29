@@ -7,6 +7,7 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:study_library/core/router/app_router.dart';
 
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -3856,7 +3857,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         try {
                           final effectiveNewDue = recalculateDueProRata
                               ? (currentPendingDue > 0 ? recalculatedDue : proRataFee)
-                              : (currentPendingDue > 0 ? currentPendingDue : proRataFee);
+                              : (currentPendingDue > 0 ? currentPendingDue : planPrice);
                           final effectiveNewTotalFee = recalculateDueProRata ? proRataFee : planPrice;
 
                           final updates = <String, dynamic>{
@@ -3928,7 +3929,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         }
                       },
                 icon: const Icon(Icons.payments_rounded, size: 16),
-                label: Text('Save & Collect Fee (₹${(recalculateDueProRata ? (currentPendingDue > 0 ? recalculatedDue : proRataFee) : (currentPendingDue > 0 ? currentPendingDue : proRataFee)).toInt()})'),
+                label: Text('Save & Collect Fee (₹${(recalculateDueProRata ? (currentPendingDue > 0 ? recalculatedDue : proRataFee) : (currentPendingDue > 0 ? currentPendingDue : planPrice)).toInt()})'),
               ),
             ],
           );
@@ -5114,6 +5115,123 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     );
   }
 
+  Future<void> _showDirectAlertDialog(BuildContext context, StudentModel s) async {
+    final libId = ref.read(currentLibraryIdProvider) ?? '';
+    if (libId.isEmpty) return;
+
+    final titleCtrl = TextEditingController(text: 'Message from Library Admin');
+    final bodyCtrl = TextEditingController();
+    bool sending = false;
+    String? inlineError;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: Row(
+            children: [
+              const Icon(Icons.notifications_active_rounded, color: Color(0xFFD97706)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Send In-App Alert to ${s.name.split(' ').first}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (inlineError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(inlineError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                  ),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Alert Title',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: bodyCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Message *',
+                    hintText: 'e.g. Please visit reception regarding your desk or renewal.',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: sending ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              onPressed: sending
+                  ? null
+                  : () async {
+                      final msg = bodyCtrl.text.trim();
+                      if (msg.isEmpty) {
+                        setDlgState(() => inlineError = 'Please enter a message.');
+                        return;
+                      }
+                      setDlgState(() {
+                        sending = true;
+                        inlineError = null;
+                      });
+                      try {
+                        await AppNotificationService.sendNotification(
+                          libraryId: libId,
+                          title: titleCtrl.text.trim().isEmpty
+                              ? 'Message from Library Admin'
+                              : titleCtrl.text.trim(),
+                          body: msg,
+                          type: 'direct_message',
+                          targetRole: 'student',
+                          targetUserId: s.id,
+                          actionRoute: '/student/home',
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('In-App Alert sent to ${s.name} ✓'),
+                              backgroundColor: Colors.green.shade700,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDlgState(() {
+                          sending = false;
+                          inlineError = 'Failed to send alert: $e';
+                        });
+                      }
+                    },
+              icon: sending
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.send_rounded, size: 16),
+              label: const Text('Send Alert'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    titleCtrl.dispose();
+    bodyCtrl.dispose();
+  }
+
   Widget _buildQuickActionBar(BuildContext context, StudentModel s) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
@@ -5142,6 +5260,14 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             ),
             const SizedBox(width: 8),
           ],
+          _buildQuickActionPill(
+            context: context,
+            icon: Icons.notifications_active_rounded,
+            label: 'In-App Alert',
+            color: const Color(0xFFD97706),
+            onTap: () => _showDirectAlertDialog(context, s),
+          ),
+          const SizedBox(width: 8),
           _buildQuickActionPill(
             context: context,
             icon: Icons.event_seat_rounded,
@@ -5905,8 +6031,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         }
       }
     }
-    return             Card(
-              child: Padding(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildDuplicateProfileWarning(s),
+        Card(
+          child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -5920,44 +6050,48 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     ),
                     const SizedBox(height: 16),
                     if (effectiveSeatId != null && effectiveSeatId.isNotEmpty)
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(Icons.chair, size: 32, color: Theme.of(context).colorScheme.primary),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  SeatHelper.formatSeatLabel(
-                                    seatId: effectiveSeatId,
-                                    rawLabel: (liveSeatLabel != null && liveSeatLabel.isNotEmpty)
-                                        ? liveSeatLabel
-                                        : (seatLabel.isNotEmpty ? seatLabel : null),
-                                    cols: sectionCols ?? 10,
-                                  ),
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isNarrow = constraints.maxWidth < 460;
+                          final infoRow = Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  resolvedSectionName.isNotEmpty ? 'Section: $resolvedSectionName' : 'Section assigned',
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[400]),
+                                child: Icon(Icons.chair, size: 32, color: Theme.of(context).colorScheme.primary),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      SeatHelper.formatSeatLabel(
+                                        seatId: effectiveSeatId,
+                                        rawLabel: (liveSeatLabel != null && liveSeatLabel.isNotEmpty)
+                                            ? liveSeatLabel
+                                            : (seatLabel.isNotEmpty ? seatLabel : null),
+                                        cols: sectionCols ?? 10,
+                                      ),
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      resolvedSectionName.isNotEmpty ? 'Section: $resolvedSectionName' : 'Section assigned',
+                                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[400]),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Wrap(
+                              ),
+                            ],
+                          );
+                          final actionButtons = Wrap(
                             spacing: 8,
                             runSpacing: 8,
-                            alignment: WrapAlignment.end,
+                            alignment: isNarrow ? WrapAlignment.start : WrapAlignment.end,
                             children: [
                               OutlinedButton(
                                 onPressed: _showAssignSeatSheet,
@@ -5975,8 +6109,25 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 ),
                               ),
                             ],
-                          ),
-                        ],
+                          );
+                          if (isNarrow) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                infoRow,
+                                const SizedBox(height: 12),
+                                actionButtons,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: infoRow),
+                              const SizedBox(width: 8),
+                              actionButtons,
+                            ],
+                          );
+                        },
                       )
                     else
                       Column(
@@ -6107,7 +6258,91 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   ],
                 ),
               ),
-            );
+            ),
+      ],
+    );
+  }
+
+  Widget _buildDuplicateProfileWarning(StudentModel s) {
+    final allStudents = ref.watch(studentsStreamProvider).value ?? const <StudentModel>[];
+    if (allStudents.isEmpty) return const SizedBox.shrink();
+
+    String normPhone(String p) {
+      final d = p.replaceAll(RegExp(r'\D'), '');
+      return d.length > 10 ? d.substring(d.length - 10) : d;
+    }
+
+    String normId(String id) => id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+
+    final myPhone = normPhone(s.phone);
+    final myEmail = s.email.trim().toLowerCase();
+    final myGovId = normId(s.govIdNumber);
+    final isMaskedGovId = myGovId.isEmpty || myGovId.contains('X') || myGovId.length < 4;
+
+    final matches = <String>[];
+    StudentModel? firstMatch;
+
+    for (final other in allStudents) {
+      if (other.id == s.id) continue;
+      final reasons = <String>[];
+      if (myPhone.length >= 10 && normPhone(other.phone) == myPhone) {
+        reasons.add('Phone');
+      }
+      if (myEmail.isNotEmpty && other.email.trim().toLowerCase() == myEmail) {
+        reasons.add('Email');
+      }
+      if (!isMaskedGovId && normId(other.govIdNumber) == myGovId) {
+        reasons.add(s.govIdType.displayName);
+      }
+      if (reasons.isNotEmpty) {
+        firstMatch ??= other;
+        final mem = other.membershipNumber != null ? ' (#${other.membershipNumber})' : '';
+        matches.add('${other.name}$mem • ${reasons.join(" & ")}');
+      }
+    }
+
+    if (matches.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.amber.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.amber.withValues(alpha: 0.6)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Duplicate Profile Details Detected',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Matches existing record: ${matches.join(" | ")}',
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            if (firstMatch != null)
+              TextButton(
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: () => context.push('${Routes.adminStudents}/${firstMatch!.id}', extra: firstMatch),
+                child: const Text('View', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildPlanInfoCard(BuildContext context, StudentModel s) {
@@ -6130,8 +6365,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         }
       }
     }
-    return             Card(
-              child: Padding(
+    return Card(
+      child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -6389,8 +6624,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
   Widget _buildPaymentHistoryCard(BuildContext context, StudentModel s) {
     final libraryId = ref.read(currentLibraryIdProvider) ?? '';
-    return             Card(
-              child: Padding(
+    return Card(
+      child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -6963,18 +7198,16 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 const Icon(Icons.document_scanner_rounded, size: 16, color: Colors.blue),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Row(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text(
-                          hasDoc ? '${s.govIdType.displayName} Attached' : 'Government ID Document',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-                        ),
+                      Text(
+                        hasDoc ? '${s.govIdType.displayName} Attached' : 'Government ID Document',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                       ),
-                      if (hasDoc) ...[
-                        const SizedBox(width: 6),
+                      if (hasDoc)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
@@ -7008,7 +7241,6 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             ],
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -7126,6 +7358,65 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   ),
                 ],
               ),
+              if (front.isNotEmpty && back.isNotEmpty && front == back) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.amber.withValues(alpha: 0.55)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.content_copy_rounded, size: 15, color: Colors.amber),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          'Duplicate Back copy detected (identical to Front).',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        ),
+                        onPressed: () async {
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection('libraries')
+                                .doc(effectiveLibId)
+                                .collection('students')
+                                .doc(s.id)
+                                .update({
+                              'govIdBackImageUrl': FieldValue.delete(),
+                              'govIdBackDataUrl': FieldValue.delete(),
+                              'govIdBackFileName': FieldValue.delete(),
+                              'updatedAt': FieldValue.serverTimestamp(),
+                            });
+                            _loadStudent();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text('Duplicate Back ID copy removed.'),
+                                  backgroundColor: Colors.green.shade700,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'document');
+                            }
+                          }
+                        },
+                        child: const Text('Remove Duplicate', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ],
         ),

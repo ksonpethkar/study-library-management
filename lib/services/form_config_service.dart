@@ -76,10 +76,16 @@ class FormConfigService {
     'Number',
     'Phone',
     'Email',
+    'URL',
     'Dropdown',
+    'Radio',
     'MultiSelect',
     'Date',
+    'Time',
     'Toggle',
+    'FileUpload',
+    'Signature',
+    'SectionHeader',
   ];
 
   static const List<FormRegexPreset> regexPresets = [
@@ -516,6 +522,21 @@ class FormConfigService {
     }
   }
 
+  /// Evaluates conditional visibility (`dependsOnFieldId` / `dependsOnValue`).
+  static bool isConditionMet(
+    Map<String, dynamic> field,
+    Map<String, String> fieldValues,
+  ) {
+    final depId = (field['dependsOnFieldId'] ?? '').toString().trim();
+    if (depId.isEmpty) return true;
+    final current = (fieldValues[depId] ?? '').trim().toLowerCase();
+    final expected = (field['dependsOnValue'] ?? '').toString().trim().toLowerCase();
+    if (expected.isEmpty) {
+      return current.isNotEmpty && current != 'no' && current != 'false';
+    }
+    return current == expected;
+  }
+
   /// Validates any dynamic field (built-in or custom) consistently across screens.
   static String? validateFieldValue(
     String? rawValue,
@@ -524,6 +545,8 @@ class FormConfigService {
     final label = (field['label'] ?? field['id'] ?? 'Field').toString().trim();
     final isRequired = field['required'] == true;
     final fType = (field['type'] ?? 'Text').toString();
+    if (fType == 'SectionHeader') return null;
+
     final pattern = field['pattern']?.toString();
     final patternError = field['patternError']?.toString();
     final val = (rawValue ?? '').trim();
@@ -539,8 +562,27 @@ class FormConfigService {
     if (fType == 'Email') {
       return AppValidators.email(val, required: isRequired, label: label);
     }
-    if (fType == 'Number' && pattern == null) {
-      if (num.tryParse(val) == null) return '$label must be a valid number';
+    if (fType == 'URL') {
+      final parsed = Uri.tryParse(val.contains('://') ? val : 'https://$val');
+      if (parsed == null || !parsed.hasAuthority || !parsed.host.contains('.')) {
+        return '$label must be a valid URL (e.g. https://example.com)';
+      }
+    }
+    if (fType == 'Number') {
+      final numVal = num.tryParse(val);
+      if (numVal == null) return '$label must be a valid number';
+      final minNum = (field['minNumber'] as num?);
+      final maxNum = (field['maxNumber'] as num?);
+      if (minNum != null && numVal < minNum) return '$label must be at least $minNum';
+      if (maxNum != null && numVal > maxNum) return '$label must be at most $maxNum';
+    }
+    final minLen = (field['minLength'] as num?)?.toInt();
+    final maxLen = (field['maxLength'] as num?)?.toInt();
+    if (minLen != null && minLen > 0 && val.length < minLen) {
+      return '$label must be at least $minLen characters';
+    }
+    if (maxLen != null && maxLen > 0 && val.length > maxLen) {
+      return '$label must be at most $maxLen characters';
     }
     if (pattern != null && pattern.trim().isNotEmpty) {
       return AppValidators.validatePattern(

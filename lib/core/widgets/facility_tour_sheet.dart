@@ -240,25 +240,29 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
             children: [
               // ── Drag Handle & Header ──────────────────────────────────────
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: steps[_currentPage].badgeColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: steps[_currentPage].badgeColor.withValues(alpha: 0.25),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: steps[_currentPage].badgeColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: steps[_currentPage].badgeColor.withValues(alpha: 0.25),
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        'STEP ${_currentPage + 1} OF $_totalPages',
-                        style: TextStyle(
-                          color: steps[_currentPage].badgeColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.8,
+                        child: Text(
+                          'STEP ${_currentPage + 1} OF $_totalPages',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: steps[_currentPage].badgeColor,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ),
                     ),
@@ -270,12 +274,13 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
                         TextButton(
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                             foregroundColor: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                           ),
                           onPressed: _finishTour,
-                          child: const Text('Skip Tour', style: TextStyle(fontWeight: FontWeight.w600)),
+                          child: const Text('Skip', style: TextStyle(fontWeight: FontWeight.w600)),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 2),
                         IconButton(
                           icon: const Icon(Icons.close_rounded, size: 20),
                           tooltip: 'Close Tour',
@@ -309,7 +314,7 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
               SafeArea(
                 top: false,
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
                   decoration: BoxDecoration(
                     border: Border(
                       top: BorderSide(
@@ -319,17 +324,15 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
                   ),
                   child: Row(
                     children: [
-                      // Back Button (hidden on first page)
-                      if (_currentPage > 0)
+                      if (_currentPage > 0) ...[
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.arrow_back_rounded),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                          visualDensity: VisualDensity.compact,
                           tooltip: 'Previous Step',
                           onPressed: _prevPage,
-                        )
-                      else
-                        const SizedBox(width: 48),
-
-                      const Spacer(),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
 
                       // Animated Progress Dots
                       Row(
@@ -338,9 +341,9 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
                           final isActive = i == _currentPage;
                           return AnimatedContainer(
                             duration: const Duration(milliseconds: 250),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: isActive ? 22 : 7,
-                            height: 7,
+                            margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                            width: isActive ? 18 : 6,
+                            height: 6,
                             decoration: BoxDecoration(
                               color: isActive
                                   ? steps[_currentPage].badgeColor
@@ -354,38 +357,53 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
                       const Spacer(),
 
                       // Next / Quick Finish Controls (1-tap exit available on any step)
-                      if (_currentPage < _totalPages - 1) ...[
-                        TextButton(
-                          onPressed: _finishTour,
-                          child: const Text('Get Started', style: TextStyle(fontWeight: FontWeight.w600)),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: steps[_currentPage].badgeColor,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_currentPage < _totalPages - 1) ...[
+                                TextButton(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  onPressed: _finishTour,
+                                  child: const Text('Get Started', style: TextStyle(fontWeight: FontWeight.w600)),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: steps[_currentPage].badgeColor,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                onPressed: _nextPage,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _currentPage == _totalPages - 1 ? 'Got It, Let\'s Study! 🚀' : 'Next',
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      _currentPage == _totalPages - 1
+                                          ? Icons.rocket_launch_rounded
+                                          : Icons.arrow_forward_rounded,
+                                      size: 18,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        onPressed: _nextPage,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _currentPage == _totalPages - 1 ? 'Got It, Let\'s Study! 🚀' : 'Next',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              _currentPage == _totalPages - 1
-                                  ? Icons.rocket_launch_rounded
-                                  : Icons.arrow_forward_rounded,
-                              size: 18,
-                            ),
-                          ],
                         ),
                       ),
                     ],

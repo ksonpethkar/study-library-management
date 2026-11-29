@@ -77,6 +77,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
             type == 'seat' ||
             type == 'seat_change' ||
             type == 'expiry' ||
+            type == 'expiry_check' ||
             type == 'due' ||
             type == 'renewal';
       case NotificationCategory.notices:
@@ -84,6 +85,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
             type == 'feedback' ||
             type == 'feedback_reply' ||
             type == 'profile_update_request' ||
+            type == 'digest' ||
             type == 'general';
     }
   }
@@ -682,7 +684,8 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
           }
           if (notif.actionRoute != null && notif.actionRoute!.isNotEmpty && context.mounted) {
             Navigator.pop(context);
-            context.push(notif.actionRoute!);
+            final targetRoute = notif.actionRoute == '/admin' ? '/admin/home' : notif.actionRoute!;
+            context.push(targetRoute);
           }
         },
         child: Padding(

@@ -36,11 +36,17 @@ class OrganisationalSealStamp extends StatelessWidget {
           child: Container(
             width: size,
             height: size,
+            padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
               shape: BoxShape.circle,
+              border: Border.all(
+                color: isInactive ? const Color(0xFFEF4444) : const Color(0xFF1E40AF).withValues(alpha: 0.45),
+                width: 1.2,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
+                  color: Colors.black.withValues(alpha: 0.18),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),

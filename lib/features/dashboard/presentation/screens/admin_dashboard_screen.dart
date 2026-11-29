@@ -479,7 +479,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
 
                     return Badge(
                       isLabelVisible: displayBadgeCount > 0,
-                      label: Text('$displayBadgeCount'),
+                      label: Text(displayBadgeCount > 99 ? '99+' : '$displayBadgeCount'),
                       backgroundColor: hasUrgentPending ? const Color(0xFFEA580C) : Colors.redAccent,
                       child: Stack(
                         clipBehavior: Clip.none,
@@ -504,7 +504,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                               );
                             },
                           ),
-                          if (hasUrgentPending)
+                          if (hasUrgentPending && displayBadgeCount == 0)
                             Positioned(
                               top: 6,
                               right: 6,

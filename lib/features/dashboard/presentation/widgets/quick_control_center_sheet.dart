@@ -15,6 +15,8 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
+import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_library/services/badge_service.dart';
 
 /// Modern, unified Quick Control Center bottom sheet.
 /// Consolidates all header actions (Instant Lock, Theme, Sync, Search/Pass,
@@ -554,6 +556,65 @@ class QuickControlCenterSheet extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
+
+                    // Sign Out Action (Both Admin & Student Portals)
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final rootCtx = rootNavigatorKey.currentContext ?? context;
+                        Navigator.of(context).pop();
+                        final confirm = await showDialog<bool>(
+                          context: rootCtx,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Sign Out'),
+                            content: const Text('Are you sure you want to sign out of this session?'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: const Text('Sign Out'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true) {
+                          final currentLibId = ref.read(currentLibraryIdProvider) ?? libraryId;
+                          try {
+                            await ref.read(authRepositoryProvider).signOut(
+                                  libraryId: currentLibId.isNotEmpty ? currentLibId : null,
+                                );
+                          } catch (_) {
+                            await FirebaseAuth.instance.signOut();
+                          }
+                          await BadgeService.clearBadge();
+                          ref.read(userRoleProvider.notifier).clear();
+                          ref.read(currentLibraryIdProvider.notifier).clear();
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.remove('cached_current_user_role');
+                          await prefs.remove('persisted_role');
+                          await prefs.remove('persisted_uid');
+                          await prefs.remove('cached_current_library_id');
+                          await prefs.remove('last_active_route');
+                          if (rootCtx.mounted) {
+                            rootCtx.go(Routes.login);
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
+                      label: const Text(
+                        'Sign Out',
+                        style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.red.withValues(alpha: 0.45)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
                     // Bottom Pro-Tip Bar
                     Container(
