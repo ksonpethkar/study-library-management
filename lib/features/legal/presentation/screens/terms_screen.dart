@@ -25,7 +25,7 @@ By enrolling, paying membership fees, or accessing the facilities of $libraryNam
 • Please use designated cafeteria or outdoor lobby areas for taking essential phone calls.
 
 3. Seat Allocation & Subscriptions
-• Seats are allocated in accordance with your chosen shift or 24/7 plan.
+• Seats are allocated as dedicated desks in accordance with your chosen membership plan.
 • Fixed seats are reserved exclusively for the registered member. Sub-letting, sharing, or allowing friends to use your reserved seat is strictly prohibited.
 • Membership renewals must be completed prior to expiry. Expired seats will be released to the waiting list after a 24-hour grace period.
 

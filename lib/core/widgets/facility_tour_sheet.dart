@@ -19,24 +19,36 @@ class FacilityTourSheet extends ConsumerStatefulWidget {
   const FacilityTourSheet({super.key, this.onComplete});
 
   static const String _prefTourKey = 'student_facility_tour_completed';
+  static const String _prefTourVersionKey = 'student_facility_tour_version_sig';
+  static const int _tourSchemaVersion = 2; // Bump when new student features are added
   static bool _isTourOpen = false;
   static bool _hasCheckedInSession = false;
 
-  /// Automatically checks if the user has completed the tour and presents it on first launch.
-  static Future<void> checkAndShow(BuildContext context, {bool force = false}) async {
+  static String _computeSignature(LibraryModel? library) {
+    if (library == null) return 'v$_tourSchemaVersion';
+    final amenities = library.effectiveAmenityItems.map((e) => e.label).join(',');
+    final raw = 'v$_tourSchemaVersion|${library.operatingHours}|${library.rulesText}|$amenities';
+    return '${raw.hashCode}';
+  }
+
+  /// Automatically checks if the user has completed the current tour version (or if library rules/facilities updated).
+  static Future<void> checkAndShow(BuildContext context, {bool force = false, LibraryModel? library}) async {
     if (_isTourOpen) return;
     if (!force && _hasCheckedInSession) return;
     _hasCheckedInSession = true;
 
     try {
       final prefs = await SharedPreferences.getInstance();
+      final currentSig = _computeSignature(library);
       if (!force) {
         final completed = prefs.getBool(_prefTourKey) ?? false;
-        if (completed) return;
+        final seenSig = prefs.getString(_prefTourVersionKey);
+        if (completed && (library == null || seenSig == currentSig)) return;
       }
 
       // Mark completed immediately so subsequent fast rebuilds or race conditions never re-trigger
       await prefs.setBool(_prefTourKey, true);
+      await prefs.setString(_prefTourVersionKey, currentSig);
 
       await Future.delayed(const Duration(milliseconds: 600));
       if (!context.mounted || _isTourOpen) return;
@@ -85,31 +97,45 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
     final facilityList = activeAmenities.isNotEmpty
         ? activeAmenities.map((e) => e.label).join(' • ')
         : 'Quiet Study Desk & Institutional Support';
-    final rulesSummary = (library != null && library.rulesText.trim().isNotEmpty)
-        ? library.rulesText.trim().split(RegExp(r'\r?\n')).take(2).join('. ')
+    final rawRulesLines = (library != null && library.rulesText.trim().isNotEmpty)
+        ? library.rulesText
+            .trim()
+            .split(RegExp(r'\r?\n'))
+            .map((l) => l.trim())
+            .where((l) => l.isNotEmpty)
+            .toList()
+        : const <String>[];
+    final rulesSummary = rawRulesLines.isNotEmpty
+        ? rawRulesLines.map((l) => l.startsWith('•') ? l : '• $l').join('\n')
         : 'Silent study halls for deep focus, with a designated calling area in reception for urgent phone calls.';
+    final hoursText = (library != null && library.operatingHours.trim().isNotEmpty)
+        ? 'Open ${library.operatingHours.trim()} with dedicated full-day desk access (zero shift splits).'
+        : 'Dedicated full-day desk reservation with zero shift splits and exclusive desk ownership.';
+    final wifiNote = (library != null && library.hasWifi)
+        ? 'High-speed Wi-Fi (${library.effectiveWifiSsid}) can be copied in 1 tap from your Student Home.'
+        : 'Copy Wi-Fi credentials (when enabled) or report facility issues in 1 tap from Student Home.';
 
     return [
-      const _TourStepData(
+      _TourStepData(
         stepNumber: 1,
         badge: 'RESERVED WORKSPACE',
-        badgeColor: Color(0xFF2563EB),
+        badgeColor: const Color(0xFF2563EB),
         icon: Icons.chair_rounded,
-        iconColor: Color(0xFF2563EB),
+        iconColor: const Color(0xFF2563EB),
         title: 'Dedicated Reserved Desk',
         subtitle: 'Your personal, quiet study zone reserved exclusively for you',
         items: [
-          _TourFeatureItem(
+          const _TourFeatureItem(
             icon: Icons.event_seat_rounded,
             title: 'Fixed Reserved Desk',
-            description: 'Your assigned desk is exclusively yours 24×7. Leave reference books safely without worry of seat loss.',
+            description: 'Your assigned desk is exclusively yours. Leave reference books safely without worry of seat loss.',
           ),
           _TourFeatureItem(
             icon: Icons.all_inclusive_rounded,
-            title: 'Dedicated Full-Day Access',
-            description: '24×7 dedicated desk reservation with zero shift splits. Peace of mind with your seat reserved exclusively for you every day.',
+            title: 'Full-Day Access & Operating Hours',
+            description: hoursText,
           ),
-          _TourFeatureItem(
+          const _TourFeatureItem(
             icon: Icons.swap_horiz_rounded,
             title: 'Easy Desk Transfers',
             description: 'Need a window desk or a quieter corner? Request a seat change directly in the app once every 30 days.',
@@ -118,53 +144,53 @@ class _FacilityTourSheetState extends ConsumerState<FacilityTourSheet> {
       ),
       const _TourStepData(
         stepNumber: 2,
-        badge: 'TOUCHLESS ENTRY',
+        badge: 'TOUCHLESS ENTRY & FOCUS',
         badgeColor: Color(0xFF059669),
         icon: Icons.qr_code_2_rounded,
         iconColor: Color(0xFF059669),
-        title: 'Digital Membership Pass',
-        subtitle: 'Instant reading hall admission and desk verification',
+        title: 'Digital Pass & Daily Focus',
+        subtitle: 'Instant QR gate access plus your daily study toolkit',
         items: [
           _TourFeatureItem(
             icon: Icons.verified_user_rounded,
-            title: 'Verified Digital Pass',
-            description: 'Flash your personal student QR pass at reception for instant membership and allocated desk verification.',
+            title: 'Verified Live QR Pass',
+            description: 'Flash your personal student QR pass with live security clock at reception for instant desk verification.',
           ),
           _TourFeatureItem(
             icon: Icons.wifi_off_rounded,
             title: '100% Offline Ready',
-            description: 'Pass is saved locally on your phone. It opens reliably even in basement reading halls without active internet.',
+            description: 'Pass is saved locally on your phone so it opens reliably even without active internet.',
           ),
           _TourFeatureItem(
-            icon: Icons.security_rounded,
-            title: 'Tamper-Proof Credential',
-            description: 'Cryptographically verified membership pass protects your reserved desk and prevents unauthorized access.',
+            icon: Icons.timer_outlined,
+            title: "Today's Focus, 3 Goals & Timer",
+            description: 'Use the Target & Focus tab for your Exam Countdown, 3 daily study goals, and 25m/50m Desk Focus Timer.',
           ),
         ],
       ),
       _TourStepData(
         stepNumber: 3,
-        badge: 'AMENITIES & PAYMENTS',
+        badge: 'AMENITIES, RULES & PAY',
         badgeColor: const Color(0xFF7C3AED),
         icon: Icons.bolt_rounded,
         iconColor: const Color(0xFF7C3AED),
-        title: 'Amenities, Silence & 1-Tap Pay',
-        subtitle: 'Premium facilities and hassle-free fee renewals',
+        title: 'Facilities, Rules & 1-Tap Pay',
+        subtitle: 'Live library amenities, code of conduct, and fee renewals',
         items: [
           _TourFeatureItem(
             icon: Icons.verified_rounded,
-            title: 'Featured Library Amenities',
-            description: facilityList,
+            title: 'Active Library Facilities',
+            description: '$facilityList\n$wifiNote',
           ),
           _TourFeatureItem(
-            icon: Icons.volume_mute_rounded,
-            title: 'Strict Silent Study Ethics',
+            icon: Icons.gavel_rounded,
+            title: 'Library Rules & Silent Study Code',
             description: rulesSummary,
           ),
-          const _TourFeatureItem(
+          _TourFeatureItem(
             icon: Icons.receipt_long_rounded,
             title: '1-Tap UPI Renewals & Receipts',
-            description: 'Pay via GPay, PhonePe, or Paytm with automatic grace day buffers and instant stamped fee receipt downloads.',
+            description: 'Pay via GPay, PhonePe, or Paytm with automatic grace day buffers and instant stamped PDF receipts.',
           ),
         ],
       ),

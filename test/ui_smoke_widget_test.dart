@@ -72,7 +72,7 @@ void main() {
 
     expect(find.text('THE COZY CORNER STUDY CENTRE'), findsOneWidget);
     expect(find.text('Smart Study Center & Silent Reading Hall'), findsOneWidget);
-    expect(find.text('12 of 60 Desks Open Live'), findsOneWidget);
+    expect(find.text('12 of 60 Desks Open Live'), findsNothing);
     expect(find.text('NO APP REQUIRED • INSTANT LIVE SEAT MAP'), findsOneWidget);
     expect(find.text('Scan QR Code'), findsOneWidget);
     expect(find.text('Pick Vacant Desk'), findsOneWidget);

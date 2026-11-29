@@ -11867,7 +11867,7 @@ Gender: Female
       expect(cardSrc.contains('PosterLayoutConfig.resolveTagline'), isTrue);
       expect(cardSrc.contains('PosterLayoutConfig.resolveAmenityColumns'), isTrue);
       expect(cardSrc.contains('NO APP REQUIRED'), isTrue);
-      expect(cardSrc.contains('Desks Open Live'), isTrue);
+      expect(cardSrc.contains('Desks Open Live'), isFalse);
 
       final pdfSrc = File('lib/services/a4_entrance_poster_pdf_service.dart').existsSync()
           ? File('lib/services/a4_entrance_poster_pdf_service.dart').readAsStringSync()

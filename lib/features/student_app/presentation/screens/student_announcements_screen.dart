@@ -547,7 +547,7 @@ class _StudentAnnouncementsScreenState
                     const SizedBox(height: 14),
 
                     // Slot Highlights
-                    _buildTimingRow(Icons.wb_sunny_outlined, 'Full-Day & Flexible Slots', 'Morning (6 AM - 2 PM) • Evening (2 PM - 10 PM) • 24/7 Access Active', theme),
+                    _buildTimingRow(Icons.wb_sunny_outlined, 'Dedicated Desk Access', 'Personal Assigned Desk • Flexible Daily Reading Hours', theme),
                     const SizedBox(height: 10),
                     _buildTimingRow(Icons.wifi_rounded, 'Active Amenities', 'High-Speed Fiber Wi-Fi, Air Conditioning, Personal Power Sockets', theme),
                     const SizedBox(height: 10),

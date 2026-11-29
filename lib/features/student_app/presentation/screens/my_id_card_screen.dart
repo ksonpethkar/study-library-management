@@ -1841,17 +1841,17 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                     ),
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 2),
-                              const Text(
-                                'SCAN TO VERIFY',
-                                style: TextStyle(
-                                  fontSize: 7,
-                                  color: Color(0xFF94A3B8),
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.8,
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'SCAN TO VERIFY',
+                                  style: TextStyle(
+                                    fontSize: 7,
+                                    color: Color(0xFF94A3B8),
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
-                              ),
+                              ],
                               const SizedBox(height: 2),
                               // Official Seal Stamp graphic
                               Container(

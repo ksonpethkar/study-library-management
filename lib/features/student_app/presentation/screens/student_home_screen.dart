@@ -160,7 +160,10 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     if (!mounted) return;
     await UpdateReminderDialog.checkAndShow(context, ref);
     if (!mounted) return;
-    await FacilityTourSheet.checkAndShow(context);
+    await FacilityTourSheet.checkAndShow(
+      context,
+      library: ref.read(currentLibraryProvider).value,
+    );
   }
 
   @override

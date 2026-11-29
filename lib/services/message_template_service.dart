@@ -272,7 +272,7 @@ class MessageTemplateService {
       receiptUrl: 'https://study-lib-mgmt-2026.web.app/receipts/REC-2026-0842',
       dueAmount: simulatePartialPayment ? '300' : '0',
       dueDate: '05 Nov 2026',
-      shiftName: 'Full Day (24/7)',
+      shiftName: 'Dedicated Desk',
       shiftTiming: '07:00 AM – 11:00 PM',
       libraryUpiId: (upiId != null && upiId.isNotEmpty) ? upiId : '7276959070@upi',
       paymentDate: '05 Nov 2026',

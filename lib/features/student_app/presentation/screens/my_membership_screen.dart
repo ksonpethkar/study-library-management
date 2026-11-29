@@ -360,7 +360,7 @@ class MyMembershipScreen extends ConsumerWidget {
                                         Text(
                                           isExpired
                                               ? 'Expired'
-                                              : (isPaymentPending ? 'Payment Pending' : '$daysRemaining Days Left'),
+                                              : (isPaymentPending ? 'Payment Pending' : (daysRemaining == 1 ? '1 Day Left' : '$daysRemaining Days Left')),
                                           style: TextStyle(
                                             color: isExpired
                                                 ? const Color(0xFFFCA5A5)
@@ -479,7 +479,7 @@ class MyMembershipScreen extends ConsumerWidget {
                                     SizedBox(width: 4),
                                     Expanded(
                                       child: Text(
-                                        'Dedicated 24x7 Desk',
+                                        'Dedicated Desk',
                                         style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                                         overflow: TextOverflow.ellipsis,
                                       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/poster_config_service.dart';
@@ -136,12 +135,6 @@ class EntrancePosterCard extends ConsumerWidget {
         (!config.showHowToSteps ? 14.0 : 0.0) +
         (displayAmenities.length <= 3 ? 12.0 : 0.0);
     final qrSize = (baseQr + qrBonus).clamp(136.0, 184.0);
-
-    // Real-Time Occupancy metrics
-    final occupancy = ref.watch(occupancyProvider).value;
-    final availableSeats = occupancy?['available'];
-    final totalSeats = occupancy?['total'];
-    final hasOccupancyData = availableSeats != null && totalSeats != null && totalSeats > 0;
 
     return Container(
       width: 595,
@@ -385,66 +378,13 @@ class EntrancePosterCard extends ConsumerWidget {
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if ((config.showLiveSeatCount && hasOccupancyData) || config.showUrgency) ...[
+                      if (config.showUrgency) ...[
                         Wrap(
                           alignment: WrapAlignment.center,
                           spacing: 10,
                           runSpacing: 6,
                           children: [
-                            if (config.showLiveSeatCount && hasOccupancyData)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4.5),
-                                decoration: BoxDecoration(
-                                  color: availableSeats == 0
-                                      ? Colors.red.shade50
-                                      : const Color(0xFFECFDF5),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: availableSeats == 0
-                                        ? Colors.red.shade300
-                                        : const Color(0xFF10B981),
-                                    width: 1.1,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (availableSeats == 0 ? Colors.red : const Color(0xFF10B981))
-                                          .withValues(alpha: 0.14),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      availableSeats == 0
-                                          ? Icons.event_busy_rounded
-                                          : Icons.event_seat_rounded,
-                                      size: 13,
-                                      color: availableSeats == 0
-                                          ? Colors.red.shade900
-                                          : const Color(0xFF047857),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      availableSeats == 0
-                                          ? 'Full Capacity (Join Waiting List)'
-                                          : '$availableSeats of $totalSeats Desks Open Live',
-                                      style: TextStyle(
-                                        color: availableSeats == 0
-                                            ? Colors.red.shade900
-                                            : const Color(0xFF065F46),
-                                        fontSize: 9.8,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (config.showUrgency &&
-                                !(config.showLiveSeatCount && hasOccupancyData && availableSeats == 0))
-                              Container(
+                            Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4.5),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
