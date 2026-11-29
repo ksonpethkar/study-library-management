@@ -106,8 +106,7 @@ class SeatTile extends StatelessWidget {
           buffer.writeln('Plan: ${student?.customPlanName ?? shiftName ?? 'Standard'}');
         }
         if (student?.planEndDate != null) {
-          final now = DateTime.now();
-          final daysLeft = student!.planEndDate!.difference(now).inDays;
+          final daysLeft = student!.daysRemaining ?? 0;
           final dateStr = '${student!.planEndDate!.day.toString().padLeft(2, '0')}/${student!.planEndDate!.month.toString().padLeft(2, '0')}/${student!.planEndDate!.year}';
           buffer.write('Expires: $dateStr (${daysLeft >= 0 ? '$daysLeft days left' : 'Expired'})');
         }

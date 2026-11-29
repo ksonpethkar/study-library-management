@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/theme_provider.dart';
+import 'package:study_library/core/providers/locale_provider.dart';
+import 'package:study_library/core/widgets/language_picker_sheet.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/search/presentation/screens/global_search_screen.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
@@ -555,6 +558,24 @@ class QuickControlCenterSheet extends ConsumerWidget {
                         ],
                       ),
                     ],
+                    const SizedBox(height: 12),
+
+                    // Individual Per-User App Language Switcher
+                    Builder(
+                      builder: (ctx) {
+                        final currentCode = ref.watch(localeProvider).languageCode;
+                        final l10n = AppLocalizations.of(ctx);
+                        return _buildControlTile(
+                          ctx,
+                          icon: Icons.translate_rounded,
+                          iconColor: const Color(0xFF0284C7),
+                          bgColor: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                          title: l10n?.appLanguage ?? 'App Language',
+                          subtitle: LocaleNotifier.displayNameFor(currentCode),
+                          onTap: () => showLanguagePickerSheet(ctx, ref),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 16),
 
                     // Sign Out Action (Both Admin & Student Portals)

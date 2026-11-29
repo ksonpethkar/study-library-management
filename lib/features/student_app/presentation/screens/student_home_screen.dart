@@ -98,6 +98,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
   bool _hasCheckedStartupDialogs = false;
   final Set<String> _dismissedRejectedRequests = {};
   int _activePassTabIndex = 0; // 0 = Desk & Access, 1 = Target & Focus
+  bool _isPassFlipped = false;
 
   Future<void> _checkDismissedRejectedRequests() async {
     try {
@@ -175,11 +176,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
 
   void _toggleCardFlip() {
     HapticFeedback.selectionClick();
-    if (_cardFlipController.status == AnimationStatus.completed) {
-      _cardFlipController.reverse();
-    } else {
-      _cardFlipController.forward();
-    }
+    setState(() => _isPassFlipped = !_isPassFlipped);
   }
 
   Widget _buildPassTabPill({
@@ -1243,7 +1240,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
 
     return RepaintBoundary(
       child: HolographicCard3D(
-        isFlipped: _cardFlipController.status == AnimationStatus.completed,
+        isFlipped: _isPassFlipped,
         onFlipTap: _toggleCardFlip,
         borderRadius: BorderRadius.circular(20),
         front: _buildPassFront(
@@ -1287,9 +1284,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
         ? student.membershipNumber!
         : 'CC${student.id.length >= 8 ? student.id.substring(0, 8).toUpperCase() : student.id.toUpperCase()}';
 
-    final daysLeft = student.planEndDate != null
-        ? student.planEndDate!.difference(DateTime.now()).inDays
-        : 0;
+    final daysLeft = student.daysRemaining ?? 0;
     final totalDays = (student.planStartDate != null && student.planEndDate != null)
         ? student.planEndDate!.difference(student.planStartDate!).inDays
         : 30;
@@ -1709,9 +1704,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         ? '1 Day Remaining'
                         : (daysLeft > 1
                             ? '$daysLeft Days Remaining'
-                            : (student.planEndDate != null
-                                ? 'Expired ${-daysLeft}d ago'
-                                : (student.seatId != null ? 'Admission Approved • Awaiting Fee' : 'No Active Plan')))),
+                            : (daysLeft == 0 && student.planEndDate != null
+                                ? 'Expires Today'
+                                : (student.planEndDate != null
+                                    ? 'Expired ${-daysLeft}d ago'
+                                    : (student.seatId != null ? 'Admission Approved • Awaiting Fee' : 'No Active Plan'))))),
                 style: TextStyle(
                   color: student.isCurrentlyFrozen ? const Color(0xFFFCD34D) : progressColor,
                   fontWeight: FontWeight.bold,

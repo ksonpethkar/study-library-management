@@ -17,6 +17,7 @@ import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/services/biometric_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 /// Student shell with PopScope exit-app dialog so back never closes the app silently,
 /// and live foreground in-app toast notification stream listener.
@@ -215,26 +216,26 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
                       AppHaptics.light();
                       _onItemTapped(context, index);
                     },
-                    destinations: const [
+                    destinations: [
                       NavigationDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home_rounded),
-                        label: 'Home',
+                        icon: const Icon(Icons.home_outlined),
+                        selectedIcon: const Icon(Icons.home_rounded),
+                        label: AppLocalizations.of(context)?.navHome ?? 'Home',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.card_membership_outlined),
-                        selectedIcon: Icon(Icons.card_membership_rounded),
-                        label: 'Membership',
+                        icon: const Icon(Icons.card_membership_outlined),
+                        selectedIcon: const Icon(Icons.card_membership_rounded),
+                        label: AppLocalizations.of(context)?.navMembership ?? 'Membership',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.receipt_long_outlined),
-                        selectedIcon: Icon(Icons.receipt_long_rounded),
-                        label: 'Receipts',
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        selectedIcon: const Icon(Icons.receipt_long_rounded),
+                        label: AppLocalizations.of(context)?.navReceipts ?? 'Receipts',
                       ),
                       NavigationDestination(
-                        icon: Icon(Icons.person_outline_rounded),
-                        selectedIcon: Icon(Icons.person_rounded),
-                        label: 'Profile',
+                        icon: const Icon(Icons.person_outline_rounded),
+                        selectedIcon: const Icon(Icons.person_rounded),
+                        label: AppLocalizations.of(context)?.navProfile ?? 'Profile',
                       ),
                     ],
                   ),

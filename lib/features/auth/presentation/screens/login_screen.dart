@@ -7,6 +7,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/providers/locale_provider.dart';
+import 'package:study_library/core/widgets/language_picker_sheet.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
@@ -780,6 +783,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ActionChip(
+                    avatar: Icon(Icons.translate_rounded, size: 16, color: theme.colorScheme.primary),
+                    label: Text(
+                      LocaleNotifier.displayNameFor(ref.watch(localeProvider).languageCode),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () => showLanguagePickerSheet(context, ref),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 // App icon — dynamic org branding using ImageService (handles base64 and URLs)
                 Builder(
                   builder: (context) {
@@ -855,9 +870,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         errorWidget: (context, url, error) =>
                             const Icon(Icons.login_rounded, size: 20),
                       ),
-                      label: const Text(
-                        'Sign in with Google',
-                        style: TextStyle(
+                      label: Text(
+                        AppLocalizations.of(context)?.signInWithGoogle ?? 'Sign in with Google',
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                       style: OutlinedButton.styleFrom(

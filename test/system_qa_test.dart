@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/theme/app_theme.dart' as custom_theme;
 import 'package:study_library/core/providers/font_settings_provider.dart';
+import 'package:study_library/core/providers/locale_provider.dart';
 import 'package:study_library/core/theme/app_typography.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image/image.dart' as img;
@@ -12257,6 +12258,27 @@ Gender: Female
       expect(focusSrc.contains('Desk Focus Timer'), isTrue);
       expect(focusSrc.contains("Today's 3 Study Goals"), isTrue);
       expect(focusSrc.contains('setDailyMorningBriefing'), isTrue);
+    });
+
+    test('Test 200: PER-USER MULTILINGUAL LOCALE PROVIDER (EN/HI/MR), LANGUAGE TOGGLES & REGISTRATION ENGLISH LOCK', () {
+      expect(supportedAppLanguages.map((l) => l.code).toList(), equals(['en', 'hi', 'mr']));
+      expect(LocaleNotifier.displayNameFor('en'), equals('English'));
+      expect(LocaleNotifier.displayNameFor('hi'), equals('हिन्दी'));
+      expect(LocaleNotifier.displayNameFor('mr'), equals('मराठी'));
+
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final appSrc = readProjFile('lib/app.dart');
+      expect(appSrc.contains('AppLocalizations.localizationsDelegates'), isTrue);
+      expect(appSrc.contains('AppLocalizations.supportedLocales'), isTrue);
+      expect(appSrc.contains('ref.watch(localeProvider)'), isTrue);
+
+      final regSrc = readProjFile('lib/features/registration/presentation/screens/registration_form_screen.dart');
+      expect(regSrc.contains('AppLocalizations'), isFalse);
     });
   });
 }

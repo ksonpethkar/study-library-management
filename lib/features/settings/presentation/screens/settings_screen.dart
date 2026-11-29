@@ -11,6 +11,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/providers/theme_provider.dart';
+import '../../../../core/providers/locale_provider.dart';
+import 'package:study_library/core/widgets/language_picker_sheet.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
 import 'package:study_library/core/utils/web_reload_helper.dart';
@@ -577,6 +580,35 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     onTap: () => TypographySettingsSheet.show(context),
+                  );
+                },
+              ),
+              const CozySettingsDivider(),
+              Consumer(
+                builder: (context, ref, _) {
+                  final currentCode = ref.watch(localeProvider).languageCode;
+                  final l10n = AppLocalizations.of(context);
+                  return _buildSettingsTile(
+                    icon: Icons.translate_rounded,
+                    iconColor: const Color(0xFF0284C7),
+                    title: l10n?.appLanguage ?? 'App Language',
+                    subtitle: l10n?.languageSubtitle ?? 'Choose your personal display language',
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        LocaleNotifier.displayNameFor(currentCode),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0284C7),
+                        ),
+                      ),
+                    ),
+                    onTap: () => showLanguagePickerSheet(context, ref),
                   );
                 },
               ),

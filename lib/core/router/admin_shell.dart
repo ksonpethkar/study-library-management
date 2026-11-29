@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_action_studio_sheet.dart';
 
 import 'package:study_library/services/inactivity_lock_service.dart';
@@ -292,25 +293,25 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                     _onItemTapped(context, index);
                   },
                   destinations: [
-                    const NavigationDestination(
-                      icon: Icon(Icons.home_outlined),
-                      selectedIcon: Icon(Icons.home_rounded),
-                      label: 'Home',
+                    NavigationDestination(
+                      icon: const Icon(Icons.home_outlined),
+                      selectedIcon: const Icon(Icons.home_rounded),
+                      label: AppLocalizations.of(context)?.navHome ?? 'Home',
                     ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.event_seat_outlined),
-                      selectedIcon: Icon(Icons.event_seat_rounded),
-                      label: 'Seats',
+                    NavigationDestination(
+                      icon: const Icon(Icons.event_seat_outlined),
+                      selectedIcon: const Icon(Icons.event_seat_rounded),
+                      label: AppLocalizations.of(context)?.navSeats ?? 'Seats',
                     ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.people_outline_rounded),
-                      selectedIcon: Icon(Icons.people_rounded),
-                      label: 'Students',
+                    NavigationDestination(
+                      icon: const Icon(Icons.people_outline_rounded),
+                      selectedIcon: const Icon(Icons.people_rounded),
+                      label: AppLocalizations.of(context)?.navStudents ?? 'Students',
                     ),
                     NavigationDestination(
                       icon: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
                       selectedIcon: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
-                      label: 'More',
+                      label: AppLocalizations.of(context)?.navMore ?? 'More',
                     ),
                   ],
                 ),

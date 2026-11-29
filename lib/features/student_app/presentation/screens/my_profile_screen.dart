@@ -20,6 +20,9 @@ import 'package:study_library/features/dashboard/presentation/widgets/quick_cont
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/core/providers/theme_provider.dart';
+import 'package:study_library/core/providers/locale_provider.dart';
+import 'package:study_library/core/widgets/language_picker_sheet.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -1402,16 +1405,16 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.gavel_rounded,
                     iconColor: const Color(0xFF7C3AED),
-                    title: 'Library Facilities & Rules Tour',
-                    subtitle: 'Code of conduct, silence hours & guidelines',
+                    title: AppLocalizations.of(context)?.libraryFacilitiesTour ?? 'Library Facilities & Rules Tour',
+                    subtitle: AppLocalizations.of(context)?.libraryFacilitiesTourSubtitle ?? 'Code of conduct, silence hours & guidelines',
                     onTap: () => FacilityTourSheet.show(context, force: true),
                   ),
                   const CozySettingsDivider(),
                   CozySettingsTile(
                     icon: Icons.rate_review_rounded,
                     iconColor: const Color(0xFFDB2777),
-                    title: 'Send Feedback / Suggestion',
-                    subtitle: 'Share your ideas or report a facility issue',
+                    title: AppLocalizations.of(context)?.sendFeedback ?? 'Send Feedback / Suggestion',
+                    subtitle: AppLocalizations.of(context)?.sendFeedbackSubtitle ?? 'Share your ideas or report a facility issue',
                     onTap: () => context.push(Routes.studentFeedback),
                   ),
                   const CozySettingsDivider(),
@@ -1422,7 +1425,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       return CozySettingsTile(
                         icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                         iconColor: Colors.amber.shade700,
-                        title: 'Dark Mode',
+                        title: AppLocalizations.of(context)?.darkMode ?? 'Dark Mode',
                         subtitle: isDark ? 'Dark theme active' : 'Light theme active',
                         trailing: Switch(
                           value: isDark,
@@ -1445,7 +1448,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       return CozySettingsTile(
                         icon: Icons.format_size_rounded,
                         iconColor: const Color(0xFF8B5CF6),
-                        title: 'Typography & Text Size',
+                        title: AppLocalizations.of(context)?.typographyAndText ?? 'Typography & Text Size',
                         subtitle: '${fontSettings.scale.label} (${fontSettings.scale.percentage}) · ${fontSettings.family.name}',
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1465,6 +1468,38 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                         onTap: () {
                           HapticFeedback.lightImpact();
                           TypographySettingsSheet.show(context);
+                        },
+                      );
+                    },
+                  ),
+                  const CozySettingsDivider(),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final currentCode = ref.watch(localeProvider).languageCode;
+                      final l10n = AppLocalizations.of(context);
+                      return CozySettingsTile(
+                        icon: Icons.translate_rounded,
+                        iconColor: const Color(0xFF0284C7),
+                        title: l10n?.appLanguage ?? 'App Language',
+                        subtitle: l10n?.languageSubtitle ?? 'Choose your personal display language',
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            LocaleNotifier.displayNameFor(currentCode),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0284C7),
+                            ),
+                          ),
+                        ),
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          showLanguagePickerSheet(context, ref);
                         },
                       );
                     },

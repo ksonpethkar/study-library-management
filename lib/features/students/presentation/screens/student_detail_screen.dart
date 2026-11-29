@@ -408,7 +408,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final libraryName = library?.name ?? '';
     final whatsapp = ref.read(whatsappServiceProvider);
 
-    final daysLeft = s.planEndDate?.difference(DateTime.now()).inDays;
+    final daysLeft = s.daysRemaining;
     final due = s.pendingDueBalance ?? 0.0;
     final hasDue = due > 0;
     final isExpired = s.isExpired || (daysLeft != null && daysLeft < 0);
@@ -6471,7 +6471,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             ),
                             const SizedBox(height: 8),
                             Builder(builder: (context) {
-                              final daysLeft = s.planEndDate!.difference(DateTime.now()).inDays;
+                              final daysLeft = s.daysRemaining ?? 0;
                               final color = daysLeft > 7 ? Colors.green : daysLeft > 0 ? Colors.orange : Colors.red;
                               final label = daysLeft > 0 ? '$daysLeft days remaining' : 'Expired ${-daysLeft} days ago';
                               return Container(

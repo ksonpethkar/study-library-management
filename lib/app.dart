@@ -9,6 +9,8 @@ import 'core/router/app_router.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/theme/app_theme.dart' as custom_theme;
 import 'core/providers/font_settings_provider.dart';
+import 'core/providers/locale_provider.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/auth/services/auth_role_service.dart';
 import 'features/students/presentation/providers/student_providers.dart';
@@ -256,6 +258,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
 
     final themeMode = ref.watch(themeNotifierProvider);
     final fontSettings = ref.watch(fontSettingsProvider);
+    final locale = ref.watch(localeProvider);
     final router = ref.watch(appRouterProvider);
 
     // --- Dynamic brand color & title (only watch accentColor/name so unrelated library fields don't rebuild root MaterialApp) ---
@@ -287,6 +290,9 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
     return MaterialApp.router(
       title: effectiveAppTitle,
       debugShowCheckedModeBanner: false,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: custom_theme.AppTheme.fromSeed(seedColor, fontFamily: fontSettings.family),
       darkTheme: custom_theme.AppTheme.fromSeed(seedColor, brightness: Brightness.dark, fontFamily: fontSettings.family),
       themeMode: themeMode,
