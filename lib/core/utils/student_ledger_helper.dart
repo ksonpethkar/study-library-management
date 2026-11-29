@@ -45,6 +45,61 @@ class StudentLedgerHelper {
     return _confirmedPaidStatuses.contains(normalized);
   }
 
+  /// Resolves the authoritative `(validFrom, validTo)` display dates for a receipt.
+  /// Preserves historical/cancelled receipts while reconciling the current active
+  /// receipt (or same-day fallback receipts) with [StudentModel.planStartDate] and
+  /// [StudentModel.planEndDate] so the Receipt and Smart Pass always match.
+  static ({DateTime validFrom, DateTime validTo}) resolveReceiptValidity({
+    required ReceiptModel receipt,
+    required StudentModel student,
+    bool? isLatestActiveReceipt,
+  }) {
+    DateTime effectiveValidFrom = receipt.validFrom;
+    DateTime effectiveValidTo = receipt.validTo;
+
+    if (receipt.status == ReceiptStatus.voided || student.planEndDate == null) {
+      return (validFrom: effectiveValidFrom, validTo: effectiveValidTo);
+    }
+
+    final studentEnd = student.planEndDate!;
+    final studentStart = student.planStartDate;
+
+    final bool isSameDayFallback = effectiveValidFrom.year == effectiveValidTo.year &&
+        effectiveValidFrom.month == effectiveValidTo.month &&
+        effectiveValidFrom.day == effectiveValidTo.day;
+
+    final bool overlapsCurrentCycle = isLatestActiveReceipt ??
+        (studentStart == null || effectiveValidTo.isAfter(studentStart));
+
+    if (isSameDayFallback && studentEnd.isAfter(effectiveValidTo)) {
+      effectiveValidTo = studentEnd;
+      if (studentStart != null && !studentStart.isAfter(effectiveValidTo)) {
+        effectiveValidFrom = studentStart;
+      }
+    } else if (overlapsCurrentCycle) {
+      final bool isDifferentEndDate = effectiveValidTo.year != studentEnd.year ||
+          effectiveValidTo.month != studentEnd.month ||
+          effectiveValidTo.day != studentEnd.day;
+      if (isDifferentEndDate) {
+        effectiveValidTo = studentEnd;
+      }
+      if (studentStart != null &&
+          !studentStart.isAfter(effectiveValidTo) &&
+          (studentStart.isBefore(effectiveValidFrom) || isSameDayFallback)) {
+        effectiveValidFrom = studentStart;
+      }
+    } else if (studentStart != null) {
+      final isMatchingCycleEnd = effectiveValidTo.year == studentEnd.year &&
+          effectiveValidTo.month == studentEnd.month &&
+          effectiveValidTo.day == studentEnd.day;
+      if (isMatchingCycleEnd && studentStart.isBefore(effectiveValidFrom)) {
+        effectiveValidFrom = studentStart;
+      }
+    }
+
+    return (validFrom: effectiveValidFrom, validTo: effectiveValidTo);
+  }
+
   /// Returns true only when Soundbox audio announcement should fire on request approval.
   /// Pure approval of registration, seat_change, profile_update, freeze, or ₹0 collected
   /// renewals must NEVER trigger payment announcements.

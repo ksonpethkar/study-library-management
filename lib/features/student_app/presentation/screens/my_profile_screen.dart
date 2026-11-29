@@ -1114,13 +1114,16 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                                             final raw = student.govIdNumber.trim();
                                             String effectiveId = '';
                                             if (raw.isNotEmpty) {
-                                              final attempt = EncryptionService.safeDecryptGovId(raw, libraryId);
-                                              if (attempt.isNotEmpty && attempt != '••••••••') {
+                                              String attempt = EncryptionService.safeDecryptGovId(raw, libraryId);
+                                              if (attempt.contains('=') || attempt.length > 20) {
+                                                attempt = EncryptionService.safeDecryptGovId(attempt, libraryId);
+                                              }
+                                              if (attempt.isNotEmpty && attempt != '••••••••' && !attempt.contains('=') && attempt.length <= 20) {
                                                 effectiveId = attempt;
                                               } else if (!raw.contains('=') && raw.length <= 20) {
                                                 effectiveId = raw;
                                               } else {
-                                                effectiveId = attempt;
+                                                effectiveId = '••••••••';
                                               }
                                             }
 
@@ -1132,7 +1135,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                                               formattedGovId = 'ID: •••• •••• ${cleanGov.substring(8)}';
                                             } else if (cleanGov.length == 10 && RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(cleanGov)) {
                                               formattedGovId = 'PAN: ••••••${cleanGov.substring(6)}';
-                                            } else if (cleanGov.length > 4 && cleanGov != '••••••••') {
+                                            } else if (cleanGov.length > 4 && cleanGov != '••••••••' && !cleanGov.contains('=') && cleanGov.length <= 20) {
                                               formattedGovId = 'ID: •••• ${cleanGov.substring(cleanGov.length - 4)}';
                                             } else {
                                               formattedGovId = 'ID: Verified';
@@ -1630,13 +1633,16 @@ class _GovIdTileState extends State<_GovIdTile> {
     final raw = widget.rawId.trim();
     String effectiveId = '';
     if (raw.isNotEmpty) {
-      final attempt = EncryptionService.safeDecryptGovId(raw, widget.libraryId);
-      if (attempt.isNotEmpty && attempt != '••••••••') {
+      String attempt = EncryptionService.safeDecryptGovId(raw, widget.libraryId);
+      if (attempt.contains('=') || attempt.length > 20) {
+        attempt = EncryptionService.safeDecryptGovId(attempt, widget.libraryId);
+      }
+      if (attempt.isNotEmpty && attempt != '••••••••' && !attempt.contains('=') && attempt.length <= 20) {
         effectiveId = attempt;
       } else if (!raw.contains('=') && raw.length <= 20) {
         effectiveId = raw;
       } else {
-        effectiveId = attempt;
+        effectiveId = '••••••••';
       }
     }
 

@@ -269,7 +269,6 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
   Future<void> _showVerification(StudentModel student) async {
     if (!mounted) return;
     final theme = Theme.of(context);
-    final now = DateTime.now();
 
     final effectiveStatus = student.effectiveMembershipStatus;
     final isActive = effectiveStatus == MembershipStatus.active;
@@ -281,7 +280,7 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
     final IconData statusIcon = isActive ? Icons.verified_rounded : (isGrace ? Icons.warning_rounded : Icons.cancel_rounded);
 
     final endDate = student.planEndDate;
-    final daysLeft = endDate != null ? endDate.difference(now).inDays : 0;
+    final daysLeft = student.daysRemaining ?? 0;
     final df = DateFormat('dd MMM yyyy');
 
     try {

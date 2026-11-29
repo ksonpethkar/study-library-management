@@ -125,10 +125,11 @@ class MyMembershipScreen extends ConsumerWidget {
           final endDate = student.planEndDate;
           final dateFormat = DateFormat('dd MMM yyyy');
 
-          final now = DateTime.now();
-          final daysRemaining = endDate != null ? endDate.difference(now).inDays : 0;
+          final daysRemaining = student.daysRemaining ?? 0;
           final totalDays = (startDate != null && endDate != null)
-              ? endDate.difference(startDate).inDays
+              ? DateTime(endDate.year, endDate.month, endDate.day)
+                  .difference(DateTime(startDate.year, startDate.month, startDate.day))
+                  .inDays
               : 30;
           final progress = totalDays > 0
               ? (daysRemaining / totalDays).clamp(0.0, 1.0)
@@ -137,7 +138,7 @@ class MyMembershipScreen extends ConsumerWidget {
           final isPaymentPending = student.planEndDate == null ||
               student.effectiveMembershipStatus == MembershipStatus.inactive ||
               student.effectiveMembershipStatus == MembershipStatus.pending;
-          final isExpired = !isPaymentPending && (endDate != null && endDate.isBefore(now));
+          final isExpired = !isPaymentPending && student.isExpired;
           final isExpiringSoon = !isPaymentPending && !isExpired && daysRemaining <= 5;
 
           return RefreshIndicator(

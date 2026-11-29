@@ -93,7 +93,9 @@ class ExpiryNotificationService {
         if (endDate == null) continue;
 
         if (endDate.isAfter(now.subtract(const Duration(days: 1))) && endDate.isBefore(windowLimit)) {
-          final daysLeft = endDate.difference(now).inDays;
+          final today = DateTime(now.year, now.month, now.day);
+          final endDay = DateTime(endDate.year, endDate.month, endDate.day);
+          final daysLeft = endDay.difference(today).inDays;
           String message;
 
           if (daysLeft <= 0) {

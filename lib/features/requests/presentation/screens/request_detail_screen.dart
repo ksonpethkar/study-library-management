@@ -2331,8 +2331,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         : null;
 
     final liveExpiry = _liveStudent?.planEndDate;
-    final isExpired = liveExpiry != null && liveExpiry.isBefore(DateTime.now());
-    final daysRemaining = liveExpiry?.difference(DateTime.now()).inDays;
+    final daysRemaining = _liveStudent?.daysRemaining;
+    final isExpired = _liveStudent?.isExpired ?? (daysRemaining != null && daysRemaining < 0);
 
     return Card(
       elevation: 0,

@@ -395,8 +395,14 @@ class _StudentDailyFocusCardState extends State<StudentDailyFocusCard> {
             value: _morningBriefingEnabled,
             onChanged: (val) async {
               setState(() => _morningBriefingEnabled = val);
+              final now = DateTime.now();
+              final today = DateTime(now.year, now.month, now.day);
               final daysLeft = widget.student.targetExamDate != null
-                  ? widget.student.targetExamDate!.difference(DateTime.now()).inDays
+                  ? DateTime(
+                      widget.student.targetExamDate!.year,
+                      widget.student.targetExamDate!.month,
+                      widget.student.targetExamDate!.day,
+                    ).difference(today).inDays
                   : null;
               await NotificationService.setDailyMorningBriefing(
                 enabled: val,

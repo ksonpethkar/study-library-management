@@ -477,22 +477,18 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                             children: [
                                               Text('Validity Period:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                                               Builder(builder: (context) {
-                                                DateTime displayValidFrom = receipt.validFrom;
-                                                DateTime displayValidTo = receipt.validTo;
-
-                                                final bool isSameDayFallback = displayValidFrom.year == displayValidTo.year &&
-                                                    displayValidFrom.month == displayValidTo.month &&
-                                                    displayValidFrom.day == displayValidTo.day;
-
-                                                if (isSameDayFallback && student.planEndDate != null && student.planEndDate!.isAfter(displayValidTo)) {
-                                                  displayValidTo = student.planEndDate!;
-                                                  if (student.planStartDate != null && student.planStartDate!.isBefore(displayValidTo)) {
-                                                    displayValidFrom = student.planStartDate!;
-                                                  }
-                                                }
+                                                final latestActiveReceiptId = receipts
+                                                    .where((r) => r.status != ReceiptStatus.voided)
+                                                    .firstOrNull
+                                                    ?.id;
+                                                final resolvedValidity = StudentLedgerHelper.resolveReceiptValidity(
+                                                  receipt: receipt,
+                                                  student: student,
+                                                  isLatestActiveReceipt: receipt.id == latestActiveReceiptId,
+                                                );
 
                                                 return Text(
-                                                  '${dateFormat.format(displayValidFrom)} → ${dateFormat.format(displayValidTo)}',
+                                                  '${dateFormat.format(resolvedValidity.validFrom)} → ${dateFormat.format(resolvedValidity.validTo)}',
                                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                                                 );
                                               }),

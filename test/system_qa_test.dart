@@ -12280,5 +12280,85 @@ Gender: Female
       final regSrc = readProjFile('lib/features/registration/presentation/screens/registration_form_screen.dart');
       expect(regSrc.contains('AppLocalizations'), isFalse);
     });
+
+    test('Test 201: RECEIPT VALIDITY RECONCILIATION WITH STUDENT ADJUSTED PLAN END DATE', () {
+      final student = createTestStudent(
+        id: 'stud_swati',
+        name: 'Swati Bharatrao Sonpethkar',
+        planStartDate: DateTime(2026, 11, 16),
+        planEndDate: DateTime(2026, 12, 1),
+      );
+
+      final latestReceipt = ReceiptModel(
+        id: 'rec_latest',
+        libraryId: 'lib_1',
+        receiptNumber: 'REC202642416',
+        studentId: 'stud_swati',
+        planId: 'plan_monthly',
+        amount: 580,
+        paymentMethod: 'Cash',
+        validFrom: DateTime(2026, 11, 16),
+        validTo: DateTime(2026, 12, 16),
+        status: ReceiptStatus.active,
+        customFields: const {},
+        createdAt: DateTime(2026, 11, 16),
+        updatedAt: DateTime(2026, 11, 16),
+      );
+
+      final resolvedLatest = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: latestReceipt,
+        student: student,
+        isLatestActiveReceipt: true,
+      );
+      expect(resolvedLatest.validFrom, equals(DateTime(2026, 11, 16)));
+      expect(resolvedLatest.validTo, equals(DateTime(2026, 12, 1)));
+
+      final historicalReceipt = ReceiptModel(
+        id: 'rec_old',
+        libraryId: 'lib_1',
+        receiptNumber: 'REC202610001',
+        studentId: 'stud_swati',
+        planId: 'plan_monthly',
+        amount: 580,
+        paymentMethod: 'Cash',
+        validFrom: DateTime(2026, 10, 15),
+        validTo: DateTime(2026, 11, 15),
+        status: ReceiptStatus.active,
+        customFields: const {},
+        createdAt: DateTime(2026, 10, 15),
+        updatedAt: DateTime(2026, 10, 15),
+      );
+
+      final resolvedOld = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: historicalReceipt,
+        student: student,
+        isLatestActiveReceipt: false,
+      );
+      expect(resolvedOld.validFrom, equals(DateTime(2026, 10, 15)));
+      expect(resolvedOld.validTo, equals(DateTime(2026, 11, 15)));
+
+      final cancelledReceipt = ReceiptModel(
+        id: 'rec_void',
+        libraryId: 'lib_1',
+        receiptNumber: 'REC202699999',
+        studentId: 'stud_swati',
+        planId: 'plan_monthly',
+        amount: 580,
+        paymentMethod: 'Cash',
+        validFrom: DateTime(2026, 11, 16),
+        validTo: DateTime(2026, 12, 16),
+        status: ReceiptStatus.voided,
+        customFields: const {},
+        createdAt: DateTime(2026, 11, 16),
+        updatedAt: DateTime(2026, 11, 16),
+      );
+
+      final resolvedCancelled = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: cancelledReceipt,
+        student: student,
+        isLatestActiveReceipt: false,
+      );
+      expect(resolvedCancelled.validTo, equals(DateTime(2026, 12, 16)));
+    });
   });
 }

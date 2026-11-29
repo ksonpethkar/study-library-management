@@ -12,6 +12,7 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/section_model.dart';
+import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/services/id_card_pdf_service.dart';
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/image_transparency_service.dart';
@@ -342,30 +343,12 @@ class PdfService {
         ? DateFormat('dd MMM yyyy').format(receipt.createdAt!)
         : DateFormat('dd MMM yyyy').format(DateTime.now());
 
-    DateTime effectiveValidFrom = receipt.validFrom;
-    DateTime effectiveValidTo = receipt.validTo;
-
-    // Self-heal 0-day or unpopulated receipt dates if student has active plan dates
-    if (effectiveValidFrom.year == effectiveValidTo.year &&
-        effectiveValidFrom.month == effectiveValidTo.month &&
-        effectiveValidFrom.day == effectiveValidTo.day &&
-        student.planEndDate != null &&
-        student.planEndDate!.isAfter(effectiveValidTo)) {
-      effectiveValidTo = student.planEndDate!;
-      if (student.planStartDate != null && student.planStartDate!.isBefore(effectiveValidTo)) {
-        effectiveValidFrom = student.planStartDate!;
-      }
-    }
-
-    // Self-heal matching active subscription cycle if start date was adjusted earlier
-    if (student.planStartDate != null && student.planEndDate != null) {
-      final isMatchingCycleEnd = effectiveValidTo.year == student.planEndDate!.year &&
-          effectiveValidTo.month == student.planEndDate!.month &&
-          effectiveValidTo.day == student.planEndDate!.day;
-      if (isMatchingCycleEnd && student.planStartDate!.isBefore(effectiveValidFrom)) {
-        effectiveValidFrom = student.planStartDate!;
-      }
-    }
+    final resolvedValidity = StudentLedgerHelper.resolveReceiptValidity(
+      receipt: receipt,
+      student: student,
+    );
+    final effectiveValidFrom = resolvedValidity.validFrom;
+    final effectiveValidTo = resolvedValidity.validTo;
 
     final cycleDays = (effectiveValidTo.difference(effectiveValidFrom).inDays + 1).clamp(1, 9999);
     final startValidityStr = DateFormat('dd/MM/yyyy').format(effectiveValidFrom);

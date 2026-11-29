@@ -38,11 +38,12 @@ class AppDateUtils {
     return DateTime.now().isAfter(expiryDate);
   }
 
-  /// Returns days until the expiry date
+  /// Returns calendar days until the expiry date (midnight-normalized)
   static int daysUntilExpiry(DateTime expiryDate) {
     final now = DateTime.now();
-    final difference = expiryDate.difference(now);
-    return difference.inDays;
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(expiryDate.year, expiryDate.month, expiryDate.day);
+    return end.difference(today).inDays;
   }
 
   /// Gets the end date of the grace period

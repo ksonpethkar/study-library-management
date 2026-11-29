@@ -12,6 +12,7 @@ import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/receipt_model.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
+import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:go_router/go_router.dart';
@@ -557,28 +558,12 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         ? 'https://study-lib-mgmt-2026.web.app/app/admin/receipts/${receipt.id}'
         : '';
 
-    DateTime effectiveValidFrom = receipt.validFrom;
-    DateTime effectiveValidTo = receipt.validTo;
-    if (effectiveValidFrom.year == effectiveValidTo.year &&
-        effectiveValidFrom.month == effectiveValidTo.month &&
-        effectiveValidFrom.day == effectiveValidTo.day &&
-        student.planEndDate != null &&
-        student.planEndDate!.isAfter(effectiveValidTo)) {
-      effectiveValidTo = student.planEndDate!;
-      if (student.planStartDate != null && student.planStartDate!.isBefore(effectiveValidTo)) {
-        effectiveValidFrom = student.planStartDate!;
-      }
-    }
-
-    // Self-heal matching active subscription cycle if start date was adjusted earlier
-    if (student.planStartDate != null && student.planEndDate != null) {
-      final isMatchingCycleEnd = effectiveValidTo.year == student.planEndDate!.year &&
-          effectiveValidTo.month == student.planEndDate!.month &&
-          effectiveValidTo.day == student.planEndDate!.day;
-      if (isMatchingCycleEnd && student.planStartDate!.isBefore(effectiveValidFrom)) {
-        effectiveValidFrom = student.planStartDate!;
-      }
-    }
+    final resolvedValidity = StudentLedgerHelper.resolveReceiptValidity(
+      receipt: receipt,
+      student: student,
+    );
+    final effectiveValidFrom = resolvedValidity.validFrom;
+    final effectiveValidTo = resolvedValidity.validTo;
 
     final customPlanName = (receipt.customFields['planName'] as String?)?.trim();
     final effectivePlanName = (customPlanName != null && customPlanName.isNotEmpty)
