@@ -14244,4 +14244,63 @@ Gender: Female
       expect(setSrc.contains('libraryFeaturesStreamProvider'), isTrue);
     });
   });
+
+  group('71. White-Label URL Elimination & 24h+ Soft-Lock Re-Hold', () {
+    test('No hardcoded study-lib-mgmt-2026.web.app URLs remain outside TenantConfig', () {
+      final libDir = Directory('lib');
+      final dartFiles = libDir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart') && !f.path.replaceAll('\\', '/').endsWith('core/config/tenant_config.dart'));
+      for (final f in dartFiles) {
+        final content = f.readAsStringSync();
+        expect(
+          content.contains('study-lib-mgmt-2026.web.app'),
+          isFalse,
+          reason: 'Found hardcoded study-lib-mgmt-2026.web.app in ${f.path}',
+        );
+      }
+    });
+
+    test('RequestDetailScreen surfaces 24h+ Hold Expired Re-Hold Seat action', () {
+      final reqSrc = File('lib/features/requests/presentation/screens/request_detail_screen.dart').readAsStringSync();
+      expect(reqSrc.contains('_isRequestedSeatHoldExpired'), isTrue);
+      expect(reqSrc.contains('_reHoldRequestedSeat'), isTrue);
+      expect(reqSrc.contains('Re-Hold Seat (24h)'), isTrue);
+    });
+
+    test('Test 214: 30s Ergonomic Micro-Break Guide triggers between completed focus sessions without gamification', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final sheetSrc = readProjFile('lib/features/student_app/presentation/widgets/ergonomic_micro_break_sheet.dart');
+      expect(sheetSrc.contains('class ErgonomicMicroBreakSheet'), isTrue);
+      expect(sheetSrc.contains('20-20-20 Eye Rest'), isTrue);
+      expect(sheetSrc.contains('Silent Neck & Shoulder Roll'), isTrue);
+      expect(sheetSrc.contains('Wrist Stretch & Sip Water'), isTrue);
+
+      final focusCardSrc = readProjFile('lib/features/student_app/presentation/widgets/student_daily_focus_card.dart');
+      expect(focusCardSrc.contains('ErgonomicMicroBreakSheet.show(context)'), isTrue);
+      expect(focusCardSrc.contains('30s Desk Stretch'), isTrue);
+    });
+
+    test('Test 214: check_expiry formats human seat labels and Auto-Healer clears seatLabel/sectionName', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final expirySrc = readProjFile('scripts/check_expiry.js');
+      expect(expirySrc.contains('formatHumanSeatLabel'), isTrue);
+      expect(expirySrc.contains('seatLabelByKey'), isTrue);
+
+      final diagSrc = readProjFile('lib/features/maintenance/data/services/database_diagnostics_service.dart');
+      expect(diagSrc.contains("'seatLabel': FieldValue.delete()"), isTrue);
+      expect(diagSrc.contains("'sectionName': FieldValue.delete()"), isTrue);
+    });
+  });
 }

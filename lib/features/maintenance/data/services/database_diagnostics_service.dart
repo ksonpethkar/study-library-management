@@ -570,6 +570,8 @@ class DatabaseDiagnosticsService {
           batch.update(sRef, {
             'seatId': FieldValue.delete(),
             'sectionId': FieldValue.delete(),
+            'seatLabel': FieldValue.delete(),
+            'sectionName': FieldValue.delete(),
             if (seatId != null && seatId.isNotEmpty) 'previousSeatId': seatId,
             if (sectionId != null && sectionId.isNotEmpty) 'previousSectionId': sectionId,
             'updatedAt': FieldValue.serverTimestamp(),

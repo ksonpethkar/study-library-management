@@ -406,7 +406,44 @@ async function runExpiryCheck() {
 
         const studentMap = new Map();
         const activeDeskOwners = new Map();
+        const seatLabelByKey = new Map();
         const discrepancies = [];
+
+        const formatHumanSeatLabel = (seatId, sectionId, rawFallback) => {
+          const mapped = seatLabelByKey.get(`${sectionId}:${seatId}`) || rawFallback || '';
+          const clean = mapped
+            .toString()
+            .replace(/^(?:Desk|Seat)\s*#?\s*/i, '')
+            .replace(/^#/, '')
+            .trim();
+          if (clean && !/_r\d+_c\d+$/i.test(clean)) return clean;
+          const rcMatch = (seatId || '').toString().match(/_r(\d+)_c(\d+)$/i);
+          if (rcMatch) {
+            return `R${parseInt(rcMatch[1], 10) + 1}-C${parseInt(rcMatch[2], 10) + 1}`;
+          }
+          return clean || seatId;
+        };
+
+        for (const secDoc of auditSectionsSnap.docs) {
+          const allSeatsSnap = await secDoc.ref.collection('seats').get();
+          for (const seatDoc of allSeatsSnap.docs) {
+            const seat = seatDoc.data() || {};
+            const label = (seat.label || seat.seatNumber || '').toString().trim();
+            if (label) {
+              seatLabelByKey.set(`${secDoc.id}:${seatDoc.id}`, label);
+            }
+            if ((seat.status || '').toLowerCase() === 'occupied') {
+              const occId = (seat.studentId || '').toString().trim();
+              const occStudent = occId ? studentMap.get(occId) : null;
+              // Checked after studentMap is populated below if needed
+              seat._secId = secDoc.id;
+              seat._docId = seatDoc.id;
+              if (!seatLabelByKey.has(`${secDoc.id}:${seatDoc.id}`)) {
+                seatLabelByKey.set(`${secDoc.id}:${seatDoc.id}`, formatHumanSeatLabel(seatDoc.id, secDoc.id, ''));
+              }
+            }
+          }
+        }
 
         for (const stDoc of auditStudentsSnap.docs) {
           const s = stDoc.data() || {};
@@ -415,13 +452,14 @@ async function runExpiryCheck() {
           const seatId = (s.seatId || '').toString().trim();
           const sectionId = (s.sectionId || '').toString().trim();
           const name = (s.name || 'Student').toString().trim();
+          const humanLabel = seatId ? formatHumanSeatLabel(seatId, sectionId, s.seatLabel) : '';
 
           if ((status === 'inactive' || status === 'expired' || status === 'archived' || status === 'deleted') && seatId) {
-            discrepancies.push(`Stale Desk #${seatId} on ${status} student ${name}`);
+            discrepancies.push(`Stale Desk #${humanLabel} on ${status} student ${name}`);
           } else if ((status === 'active' || status === 'grace') && seatId) {
             const deskKey = `${sectionId}:${seatId}`;
             if (activeDeskOwners.has(deskKey)) {
-              discrepancies.push(`Duplicate Desk #${seatId} (${activeDeskOwners.get(deskKey)} & ${name})`);
+              discrepancies.push(`Duplicate Desk #${humanLabel} (${activeDeskOwners.get(deskKey)} & ${name})`);
             } else {
               activeDeskOwners.set(deskKey, name);
             }
@@ -436,7 +474,7 @@ async function runExpiryCheck() {
             const occStudent = occId ? studentMap.get(occId) : null;
             const occStatus = occStudent ? (occStudent.membershipStatus || '').toLowerCase() : '';
             if (!occId || !occStudent || (occStatus !== 'active' && occStatus !== 'grace')) {
-              const label = seat.label || seat.seatNumber || seatDoc.id;
+              const label = formatHumanSeatLabel(seatDoc.id, secDoc.id, seat.label || seat.seatNumber || '');
               discrepancies.push(`Orphaned occupied Seat #${label}`);
             }
           }
