@@ -1141,7 +1141,8 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                   ),
                 ],
 
-                if (effectiveStatus == SeatStatus.available)
+                if (effectiveStatus == SeatStatus.available) ...[
+                  _buildRestorePreviousOccupantCard(context, theme),
                   ListTile(
                     leading: const Icon(Icons.person_add_rounded, color: Color(0xFF10B981)),
                     title: const Text('Assign Student'),
@@ -1149,6 +1150,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: _showAssignStudentSheet,
                   ),
+                ],
 
                 ListTile(
                   leading: Icon(Icons.tune_rounded, color: theme.colorScheme.primary),
@@ -1166,6 +1168,164 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
               ],
             ),
     );
+  }
+
+  Widget _buildRestorePreviousOccupantCard(BuildContext context, ThemeData theme) {
+    final allStudents = ref.watch(studentsStreamProvider).value ?? const <StudentModel>[];
+    final previousMatches = allStudents.where((s) {
+      if (s.membershipStatus == MembershipStatus.archived ||
+          s.membershipStatus == MembershipStatus.blocked) {
+        return false;
+      }
+      final hasSeat = s.seatId != null && s.seatId!.isNotEmpty;
+      if (hasSeat) return false;
+      return s.previousSeatId == widget.seat.id;
+    }).toList()
+      ..sort((a, b) {
+        final aDt = a.updatedAt ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDt = b.updatedAt ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDt.compareTo(aDt);
+      });
+
+    if (previousMatches.isEmpty) return const SizedBox.shrink();
+    final prev = previousMatches.first;
+    final statusLabel = prev.membershipStatus.name.toUpperCase();
+    final isExpired = prev.membershipStatus == MembershipStatus.expired ||
+        prev.membershipStatus == MembershipStatus.inactive;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D9488).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: const Color(0xFF0D9488).withValues(alpha: 0.16),
+            child: const Icon(Icons.history_rounded, color: Color(0xFF0D9488), size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        prev.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: (isExpired ? Colors.orange : const Color(0xFF10B981))
+                            .withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: isExpired ? Colors.orange.shade800 : const Color(0xFF047857),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Previously on this desk${prev.phone.isNotEmpty ? " • ${prev.phone}" : ""}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonalIcon(
+            onPressed: _isLoading ? null : () => _restorePreviousOccupant(prev),
+            icon: const Icon(Icons.restore_rounded, size: 16),
+            label: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _restorePreviousOccupant(StudentModel student) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+
+    final isExpired = student.membershipStatus == MembershipStatus.expired ||
+        student.membershipStatus == MembershipStatus.inactive;
+    final deskLabel = SeatHelper.formatDeskLabel(
+      seatId: widget.seat.id,
+      rawLabel: widget.seat.label,
+    );
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Restore Previous Desk'),
+        content: Text(
+          'Restore ${student.name} back to $deskLabel?'
+          '${isExpired ? "\n\nNote: This student's membership is currently ${student.membershipStatus.name.toUpperCase()}." : ""}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Restore Desk'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(seatRepositoryProvider).assignStudent(
+            libraryId,
+            widget.sectionId,
+            widget.seat.id,
+            student.id,
+            studentUserId: student.userId,
+          );
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${student.name} restored to $deskLabel!'),
+            backgroundColor: const Color(0xFF10B981),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   void _showDeskAmenitiesDialog() {
@@ -1998,7 +2158,13 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
                       return nameMatch || phoneMatch;
                     }
                     return true;
-                  }).toList();
+                  }).toList()
+                    ..sort((a, b) {
+                      final aPrev = a.previousSeatId == widget.seat.id ? 0 : 1;
+                      final bPrev = b.previousSeatId == widget.seat.id ? 0 : 1;
+                      if (aPrev != bPrev) return aPrev.compareTo(bPrev);
+                      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+                    });
 
                   if (filtered.isEmpty) {
                     return Center(
@@ -2022,6 +2188,7 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
                     itemBuilder: (ctx, idx) {
                       final student = filtered[idx];
                       final hasSeat = student.seatId != null && student.seatId!.isNotEmpty;
+                      final wasPreviouslyHere = student.previousSeatId == widget.seat.id && !hasSeat;
 
                       return ListTile(
                         leading: CircleAvatar(
@@ -2038,7 +2205,36 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
                             ),
                           ),
                         ),
-                        title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                student.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            if (wasPreviouslyHere) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0D9488).withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Previously Here',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0D9488),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                         subtitle: Text(
                           '${student.phone} • ${hasSeat ? "Currently ${SeatHelper.formatDeskLabel(seatId: student.seatId)}" : "No desk"}',
                           style: TextStyle(

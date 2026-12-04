@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/utils/permission_utils.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/router/app_router.dart';
 
 /// Top-level background message handler (must be top-level function)
@@ -413,7 +414,7 @@ class NotificationService {
               : 'Target: $examName')
           : 'Your daily study goals are ready';
       final seatPart = (seatLabel != null && seatLabel.isNotEmpty)
-          ? ' • Desk #$seatLabel is waiting'
+          ? ' • ${SeatHelper.formatDeskLabel(rawLabel: seatLabel)} is waiting'
           : '';
 
       const androidDetails = AndroidNotificationDetails(

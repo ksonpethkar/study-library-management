@@ -194,7 +194,7 @@ class ReleaseVersionEntry {
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.73+4090';
+  static const String currentVersionIdentifier = '1.5.74+4091';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';

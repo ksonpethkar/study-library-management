@@ -1100,7 +1100,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         entityId: widget.requestId,
         entityName: reqStudentName,
         summary: 'Approved $type request for $reqStudentName'
-            '${reqSeatId.isNotEmpty ? " (Desk #$reqSeatId)" : ""}',
+            '${reqSeatId.isNotEmpty ? " (${SeatHelper.formatDeskLabel(seatId: reqSeatId, rawLabel: _liveSeatLabel)})" : ""}',
         details: {
           'studentName': reqStudentName,
           if (reqPhone.isNotEmpty) 'phone': reqPhone,

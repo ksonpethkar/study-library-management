@@ -1,7 +1,7 @@
-{
+﻿{
     "web":  {
-                "version":  "1.5.73",
-                "buildNumber":  4090,
+                "version":  "1.5.74",
+                "buildNumber":  4091,
                 "buildDate":  "2026-12-04"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
@@ -16,6 +16,17 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.74",
+                          "buildNumber":  4091,
+                          "date":  "2026-12-04",
+                          "summary":  "Human-friendly desk labels in Global Search, Notifications, Diagnostics \u0026 Audit Logs, plus instant enrollment ledger sync.",
+                          "highlights":  [
+                                             "Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs",
+                                             "Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats",
+                                             "Direct student enrollment immediately refreshes the Financial Ledger"
+                                         ]
+                      },
                       {
                           "version":  "1.5.73",
                           "buildNumber":  4090,
@@ -289,12 +300,12 @@
                 },
     "apkSize":  "54.2 MB",
     "arm64ApkSize":  "54.2 MB",
-    "releaseNotes":  "v1.5.73 (Build 4090): Instant real-time sync for Student ID cards, grace periods, profile edits, and archived/deleted account fences • Dedicated Admin notification stream with 1-tap Request deep-links, Dues counts, and auto-read on inline approval/rejection • Live Financial Ledger invalidation, reactive Dashboard today stats, auto-expiring soft-lock timers, and human-friendly Diagnostics desk labels",
     "versionCode":  4090,
     "latestVersionCode":  4090,
     "latestBuild":  4090,
     "latestVersion":  "1.5.73",
     "versionName":  "1.5.73+4090",
     "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk"
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger"
 }

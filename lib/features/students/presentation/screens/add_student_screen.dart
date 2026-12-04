@@ -14,6 +14,7 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/models/receipt_model.dart';
@@ -764,6 +765,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
 
       // Invalidate stream so UI refreshes immediately
       ref.invalidate(studentsStreamProvider);
+      ref.invalidate(unifiedFinancialLedgerProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

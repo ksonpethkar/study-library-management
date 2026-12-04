@@ -195,7 +195,6 @@ void navigateViaRoot(String route) {
     ctx.push(route);
   }
 }
-final _adminShellNavigatorKey = GlobalKey<NavigatorState>();
 final _studentShellNavigatorKey = GlobalKey<NavigatorState>();
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -424,41 +423,56 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         redirect: (context, state) => Routes.adminHome,
       ),
 
-      // Admin Routes
-      ShellRoute(
-        navigatorKey: _adminShellNavigatorKey,
-        builder: (context, state, child) => AdminShell(child: child),
-        routes: [
-          GoRoute(
-            path: Routes.adminHome,
-            pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
-              state: state,
-              child: const AdminDashboardScreen(),
-            ),
+      // Admin Routes (StatefulShellRoute.indexedStack preserves scroll & state across all tabs)
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => AdminShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.adminHome,
+                pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+                  state: state,
+                  child: const AdminDashboardScreen(),
+                ),
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.adminSeats,
-            pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
-              state: state,
-              child: const SeatMapScreen(),
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.adminSeats,
+                pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+                  state: state,
+                  child: const SeatMapScreen(),
+                ),
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.adminStudents,
-            pageBuilder: (context, state) {
-              final filter = state.uri.queryParameters['filter'];
-              return AppPageTransitions.fadeThrough(
-                state: state,
-                child: StudentListScreen(initialFilter: filter),
-              );
-            },
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.adminStudents,
+                pageBuilder: (context, state) {
+                  final filter = state.uri.queryParameters['filter'];
+                  return AppPageTransitions.fadeThrough(
+                    state: state,
+                    child: StudentListScreen(initialFilter: filter),
+                  );
+                },
+              ),
+            ],
           ),
-          GoRoute(
-            path: Routes.adminMore,
-            pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
-              state: state,
-              child: const SettingsScreen(),
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.adminMore,
+                pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+                  state: state,
+                  child: const SettingsScreen(),
+                ),
+              ),
+            ],
           ),
         ],
       ),

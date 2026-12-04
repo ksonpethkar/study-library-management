@@ -662,3 +662,42 @@ class StudentPageNotifier extends StateNotifier<StudentPageState> {
   void refresh() => loadFirst();
 }
 
+/// Persistent UI view state for StudentListScreen so filter, search, sort,
+/// scroll offset, and selected student survive navigation, tab switches, or rebuilds.
+class StudentListViewState {
+  final String selectedFilter;
+  final String searchQuery;
+  final String? sortOrderName;
+  final double scrollOffset;
+  final String? selectedStudentId;
+
+  const StudentListViewState({
+    this.selectedFilter = 'All',
+    this.searchQuery = '',
+    this.sortOrderName,
+    this.scrollOffset = 0.0,
+    this.selectedStudentId,
+  });
+
+  StudentListViewState copyWith({
+    String? selectedFilter,
+    String? searchQuery,
+    String? sortOrderName,
+    double? scrollOffset,
+    String? selectedStudentId,
+    bool clearSelectedStudentId = false,
+  }) {
+    return StudentListViewState(
+      selectedFilter: selectedFilter ?? this.selectedFilter,
+      searchQuery: searchQuery ?? this.searchQuery,
+      sortOrderName: sortOrderName ?? this.sortOrderName,
+      scrollOffset: scrollOffset ?? this.scrollOffset,
+      selectedStudentId: clearSelectedStudentId ? null : (selectedStudentId ?? this.selectedStudentId),
+    );
+  }
+}
+
+final studentListViewStateProvider = StateProvider<StudentListViewState>((ref) {
+  return const StudentListViewState();
+});
+

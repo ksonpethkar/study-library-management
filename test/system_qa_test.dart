@@ -14502,6 +14502,42 @@ Gender: Female
       expect(diagSrc.contains('formatFriendlySeatNum('), isTrue);
       expect(diagSrc.contains(r'Desk #$sSeatId'), isFalse);
       expect(diagSrc.contains(r'Desk #$seatId simultaneously'), isFalse);
+      expect(diagSrc.contains(r'Orphaned Desk #$friendlySeatNum'), isTrue);
+      expect(diagSrc.contains(r'Ghost Student ID on Desk #$friendlySeatNum'), isTrue);
+
+      // 9. Global Search, NotificationService, StudentRepository, & AddStudentScreen parity
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('SeatHelper.formatDeskLabel(seatId: s.seatId)'), isTrue);
+
+      final localNotifSrc = readProjFile('lib/services/notification_service.dart');
+      expect(localNotifSrc.contains('SeatHelper.formatDeskLabel(rawLabel: seatLabel)'), isTrue);
+
+      final studentRepoSrc = readProjFile('lib/features/students/data/repositories/student_repository.dart');
+      expect(studentRepoSrc.contains('SeatHelper.formatDeskLabel(seatId: student.seatId)'), isTrue);
+      expect(studentRepoSrc.contains('SeatHelper.formatDeskLabel(seatId: seatId)'), isTrue);
+
+      final addStudentSrc = readProjFile('lib/features/students/presentation/screens/add_student_screen.dart');
+      expect(addStudentSrc.contains('ref.invalidate(unifiedFinancialLedgerProvider);'), isTrue);
+    });
+
+    test('Test 221: StudentListScreen preserves scroll, filter & selected student via context.push, studentListViewStateProvider & StatefulShellRoute', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final listSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(listSrc.contains('context.push(\'/admin/students/\${student.id}\', extra: student)'), isTrue);
+      expect(listSrc.contains('context.go(\'/admin/students/\${student.id}\', extra: student)'), isFalse);
+      expect(listSrc.contains('studentListViewStateProvider'), isTrue);
+      expect(listSrc.contains('initialScrollOffset: savedView.scrollOffset'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('StatefulShellRoute.indexedStack('), isTrue);
+
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('navigationShell!.goBranch('), isTrue);
     });
   });
 }

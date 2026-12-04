@@ -11,6 +11,7 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
@@ -43,8 +44,9 @@ final _pendingCountProvider = StreamProvider.autoDispose<int>((ref) {
 
 /// Admin shell with PopScope exit-app dialog so back never closes the app silently.
 class AdminShell extends ConsumerStatefulWidget {
-  final Widget child;
-  const AdminShell({super.key, required this.child});
+  final Widget? child;
+  final StatefulNavigationShell? navigationShell;
+  const AdminShell({super.key, this.child, this.navigationShell});
 
   @override
   ConsumerState<AdminShell> createState() => _AdminShellState();
@@ -122,6 +124,9 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   }
 
   int _getSelectedIndex(BuildContext context) {
+    if (widget.navigationShell != null) {
+      return widget.navigationShell!.currentIndex;
+    }
     final location = GoRouterState.of(context).uri.path;
     if (location == Routes.adminSeats) return 1;
     if (location == Routes.adminStudents) return 2;
@@ -130,6 +135,13 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   }
 
   void _onItemTapped(BuildContext context, int index) {
+    if (widget.navigationShell != null) {
+      widget.navigationShell!.goBranch(
+        index,
+        initialLocation: index == widget.navigationShell!.currentIndex,
+      );
+      return;
+    }
     switch (index) {
       case 0: context.go(Routes.adminHome); break;
       case 1: context.go(Routes.adminSeats); break;
@@ -276,7 +288,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
               final showRail = isMainTab && isDesktop;
               final bodyContent = Listener(
                 onPointerDown: (_) => InactivityLockService.recordInteraction(),
-                child: widget.child,
+                child: widget.navigationShell ?? widget.child ?? const SizedBox.shrink(),
               );
 
               return Scaffold(
@@ -557,7 +569,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                                 dense: true,
                                 leading: const Icon(Icons.person_outline_rounded, size: 20),
                                 title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: Text('${s.membershipNumber ?? ""} • ${s.phone}${s.seatId != null ? " • Desk #${s.seatId}" : ""}'),
+                                subtitle: Text('${s.membershipNumber ?? ""} • ${s.phone}${s.seatId != null && s.seatId!.isNotEmpty ? " • ${SeatHelper.formatDeskLabel(seatId: s.seatId)}" : ""}'),
                                 onTap: () {
                                   Navigator.pop(dlgCtx);
                                   context.push('/admin/students/${s.id}', extra: s);

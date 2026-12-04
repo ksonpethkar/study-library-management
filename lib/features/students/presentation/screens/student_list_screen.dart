@@ -140,24 +140,71 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
   }
 
+  void _setFilter(String filter) {
+    setState(() => _selectedFilter = filter);
+    ref.read(studentListViewStateProvider.notifier).state =
+        ref.read(studentListViewStateProvider).copyWith(selectedFilter: filter);
+  }
+
+  void _setSortOrder(StudentSortOrder order) {
+    setState(() => _selectedSortOrder = order);
+    ref.read(studentListViewStateProvider.notifier).state =
+        ref.read(studentListViewStateProvider).copyWith(sortOrderName: order.name);
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString('admin_students_sort_order', order.name);
+    }).catchError((_) {});
+  }
+
+  void _openStudentDetail(StudentModel student) {
+    final currentOffset = _scrollController.hasClients ? _scrollController.position.pixels : 0.0;
+    ref.read(studentListViewStateProvider.notifier).state =
+        ref.read(studentListViewStateProvider).copyWith(
+              selectedStudentId: student.id,
+              scrollOffset: currentOffset,
+            );
+    context.push('/admin/students/${student.id}', extra: student);
+  }
+
   @override
   void initState() {
     super.initState();
+    final savedView = ref.read(studentListViewStateProvider);
     if (widget.initialFilter != null && widget.initialFilter!.isNotEmpty) {
       _selectedFilter = _normalizeFilter(widget.initialFilter);
+      Future.microtask(() {
+        if (!mounted) return;
+        ref.read(studentListViewStateProvider.notifier).state =
+            ref.read(studentListViewStateProvider).copyWith(selectedFilter: _selectedFilter);
+      });
+    } else {
+      _selectedFilter = savedView.selectedFilter;
     }
-    SharedPreferences.getInstance().then((prefs) {
-      final savedSort = prefs.getString('admin_students_sort_order');
-      if (savedSort != null && savedSort.isNotEmpty && mounted) {
-        for (final val in StudentSortOrder.values) {
-          if (val.name == savedSort) {
-            setState(() => _selectedSortOrder = val);
-            break;
-          }
+    _desktopSelectedStudentId = savedView.selectedStudentId;
+    if (savedView.searchQuery.isNotEmpty) {
+      _searchController.text = savedView.searchQuery;
+      _searchQuery = savedView.searchQuery.toLowerCase().trim();
+    }
+    if (savedView.sortOrderName != null) {
+      for (final val in StudentSortOrder.values) {
+        if (val.name == savedView.sortOrderName) {
+          _selectedSortOrder = val;
+          break;
         }
       }
-    }).catchError((_) {});
-    _scrollController = ScrollController();
+    } else {
+      SharedPreferences.getInstance().then((prefs) {
+        final savedSort = prefs.getString('admin_students_sort_order');
+        if (savedSort != null && savedSort.isNotEmpty && mounted) {
+          for (final val in StudentSortOrder.values) {
+            if (val.name == savedSort) {
+              setState(() => _selectedSortOrder = val);
+              break;
+            }
+          }
+        }
+      }).catchError((_) {});
+    }
+    _scrollController = ScrollController(initialScrollOffset: savedView.scrollOffset);
     _scrollController.addListener(_onScroll);
   }
 
@@ -165,17 +212,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   void didUpdateWidget(covariant StudentListScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.initialFilter != null && widget.initialFilter != oldWidget.initialFilter) {
+      final normalized = _normalizeFilter(widget.initialFilter);
       setState(() {
-        _selectedFilter = _normalizeFilter(widget.initialFilter);
+        _selectedFilter = normalized;
       });
+      ref.read(studentListViewStateProvider.notifier).state =
+          ref.read(studentListViewStateProvider).copyWith(selectedFilter: normalized);
     }
   }
 
   void _onScroll() {
-    if (_scrollController.hasClients &&
-        _scrollController.position.pixels >= 
-        _scrollController.position.maxScrollExtent - 200) {
-      ref.read(studentPageProvider.notifier).loadMore();
+    if (_scrollController.hasClients) {
+      final pos = _scrollController.position;
+      ref.read(studentListViewStateProvider.notifier).state =
+          ref.read(studentListViewStateProvider).copyWith(scrollOffset: pos.pixels);
+      if (pos.pixels >= pos.maxScrollExtent - 200) {
+        ref.read(studentPageProvider.notifier).loadMore();
+      }
     }
   }
 
@@ -647,6 +700,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                           setState(() {
                                             _desktopSelectedStudentId = student.id;
                                           });
+                                          ref.read(studentListViewStateProvider.notifier).state =
+                                              ref.read(studentListViewStateProvider).copyWith(selectedStudentId: student.id);
                                         }
                                       },
                                       onLongPress: () {
@@ -804,7 +859,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 if (_selectedFilter != 'All') ...[
                                   const SizedBox(height: 14),
                                   FilledButton.tonalIcon(
-                                    onPressed: () => setState(() => _selectedFilter = 'All'),
+                                    onPressed: () => _setFilter('All'),
                                     icon: const Icon(Icons.people_alt_rounded),
                                     label: Text(AppLocalizations.of(context)?.showAllStudents ?? 'Show All Students'),
                                   ),
@@ -845,7 +900,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                           });
                                         } else {
                                           HapticFeedback.lightImpact();
-                                          context.go('/admin/students/${student.id}', extra: student);
+                                          _openStudentDetail(student);
                                         }
                                       },
                                       onLongPress: () {
@@ -1007,7 +1062,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                     scaleFactor: 0.98,
                                     onTap: () {
                                       HapticFeedback.lightImpact();
-                                      context.go('/admin/students/${student.id}', extra: student);
+                                      _openStudentDetail(student);
                                     },
                                     onLongPress: () {
                                       HapticFeedback.heavyImpact();
@@ -2365,7 +2420,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.go('/admin/students/${student.id}', extra: student);
+                  _openStudentDetail(student);
                 },
               ),
               ListTile(
@@ -2779,6 +2834,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             _searchQuery = '';
                             _searchResults = null;
                           });
+                          ref.read(studentListViewStateProvider.notifier).state =
+                              ref.read(studentListViewStateProvider).copyWith(searchQuery: '');
                         },
                       )
                     : null,
@@ -2787,6 +2844,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               ),
               onChanged: (v) {
                 setState(() => _searchQuery = v.toLowerCase().trim());
+                ref.read(studentListViewStateProvider.notifier).state =
+                    ref.read(studentListViewStateProvider).copyWith(searchQuery: v.trim());
                 _debounce?.cancel();
                 _debounce = Timer(const Duration(milliseconds: 400), () => _runSearch(v.trim()));
               },
@@ -2806,12 +2865,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             ),
             initialValue: _selectedSortOrder,
             constraints: const BoxConstraints(minWidth: 260),
-            onSelected: (order) {
-              setState(() => _selectedSortOrder = order);
-              SharedPreferences.getInstance().then((prefs) {
-                prefs.setString('admin_students_sort_order', order.name);
-              }).catchError((_) {});
-            },
+            onSelected: _setSortOrder,
             itemBuilder: (ctx) => [
               PopupMenuItem(
                 value: StudentSortOrder.recent,
@@ -3026,7 +3080,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 width: isSelected ? 1.5 : 1.0,
               ),
               onSelected: (s) {
-                if (s) setState(() => _selectedFilter = f);
+                if (s) _setFilter(f);
               },
             ),
           );
@@ -3069,7 +3123,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => _selectedFilter = 'Pending'),
+          onTap: () => _setFilter('Pending'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
@@ -3533,10 +3587,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.08),
                   onTap: () {
                     Navigator.pop(ctx);
-                    setState(() => _selectedSortOrder = order);
-                    SharedPreferences.getInstance().then((prefs) {
-                      prefs.setString('admin_students_sort_order', order.name);
-                    }).catchError((_) {});
+                    _setSortOrder(order);
                   },
                 );
               }),

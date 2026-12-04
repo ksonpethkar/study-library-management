@@ -10,6 +10,7 @@ import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/core/utils/sequence_counter.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/models/student_model.dart';
 
 class StudentRepository {
@@ -155,7 +156,7 @@ class StudentRepository {
         entityName: student.name,
         summary: 'Enrolled student ${student.name}'
             '${student.membershipNumber != null && student.membershipNumber!.isNotEmpty ? " (${student.membershipNumber})" : ""}'
-            '${student.seatId != null && student.seatId!.isNotEmpty ? " on Desk #${student.seatId}" : ""}',
+            '${student.seatId != null && student.seatId!.isNotEmpty ? " on ${SeatHelper.formatDeskLabel(seatId: student.seatId)}" : ""}',
         details: {
           'studentName': student.name,
           if (student.phone.isNotEmpty) 'phone': student.phone,
@@ -410,7 +411,7 @@ class StudentRepository {
         entityName: deletedName,
         summary: 'Moved $deletedName'
             '${deletedMemberNo.isNotEmpty ? " ($deletedMemberNo)" : ""}'
-            '${seatId != null && seatId.isNotEmpty ? ", Desk #$seatId" : ""} to Recycle Bin',
+            '${seatId != null && seatId.isNotEmpty ? ", ${SeatHelper.formatDeskLabel(seatId: seatId)}" : ""} to Recycle Bin',
         details: {
           'studentName': deletedName,
           if (deletedPhone.isNotEmpty) 'phone': deletedPhone,

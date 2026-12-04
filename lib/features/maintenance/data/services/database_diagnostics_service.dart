@@ -326,6 +326,11 @@ class DatabaseDiagnosticsService {
       final status = (seat['status'] ?? 'available').toString().toLowerCase();
       final assignedStudentId = seat['studentId'] as String?;
       final seatLabel = seat['label'] ?? seat['number'] ?? seat['_docId'] ?? 'Unknown Desk';
+      final friendlySeatNum = SeatHelper.formatSeatNumberOnly(
+        seatId: seat['_docId']?.toString(),
+        rawLabel: seatLabel.toString(),
+        cols: sectionColsById[seat['_sectionId']?.toString()],
+      );
 
       if (status == 'occupied' || (assignedStudentId != null && assignedStudentId.isNotEmpty)) {
         if (assignedStudentId == null || !studentMap.containsKey(assignedStudentId)) {
@@ -333,7 +338,7 @@ class DatabaseDiagnosticsService {
             id: 'orphan_${seat['_docId']}',
             type: 'orphaned_seat',
             severity: IssueSeverity.error,
-            title: 'Orphaned Desk #$seatLabel',
+            title: 'Orphaned Desk #$friendlySeatNum',
             description: 'Desk is marked occupied, but student record ($assignedStudentId) no longer exists.',
             entityId: seat['_docId'] as String?,
             details: {'seat': seat, 'studentId': assignedStudentId},
@@ -347,7 +352,7 @@ class DatabaseDiagnosticsService {
               id: 'expired_holding_seat_${seat['_docId']}',
               type: 'expired_holding_seat',
               severity: IssueSeverity.warning,
-              title: 'Desk #$seatLabel Held by $sStatus Student',
+              title: 'Desk #$friendlySeatNum Held by $sStatus Student',
               description: '${sData['name'] ?? "Student"} is $sStatus, but desk was not released.',
               entityId: seat['_docId'] as String?,
               details: {
@@ -360,17 +365,12 @@ class DatabaseDiagnosticsService {
             ));
           } else if (sSeatId.isNotEmpty && sSeatId != seat['_docId'] && sSeatId != seat['id'] && sSeatId != seatLabel.toString()) {
             final movedSeatNum = formatFriendlySeatNum(sSeatId);
-            final oldSeatNum = SeatHelper.formatSeatNumberOnly(
-              seatId: seat['_docId']?.toString(),
-              rawLabel: seatLabel.toString(),
-              cols: sectionColsById[seat['_sectionId']?.toString()],
-            );
             issues.add(IntegrityIssue(
               id: 'stale_seat_pointer_${seat['_docId']}',
               type: 'stale_seat_pointer',
               severity: IssueSeverity.error,
-              title: 'Stale Occupancy on Desk #$oldSeatNum',
-              description: '${sData['name'] ?? "Student"} has moved to Desk #$movedSeatNum, but Desk #$oldSeatNum still retains an orphaned occupant pointer.',
+              title: 'Stale Occupancy on Desk #$friendlySeatNum',
+              description: '${sData['name'] ?? "Student"} has moved to Desk #$movedSeatNum, but Desk #$friendlySeatNum still retains an orphaned occupant pointer.',
               entityId: seat['_docId'] as String?,
               details: {'seat': seat, 'student': sData},
             ));
@@ -381,7 +381,7 @@ class DatabaseDiagnosticsService {
           id: 'ghost_id_${seat['_docId']}',
           type: 'ghost_student_id',
           severity: IssueSeverity.warning,
-          title: 'Ghost Student ID on Desk #$seatLabel',
+          title: 'Ghost Student ID on Desk #$friendlySeatNum',
           description: 'Desk is marked available, but retains leftover student reference ($assignedStudentId).',
           entityId: seat['_docId'] as String?,
           details: {'seat': seat},
@@ -591,6 +591,8 @@ class DatabaseDiagnosticsService {
             batch.update(sRef, {
               'seatId': FieldValue.delete(),
               'sectionId': FieldValue.delete(),
+              'seatLabel': FieldValue.delete(),
+              'sectionName': FieldValue.delete(),
               if (seatId != null && seatId.isNotEmpty) 'previousSeatId': seatId,
               if (sectionId != null && sectionId.isNotEmpty) 'previousSectionId': sectionId,
               'updatedAt': FieldValue.serverTimestamp(),
