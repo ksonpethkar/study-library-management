@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/widgets/empty_state_widget.dart';
 import 'package:study_library/features/announcements/presentation/screens/announcement_list_screen.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
@@ -119,7 +120,7 @@ class _StudentAnnouncementsScreenState
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go(Routes.studentHome),
           ),
-          title: const Text('Notice Board & Circulars'),
+          title: Text(AppLocalizations.of(context)?.noticeBoardCirculars ?? 'Notice Board & Circulars'),
           centerTitle: true,
         ),
         body: announcementsAsync.when(
@@ -261,9 +262,13 @@ class _StudentAnnouncementsScreenState
                               final notice = notices[index];
                               final isRead = studentId.isNotEmpty && notice.isReadBy(studentId);
 
-                              // Automatically mark as read when displayed
-                              if (studentId.isNotEmpty && !isRead) {
-                                _markAsRead(notice, studentId, libraryId);
+                              // Mark non-synthetic announcements as read post-frame (never mutate inside build)
+                              if (studentId.isNotEmpty &&
+                                  !isRead &&
+                                  !notice.id.startsWith('holiday_')) {
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted) _markAsRead(notice, studentId, libraryId);
+                                });
                               }
 
                               return InkWell(
@@ -566,12 +571,12 @@ class _StudentAnnouncementsScreenState
                   FilledButton.tonalIcon(
                     onPressed: () => setState(() => _selectedFilter = 'all'),
                     icon: const Icon(Icons.dashboard_outlined, size: 16),
-                    label: const Text('View All Circulars'),
+                    label: Text(AppLocalizations.of(context)?.viewAllCirculars ?? 'View All Circulars'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _showCalendarGuidelinesDialog(context, theme),
                     icon: const Icon(Icons.info_outline_rounded, size: 16),
-                    label: const Text('Holiday Policy & Rules'),
+                    label: Text(AppLocalizations.of(context)?.holidayPolicyRules ?? 'Holiday Policy & Rules'),
                   ),
                 ],
               ),

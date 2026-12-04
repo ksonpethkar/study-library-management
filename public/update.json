@@ -1,26 +1,10 @@
 ﻿{
     "web":  {
-                "version":  "1.5.63",
-                "buildNumber":  4080,
-                "buildDate":  "2026-11-29"
+                "version":  "1.5.72",
+                "buildNumber":  4089,
+                "buildDate":  "2026-12-04"
             },
-    "versionCode":  4080,
-    "latestVersionCode":  4080,
-    "latestBuild":  4080,
-    "latestVersion":  "1.5.63",
-    "versionName":  "1.5.63+4080",
-    "apkSize":  "52.8 MB",
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-arm64-v8a.apk",
-    "arm64ApkSize":  "52.8 MB",
-    "legacy32DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-armeabi-v7a.apk",
-    "legacy32ApkSize":  "48.1 MB",
-    "universalDownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary.apk",
-    "universalApkSize":  "141.7 MB",
-    "aabDownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary.aab",
-    "aabSize":  "107.9 MB",
-    "releaseNotes":  "v1.5.62 (Build 2079): Admin Notification Center UI \u0026 count overhaul — overflow-safe 2-row header, unclipped system alert pills (4 Due - Read), exact card-count parity across filter chips \u0026 bell badge, singular Request grammar, multi-line alert readability, and auto-read + direct deep-link for approved/rejected requests.",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-arm64-v8a.apk",
     "mandatory":  false,
     "organization":  {
                          "name":  "The Cozy Corner Study Centre",
@@ -32,6 +16,69 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.72",
+                          "buildNumber":  4089,
+                          "date":  "2026-12-04",
+                          "summary":  "Student Birthday Experience, Directory \u0026 Profile layout polish, Crashlytics stability hardening, and dynamic Update/What\u0027s New highlights.",
+                          "highlights":  [
+                                             "Student Birthday Banner, Greeting Card, Profile badge \u0026 1-tap multilingual WhatsApp wishes",
+                                             "Clean 2-row Student Directory cards \u0026 dynamic Membership ID prefix propagation",
+                                             "Crashlytics stability hardening, real-time error monitoring \u0026 dynamic Update/What\u0027s New highlights"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "auto_awesome",
+                                                    "badge":  "Birthday Hub",
+                                                    "title":  "Today\u0027s Birthdays Card \u0026 1-Tap Multilingual WhatsApp Wishes",
+                                                    "description":  "Admin Dashboard highlights scholars celebrating their birthday today with 1-tap English, Marathi \u0026 Hindi WhatsApp greetings plus automated morning alerts.",
+                                                    "actionRoute":  "/admin",
+                                                    "actionLabel":  "Open Dashboard"
+                                                },
+                                                {
+                                                    "icon":  "badge",
+                                                    "badge":  "Directory \u0026 IDs",
+                                                    "title":  "2-Row Student Directory Cards \u0026 Dynamic Membership ID Prefixes",
+                                                    "description":  "Redesigned directory cards prevent name/ID wrapping on mobile and propagate custom Membership ID prefixes across ID cards, receipts \u0026 exports.",
+                                                    "actionRoute":  "/admin/students",
+                                                    "actionLabel":  "View Students"
+                                                },
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Stability \u0026 Triage",
+                                                    "title":  "Crashlytics Hardening \u0026 Real-Time Error Monitoring",
+                                                    "description":  "Fixed broadcast stream, Firestore listener, unmounted ref, and type-cast edge cases, plus non-blocking real-time error monitoring and live release highlights.",
+                                                    "actionRoute":  "/admin/more",
+                                                    "actionLabel":  "Open More"
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Birthday Theme",
+                                                      "title":  "Birthday Celebration Banner, Greeting Card \u0026 Profile Badge",
+                                                      "description":  "Scholars receive a morning birthday notification, a festive Student Home banner with a shareable Library Greeting Card, and a golden Birthday Scholar badge on their profile.",
+                                                      "actionRoute":  "/student/home",
+                                                      "actionLabel":  "Go Home"
+                                                  },
+                                                  {
+                                                      "icon":  "badge",
+                                                      "badge":  "Profile \u0026 Pass",
+                                                      "title":  "Aligned Profile Header \u0026 Dynamic Membership ID Sync",
+                                                      "description":  "Cleaner profile layout with maximum space utilization and automatic synchronization with your library\u0027s latest Membership ID prefix.",
+                                                      "actionRoute":  "/student/profile",
+                                                      "actionLabel":  "View Profile"
+                                                  },
+                                                  {
+                                                      "icon":  "system_update",
+                                                      "badge":  "What\u0027s New",
+                                                      "title":  "Live Version-Specific Release Highlights",
+                                                      "description":  "See exact new features in every update banner and inside What\u0027s New across both Web and Android.",
+                                                      "actionRoute":  "/student/home",
+                                                      "actionLabel":  "Explore"
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.62",
                           "buildNumber":  2079,
@@ -218,21 +265,25 @@
                           }
                       ],
     "android":  {
-                    "versionCode":  4080,
-                    "versionName":  "1.5.63+4080",
-                    "apkSize":  "52.8 MB",
-                    "arm64ApkSize":  "52.8 MB",
-                    "legacy32ApkSize":  "48.1 MB",
-                    "universalApkSize":  "141.7 MB",
-                    "aabSize":  "107.9 MB",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-arm64-v8a.apk",
-                    "legacy32DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary-armeabi-v7a.apk",
-                    "universalDownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary.apk",
-                    "aabDownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.63/StudyLibrary.aab",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.63",
-                    "releasedAt":  "2026-11-29T01:57:30Z",
-                    "releaseNotes":  "v1.5.62 (Build 2079): Admin Notification Center UI \u0026 count overhaul — overflow-safe 2-row header, unclipped system alert pills (4 Due - Read), exact card-count parity across filter chips \u0026 bell badge, singular Request grammar, multi-line alert readability, and auto-read + direct deep-link for approved/rejected requests."
-                }
+                    "releaseNotes":  "v1.5.70 (Build 4087): Full Student Birthday Experience (Midnight IST birthday wishes \u0026 Admin briefing, 1-tap multilingual WhatsApp birthday wishes on Dashboard \u0026 Student Detail, Student Home birthday greeting card \u0026 Profile Birthday Scholar badge) + directory card layout polish.",
+                    "apkSize":  "54.1 MB",
+                    "arm64ApkSize":  "54.1 MB",
+                    "versionCode":  4089,
+                    "versionName":  "1.5.72+4089",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.72",
+                    "releasedAt":  "2026-12-04T06:26:02Z"
+                },
+    "apkSize":  "54.1 MB",
+    "arm64ApkSize":  "54.1 MB",
+    "versionCode":  4089,
+    "latestVersionCode":  4089,
+    "latestBuild":  4089,
+    "latestVersion":  "1.5.72",
+    "versionName":  "1.5.72+4089",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.72 (Build 4089): Student Birthday Banner, Greeting Card, Profile badge \u0026 1-tap multilingual WhatsApp wishes • Clean 2-row Student Directory cards \u0026 dynamic Membership ID prefix propagation • Crashlytics stability hardening, real-time error monitoring \u0026 dynamic Update/What\u0027s New highlights"
 }

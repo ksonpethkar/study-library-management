@@ -159,7 +159,7 @@ class StudentLedgerHelper {
     return ReceiptModel(
       id: 'active_enrollment_${student.id}',
       libraryId: libraryId,
-      receiptNumber: 'REC-${startDate.year}-$uniqueSuffix',
+      receiptNumber: 'PASS-${startDate.year}-$uniqueSuffix',
       studentId: student.id,
       studentUserId: (effectiveUid != null && effectiveUid.isNotEmpty)
           ? effectiveUid
@@ -200,14 +200,35 @@ class StudentLedgerHelper {
     final Set<String> seenReceiptNumbers = {};
     final Set<String> seenRequestIds = {};
 
+    final activePaymentIds = paymentDocs
+        .where((d) {
+          final st = (d['status'] ?? 'paid').toString().toLowerCase();
+          return d['deletedAt'] == null &&
+              st != 'voided' &&
+              st != 'cancelled' &&
+              st != 'refunded';
+        })
+        .map((d) => (d['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
     // 1. Official Receipts
     for (final data in receiptDocs) {
       if (data['deletedAt'] != null) continue;
       final rId = (data['id'] ?? '').toString();
       if (rId.isEmpty) continue;
-      seenReceiptIds.add(rId);
 
       final pId = data['paymentId'] as String?;
+      final isRefundFlag = (data['customFields'] as Map?)?['isRefund'] == true;
+      if (!isRefundFlag &&
+          paymentDocs.isNotEmpty &&
+          pId != null &&
+          pId.isNotEmpty &&
+          !activePaymentIds.contains(pId)) {
+        continue;
+      }
+      seenReceiptIds.add(rId);
+
       if (pId != null && pId.isNotEmpty) seenPaymentIds.add(pId);
       final rNum = data['receiptNumber'] as String?;
       if (rNum != null && rNum.isNotEmpty) seenReceiptNumbers.add(rNum);
@@ -237,6 +258,7 @@ class StudentLedgerHelper {
             matchedPlan?.name ??
             '',
         'status': (data['status'] ?? 'paid').toString(),
+        'isRefund': isRefundFlag,
         'isOfficialReceipt': true,
         'receiptModel': ?rModel,
         'planModel': ?matchedPlan,
@@ -260,13 +282,13 @@ class StudentLedgerHelper {
       if (reqId != null && seenRequestIds.contains(reqId)) continue;
 
       final date = _parseDate(data['date'] ?? data['paymentDate'] ?? data['createdAt']);
-      final pAmount = (data['paidAmount'] as num?)?.toDouble() ??
-          (data['amount'] as num?)?.toDouble() ??
+      final pAmount = (data['paidAmount'] is num ? (data['paidAmount'] as num).toDouble() : null) ??
+          (data['amount'] is num ? (data['amount'] as num).toDouble() : null) ??
           0.0;
 
       // Fuzzy duplicate check: same amount within 15 minutes of an already included receipt
       final isFuzzyDup = transactions.any((t) =>
-          ((t['amount'] as double? ?? 0.0) - pAmount).abs() < 0.01 &&
+          (((t['amount'] is num ? (t['amount'] as num).toDouble() : 0.0)) - pAmount).abs() < 0.01 &&
           ((t['date'] as DateTime).difference(date).abs().inMinutes < 15));
       if (isFuzzyDup) continue;
 
@@ -327,6 +349,7 @@ class StudentLedgerHelper {
   static double computeTotalPaid(List<Map<String, dynamic>> transactions) {
     double total = 0.0;
     for (final t in transactions) {
+      if (t['isRefund'] == true) continue;
       if (isConfirmedPaidStatus(t['status']?.toString())) {
         total += (t['amount'] as num?)?.toDouble() ?? 0.0;
       }

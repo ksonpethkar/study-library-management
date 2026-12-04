@@ -119,6 +119,24 @@ class MainActivity : FlutterFragmentActivity() {
                     SeatOccupancyWidgetProvider.updateAllWidgets(applicationContext, libraryName, occupied, total)
                     result.success(true)
                 }
+                "updateStudentWidget" -> {
+                    val studentName = call.argument<String>("studentName") ?: "Student"
+                    val deskLabel = call.argument<String>("deskLabel") ?: "No Desk"
+                    val daysRemaining = (call.argument<Int>("daysRemaining") ?: -999).toLong()
+                    val libraryName = call.argument<String>("libraryName") ?: "Cozy Corner Library"
+                    SeatOccupancyWidgetProvider.updateAllStudentWidgets(
+                        applicationContext,
+                        libraryName,
+                        studentName,
+                        deskLabel,
+                        daysRemaining
+                    )
+                    result.success(true)
+                }
+                "clearWidget" -> {
+                    SeatOccupancyWidgetProvider.clearAllWidgets(applicationContext)
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }

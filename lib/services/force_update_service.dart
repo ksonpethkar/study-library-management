@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'package:study_library/core/constants/app_constants.dart';
+import 'package:study_library/services/notification_service.dart';
 
 enum UpdateStatus { upToDate, optionalUpdate, forceUpdate, checkFailed }
 
@@ -254,6 +255,26 @@ class ForceUpdateService extends Notifier<UpdateState> {
     }
   }
 
+  static const String _prefNotifiedVersionKey = 'notified_update_version_code';
+
+  Future<void> _notifyAndroidUpdateAvailable(UpdateInfo updateInfo) async {
+    if (kIsWeb || Platform.isIOS) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lastNotified = prefs.getInt(_prefNotifiedVersionKey) ?? 0;
+      if (lastNotified >= updateInfo.versionCode) return;
+
+      await NotificationService.showNotification(
+        title: '✨ New Smart Experience Ready (v${updateInfo.versionName})',
+        body: 'Update now to explore the latest smart & intelligent library experience!',
+        channelId: NotificationService.channelAnnouncements,
+      );
+      await prefs.setInt(_prefNotifiedVersionKey, updateInfo.versionCode);
+    } catch (_) {
+      // Never block update state on notification failure
+    }
+  }
+
   /// Check for updates with strict platform segregation and artifact verification.
   Future<void> checkForUpdate({bool manualCheck = false}) async {
     try {
@@ -362,6 +383,7 @@ class ForceUpdateService extends Notifier<UpdateState> {
             );
             return;
           }
+          await _notifyAndroidUpdateAvailable(updateInfo);
         }
 
         if (isForce) {
@@ -598,11 +620,15 @@ class ForceUpdateService extends Notifier<UpdateState> {
         throw Exception('Server error: ${response.statusCode}');
       }
 
+      final isResumed = response.statusCode == 206 && resumeFrom > 0;
+      final effectiveResumeFrom = isResumed ? resumeFrom : 0;
       final contentLength = response.contentLength;
-      final totalBytes = resumeFrom + (contentLength > 0 ? contentLength : 0);
-      int received = resumeFrom;
+      final totalBytes = effectiveResumeFrom + (contentLength > 0 ? contentLength : 0);
+      int received = effectiveResumeFrom;
 
-      final sink = apkFile.openWrite(mode: resumeFrom > 0 ? FileMode.append : FileMode.write);
+      final sink = apkFile.openWrite(mode: isResumed ? FileMode.append : FileMode.write);
+      var lastEmitAt = DateTime.fromMillisecondsSinceEpoch(0);
+      double lastEmitProgress = -1;
 
       await for (final chunk in response) {
         if (_isPaused) {
@@ -614,11 +640,17 @@ class ForceUpdateService extends Notifier<UpdateState> {
         received += chunk.length;
 
         final prog = totalBytes > 0 ? (received / totalBytes).clamp(0.0, 1.0) : 0.0;
-        state = state.copyWith(
-          progress: prog,
-          downloadedBytes: received,
-          totalBytes: totalBytes,
-        );
+        final now = DateTime.now();
+        if (now.difference(lastEmitAt).inMilliseconds >= 150 ||
+            (prog - lastEmitProgress).abs() >= 0.01) {
+          lastEmitAt = now;
+          lastEmitProgress = prog;
+          state = state.copyWith(
+            progress: prog,
+            downloadedBytes: received,
+            totalBytes: totalBytes,
+          );
+        }
       }
 
       await sink.flush();
@@ -732,9 +764,17 @@ class ForceUpdateService extends Notifier<UpdateState> {
     String localVer,
     int localCode,
   ) {
-    // 1. Normalize ABI-split version codes (e.g. 1064, 2064, 3064 -> 64)
-    final normRemote = remoteCode >= 1000 ? (remoteCode % 1000) : remoteCode;
-    final normLocal = localCode >= 1000 ? (localCode % 1000) : localCode;
+    // 1. Unified single-APK builds (versionCode >= 4000) compare directly without modulo-1000 rollover risk.
+    //    Legacy split-ABI builds (< 4000, e.g. 1064, 2064, 3064) normalize via % 1000.
+    final int normRemote;
+    final int normLocal;
+    if (remoteCode >= 4000 && localCode >= 4000) {
+      normRemote = remoteCode;
+      normLocal = localCode;
+    } else {
+      normRemote = remoteCode >= 1000 ? (remoteCode % 1000) : remoteCode;
+      normLocal = localCode >= 1000 ? (localCode % 1000) : localCode;
+    }
 
     // Primary rule for Android APKs: versionCode
     if (normRemote > normLocal) return true;

@@ -1,4 +1,4 @@
-# Usage: .\scripts\update_version.ps1 [-Version "1.5.61"] [-BuildNumber 2078] [-SyncAndroid]
+﻿# Usage: .\scripts\update_version.ps1 [-Version "1.5.61"] [-BuildNumber 2078] [-SyncAndroid]
 # Synchronizes version across pubspec.yaml, AppConstants, WhatsNewService, version.json, and all update.json mirrors.
 param(
     [string]$Version = "",
@@ -67,33 +67,39 @@ $updateJson.web.version = $versionName
 $updateJson.web.buildNumber = $versionCode
 $updateJson.web.buildDate = (Get-Date -Format 'yyyy-MM-dd')
 
+if ($updateJson.changelog -and $updateJson.changelog.Count -gt 0) {
+    $topEntry = $updateJson.changelog[0]
+    if ($topEntry.version -eq $versionName -and $topEntry.highlights -and $topEntry.highlights.Count -gt 0) {
+        $joined = ($topEntry.highlights -join " • ")
+        $updateJson | Add-Member -MemberType NoteProperty -Name "releaseNotes" -Value "v$versionName (Build $versionCode): $joined" -Force
+    }
+}
+
 if ($SyncAndroid) {
     $repo = "ksonpethkar/study-library-management"
     $baseUrl = "https://github.com/$repo/releases/download/v$versionName"
     if (-not $updateJson.android) {
         $updateJson | Add-Member -MemberType NoteProperty -Name "android" -Value ([PSCustomObject]@{})
     }
-    $updateJson.android.versionCode = $versionCode
-    $updateJson.android.versionName = "$versionName+$versionCode"
-    $updateJson.android.downloadUrl = "$baseUrl/StudyLibrary-arm64-v8a.apk"
-    $updateJson.android.apkUrl = "$baseUrl/StudyLibrary-arm64-v8a.apk"
-    $updateJson.android.arm64DownloadUrl = "$baseUrl/StudyLibrary-arm64-v8a.apk"
-    $updateJson.android.legacy32DownloadUrl = "$baseUrl/StudyLibrary-armeabi-v7a.apk"
-    $updateJson.android.universalDownloadUrl = "$baseUrl/StudyLibrary.apk"
-    $updateJson.android.aabDownloadUrl = "$baseUrl/StudyLibrary.aab"
-    $updateJson.android.releaseUrl = "https://github.com/$repo/releases/tag/v$versionName"
-    $updateJson.android.releasedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    $setProp = {
+        param($obj, $name, $val)
+        $obj | Add-Member -MemberType NoteProperty -Name $name -Value $val -Force
+    }
+    & $setProp $updateJson.android "versionCode" $versionCode
+    & $setProp $updateJson.android "versionName" "$versionName+$versionCode"
+    & $setProp $updateJson.android "downloadUrl" "$baseUrl/StudyLibrary-arm64-v8a.apk"
+    & $setProp $updateJson.android "apkUrl" "$baseUrl/StudyLibrary-arm64-v8a.apk"
+    & $setProp $updateJson.android "arm64DownloadUrl" "$baseUrl/StudyLibrary-arm64-v8a.apk"
+    & $setProp $updateJson.android "releaseUrl" "https://github.com/$repo/releases/tag/v$versionName"
+    & $setProp $updateJson.android "releasedAt" (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 
-    $updateJson.versionCode = $versionCode
-    $updateJson.latestVersionCode = $versionCode
-    $updateJson.latestBuild = $versionCode
-    $updateJson.latestVersion = $versionName
-    $updateJson.versionName = "$versionName+$versionCode"
-    $updateJson.arm64DownloadUrl = "$baseUrl/StudyLibrary-arm64-v8a.apk"
-    $updateJson.legacy32DownloadUrl = "$baseUrl/StudyLibrary-armeabi-v7a.apk"
-    $updateJson.universalDownloadUrl = "$baseUrl/StudyLibrary.apk"
-    $updateJson.aabDownloadUrl = "$baseUrl/StudyLibrary.aab"
-    $updateJson.downloadUrl = "$baseUrl/StudyLibrary-arm64-v8a.apk"
+    & $setProp $updateJson "versionCode" $versionCode
+    & $setProp $updateJson "latestVersionCode" $versionCode
+    & $setProp $updateJson "latestBuild" $versionCode
+    & $setProp $updateJson "latestVersion" $versionName
+    & $setProp $updateJson "versionName" "$versionName+$versionCode"
+    & $setProp $updateJson "arm64DownloadUrl" "$baseUrl/StudyLibrary-arm64-v8a.apk"
+    & $setProp $updateJson "downloadUrl" "$baseUrl/StudyLibrary-arm64-v8a.apk"
 }
 
 $jsonStr = $updateJson | ConvertTo-Json -Depth 12

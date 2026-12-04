@@ -1,12 +1,19 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
+import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
+import 'package:study_library/models/waiting_list_model.dart';
+import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/core/widgets/pressable_scale.dart';
@@ -24,6 +31,42 @@ class SeatSelectionScreen extends ConsumerStatefulWidget {
 class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
   String? _selectedSectionId;
   bool _deepLinkApplied = false;
+  bool _isLockingSeat = false;
+  String? _lockingSeatId;
+  DateTime? _holdExpiresAt;
+  Timer? _holdCountdownTimer;
+  Duration _holdRemaining = Duration.zero;
+
+  @override
+  void dispose() {
+    _holdCountdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startHoldCountdown(Duration duration) {
+    _holdCountdownTimer?.cancel();
+    _holdExpiresAt = DateTime.now().add(duration);
+    _holdRemaining = duration;
+    _holdCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _holdExpiresAt == null) {
+        timer.cancel();
+        return;
+      }
+      final left = _holdExpiresAt!.difference(DateTime.now());
+      if (left.isNegative || left.inSeconds <= 0) {
+        timer.cancel();
+        setState(() => _holdRemaining = Duration.zero);
+      } else {
+        setState(() => _holdRemaining = left);
+      }
+    });
+  }
+
+  String _formatHoldCountdown(Duration d) {
+    final mins = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
 
   bool _isEligibleForGender({
     required String studentGenderStr,
@@ -207,7 +250,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       return;
     }
 
-    // Available & Eligible -> Acquire transactional soft-lock on sections/{secId}/seats/{seatId}
+    // Available & Eligible -> Instant optimistic UI + guarded transactional soft-lock
+    if (_isLockingSeat) return;
     HapticFeedback.selectionClick();
     final prevDetails = ref.read(selectedSeatDetailsProvider);
     final prevSeatId = prevDetails.seatId;
@@ -218,7 +262,20 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         ? ref.read(registrationNotifierProvider)['name'].toString().trim()
         : (curUser?.displayName ?? 'Applicant');
 
+    // Optimistically update selection immediately (<16ms) so user never taps repeatedly
+    ref.read(selectedSeatDetailsProvider.notifier).selectSeat(
+      seatId: seat.id,
+      seatLabel: seat.label,
+      sectionId: section.id,
+      sectionName: section.name,
+    );
+
     if (libId.isNotEmpty && curUser != null) {
+      setState(() {
+        _isLockingSeat = true;
+        _lockingSeatId = seat.id;
+      });
+
       // Release previous hold owned by this user on the correct nested section seat doc
       if (prevSeatId != null &&
           prevSeatId.isNotEmpty &&
@@ -243,8 +300,22 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           candidateName: applicantName,
           duration: Duration(minutes: configuredHoldMin),
         );
+        if (mounted) {
+          _startHoldCountdown(Duration(minutes: configuredHoldMin));
+        }
       } catch (e) {
         if (!context.mounted) return;
+        // Revert optimistic selection on lock failure
+        if (prevDetails.seatId != null && prevDetails.seatId!.isNotEmpty) {
+          ref.read(selectedSeatDetailsProvider.notifier).selectSeat(
+            seatId: prevDetails.seatId!,
+            seatLabel: prevDetails.seatLabel ?? '',
+            sectionId: prevDetails.sectionId ?? '',
+            sectionName: prevDetails.sectionName ?? '',
+          );
+        } else {
+          ref.read(selectedSeatDetailsProvider.notifier).clear();
+        }
         final errText = e.toString().replaceFirst('Exception: ', '');
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -255,17 +326,17 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           ),
         );
         return;
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLockingSeat = false;
+            _lockingSeatId = null;
+          });
+        }
       }
     }
 
     if (!context.mounted) return;
-    ref.read(selectedSeatDetailsProvider.notifier).selectSeat(
-      seatId: seat.id,
-      seatLabel: seat.label,
-      sectionId: section.id,
-      sectionName: section.name,
-    );
-
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -276,7 +347,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
             Expanded(
               child: Text(
                 curUser != null
-                    ? 'Selected ${SeatHelper.formatDeskLabel(rawLabel: seat.label)} (Held for 10 mins)!'
+                    ? 'Selected ${SeatHelper.formatDeskLabel(rawLabel: seat.label)} (Held for you)!'
                     : 'Selected ${SeatHelper.formatDeskLabel(rawLabel: seat.label)} (Will lock upon Sign-In & Submit)!',
               ),
             ),
@@ -360,6 +431,220 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     );
   }
 
+  Future<void> _openSectionWaitlistDialog({
+    required SectionModel section,
+    required String studentGenderStr,
+  }) async {
+    final formData = ref.read(registrationNotifierProvider);
+    final user = FirebaseAuth.instance.currentUser;
+    final nameCtrl = TextEditingController(
+      text: (formData['name'] ?? user?.displayName ?? '').toString().trim(),
+    );
+    final phoneCtrl = TextEditingController(
+      text: (formData['phone'] ?? user?.phoneNumber ?? '')
+          .toString()
+          .replaceAll(RegExp(r'\D'), ''),
+    );
+    String? inlineError;
+    bool isSubmitting = false;
+
+    final joined = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Row(
+            children: [
+              const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD97706)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Join ${section.name} Waiting List',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'You will be prioritized as soon as a desk opens in ${section.name}.',
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name *',
+                    prefixIcon: Icon(Icons.person_rounded),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'WhatsApp Phone Number *',
+                    prefixIcon: Icon(Icons.phone_rounded),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (inlineError != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red.shade300),
+                    ),
+                    child: Text(
+                      inlineError!,
+                      style: TextStyle(color: Colors.red.shade800, fontSize: 12.5),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      final phone = phoneCtrl.text.trim();
+                      if (name.isEmpty || phone.isEmpty) {
+                        setDialogState(() {
+                          inlineError = 'Please enter your full name and phone number.';
+                        });
+                        return;
+                      }
+                      final libraryId = ref.read(currentLibraryIdProvider) ??
+                          CurrentLibraryNotifier.defaultLibraryId;
+                      if (libraryId.isEmpty) {
+                        setDialogState(() => inlineError = 'Library not found.');
+                        return;
+                      }
+
+                      setDialogState(() {
+                        isSubmitting = true;
+                        inlineError = null;
+                      });
+
+                      try {
+                        final uid = user?.uid ?? '';
+                        final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+                        final existingEntries =
+                            ref.read(waitingListStreamProvider).value ?? [];
+                        final alreadyQueued = existingEntries.any((e) {
+                          if (e.status != 'waiting' && e.status != 'offered') {
+                            return false;
+                          }
+                          if (uid.isNotEmpty && e.studentId == uid) return true;
+                          final ePhone = e.studentPhone.replaceAll(RegExp(r'\D'), '');
+                          if (cleanPhone.length >= 8 && ePhone.length >= 8) {
+                            return cleanPhone == ePhone ||
+                                cleanPhone.endsWith(ePhone) ||
+                                ePhone.endsWith(cleanPhone);
+                          }
+                          return false;
+                        });
+
+                        if (alreadyQueued) {
+                          setDialogState(() {
+                            isSubmitting = false;
+                            inlineError = 'You are already on the Priority Waiting List.';
+                          });
+                          return;
+                        }
+
+                        final activeCount =
+                            existingEntries.where((e) => e.status == 'waiting').length;
+                        final nextPosition = activeCount + 1;
+                        final normalizedGender =
+                            studentGenderStr == 'male' || studentGenderStr == 'female'
+                                ? studentGenderStr
+                                : 'none';
+
+                        final entry = WaitingListEntry(
+                          id: '',
+                          libraryId: libraryId,
+                          studentId: uid,
+                          studentName: name,
+                          studentPhone: phone,
+                          preferredSectionId: section.id,
+                          genderPreference: normalizedGender,
+                          position: nextPosition,
+                          createdAt: DateTime.now(),
+                        );
+
+                        await ref
+                            .read(waitingListRepositoryProvider)
+                            .addToWaitingList(libraryId, entry);
+
+                        AppNotificationService.sendNotification(
+                          libraryId: libraryId,
+                          title: 'New Section Waiting List Join • #$nextPosition',
+                          body:
+                              '$name ($phone) joined the Waiting List for ${section.name}.',
+                          type: 'admission',
+                          targetRole: 'admin',
+                          actionRoute: Routes.adminWaitingQueue,
+                          metadata: {
+                            'studentName': name,
+                            'studentPhone': phone,
+                            'preferredSectionId': section.id,
+                            'sectionName': section.name,
+                            'position': nextPosition,
+                          },
+                        ).ignore();
+
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      } catch (e) {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          inlineError = AppErrorFormatter.toUserFriendly(e);
+                        });
+                      }
+                    },
+              icon: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.check_rounded),
+              label: Text(isSubmitting ? 'Joining...' : 'Join Waiting List'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+
+    if (joined == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Added to Priority Waiting List for ${section.name}!'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   void _onAutoAssignTap({required SectionModel section}) {
     HapticFeedback.mediumImpact();
     final prevDetails = ref.read(selectedSeatDetailsProvider);
@@ -418,7 +703,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
 
     final formConfigAsync = ref.watch(formConfigStreamProvider);
     final isGovIdVisible = FormConfigService.isFieldVisible(formConfigAsync.value ?? [], 'govId');
-    final stepTitle = isGovIdVisible ? 'Step 5 of 6: Choose Desk' : 'Step 4 of 5: Choose Desk';
+    final seatTitle = AppLocalizations.of(context)?.chooseSeatTitle ?? 'Choose Desk';
+    final stepTitle = isGovIdVisible ? 'Step 5 of 6: $seatTitle' : 'Step 4 of 5: $seatTitle';
     final progressValue = isGovIdVisible ? 5 / 6 : 4 / 5;
 
     return Scaffold(
@@ -900,6 +1186,56 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                                       color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
                                     ),
                                   ),
+                                  if (_isLockingSeat) ...[
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 11,
+                                          height: 11,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 1.8,
+                                            color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Locking desk...',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (_holdRemaining > Duration.zero) ...[
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF059669).withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5)),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.timer_rounded, size: 12, color: Color(0xFF059669)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Held for ${_formatHoldCountdown(_holdRemaining)}',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF059669),
+                                              fontFeatures: [FontFeature.tabularFigures()],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -1118,9 +1454,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
         }
         final screenWidth = MediaQuery.of(context).size.width;
         final crossAxisCount = section.cols > 0 ? section.cols : 10;
-        // On mobile phones (< 500px), a 10-column grid requires at least 44px per desk (440px total)
-        // so that desk numbers and tap targets are comfortable, readable, and meet touch-target guidelines.
-        final minGridWidth = math.max(360.0, crossAxisCount * 44.0);
+        // Medium-sized desk tiles (>= 58px per desk) so seat numbers and tap targets are neat & clear.
+        final minGridWidth = math.max(360.0, crossAxisCount * 58.0);
         final bool isSmallScreen = screenWidth < (minGridWidth + 48);
 
         final grid = GridView.builder(
@@ -1130,8 +1465,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           itemCount: sortedSeats.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
             childAspectRatio: 1.0,
           ),
           itemBuilder: (context, index) {
@@ -1235,7 +1570,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                 duration: const Duration(milliseconds: 180),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: borderColor, width: borderWidth),
                   boxShadow: shadows,
                 ),
@@ -1250,7 +1585,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                         child: Text(
                           seatNumber,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w900,
                             color: textColor,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -1258,6 +1593,16 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                         ),
                       ),
                     ),
+                    if (_lockingSeatId == seat.id)
+                      const Positioned(
+                        bottom: 3,
+                        right: 3,
+                        child: SizedBox(
+                          width: 10,
+                          height: 10,
+                          child: CircularProgressIndicator(strokeWidth: 1.6, color: Colors.white),
+                        ),
+                      ),
 
                     // Top-right corner indicator (small, unobtrusive, does not collide with number)
                     if (isSelected)
@@ -1332,13 +1677,101 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           },
         );
 
+        final curUid = FirebaseAuth.instance.currentUser?.uid;
+        final availableInSection = sortedSeats.where((s) {
+          final isHeldByMe = curUid != null && curUid.isNotEmpty && s.reservedCandidateId == curUid;
+          final isAvail = !s.isOccupied &&
+              !(s.effectiveStatus == SeatStatus.reserved && !isHeldByMe) &&
+              section.isActive &&
+              s.effectiveStatus != SeatStatus.maintenance;
+          if (!isAvail) return false;
+          return _isEligibleForGender(
+            studentGenderStr: studentGenderStr,
+            section: section,
+            seat: s,
+          );
+        }).length;
+
+        final library = ref.read(currentLibraryProvider).value;
+        final canJoinSectionWaitlist = availableInSection == 0 &&
+            (library?.waitingListMode ?? WaitingListMode.waitingList) ==
+                WaitingListMode.waitingList;
+
+        Widget buildSectionWaitlistBanner() {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDark ? const Color(0xFFD97706) : const Color(0xFFFCD34D),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD97706), size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${section.name} is currently full',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'You can select a desk in another hall or join the Priority Waiting List specifically for ${section.name}.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? Colors.amber.shade100 : const Color(0xFF78350F),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _openSectionWaitlistDialog(
+                      section: section,
+                      studentGenderStr: studentGenderStr,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                    label: Text('Join Waiting List for ${section.name}'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
         if (!isSmallScreen) {
-          return grid;
+          if (!canJoinSectionWaitlist) return grid;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              buildSectionWaitlistBanner(),
+              grid,
+            ],
+          );
         }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (canJoinSectionWaitlist) buildSectionWaitlistBanner(),
             Container(
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

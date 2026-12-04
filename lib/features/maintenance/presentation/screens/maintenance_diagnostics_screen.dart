@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/features/maintenance/data/services/database_diagnostics_service.dart';
@@ -306,11 +307,11 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
           tooltip: 'Back to Settings',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminMore),
         ),
-        title: const Column(
+        title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('System Diagnostics', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            Text('Database metrics & auto-healer', style: TextStyle(fontSize: 11)),
+            Text(AppLocalizations.of(context)?.systemDiagnosticsHealth ?? 'System Diagnostics', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text(AppLocalizations.of(context)?.systemDiagnosticsHealthSub ?? 'Database metrics & auto-healer', style: const TextStyle(fontSize: 11)),
           ],
         ),
         actions: [

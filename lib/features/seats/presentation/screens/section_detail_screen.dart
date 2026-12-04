@@ -31,7 +31,7 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
     List<SeatModel> seats,
   ) async {
     final occupiedSeats = seats
-        .where((s) => s.status == SeatStatus.occupied)
+        .where((s) => s.isOccupied)
         .toList();
     if (occupiedSeats.isNotEmpty) {
       if (mounted) {

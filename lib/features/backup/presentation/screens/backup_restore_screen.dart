@@ -12,6 +12,7 @@ import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/services/backup_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
@@ -500,7 +501,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const Text('Backup & Restore'),
+        title: Text(AppLocalizations.of(context)?.backupRestoreTitle ?? 'Backup & Restore'),
         actions: [
           IconButton(
             icon: const Icon(Icons.monitor_heart_rounded),

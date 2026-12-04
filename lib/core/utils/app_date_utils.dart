@@ -46,6 +46,35 @@ class AppDateUtils {
     return end.difference(today).inDays;
   }
 
+  /// Resolves the effective grace period days from `settings/grace_period`.
+  /// Checks `planOverrides[planId]` first, then `defaultDays` (with legacy key fallbacks).
+  static int resolveGraceDays(
+    Map<String, dynamic>? graceSettings, {
+    String? planId,
+    int fallback = 3,
+  }) {
+    if (graceSettings != null) {
+      if (planId != null && planId.isNotEmpty) {
+        final overrides = graceSettings['planOverrides'];
+        if (overrides is Map && overrides[planId] != null) {
+          final v = overrides[planId];
+          final parsed = v is num ? v.toInt() : (v is String ? int.tryParse(v) : null);
+          // Ignore legacy 0 overrides written by PlanRepository default so library defaultDays applies
+          if (parsed != null && parsed > 0) return parsed;
+        }
+      }
+      final raw = graceSettings['defaultDays'] ??
+          graceSettings['gracePeriodDays'] ??
+          graceSettings['defaultGraceDays'];
+      if (raw is num) return raw.toInt();
+      if (raw is String) {
+        final parsed = int.tryParse(raw);
+        if (parsed != null) return parsed;
+      }
+    }
+    return fallback;
+  }
+
   /// Gets the end date of the grace period
   static DateTime getGracePeriodEnd(DateTime expiryDate, int graceDays) {
     return expiryDate.add(Duration(days: graceDays));

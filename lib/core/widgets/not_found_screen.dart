@@ -127,7 +127,7 @@ class _NotFoundScreenState extends ConsumerState<NotFoundScreen>
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'The Cozy Corner',
+                'Study Library',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(

@@ -185,8 +185,9 @@ class _RegistrationFormScreenState
   void _schedulePublicDuplicateScan() {
     _dupDebounce?.cancel();
     _dupDebounce = Timer(const Duration(milliseconds: 450), () async {
+      if (!mounted) return;
       final libId = ref.read(currentLibraryIdProvider) ?? '';
-      if (libId.isEmpty || !mounted) return;
+      if (libId.isEmpty) return;
       setState(() => _isCheckingPublicDup = true);
       final matches = await DuplicateDetectionService.checkPublicUniqueIndex(
         libraryId: libId,

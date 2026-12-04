@@ -91,7 +91,7 @@ final waitingListStreamProvider =
     StreamProvider.autoDispose<List<WaitingListEntry>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream<List<WaitingListEntry>>.value([]).asBroadcastStream();
   }
   return ref.watch(waitingListRepositoryProvider).getWaitingList(libraryId);
 });
@@ -123,14 +123,20 @@ final studentWaitingQueueProvider =
   final uid = user?.uid ?? '';
   final email = (user?.email ?? '').trim().toLowerCase();
 
-  if (libraryId == null || libraryId.isEmpty) return Stream.value(null);
+  if (libraryId == null || libraryId.isEmpty) {
+    return Stream<StudentQueueInfo?>.value(null).asBroadcastStream();
+  }
 
   return ref
       .watch(waitingListRepositoryProvider)
       .getWaitingList(libraryId)
       .map((entries) {
+    final activeWaiting = entries.where((e) => e.status == 'waiting').toList();
+
     for (int i = 0; i < entries.length; i++) {
       final entry = entries[i];
+      if (entry.status != 'waiting' && entry.status != 'offered') continue;
+
       final sId = entry.studentId;
       final sPhone = entry.studentPhone.replaceAll(RegExp(r'\D'), '');
       final myPhone = (student?.phone ?? '').replaceAll(RegExp(r'\D'), '');
@@ -153,13 +159,22 @@ final studentWaitingQueueProvider =
       // (e.g. "sj98191@gmail.com" would falsely match any student with "98191" in their phone).
 
       if (isMatch) {
+        final activeIdx = activeWaiting.indexWhere((e) => e.id == entry.id);
+        final pos = entry.status == 'waiting'
+            ? (activeIdx >= 0 ? activeIdx + 1 : 1)
+            : 1;
+        final totalActive = activeWaiting.isNotEmpty ? activeWaiting.length : 1;
+        final effectiveSeatLabel = (entry.offeredSeatLabel != null &&
+                entry.offeredSeatLabel!.isNotEmpty)
+            ? entry.offeredSeatLabel
+            : entry.suggestedSeatLabel;
+
         return StudentQueueInfo(
           entry: entry,
-          position: i + 1,
-          totalInQueue: entries.length,
-          isSeatReady: entry.suggestedSeatLabel != null &&
-              entry.suggestedSeatLabel!.isNotEmpty,
-          suggestedSeatLabel: entry.suggestedSeatLabel,
+          position: pos,
+          totalInQueue: totalActive,
+          isSeatReady: effectiveSeatLabel != null && effectiveSeatLabel.isNotEmpty,
+          suggestedSeatLabel: effectiveSeatLabel,
         );
       }
     }

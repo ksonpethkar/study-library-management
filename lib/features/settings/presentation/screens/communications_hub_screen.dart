@@ -4,9 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/services/telegram_service.dart';
 import 'package:study_library/services/local_bridge_service.dart';
 import 'package:study_library/services/notification_service.dart';
@@ -100,6 +103,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
     }
     if (libraryId == null || libraryId.isEmpty) {
       await Future.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
       libraryId = ref.read(currentLibraryIdProvider) ??
           ref.read(currentLibraryProvider).value?.id ??
           CurrentLibraryNotifier.defaultLibraryId;
@@ -236,7 +240,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             .snapshots()
             .listen((_) {
           if (mounted) _loadSettings(silent: true);
-        });
+        }, onError: (_) {});
       }
     } catch (e) {
       if (kDebugMode) debugPrint('Error loading communications settings: $e');
@@ -1816,6 +1820,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         final docs = snapshot.data?.docs ?? [];
         final plans = ref.watch(plansStreamProvider).value ?? [];
         final plansById = {for (final p in plans) p.id: p};
+        final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
         final now = DateTime.now();
         final todayMid = DateTime(now.year, now.month, now.day);
         final todayNudgeKey = 'whatsapp_nudge_${DateFormat('yyyyMMdd').format(now)}';
@@ -1836,7 +1841,8 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                   : (matchedPlan?.name ?? 'Monthly'));
           final seatId = data['seatId'] as String?;
           final rawSeatLabel = data['seatLabel'] as String?;
-          final seatLabel = (seatId != null && seatId.isNotEmpty) || (rawSeatLabel != null && rawSeatLabel.isNotEmpty)
+          final hasActiveSeat = seatId != null && seatId.isNotEmpty;
+          final seatLabel = hasActiveSeat
               ? SeatHelper.formatDeskLabel(seatId: seatId, rawLabel: rawSeatLabel)
               : null;
           final customFee = (data['customPlanFee'] as num?)?.toDouble();
@@ -1857,6 +1863,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             planEnd = DateTime.tryParse(pEndRaw);
           }
 
+          final resolvedGraceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: planId);
           DateTime? graceEnd;
           final gEndRaw = data['graceEndDate'];
           if (gEndRaw is Timestamp) {
@@ -1864,7 +1871,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
           } else if (gEndRaw is String) {
             graceEnd = DateTime.tryParse(gEndRaw);
           } else if (planEnd != null) {
-            graceEnd = planEnd.add(const Duration(days: 3));
+            graceEnd = planEnd.add(Duration(days: resolvedGraceDays));
           }
 
           if (planEnd == null) continue;
@@ -1875,7 +1882,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
           final isGrace = status == 'grace' || (now.isAfter(planEnd) && (graceEnd == null || now.isBefore(graceEnd)));
 
           if (isGrace) {
-            final graceEndMid = graceEnd != null ? DateTime(graceEnd.year, graceEnd.month, graceEnd.day) : planEndMid.add(const Duration(days: 3));
+            final graceEndMid = graceEnd != null ? DateTime(graceEnd.year, graceEnd.month, graceEnd.day) : planEndMid.add(Duration(days: resolvedGraceDays));
             final daysUntilDealloc = graceEndMid.difference(todayMid).inDays;
 
             queueItems.add({
@@ -1890,7 +1897,11 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
               'planFee': fee,
               'category': 'grace',
               'stage': 'T+2',
-              'badgeText': daysUntilDealloc <= 1 ? 'GRACE: RELEASES TOMORROW' : 'GRACE: SEAT HELD ($daysUntilDealloc DAYS LEFT)',
+              'badgeText': !hasActiveSeat
+                  ? 'GRACE: NO DESK (${daysUntilDealloc <= 0 ? 'ENDS TODAY' : '$daysUntilDealloc DAYS LEFT'})'
+                  : (daysUntilDealloc <= 1
+                      ? 'GRACE: RELEASES TOMORROW'
+                      : 'GRACE: SEAT HELD ($daysUntilDealloc DAYS LEFT)'),
               'badgeColor': const Color(0xFFF59E0B),
               'isNudgeSentToday': isNudgeSentToday,
               'daysLeft': daysLeft,
@@ -2291,22 +2302,41 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                     planFee > 0 ? 'Fee: ₹${planFee.toStringAsFixed(0)}' : 'Renewal Pending',
                     style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                   ),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF25D366),
-                    foregroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      if (phone.isNotEmpty)
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          onPressed: () {
+                            final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+                            launchUrl(Uri.parse('tel:$clean'));
+                          },
+                          icon: const Icon(Icons.phone_outlined, size: 14),
+                          label: const Text('Call', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white,
+                          visualDensity: VisualDensity.compact,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: isSending ? null : () => _sendWhatsAppNudge(item),
+                        icon: isSending
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.chat_bubble_rounded, size: 14),
+                        label: Text(
+                          isNudgeSentToday ? 'Re-send WhatsApp' : 'Nudge on WhatsApp',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                   ),
-                  onPressed: isSending ? null : () => _sendWhatsAppNudge(item),
-                  icon: isSending
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.chat_bubble_rounded, size: 14),
-                  label: Text(
-                    isNudgeSentToday ? 'Re-send WhatsApp' : 'Nudge on WhatsApp',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                ),
               ],
             ),
           ],

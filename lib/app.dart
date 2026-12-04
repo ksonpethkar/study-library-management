@@ -94,6 +94,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
   /// S10: Listens to the current user's Firestore document.
   /// If their role is changed to 'none' or removed, force sign-out immediately.
   void _watchRoleRevocation() {
+    if (!mounted) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
@@ -102,7 +103,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
         .doc(user.uid)
         .snapshots()
         .listen((snap) async {
-      if (!snap.exists) return;
+      if (!snap.exists || !mounted) return;
       final role = snap.data()?['role'] as String? ?? '';
       final currentRole = ref.read(userRoleProvider);
       // If server says role is 'none' but client still thinks they're admin/student → verify or force sign-out
@@ -118,13 +119,12 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
           } catch (_) {}
         }
         await FirebaseAuth.instance.signOut();
+        if (!mounted) return;
         ref.read(userRoleProvider.notifier).clear();
         ref.read(currentLibraryIdProvider.notifier).clear();
-        if (mounted) {
-          ref.read(appRouterProvider).go(Routes.splash);
-        }
+        ref.read(appRouterProvider).go(Routes.splash);
       }
-    });
+    }, onError: (_) {});
   }
 
   @override
@@ -157,6 +157,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
           await prefs.setBool('screenshot_protection_global', enabled);
           await prefs.setBool('screenshot_protection_configured', true);
           await prefs.setBool('screenshot_protection_admin_disabled', !enabled);
+          if (!mounted) return;
           final currentRole = ref.read(userRoleProvider);
           if (currentRole == AppUserRole.student) {
             await applyNativeSecureFlag(enabled);

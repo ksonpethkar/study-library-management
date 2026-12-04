@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/services/pdf_service.dart';
@@ -95,7 +96,16 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
         entityType: AuditEntity.receipt,
         libraryId: libraryId,
         entityId: receiptId,
-        details: {'studentId': widget.studentId, 'amount': widget.amount},
+        entityName: widget.studentName,
+        summary:
+            'Generated receipt #$receiptNumber for ${widget.studentName} (₹${widget.amount.toStringAsFixed(0)})',
+        details: {
+          'studentName': widget.studentName,
+          'studentId': widget.studentId,
+          'receiptNumber': receiptNumber,
+          'amount': widget.amount,
+          'paymentMethod': widget.paymentMethod,
+        },
       ).ignore();
 
       setState(() {
@@ -236,14 +246,41 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
       section: section,
     );
 
-    await Printing.sharePdf(bytes: pdfBytes, filename: 'receipt_$_receiptNumber.pdf');
+    final filename = 'receipt_$_receiptNumber.pdf';
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              pdfBytes,
+              name: filename,
+              mimeType: 'application/pdf',
+            ),
+          ],
+          subject: 'Fee Receipt - $_receiptNumber',
+          text: 'Fee Receipt $_receiptNumber',
+        ),
+      );
+    } catch (_) {
+      await Printing.sharePdf(bytes: pdfBytes, filename: filename);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/admin/home');
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(title: const Text('Payment Receipt')),
       body: Padding(
         padding: const EdgeInsets.all(24),
@@ -338,6 +375,7 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
                     ),
                   ),
       ),
+    ),
     );
   }
 

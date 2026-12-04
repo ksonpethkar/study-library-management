@@ -38,17 +38,26 @@ class AppNotificationModel {
       created = DateTime.now();
     }
 
+    final rawRead = data['read'];
+    final parsedRead = rawRead is bool
+        ? rawRead
+        : (rawRead is String ? rawRead.toLowerCase() == 'true' : (rawRead is num ? rawRead != 0 : false));
+    final rawMeta = data['metadata'];
+    final parsedMeta = rawMeta is Map
+        ? Map<String, dynamic>.from(rawMeta)
+        : <String, dynamic>{};
+
     return AppNotificationModel(
       id: doc.id,
-      title: data['title'] as String? ?? 'Notice',
-      body: data['body'] as String? ?? '',
-      type: data['type'] as String? ?? 'general',
-      read: data['read'] as bool? ?? false,
+      title: data['title']?.toString() ?? 'Notice',
+      body: data['body']?.toString() ?? '',
+      type: data['type']?.toString() ?? 'general',
+      read: parsedRead,
       createdAt: created,
-      targetRole: data['targetRole'] as String? ?? 'all',
-      targetUserId: data['targetUserId'] as String?,
-      actionRoute: data['actionRoute'] as String?,
-      metadata: (data['metadata'] as Map<String, dynamic>?) ?? {},
+      targetRole: data['targetRole']?.toString() ?? 'all',
+      targetUserId: data['targetUserId']?.toString(),
+      actionRoute: data['actionRoute']?.toString(),
+      metadata: parsedMeta,
     );
   }
 

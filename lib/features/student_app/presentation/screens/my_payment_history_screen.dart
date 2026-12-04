@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -40,7 +41,7 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
           tooltip: 'Back to Home',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('Payment History'),
+        title: Text(AppLocalizations.of(context)?.paymentHistory ?? 'Payment History'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -73,8 +74,9 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
                       .collection('receipts')
                       .where('studentUserId', isEqualTo: effectiveUid)
                       .snapshots()
+                      .handleError((_) {})
                       .cast<QuerySnapshot<Map<String, dynamic>>?>()
-                  : Stream.value(null);
+                  : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
 
           final Stream<QuerySnapshot<Map<String, dynamic>>?> uidPaymentStream =
               (effectiveUid.isNotEmpty && effectiveUid != student.id)
@@ -84,8 +86,9 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
                       .collection('payments')
                       .where('studentUserId', isEqualTo: effectiveUid)
                       .snapshots()
+                      .handleError((_) {})
                       .cast<QuerySnapshot<Map<String, dynamic>>?>()
-                  : Stream.value(null);
+                  : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
 
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: receiptQuery.snapshots(),
@@ -221,37 +224,40 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
                             final date = item['date'] as DateTime;
                             final receiptId = item['receiptId'] as String?;
                             final rawStatus = (item['status'] ?? 'paid').toString().toLowerCase();
+                            final isRefunded = rawStatus == 'refunded' || item['isRefund'] == true;
                             final isVoided = rawStatus == 'voided' ||
                                 rawStatus == 'void' ||
                                 rawStatus == 'cancelled' ||
-                                rawStatus == 'canceled' ||
-                                rawStatus == 'refunded';
-                            final isPaid = StudentLedgerHelper.isConfirmedPaidStatus(rawStatus);
+                                rawStatus == 'canceled';
+                            final isPaid = !isRefunded && StudentLedgerHelper.isConfirmedPaidStatus(rawStatus);
+                            final statusColor = isRefunded
+                                ? Colors.orange.shade700
+                                : (isVoided
+                                    ? Colors.red.shade700
+                                    : (isPaid ? Colors.green.shade700 : Colors.orange.shade700));
 
                             return Card(
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                                 side: BorderSide(
-                                  color: isVoided
-                                      ? Colors.red.withValues(alpha: 0.35)
-                                      : theme.colorScheme.outlineVariant,
+                                  color: isRefunded
+                                      ? Colors.orange.withValues(alpha: 0.4)
+                                      : (isVoided
+                                          ? Colors.red.withValues(alpha: 0.35)
+                                          : theme.colorScheme.outlineVariant),
                                 ),
                               ),
                               child: ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: isVoided
-                                      ? Colors.red.withValues(alpha: 0.12)
-                                      : (isPaid
-                                          ? Colors.green.withValues(alpha: 0.12)
-                                          : Colors.orange.withValues(alpha: 0.12)),
+                                  backgroundColor: statusColor.withValues(alpha: 0.12),
                                   child: Icon(
-                                    isVoided
-                                        ? Icons.cancel_rounded
-                                        : (isPaid ? Icons.check_circle_rounded : Icons.pending_rounded),
-                                    color: isVoided
-                                        ? Colors.red.shade700
-                                        : (isPaid ? Colors.green.shade700 : Colors.orange.shade700),
+                                    isRefunded
+                                        ? Icons.money_off_rounded
+                                        : (isVoided
+                                            ? Icons.cancel_rounded
+                                            : (isPaid ? Icons.check_circle_rounded : Icons.pending_rounded)),
+                                    color: statusColor,
                                     size: 22,
                                   ),
                                 ),
@@ -260,10 +266,10 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                                 subtitle: Text(
-                                  '$method  •  ${dateFormat.format(date)}${isVoided ? " (${rawStatus.toUpperCase()})" : ""}',
+                                  '$method  •  ${dateFormat.format(date)}${isRefunded ? " (REFUNDED)" : (isVoided ? " (${rawStatus.toUpperCase()})" : "")}',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: isVoided ? Colors.red.shade700 : Colors.grey.shade600,
+                                    color: (isVoided || isRefunded) ? statusColor : Colors.grey.shade600,
                                   ),
                                 ),
                                 trailing: Row(
@@ -273,9 +279,7 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
                                       currencyFmt.format(amount),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: isVoided
-                                            ? Colors.red.shade700
-                                            : (isPaid ? Colors.green.shade700 : Colors.orange.shade700),
+                                        color: statusColor,
                                         decoration: isVoided ? TextDecoration.lineThrough : null,
                                         fontSize: 16,
                                       ),

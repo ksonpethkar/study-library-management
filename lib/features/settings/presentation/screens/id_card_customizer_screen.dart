@@ -6,11 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/models/id_card_template_model.dart';
 import 'package:study_library/core/widgets/brand_color_picker_dialog.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 final idCardTemplateProvider = StreamProvider<IdCardTemplateSettings>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
   if (libraryId.isEmpty) {
-    return Stream.value(const IdCardTemplateSettings());
+    return Stream.value(const IdCardTemplateSettings()).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance
@@ -19,6 +20,7 @@ final idCardTemplateProvider = StreamProvider<IdCardTemplateSettings>((ref) {
       .collection('settings')
       .doc('id_card_template')
       .snapshots()
+      .handleError((_) {})
       .map((doc) {
     if (!doc.exists || doc.data() == null) {
       return const IdCardTemplateSettings();
@@ -145,14 +147,14 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Customize ID Card')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)?.customizeIdCardTitle ?? 'Customize ID Card')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Customize ID Card Layout'),
+        title: Text(AppLocalizations.of(context)?.customizeIdCardTitle ?? 'Customize ID Card Layout'),
         actions: [
           IconButton(
             icon: _isSaving

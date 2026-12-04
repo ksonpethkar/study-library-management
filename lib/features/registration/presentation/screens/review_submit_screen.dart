@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../providers/registration_provider.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/core/router/app_router.dart';
@@ -237,6 +238,24 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
     if (libraryId.isEmpty) {
       libraryId = CurrentLibraryNotifier.defaultLibraryId;
       ref.read(currentLibraryIdProvider.notifier).set(libraryId);
+    }
+
+    final preCheckPlanId = ref.read(selectedPlanProvider);
+    final preCheckPlans = ref.read(plansStreamProvider).value ?? [];
+    final preCheckPlan = preCheckPlans.where((p) => p.id == preCheckPlanId).firstOrNull;
+    if (preCheckPlanId == null || preCheckPlanId.isEmpty || preCheckPlan == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Please select a study plan before submitting your application.'),
+            backgroundColor: Colors.orange.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        ref.read(registrationStepProvider.notifier).goTo(4);
+      }
+      return;
     }
 
     setState(() {
@@ -749,7 +768,8 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
 
     final formConfigAsync = ref.watch(formConfigStreamProvider);
     final isGovIdVisible = FormConfigService.isFieldVisible(formConfigAsync.value ?? [], 'govId');
-    final stepTitle = isGovIdVisible ? 'Step 6 of 6: Review & Submit' : 'Step 5 of 5: Review & Submit';
+    final revTitle = AppLocalizations.of(context)?.reviewSubmitTitle ?? 'Review & Submit';
+    final stepTitle = isGovIdVisible ? 'Step 6 of 6: $revTitle' : 'Step 5 of 5: $revTitle';
 
     return Scaffold(
       appBar: AppBar(
@@ -853,9 +873,12 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
                                         );
                                         final numStr = regData['govIdNumber'].toString().trim();
                                         final isValid = GovIdValidator.isValid(idType, numStr);
+                                        final maskedNum = numStr.length >= 4
+                                            ? 'XXXX-XXXX-${numStr.substring(numStr.length - 4)}'
+                                            : 'XXXX';
                                         return _buildSummaryRow(
                                           lbl('govId', 'Government ID'),
-                                          '${idType.displayName} - $numStr',
+                                          '${idType.displayName} - $maskedNum',
                                           trailing: Padding(
                                             padding: const EdgeInsets.only(left: 6),
                                             child: isValid
@@ -1307,7 +1330,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
-                                            seatDetails.sectionName ?? 'Cozy Hall',
+                                            seatDetails.sectionName ?? 'Main Hall',
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.bold,

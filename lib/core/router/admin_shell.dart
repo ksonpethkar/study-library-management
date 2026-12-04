@@ -17,6 +17,7 @@ import 'package:study_library/features/requests/presentation/providers/request_p
 import 'package:study_library/models/app_notification_model.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/services/in_app_notification_toast.dart';
+import 'package:study_library/services/notification_service.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -24,17 +25,19 @@ import 'package:study_library/features/plans/presentation/providers/plan_provide
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/services/backup_service.dart';
 import 'package:study_library/core/widgets/pulsing_glow_container.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 
 /// Stream provider for pending request count shown in the bottom nav badge.
 final _pendingCountProvider = StreamProvider.autoDispose<int>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value(0);
+  if (libraryId == null || libraryId.isEmpty) return Stream.value(0).asBroadcastStream();
   return FirebaseFirestore.instance
       .collection('libraries')
       .doc(libraryId)
       .collection('requests')
       .where('status', whereIn: ['pending', 'desk_payment_pending', 'payment_pending'])
       .snapshots()
+      .handleError((_) {})
       .map((snap) => snap.docs.length);
 });
 
@@ -65,7 +68,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
           context.push(Routes.adminStudentAdd);
           break;
         case 'record_payment':
-          context.push(Routes.adminRecordPayment);
+          context.push(Routes.adminStudents);
           break;
         case 'scan_qr':
           context.push(Routes.adminQrScanner);
@@ -107,7 +110,6 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    InactivityLockService.dispose();
     super.dispose();
   }
 
@@ -214,6 +216,11 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                   notification: notif,
                   libraryId: libraryId,
                 );
+                NotificationService.showNotification(
+                  title: notif.title,
+                  body: notif.body,
+                  payload: notif.actionRoute,
+                );
               }
               break;
             }
@@ -256,67 +263,331 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
           await SystemNavigator.pop();
         }
       },
-      child: Scaffold(
-        extendBody: false,
-        body: Listener(
-          onPointerDown: (_) => InactivityLockService.recordInteraction(),
-          child: widget.child,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _openCommandPalette(context),
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () => _openCommandPalette(context),
+        },
+        child: Focus(
+          autofocus: false,
+          child: Builder(
+            builder: (context) {
+              final isDesktop = MediaQuery.of(context).size.width >= 900;
+              final showRail = isMainTab && isDesktop;
+              final bodyContent = Listener(
+                onPointerDown: (_) => InactivityLockService.recordInteraction(),
+                child: widget.child,
+              );
+
+              return Scaffold(
+                extendBody: false,
+                body: showRail
+                    ? Row(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surface,
+                              border: Border(
+                                right: BorderSide(
+                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.25),
+                                ),
+                              ),
+                            ),
+                            child: NavigationRail(
+                              selectedIndex: currentIndex,
+                              labelType: NavigationRailLabelType.all,
+                              backgroundColor: Colors.transparent,
+                              leading: Padding(
+                                padding: const EdgeInsets.only(top: 10, bottom: 12),
+                                child: Column(
+                                  children: [
+                                    InkWell(
+                                      onTap: () => _showQuickActions(context),
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Cozy3DIconBadge(
+                                        icon: Icons.add_rounded,
+                                        color: Theme.of(context).colorScheme.primary,
+                                        size: 44,
+                                        iconSize: 22,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    IconButton(
+                                      tooltip: 'Quick Command (Ctrl+K)',
+                                      padding: EdgeInsets.zero,
+                                      icon: const Cozy3DIconBadge(
+                                        icon: Icons.search_rounded,
+                                        color: Color(0xFF0EA5E9),
+                                        size: 36,
+                                        iconSize: 18,
+                                        tapStyle: CozyIconTapStyle.pulse,
+                                      ),
+                                      onPressed: () => _openCommandPalette(context),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              onDestinationSelected: (index) {
+                                AppHaptics.light();
+                                _onItemTapped(context, index);
+                              },
+                              destinations: [
+                                NavigationRailDestination(
+                                  icon: Cozy3DIconBadge(
+                                    icon: Icons.home_rounded,
+                                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
+                                    size: 28,
+                                    iconSize: 15,
+                                  ),
+                                  selectedIcon: Cozy3DIconBadge(
+                                    icon: Icons.home_rounded,
+                                    color: Theme.of(context).colorScheme.primary,
+                                    size: 34,
+                                    iconSize: 18,
+                                  ),
+                                  label: Text(AppLocalizations.of(context)?.navHome ?? 'Home'),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Cozy3DIconBadge(
+                                    icon: Icons.event_seat_rounded,
+                                    color: const Color(0xFF059669).withValues(alpha: 0.55),
+                                    size: 28,
+                                    iconSize: 15,
+                                  ),
+                                  selectedIcon: const Cozy3DIconBadge(
+                                    icon: Icons.event_seat_rounded,
+                                    color: Color(0xFF059669),
+                                    size: 34,
+                                    iconSize: 18,
+                                  ),
+                                  label: Text(AppLocalizations.of(context)?.navSeats ?? 'Seats'),
+                                ),
+                                NavigationRailDestination(
+                                  icon: Cozy3DIconBadge(
+                                    icon: Icons.people_rounded,
+                                    color: const Color(0xFF2563EB).withValues(alpha: 0.55),
+                                    size: 28,
+                                    iconSize: 15,
+                                  ),
+                                  selectedIcon: const Cozy3DIconBadge(
+                                    icon: Icons.people_rounded,
+                                    color: Color(0xFF2563EB),
+                                    size: 34,
+                                    iconSize: 18,
+                                  ),
+                                  label: Text(AppLocalizations.of(context)?.navStudents ?? 'Students'),
+                                ),
+                                NavigationRailDestination(
+                                  icon: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
+                                  selectedIcon: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
+                                  label: Text(AppLocalizations.of(context)?.navMore ?? 'More'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(child: bodyContent),
+                        ],
+                      )
+                    : bodyContent,
+                floatingActionButton: (isMainTab && currentIndex == 0 && !isDesktop)
+                    ? FloatingActionButton(
+                        heroTag: 'admin_fab',
+                        onPressed: () {
+                          AppHaptics.medium();
+                          _showQuickActions(context);
+                        },
+                        child: const Icon(Icons.add_rounded),
+                      )
+                    : null,
+                floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+                bottomNavigationBar: (isMainTab && !showRail)
+                    ? DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          border: Border(
+                            top: BorderSide(
+                              color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+                              width: 0.5,
+                            ),
+                          ),
+                        ),
+                        child: NavigationBar(
+                          backgroundColor: Colors.transparent,
+                          surfaceTintColor: Colors.transparent,
+                          selectedIndex: currentIndex,
+                          onDestinationSelected: (index) {
+                            AppHaptics.light();
+                            _onItemTapped(context, index);
+                          },
+                          destinations: [
+                            NavigationDestination(
+                              icon: Cozy3DIconBadge(
+                                icon: Icons.home_rounded,
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
+                                size: 28,
+                                iconSize: 15,
+                              ),
+                              selectedIcon: Cozy3DIconBadge(
+                                icon: Icons.home_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 32,
+                                iconSize: 18,
+                              ),
+                              label: AppLocalizations.of(context)?.navHome ?? 'Home',
+                            ),
+                            NavigationDestination(
+                              icon: Cozy3DIconBadge(
+                                icon: Icons.event_seat_rounded,
+                                color: const Color(0xFF059669).withValues(alpha: 0.55),
+                                size: 28,
+                                iconSize: 15,
+                              ),
+                              selectedIcon: const Cozy3DIconBadge(
+                                icon: Icons.event_seat_rounded,
+                                color: Color(0xFF059669),
+                                size: 32,
+                                iconSize: 18,
+                              ),
+                              label: AppLocalizations.of(context)?.navSeats ?? 'Seats',
+                            ),
+                            NavigationDestination(
+                              icon: Cozy3DIconBadge(
+                                icon: Icons.people_rounded,
+                                color: const Color(0xFF2563EB).withValues(alpha: 0.55),
+                                size: 28,
+                                iconSize: 15,
+                              ),
+                              selectedIcon: const Cozy3DIconBadge(
+                                icon: Icons.people_rounded,
+                                color: Color(0xFF2563EB),
+                                size: 32,
+                                iconSize: 18,
+                              ),
+                              label: AppLocalizations.of(context)?.navStudents ?? 'Students',
+                            ),
+                            NavigationDestination(
+                              icon: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
+                              selectedIcon: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
+                              label: AppLocalizations.of(context)?.navMore ?? 'More',
+                            ),
+                          ],
+                        ),
+                      )
+                    : null,
+              );
+            },
+          ),
         ),
-        floatingActionButton: (isMainTab && currentIndex == 0)
-            ? FloatingActionButton(
-                heroTag: 'admin_fab',
-                onPressed: () {
-                  AppHaptics.medium();
-                  _showQuickActions(context);
-                },
-                child: const Icon(Icons.add_rounded),
-              )
-            : null,
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-        bottomNavigationBar: isMainTab
-            ? DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
-                      width: 0.5,
+      ),
+    );
+  }
+
+  void _openCommandPalette(BuildContext context) {
+    final students = ref.read(studentsStreamProvider).value ?? const [];
+    final quickActions = <({String label, String sub, IconData icon, String route})>[
+      (label: 'Add Student', sub: 'Enroll new student & assign desk', icon: Icons.person_add_alt_1_rounded, route: Routes.adminStudentAdd),
+      (label: 'Pending Requests', sub: 'Admissions, renewals & seat changes', icon: Icons.inbox_rounded, route: Routes.adminRequests),
+      (label: 'Audit Trail & Activity Log', sub: 'Track all staff & system actions', icon: Icons.fact_check_outlined, route: Routes.adminAuditLog),
+      (label: 'Membership Plans', sub: 'Edit plans, pricing & discounts', icon: Icons.card_membership_rounded, route: Routes.adminPlans),
+      (label: 'Expenses Ledger', sub: 'Record & review facility expenses', icon: Icons.receipt_long_rounded, route: Routes.adminExpenses),
+      (label: 'Backup & Restore', sub: 'Export JSON or restore snapshots', icon: Icons.cloud_sync_rounded, route: Routes.adminBackup),
+      (label: 'Settings', sub: 'Library, security, ID card & receipt setup', icon: Icons.settings_rounded, route: Routes.adminSettings),
+    ];
+
+    String query = '';
+    showDialog(
+      context: context,
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          final q = query.trim().toLowerCase();
+          final matchedStudents = q.isEmpty
+              ? students.take(4).toList()
+              : students
+                  .where((s) =>
+                      s.name.toLowerCase().contains(q) ||
+                      s.phone.toLowerCase().contains(q) ||
+                      (s.membershipNumber ?? '').toLowerCase().contains(q) ||
+                      (s.seatId ?? '').toLowerCase().contains(q))
+                  .take(6)
+                  .toList();
+          final matchedActions = q.isEmpty
+              ? quickActions
+              : quickActions
+                  .where((a) =>
+                      a.label.toLowerCase().contains(q) ||
+                      a.sub.toLowerCase().contains(q))
+                  .toList();
+
+          return Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 540, maxHeight: 520),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+                    child: TextField(
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'Jump to student, desk, or admin action… (Ctrl+K)',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(dlgCtx),
+                        ),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => setDlgState(() => query = v),
                     ),
                   ),
-                ),
-                child: NavigationBar(
-                  backgroundColor: Colors.transparent,
-                  surfaceTintColor: Colors.transparent,
-                  selectedIndex: currentIndex,
-                  onDestinationSelected: (index) {
-                    AppHaptics.light();
-                    _onItemTapped(context, index);
-                  },
-                  destinations: [
-                    NavigationDestination(
-                      icon: const Icon(Icons.home_outlined),
-                      selectedIcon: const Icon(Icons.home_rounded),
-                      label: AppLocalizations.of(context)?.navHome ?? 'Home',
+                  const Divider(height: 1),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      children: [
+                        if (matchedStudents.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                            child: Text('STUDENTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                          ),
+                          ...matchedStudents.map((s) => ListTile(
+                                dense: true,
+                                leading: const Icon(Icons.person_outline_rounded, size: 20),
+                                title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text('${s.membershipNumber ?? ""} • ${s.phone}${s.seatId != null ? " • Desk #${s.seatId}" : ""}'),
+                                onTap: () {
+                                  Navigator.pop(dlgCtx);
+                                  context.push('/admin/students/${s.id}', extra: s);
+                                },
+                              )),
+                        ],
+                        if (matchedActions.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+                            child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                          ),
+                          ...matchedActions.map((a) => ListTile(
+                                dense: true,
+                                leading: Icon(a.icon, size: 20),
+                                title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text(a.sub, style: const TextStyle(fontSize: 11.5)),
+                                onTap: () {
+                                  Navigator.pop(dlgCtx);
+                                  context.push(a.route);
+                                },
+                              )),
+                        ],
+                      ],
                     ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.event_seat_outlined),
-                      selectedIcon: const Icon(Icons.event_seat_rounded),
-                      label: AppLocalizations.of(context)?.navSeats ?? 'Seats',
-                    ),
-                    NavigationDestination(
-                      icon: const Icon(Icons.people_outline_rounded),
-                      selectedIcon: const Icon(Icons.people_rounded),
-                      label: AppLocalizations.of(context)?.navStudents ?? 'Students',
-                    ),
-                    NavigationDestination(
-                      icon: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
-                      selectedIcon: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
-                      label: AppLocalizations.of(context)?.navMore ?? 'More',
-                    ),
-                  ],
-                ),
-              )
-            : null,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

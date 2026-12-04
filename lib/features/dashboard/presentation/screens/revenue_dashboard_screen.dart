@@ -11,6 +11,7 @@ import 'package:study_library/features/staff/presentation/providers/staff_provid
 import 'package:study_library/models/receipt_model.dart';
 import 'package:study_library/models/expense_model.dart';
 import 'package:study_library/core/widgets/cozy_segmented_tabs.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class RevenueDashboardScreen extends ConsumerStatefulWidget {
   const RevenueDashboardScreen({super.key});
@@ -270,7 +271,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
         .snapshots()
         .listen((_) {
       if (mounted) _loadData(silent: true);
-    });
+    }, onError: (_) {});
 
     _paymentsSub = FirebaseFirestore.instance
         .collection('libraries')
@@ -279,7 +280,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
         .snapshots()
         .listen((_) {
       if (mounted) _loadData(silent: true);
-    });
+    }, onError: (_) {});
 
     _expensesSub = FirebaseFirestore.instance
         .collection('libraries')
@@ -288,7 +289,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
         .snapshots()
         .listen((_) {
       if (mounted) _loadData(silent: true);
-    });
+    }, onError: (_) {});
   }
 
   @override
@@ -305,7 +306,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
             tooltip: 'Back',
             onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
           ),
-          title: const Text('Revenue Dashboard'),
+          title: Text(AppLocalizations.of(context)?.revenueDashboardTitle ?? 'Revenue Dashboard'),
         ),
         body: const Center(
           child: Column(
@@ -330,7 +331,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const Text('Revenue & Net Profit'),
+        title: Text(AppLocalizations.of(context)?.revenueNetProfitTitle ?? 'Revenue & Net Profit'),
         actions: [
           IconButton(
             icon: const Icon(Icons.receipt_long_rounded),

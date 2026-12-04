@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/student_model.dart';
@@ -36,6 +38,10 @@ class SeatDetailSheet extends ConsumerStatefulWidget {
 class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
   String? studentName;
   String? resolvedStudentId;
+  String? _resolvedHolderName;
+  String? _resolvedHolderRoute;
+  String _resolvedHolderActionLabel = 'View Holder';
+  bool _isResolvingHolder = false;
   bool isStaleInactiveStudent = false;
   bool isLoading = false;
   bool _isResolvingStudent = false;
@@ -56,6 +62,103 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
       _loadStudentName();
     } else {
       _lookupStudentBySeat();
+    }
+
+    final candidateId = widget.seat.reservedCandidateId?.trim() ?? '';
+    if (!widget.seat.isOccupied && candidateId.isNotEmpty) {
+      _resolveReservedHolder(candidateId);
+    }
+  }
+
+  Future<void> _resolveReservedHolder(String candidateId) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+    if (mounted) setState(() => _isResolvingHolder = true);
+
+    final firestore = FirebaseFirestore.instance;
+    final libRef = firestore.collection('libraries').doc(libraryId);
+
+    try {
+      // 1. Check students by direct doc ID
+      final directStudent = await libRef.collection('students').doc(candidateId).get();
+      if (directStudent.exists && directStudent.data() != null) {
+        final d = directStudent.data()!;
+        if (mounted) {
+          setState(() {
+            _resolvedHolderName = (d['name'] ?? '').toString().trim();
+            _resolvedHolderRoute = '/admin/students/${directStudent.id}';
+            _resolvedHolderActionLabel = 'View Student';
+            _isResolvingHolder = false;
+          });
+        }
+        return;
+      }
+
+      // 2. Check students by userId (Firebase Auth UID)
+      final byUidStudent = await libRef
+          .collection('students')
+          .where('userId', isEqualTo: candidateId)
+          .limit(1)
+          .get();
+      if (byUidStudent.docs.isNotEmpty) {
+        final doc = byUidStudent.docs.first;
+        final d = doc.data();
+        if (mounted) {
+          setState(() {
+            _resolvedHolderName = (d['name'] ?? '').toString().trim();
+            _resolvedHolderRoute = '/admin/students/${doc.id}';
+            _resolvedHolderActionLabel = 'View Student';
+            _isResolvingHolder = false;
+          });
+        }
+        return;
+      }
+
+      // 3. Check pending/recent requests by studentId or userId
+      final reqByStudentId = await libRef
+          .collection('requests')
+          .where('studentId', isEqualTo: candidateId)
+          .limit(1)
+          .get();
+      final reqDoc = reqByStudentId.docs.isNotEmpty
+          ? reqByStudentId.docs.first
+          : (await libRef.collection('requests').where('userId', isEqualTo: candidateId).limit(1).get()).docs.firstOrNull;
+      if (reqDoc != null) {
+        final d = reqDoc.data();
+        final sData = d['studentData'] is Map ? Map<String, dynamic>.from(d['studentData'] as Map) : const {};
+        final name = (d['studentName'] ?? sData['name'] ?? '').toString().trim();
+        if (mounted) {
+          setState(() {
+            _resolvedHolderName = name;
+            _resolvedHolderRoute = '/admin/requests/${reqDoc.id}';
+            _resolvedHolderActionLabel = 'View Request';
+            _isResolvingHolder = false;
+          });
+        }
+        return;
+      }
+
+      // 4. Check waiting_list by doc ID or userId
+      final directWait = await libRef.collection('waiting_list').doc(candidateId).get();
+      final waitDoc = directWait.exists
+          ? directWait
+          : (await libRef.collection('waiting_list').where('userId', isEqualTo: candidateId).limit(1).get()).docs.firstOrNull;
+      if (waitDoc != null && waitDoc.exists) {
+        final d = waitDoc.data() ?? {};
+        if (mounted) {
+          setState(() {
+            _resolvedHolderName = (d['name'] ?? d['studentName'] ?? '').toString().trim();
+            _resolvedHolderRoute = '/admin/waiting-queue';
+            _resolvedHolderActionLabel = 'View Waitlist';
+            _isResolvingHolder = false;
+          });
+        }
+        return;
+      }
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() => _isResolvingHolder = false);
     }
   }
 
@@ -234,50 +337,62 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
         updates['reservationExpiresAt'] = FieldValue.delete();
       }
 
-      // If changing from occupied to anything else, clear studentId & preserve previousSeatId
-      if (widget.seat.status == SeatStatus.occupied &&
-          newStatus != SeatStatus.occupied) {
-        updates['studentId'] = null;
-        updates['studentName'] = FieldValue.delete();
-        updates['assignedAt'] = FieldValue.delete();
-        updates['vacatedAt'] = FieldValue.serverTimestamp();
-
-        // Also clear the student's seatId and preserve previousSeatId for seamless recovery
-        if (widget.seat.studentId != null) {
-          final occupantId = widget.seat.studentId!;
-          await FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('students')
-              .doc(occupantId)
-              .update({
-                'seatId': null,
-                'sectionId': null,
-                'previousSeatId': widget.seat.id,
-              });
-
-          if (newStatus == SeatStatus.maintenance) {
-            AppNotificationService.sendNotification(
-              libraryId: libraryId,
-              title: 'Desk Maintenance Notice',
-              body: 'Seat ${widget.seat.label} has been placed under maintenance. Please visit reception for immediate temporary desk reallocation.',
-              type: 'seat',
-              targetRole: 'student',
-              targetUserId: occupantId,
-              actionRoute: '/student/home',
-            );
-          }
-        }
-      }
-
-      await FirebaseFirestore.instance
+      String? notifiedOccupantId;
+      final firestore = FirebaseFirestore.instance;
+      final seatRef = firestore
           .collection('libraries')
           .doc(libraryId)
           .collection('sections')
           .doc(widget.sectionId)
           .collection('seats')
-          .doc(widget.seat.id)
-          .update(updates);
+          .doc(widget.seat.id);
+
+      await firestore.runTransaction((tx) async {
+        final seatSnap = await tx.get(seatRef);
+        final currentOccupantId = (seatSnap.data()?['studentId'] as String?) ?? widget.seat.studentId;
+        final currentStatus = seatSnap.data()?['status'] as String? ?? widget.seat.status.name;
+
+        if (currentStatus == SeatStatus.occupied.name && newStatus != SeatStatus.occupied) {
+          updates['studentId'] = null;
+          updates['studentName'] = FieldValue.delete();
+          updates['assignedAt'] = FieldValue.delete();
+          updates['vacatedAt'] = FieldValue.serverTimestamp();
+
+          if (currentOccupantId != null && currentOccupantId.isNotEmpty) {
+            final studentRef = firestore
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('students')
+                .doc(currentOccupantId);
+            final studentSnap = await tx.get(studentRef);
+            if (studentSnap.exists) {
+              tx.update(studentRef, {
+                'seatId': null,
+                'sectionId': null,
+                'previousSeatId': widget.seat.id,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            if (newStatus == SeatStatus.maintenance) {
+              notifiedOccupantId = currentOccupantId;
+            }
+          }
+        }
+
+        tx.update(seatRef, updates);
+      });
+
+      if (notifiedOccupantId != null) {
+        AppNotificationService.sendNotification(
+          libraryId: libraryId,
+          title: 'Desk Maintenance Notice',
+          body: '${SeatHelper.formatDeskLabel(seatId: widget.seat.id, rawLabel: widget.seat.label)} has been placed under maintenance. Please visit reception for immediate temporary desk reallocation.',
+          type: 'seat',
+          targetRole: 'student',
+          targetUserId: notifiedOccupantId!,
+          actionRoute: '/student/home',
+        );
+      }
 
       WaitingListEntry? candidate;
       if (newStatus == SeatStatus.available) {
@@ -415,6 +530,15 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
             onPressed: () => Navigator.pop(dialogCtx),
             child: const Text('Keep Available', style: TextStyle(color: Colors.grey)),
           ),
+          if (candidate.studentPhone.trim().isNotEmpty)
+            OutlinedButton.icon(
+              icon: const Icon(Icons.phone_outlined, size: 16),
+              label: const Text('Call'),
+              onPressed: () {
+                final clean = candidate.studentPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+                launchUrl(Uri.parse('tel:$clean'));
+              },
+            ),
           OutlinedButton.icon(
             icon: const Icon(Icons.chat, size: 16, color: Color(0xFF25D366)),
             label: const Text('WhatsApp', style: TextStyle(color: Color(0xFF25D366))),
@@ -804,6 +928,118 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                   const SizedBox(height: 12),
                 ],
 
+                // Reservation Details Card (when desk is RESERVED)
+                if (!isOccupied && effectiveStatus == SeatStatus.reserved) ...[
+                  Builder(
+                    builder: (context) {
+                      final candidateId = widget.seat.reservedCandidateId?.trim() ?? '';
+                      final holderName = (_resolvedHolderName != null && _resolvedHolderName!.isNotEmpty)
+                          ? _resolvedHolderName!
+                          : (widget.seat.reservedCandidateName?.trim().isNotEmpty == true
+                              ? widget.seat.reservedCandidateName!.trim()
+                              : (widget.seat.statusReason?.trim().isNotEmpty == true
+                                  ? widget.seat.statusReason!.trim()
+                                  : (candidateId.isNotEmpty
+                                      ? (_isResolvingHolder ? 'Resolving holder...' : 'Applicant Hold (Unregistered)')
+                                      : 'Manual Admin Hold')));
+                      final rawType = (widget.seat.reservationType ?? '').toLowerCase();
+                      final typeLabel = (rawType.contains('registration') || rawType.contains('soft') || rawType.contains('hold'))
+                          ? 'Registration Hold'
+                          : (rawType.contains('waitlist')
+                              ? 'Waitlist Hold'
+                              : ((rawType.contains('freeze') || rawType.contains('leave'))
+                                  ? 'Study Leave Hold'
+                                  : (candidateId.isNotEmpty ? 'Candidate Hold' : 'Admin Reserved')));
+                      final expiresAt = widget.seat.reservationExpiresAt;
+                      String expiryText = 'No auto-expiry (Manual Hold)';
+                      if (expiresAt != null) {
+                        final diff = expiresAt.difference(DateTime.now());
+                        final timeStr = DateFormat('hh:mm a').format(expiresAt);
+                        if (diff.isNegative) {
+                          expiryText = 'Expired at $timeStr';
+                        } else if (diff.inHours >= 1) {
+                          expiryText = 'Expires in ${diff.inHours}h ${diff.inMinutes.remainder(60)}m ($timeStr)';
+                        } else {
+                          expiryText = 'Expires in ${diff.inMinutes.clamp(1, 59)}m ($timeStr)';
+                        }
+                      }
+                      final isDarkCard = Theme.of(context).brightness == Brightness.dark;
+
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isDarkCard ? const Color(0xFF451A03).withValues(alpha: 0.45) : const Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.6)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: const Color(0xFFF59E0B).withValues(alpha: 0.2),
+                                  child: const Icon(Icons.bookmark_added_rounded, color: Color(0xFFD97706), size: 20),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Reserved for: $holderName',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '$typeLabel • $expiryText',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDarkCard ? Colors.amber.shade200 : const Color(0xFF92400E),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton.tonalIcon(
+                                  onPressed: isLoading ? null : () => _changeStatus(SeatStatus.available),
+                                  icon: const Icon(Icons.lock_open_rounded, size: 16),
+                                  label: const Text('Release Hold', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    backgroundColor: const Color(0xFFFEF3C7),
+                                    foregroundColor: const Color(0xFF92400E),
+                                  ),
+                                ),
+                                if (_resolvedHolderRoute != null)
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      final targetRoute = _resolvedHolderRoute!;
+                                      Navigator.pop(context);
+                                      context.go(targetRoute);
+                                    },
+                                    icon: const Icon(Icons.person_search_rounded, size: 16),
+                                    label: Text(_resolvedHolderActionLabel, style: const TextStyle(fontSize: 12.5)),
+                                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
                 // Student info (if occupied)
                 if (isOccupied) ...[
                   Card(
@@ -871,7 +1107,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                   },
                 ),
 
-                if (widget.seat.status == SeatStatus.occupied) ...[
+                if (widget.seat.isOccupied) ...[
                   ListTile(
                     leading: const Icon(
                       Icons.drive_file_move_outline,
@@ -1589,7 +1825,7 @@ class _SwapSectionTile extends ConsumerWidget {
               data: (seats) {
                 final occupiedSeats = seats
                     .where((s) =>
-                        s.status == SeatStatus.occupied &&
+                        s.isOccupied &&
                         s.id != sourceSeatId &&
                         s.studentId != null &&
                         s.studentId!.isNotEmpty &&
@@ -1804,7 +2040,7 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
                         ),
                         title: Text(student.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                         subtitle: Text(
-                          '${student.phone} • ${hasSeat ? "Currently Desk #${student.seatId}" : "No desk"}',
+                          '${student.phone} • ${hasSeat ? "Currently ${SeatHelper.formatDeskLabel(seatId: student.seatId)}" : "No desk"}',
                           style: TextStyle(
                             fontSize: 12,
                             color: hasSeat ? Colors.amber.shade800 : Colors.green.shade700,
@@ -1842,8 +2078,8 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm Seat Assignment'),
         content: Text(
-          'Assign ${student.name} to Desk #${widget.seat.label}?\n\n'
-          '${(student.seatId != null && student.seatId!.isNotEmpty) ? "Note: Student will be moved from previous Desk #${student.seatId}." : ""}',
+          'Assign ${student.name} to ${SeatHelper.formatDeskLabel(seatId: widget.seat.id, rawLabel: widget.seat.label)}?\n\n'
+          '${(student.seatId != null && student.seatId!.isNotEmpty) ? "Note: Student will be moved from previous ${SeatHelper.formatDeskLabel(seatId: student.seatId)}." : ""}',
         ),
         actions: [
           TextButton(

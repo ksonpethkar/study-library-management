@@ -17,6 +17,7 @@ import 'package:study_library/core/widgets/brand_color_picker_dialog.dart';
 import 'package:study_library/core/widgets/organisational_seal_stamp.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -245,11 +246,13 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
 
     final effectiveStatus = widget.student.effectiveMembershipStatus;
     final isExpired = effectiveStatus == MembershipStatus.expired;
+    final isGrace = effectiveStatus == MembershipStatus.grace;
     final isBlocked = effectiveStatus == MembershipStatus.blocked;
     final isInactive = effectiveStatus == MembershipStatus.inactive ||
         effectiveStatus == MembershipStatus.archived;
     final isPaymentPending = !isInactive &&
         !isExpired &&
+        !isGrace &&
         !isBlocked &&
         (effectiveStatus == MembershipStatus.pending ||
             (widget.student.planEndDate == null && effectiveStatus != MembershipStatus.active));
@@ -263,9 +266,10 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
           )
         : 'Unassigned';
 
+    final prefix = library.membershipPrefix.isNotEmpty ? library.membershipPrefix : 'CC';
     final dynamicId = widget.student.membershipNumber?.isNotEmpty == true
         ? widget.student.membershipNumber!
-        : 'CC${widget.student.id.length > 8 ? widget.student.id.substring(0, 8).toUpperCase() : widget.student.id.toUpperCase()}';
+        : '$prefix${widget.student.id.length > 8 ? widget.student.id.substring(0, 8).toUpperCase() : widget.student.id.toUpperCase()}';
 
     final dateFormat = DateFormat('dd MMM yyyy');
     final formFields = ref.watch(formConfigStreamProvider).value ?? FormConfigService.defaultBuiltinFields;
@@ -694,17 +698,23 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
     List<Map<String, dynamic>> formFields = FormConfigService.defaultBuiltinFields,
     bool isFlipping = false,
   }) {
-    final effectiveStatus = student.effectiveMembershipStatus;
+    final graceDays = AppDateUtils.resolveGraceDays(
+      ref.watch(gracePeriodSettingsStreamProvider).value,
+      planId: student.planId,
+    );
+    final effectiveStatus = student.effectiveStatusWithGrace(graceDays);
     final isInactive = effectiveStatus == MembershipStatus.inactive ||
         effectiveStatus == MembershipStatus.archived;
     final isExpired = effectiveStatus == MembershipStatus.expired;
+    final isGrace = effectiveStatus == MembershipStatus.grace;
     final isBlocked = effectiveStatus == MembershipStatus.blocked;
     final isPaymentPending = !isInactive &&
         !isExpired &&
+        !isGrace &&
         !isBlocked &&
         (effectiveStatus == MembershipStatus.pending ||
             (student.planEndDate == null && effectiveStatus != MembershipStatus.active));
-    final isPassActive = !isInactive && !isExpired && !isBlocked;
+    final isPassActive = !isInactive && !isExpired && !isBlocked && !isGrace && !isPaymentPending;
 
     final validTillText = isInactive
         ? 'Inactive'
@@ -897,13 +907,15 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                                   ? 'SUSPENDED'
                                   : (isExpired
                                       ? 'EXPIRED PASS'
-                                      : (isPaymentPending ? 'PAYMENT DUE' : 'STUDENT PASS'))),
+                                      : (isGrace
+                                          ? 'GRACE PERIOD'
+                                          : (isPaymentPending ? 'PAYMENT DUE' : 'STUDENT PASS')))),
                           style: TextStyle(
                             color: isInactive || isBlocked
                                 ? const Color(0xFFFCA5A5)
                                 : (isExpired
                                     ? const Color(0xFFFDBA74)
-                                    : (isPaymentPending ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7))),
+                                    : (isGrace || isPaymentPending ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7))),
                             fontWeight: FontWeight.bold,
                             fontSize: 8.5,
                             letterSpacing: 0.8,
@@ -986,11 +998,23 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                                 width: 20,
                                 height: 20,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981),
+                                  color: isInactive || isExpired || isBlocked
+                                      ? const Color(0xFFEF4444)
+                                      : (isGrace || isPaymentPending
+                                          ? const Color(0xFFF59E0B)
+                                          : const Color(0xFF10B981)),
                                   shape: BoxShape.circle,
                                   border: Border.all(color: Colors.white, width: 2),
                                 ),
-                                child: const Icon(Icons.check_rounded, color: Colors.white, size: 12),
+                                child: Icon(
+                                  isInactive || isExpired || isBlocked
+                                      ? Icons.close_rounded
+                                      : (isGrace || isPaymentPending
+                                          ? Icons.hourglass_top_rounded
+                                          : Icons.check_rounded),
+                                  color: Colors.white,
+                                  size: 12,
+                                ),
                               ),
                             ),
                           ],
@@ -1102,7 +1126,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                             Builder(
                               builder: (_) {
                                 final showBlood = settings.showBloodGroup &&
-                                    FormConfigService.isFieldVisible(formFields, 'bloodGroup') &&
+                                    FormConfigService.isFieldVisibleOnSurface(formFields, 'bloodGroup', idCard: true) &&
                                     student.bloodGroup != null &&
                                     student.bloodGroup!.isNotEmpty;
                                 final extraCardTags = FormConfigService.getSurfaceFields(formFields, onIdCard: true)
@@ -1123,9 +1147,11 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                                     .where((s) => s.isNotEmpty)
                                     .take(2)
                                     .join(' • ');
-                                final fallbackEdu = student.course.isNotEmpty
+                                final showCourseOnCard = FormConfigService.isFieldVisibleOnSurface(formFields, 'course', idCard: true);
+                                final showCollegeOnCard = FormConfigService.isFieldVisibleOnSurface(formFields, 'college', idCard: true);
+                                final fallbackEdu = (showCourseOnCard && student.course.isNotEmpty)
                                     ? student.course
-                                    : student.college;
+                                    : (showCollegeOnCard ? student.college : '');
                                 final displayLine = extraCardTags.isNotEmpty ? extraCardTags : fallbackEdu;
 
                                 if (displayLine.isEmpty && !showBlood) {
@@ -1188,49 +1214,94 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                           letterSpacing: 0.4,
                         ),
                       ),
-                      // Anti-Screenshot Live Clock Ticker
-                      StreamBuilder(
-                        stream: Stream.periodic(const Duration(seconds: 1)),
-                        builder: (context, _) {
-                          final now = DateTime.now();
-                          final timeStr = DateFormat('HH:mm:ss').format(now);
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: isPassActive ? const Color(0xFF10B981).withValues(alpha: 0.4) : const Color(0xFFEF4444).withValues(alpha: 0.5),
-                                width: 0.6,
+                      // Anti-Screenshot Live Clock Ticker (strictly active passes only)
+                      if (isPassActive)
+                        StreamBuilder(
+                          stream: Stream.periodic(const Duration(seconds: 1)),
+                          builder: (context, _) {
+                            final now = DateTime.now();
+                            final timeStr = DateFormat('HH:mm:ss').format(now);
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                                  width: 0.6,
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 4.5,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: isPassActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                                    shape: BoxShape.circle,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 4.5,
+                                    height: 4.5,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF10B981),
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 3.5),
-                                Text(
-                                  isPassActive ? 'LIVE $timeStr' : '● PASS INACTIVE',
-                                  style: TextStyle(
-                                    color: isPassActive ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5),
-                                    fontSize: 8,
-                                    fontFamily: 'monospace',
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.3,
+                                  const SizedBox(width: 3.5),
+                                  Text(
+                                    'LIVE $timeStr',
+                                    style: const TextStyle(
+                                      color: Color(0xFF6EE7B7),
+                                      fontSize: 8,
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.3,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                            );
+                          },
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: (isGrace || isPaymentPending)
+                                  ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                                  : const Color(0xFFEF4444).withValues(alpha: 0.5),
+                              width: 0.6,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 4.5,
+                                height: 4.5,
+                                decoration: BoxDecoration(
+                                  color: (isGrace || isPaymentPending)
+                                      ? const Color(0xFFF59E0B)
+                                      : const Color(0xFFEF4444),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 3.5),
+                              Text(
+                                isGrace
+                                    ? 'GRACE PERIOD'
+                                    : (isPaymentPending ? 'PAYMENT PENDING' : '● PASS INACTIVE'),
+                                style: TextStyle(
+                                  color: (isGrace || isPaymentPending)
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFFFCA5A5),
+                                  fontSize: 8,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       Text(
                         student.membershipNumber != null && student.membershipNumber!.isNotEmpty
                             ? 'PASS ID: ${student.membershipNumber}'
@@ -1276,17 +1347,23 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
     List<Map<String, dynamic>> formFields = FormConfigService.defaultBuiltinFields,
     bool isFlipping = false,
   }) {
-    final effectiveStatus = student.effectiveMembershipStatus;
+    final graceDays = AppDateUtils.resolveGraceDays(
+      ref.watch(gracePeriodSettingsStreamProvider).value,
+      planId: student.planId,
+    );
+    final effectiveStatus = student.effectiveStatusWithGrace(graceDays);
     final isInactive = effectiveStatus == MembershipStatus.inactive ||
         effectiveStatus == MembershipStatus.archived;
     final isExpired = effectiveStatus == MembershipStatus.expired;
+    final isGrace = effectiveStatus == MembershipStatus.grace;
     final isBlocked = effectiveStatus == MembershipStatus.blocked;
     final isPaymentPending = !isInactive &&
         !isExpired &&
+        !isGrace &&
         !isBlocked &&
         (effectiveStatus == MembershipStatus.pending ||
             (student.planEndDate == null && effectiveStatus != MembershipStatus.active));
-    final isPassActive = !isInactive && !isExpired && !isBlocked;
+    final isPassActive = !isInactive && !isExpired && !isBlocked && !isGrace && !isPaymentPending;
 
     final addressParts = library.address.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
     final localityName = addressParts.length >= 3
@@ -1497,7 +1574,9 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                                           ? 'SUSPENDED'
                                           : (isExpired
                                               ? 'EXPIRED'
-                                              : (isPaymentPending ? 'PENDING' : 'MEMBER'))),
+                                              : (isGrace
+                                                  ? 'GRACE'
+                                                  : (isPaymentPending ? 'PENDING' : 'MEMBER')))),
                                   style: TextStyle(
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.bold,
@@ -1505,7 +1584,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                                         ? const Color(0xFFFCA5A5)
                                         : (isExpired
                                             ? const Color(0xFFFDBA74)
-                                            : (isPaymentPending ? const Color(0xFFFDE68A) : const Color(0xFF38BDF8))),
+                                            : (isGrace || isPaymentPending ? const Color(0xFFFDE68A) : const Color(0xFF38BDF8))),
                                     letterSpacing: 0.8,
                                   ),
                                 ),
@@ -1579,18 +1658,21 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
                               size: 38,
                               rotation: -6,
                             ),
-                            // Authorized Signatory
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Container(width: 80, height: 1, color: const Color(0xFF64748B)),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'Authorized Signatory',
-                                  style: TextStyle(fontSize: 7.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
-                                ),
-                              ],
-                            ),
+                            // Authorized Signatory (respects settings.showSignature & signatureTitle)
+                            if (settings.showSignature)
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Container(width: 80, height: 1, color: const Color(0xFF64748B)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    settings.signatureTitle.isNotEmpty
+                                        ? settings.signatureTitle
+                                        : 'Authorized Signatory',
+                                    style: const TextStyle(fontSize: 7.5, color: Color(0xFFCBD5E1), fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                       ),

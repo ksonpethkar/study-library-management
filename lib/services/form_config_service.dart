@@ -391,11 +391,22 @@ class FormConfigService {
     return match?['readOnlyForStudent'] == true;
   }
 
-  /// Returns the configured custom label or fallback
-  static String getFieldLabel(List<Map<String, dynamic>> fields, String fieldId, String defaultLabel) {
+  /// Returns the configured custom label (preferring Marathi `labelMr` when `languageCode == 'mr'`) or fallback
+  static String getFieldLabel(
+    List<Map<String, dynamic>> fields,
+    String fieldId,
+    String defaultLabel, {
+    String? languageCode,
+  }) {
     final match = _findField(fields, fieldId);
-    if (match != null && match['label'] != null && match['label'].toString().trim().isNotEmpty) {
-      return match['label'].toString().trim();
+    if (match != null) {
+      if (languageCode == 'mr') {
+        final mr = match['labelMr']?.toString().trim() ?? '';
+        if (mr.isNotEmpty) return mr;
+      }
+      if (match['label'] != null && match['label'].toString().trim().isNotEmpty) {
+        return match['label'].toString().trim();
+      }
     }
     return defaultLabel;
   }
@@ -601,7 +612,7 @@ class FormConfigService {
 final formConfigStreamProvider = StreamProvider<List<Map<String, dynamic>>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value(FormConfigService.defaultBuiltinFields);
+    return Stream.value(FormConfigService.defaultBuiltinFields).asBroadcastStream();
   }
   return FormConfigService.streamFormConfig(libraryId);
 });

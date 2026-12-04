@@ -16,6 +16,7 @@ import 'package:study_library/features/seats/presentation/providers/seat_provide
 import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
 import '../providers/registration_provider.dart';
 import 'package:study_library/services/form_config_service.dart';
+import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'id_scan_screen.dart';
@@ -181,15 +182,49 @@ class _StudentRegistrationWizardState
 
     try {
       final user = FirebaseAuth.instance.currentUser;
+      final uid = user?.uid ?? '';
+      final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+      final existingEntries = ref.read(waitingListStreamProvider).value ?? [];
+
+      // Prevent duplicate active waiting list entries by UID or phone number
+      final alreadyQueued = existingEntries.any((e) {
+        if (e.status != 'waiting' && e.status != 'offered') return false;
+        if (uid.isNotEmpty && e.studentId == uid) return true;
+        final ePhone = e.studentPhone.replaceAll(RegExp(r'\D'), '');
+        if (cleanPhone.length >= 8 && ePhone.length >= 8) {
+          return cleanPhone == ePhone ||
+              cleanPhone.endsWith(ePhone) ||
+              ePhone.endsWith(cleanPhone);
+        }
+        return false;
+      });
+
+      if (alreadyQueued) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('You are already on the Priority Waiting List!'),
+              backgroundColor: Colors.amber,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      final activeCount =
+          existingEntries.where((e) => e.status == 'waiting').length;
+      final nextPosition = activeCount > 0 ? activeCount + 1 : currentQueueLength + 1;
+
       final entry = WaitingListEntry(
         id: '',
         libraryId: libraryId,
-        studentId: user?.uid ?? '',
+        studentId: uid,
         studentName: name,
         studentPhone: phone,
         preferredSectionId: _preferredSectionId,
         genderPreference: _genderPref,
-        position: currentQueueLength + 1,
+        position: nextPosition,
         createdAt: DateTime.now(),
       );
 
@@ -197,6 +232,22 @@ class _StudentRegistrationWizardState
             libraryId,
             entry,
           );
+
+      // Alert library admins immediately when a candidate joins the waiting list
+      AppNotificationService.sendNotification(
+        libraryId: libraryId,
+        title: 'New Waiting List Join • #$nextPosition',
+        body: '$name ($phone) joined the Priority Waiting List.',
+        type: 'admission',
+        targetRole: 'admin',
+        actionRoute: Routes.adminWaitingQueue,
+        metadata: {
+          'studentName': name,
+          'studentPhone': phone,
+          'preferredSectionId': _preferredSectionId ?? '',
+          'position': nextPosition,
+        },
+      ).ignore();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -207,7 +258,7 @@ class _StudentRegistrationWizardState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Congratulations $name! You have been added to the Priority Waiting List at position #${currentQueueLength + 1}.',
+                    'Congratulations $name! You have been added to the Priority Waiting List at position #$nextPosition.',
                   ),
                 ),
               ],

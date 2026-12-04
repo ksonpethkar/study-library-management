@@ -669,6 +669,7 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(16.0),
               child: Form(
                 key: _formKey,

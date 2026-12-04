@@ -315,79 +315,85 @@ class DataExportService {
 
       String headerLabel(String id, String fallback) =>
           FormConfigService.getFieldLabel(configuredFields, id, fallback);
+      bool exportVisible(String id) =>
+          FormConfigService.isFieldVisibleOnSurface(configuredFields, id, export: true);
+
+      final columns = <({String header, dynamic Function(Map<String, dynamic> d, Map<String, dynamic> customMap) value})>[
+        (header: 'Membership ID', value: (d, _) => d['membershipNumber'] ?? ''),
+        if (exportVisible('name'))
+          (header: headerLabel('name', 'Student Name'), value: (d, _) => d['name'] ?? ''),
+        if (exportVisible('phone'))
+          (header: headerLabel('phone', 'Phone Number'), value: (d, _) => d['phone'] ?? ''),
+        if (exportVisible('email'))
+          (header: headerLabel('email', 'Email Address'), value: (d, _) => d['email'] ?? ''),
+        if (exportVisible('gender'))
+          (header: headerLabel('gender', 'Gender'), value: (d, _) => d['gender'] ?? ''),
+        (header: 'Membership Status', value: (d, _) => d['membershipStatus'] ?? ''),
+        (header: 'Assigned Seat', value: (d, _) => seatLabels[d['seatId']] ?? d['seatId'] ?? 'Unassigned'),
+        (header: 'Hall / Section', value: (d, _) => sectionNames[d['sectionId']] ?? d['sectionId'] ?? 'General'),
+        (header: 'Current Plan', value: (d, _) => planNames[d['planId']] ?? d['planId'] ?? 'None'),
+        (header: 'Plan Start Date', value: (d, _) => _formatDate(d['planStartDate'], includeTime: false)),
+        (header: 'Plan End Date', value: (d, _) => _formatDate(d['planEndDate'], includeTime: false)),
+        (header: 'Grace End Date', value: (d, _) => _formatDate(d['graceEndDate'], includeTime: false)),
+        (header: 'Pending Due (₹)', value: (d, _) => (d['pendingDueBalance'] as num?)?.toDouble() ?? 0.0),
+        if (exportVisible('fatherName'))
+          (header: headerLabel('fatherName', 'Father / Guardian Name'), value: (d, _) => d['fatherName'] ?? ''),
+        if (exportVisible('emergencyContact'))
+          (header: headerLabel('emergencyContact', 'Emergency Contact'), value: (d, _) => d['emergencyContact'] ?? ''),
+        if (exportVisible('bloodGroup'))
+          (header: headerLabel('bloodGroup', 'Blood Group'), value: (d, _) => d['bloodGroup'] ?? ''),
+        if (exportVisible('dob'))
+          (header: headerLabel('dob', 'Date of Birth'), value: (d, _) => _formatDate(d['dob'], includeTime: false)),
+        if (exportVisible('govId')) ...[
+          (header: 'Gov ID Type', value: (d, _) => d['govIdType'] ?? ''),
+          (
+            header: headerLabel('govId', 'Gov ID Number'),
+            value: (d, _) {
+              final raw = (d['govIdNumber'] ?? '').toString().trim();
+              if (raw.isEmpty) return '';
+              // UIDAI masking: never export raw/ciphertext Aadhaar/ID strings in plaintext CSV
+              final digitsOnly = raw.replaceAll(RegExp(r'\s+'), '');
+              if (digitsOnly.length >= 4 && !raw.contains(':') && !raw.startsWith('enc_')) {
+                return 'XXXX-XXXX-${digitsOnly.substring(digitsOnly.length - 4)}';
+              }
+              return 'XXXX-XXXX-****';
+            },
+          ),
+        ],
+        if (exportVisible('prep'))
+          (header: headerLabel('prep', 'Target Exam / Goal'), value: (d, cm) => d['targetExamName'] ?? cm['prep'] ?? ''),
+        if (exportVisible('college'))
+          (header: headerLabel('college', 'College / Institution'), value: (d, _) => d['college'] ?? ''),
+        if (exportVisible('course'))
+          (header: headerLabel('course', 'Course'), value: (d, _) => d['course'] ?? ''),
+        if (exportVisible('year'))
+          (header: headerLabel('year', 'Academic Year'), value: (d, _) => d['year'] ?? ''),
+        if (exportVisible('rollNumber'))
+          (header: headerLabel('rollNumber', 'Roll / Enroll Number'), value: (d, cm) => d['rollNumber'] ?? cm['rollNumber'] ?? ''),
+        if (exportVisible('address'))
+          (header: headerLabel('address', 'Address'), value: (d, _) => d['address'] ?? ''),
+        if (exportVisible('pincode'))
+          (header: headerLabel('pincode', 'Pincode'), value: (d, _) => d['pincode'] ?? ''),
+        (header: 'Joined Date', value: (d, _) => _formatDate(d['createdAt'])),
+        (header: 'Notes / Remarks', value: (d, _) => d['notes'] ?? ''),
+        for (final f in customFieldConfigs)
+          (
+            header: (f['label'] ?? f['id'] ?? f['key']).toString(),
+            value: (_, cm) {
+              final fid = (f['id'] ?? f['key'] ?? '').toString();
+              final legacyKey = (f['key'] ?? '').toString();
+              return cm[fid] ?? (legacyKey.isNotEmpty ? cm[legacyKey] : null) ?? '';
+            },
+          ),
+      ];
 
       final buf = StringBuffer();
-      final headers = [
-        'Membership ID',
-        headerLabel('name', 'Student Name'),
-        headerLabel('phone', 'Phone Number'),
-        headerLabel('email', 'Email Address'),
-        headerLabel('gender', 'Gender'),
-        'Membership Status',
-        'Assigned Seat',
-        'Hall / Section',
-        'Current Plan',
-        'Plan Start Date',
-        'Plan End Date',
-        'Grace End Date',
-        'Pending Due (₹)',
-        headerLabel('fatherName', 'Father / Guardian Name'),
-        headerLabel('emergencyContact', 'Emergency Contact'),
-        headerLabel('bloodGroup', 'Blood Group'),
-        headerLabel('dob', 'Date of Birth'),
-        'Gov ID Type',
-        headerLabel('govId', 'Gov ID Number'),
-        headerLabel('prep', 'Target Exam / Goal'),
-        headerLabel('college', 'College / Institution'),
-        headerLabel('course', 'Course'),
-        headerLabel('year', 'Academic Year'),
-        headerLabel('rollNumber', 'Roll / Enroll Number'),
-        headerLabel('address', 'Address'),
-        headerLabel('pincode', 'Pincode'),
-        'Joined Date',
-        'Notes / Remarks',
-        ...customFieldConfigs.map((f) => (f['label'] ?? f['id'] ?? f['key']).toString()),
-      ];
-      buf.writeln(headers.map(_escapeCsv).join(','));
+      buf.writeln(columns.map((c) => _escapeCsv(c.header)).join(','));
 
       for (final doc in filteredDocs) {
         final d = doc.data();
         final customMap = (d['customFields'] as Map<String, dynamic>?) ?? {};
-        final row = [
-          d['membershipNumber'] ?? '',
-          d['name'] ?? '',
-          d['phone'] ?? '',
-          d['email'] ?? '',
-          d['gender'] ?? '',
-          d['membershipStatus'] ?? '',
-          seatLabels[d['seatId']] ?? d['seatId'] ?? 'Unassigned',
-          sectionNames[d['sectionId']] ?? d['sectionId'] ?? 'General',
-          planNames[d['planId']] ?? d['planId'] ?? 'None',
-          _formatDate(d['planStartDate'], includeTime: false),
-          _formatDate(d['planEndDate'], includeTime: false),
-          _formatDate(d['graceEndDate'], includeTime: false),
-          (d['pendingDueBalance'] as num?)?.toDouble() ?? 0.0,
-          d['fatherName'] ?? '',
-          d['emergencyContact'] ?? '',
-          d['bloodGroup'] ?? '',
-          _formatDate(d['dob'], includeTime: false),
-          d['govIdType'] ?? '',
-          d['govIdNumber'] ?? '',
-          d['targetExamName'] ?? customMap['prep'] ?? '',
-          d['college'] ?? '',
-          d['course'] ?? '',
-          d['year'] ?? '',
-          d['rollNumber'] ?? customMap['rollNumber'] ?? '',
-          d['address'] ?? '',
-          d['pincode'] ?? '',
-          _formatDate(d['createdAt']),
-          d['notes'] ?? '',
-          ...customFieldConfigs.map((f) {
-            final fid = (f['id'] ?? f['key'] ?? '').toString();
-            final legacyKey = (f['key'] ?? '').toString();
-            return customMap[fid] ?? (legacyKey.isNotEmpty ? customMap[legacyKey] : null) ?? '';
-          }),
-        ];
+        final row = columns.map((c) => c.value(d, customMap)).toList();
         buf.writeln(row.map(_escapeCsv).join(','));
       }
 

@@ -10,7 +10,7 @@ final receiptRepositoryProvider = Provider<ReceiptRepository>((ref) {
 final receiptsStreamProvider = StreamProvider<List<ReceiptModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream<List<ReceiptModel>>.value([]).asBroadcastStream();
   }
   return ref.watch(receiptRepositoryProvider).getReceipts(libraryId);
 });
@@ -19,7 +19,7 @@ final studentReceiptsStreamProvider =
     StreamProvider.family<List<ReceiptModel>, String>((ref, studentId) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty || studentId.isEmpty) {
-    return Stream.value([]);
+    return Stream<List<ReceiptModel>>.value([]).asBroadcastStream();
   }
   return ref.watch(receiptRepositoryProvider).getReceiptsByStudent(libraryId, studentId);
 });

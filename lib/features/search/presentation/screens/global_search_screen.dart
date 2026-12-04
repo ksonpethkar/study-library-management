@@ -6,6 +6,7 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/widgets/empty_state_widget.dart';
 import 'package:study_library/features/search/data/repositories/search_repository.dart';
 import 'package:study_library/features/search/presentation/providers/search_provider.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class GlobalSearchScreen extends ConsumerStatefulWidget {
   const GlobalSearchScreen({super.key});
@@ -109,8 +110,8 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         title: TextField(
           controller: _searchController,
           focusNode: _focusNode,
-          decoration: const InputDecoration(
-            hintText: 'Search by student, desk #, phone, receipt...',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context)?.globalSearchHint ?? 'Search by student, desk #, phone, receipt...',
             border: InputBorder.none,
           ),
           onChanged: _onQueryChanged,

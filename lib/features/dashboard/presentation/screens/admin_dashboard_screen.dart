@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/services/app_notification_service.dart';
@@ -17,10 +20,12 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/features/dashboard/presentation/widgets/revenue_chart.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/app_update_banner.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/features/seats/presentation/widgets/share_qr_dialog.dart';
 import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/services/backup_service.dart';
@@ -31,6 +36,7 @@ import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:study_library/features/maintenance/presentation/providers/maintenance_providers.dart';
@@ -42,6 +48,7 @@ class DashboardMetrics {
   final int expiredToday;
   final int renewalsDue;
   final int activeStudentsCount;
+  final int graceStudentsCount;
   final int totalStudentsCount;
   final int defaultersCount;
   final int churnRiskCount;
@@ -53,6 +60,7 @@ class DashboardMetrics {
     this.expiredToday = 0,
     this.renewalsDue = 0,
     this.activeStudentsCount = 0,
+    this.graceStudentsCount = 0,
     this.totalStudentsCount = 0,
     this.defaultersCount = 0,
     this.churnRiskCount = 0,
@@ -92,6 +100,8 @@ class DashboardMetrics {
 final dashboardMetricsProvider = Provider<DashboardMetrics>((ref) {
   final studentsAsync = ref.watch(studentsStreamProvider);
   final allStudents = studentsAsync.value ?? [];
+  final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+  final graceDays = AppDateUtils.resolveGraceDays(graceSettings);
   final now = DateTime.now();
   final todayStart = DateTime(now.year, now.month, now.day);
   final todayEnd = todayStart.add(const Duration(days: 1));
@@ -101,30 +111,34 @@ final dashboardMetricsProvider = Provider<DashboardMetrics>((ref) {
   int expiredToday = 0;
   int renewalsDue = 0;
   int activeCount = 0;
+  int graceCount = 0;
   int defaultersCount = 0;
   int churnRiskCount = 0;
   double totalDue = 0.0;
 
   for (final s in allStudents) {
-    if (s.isAtChurnRisk) {
+    final effStatus = s.effectiveStatusWithGrace(graceDays);
+    if (s.isAtChurnRisk || effStatus == MembershipStatus.grace || effStatus == MembershipStatus.expired) {
       churnRiskCount++;
     }
-    if (s.membershipStatus == MembershipStatus.active || s.membershipStatus == MembershipStatus.grace) {
+    if (effStatus == MembershipStatus.active) {
       activeCount++;
+    } else if (effStatus == MembershipStatus.grace) {
+      graceCount++;
     }
     final c = s.createdAt;
     if (c != null && !c.isBefore(todayStart) && c.isBefore(todayEnd)) {
       newToday++;
     }
-    if (s.membershipStatus == MembershipStatus.expired) {
+    if (effStatus == MembershipStatus.expired) {
       final e = s.planEndDate;
       if (e != null && !e.isBefore(todayStart) && e.isBefore(todayEnd)) {
         expiredToday++;
       }
     }
-    if (s.membershipStatus == MembershipStatus.active || s.membershipStatus == MembershipStatus.grace) {
+    if (effStatus == MembershipStatus.active || effStatus == MembershipStatus.grace) {
       final e = s.planEndDate;
-      if (e != null && (s.membershipStatus == MembershipStatus.grace || (!e.isBefore(now) && !e.isAfter(next7Days)))) {
+      if (e != null && (effStatus == MembershipStatus.grace || (!e.isBefore(now) && !e.isAfter(next7Days)))) {
         renewalsDue++;
       }
     }
@@ -140,6 +154,7 @@ final dashboardMetricsProvider = Provider<DashboardMetrics>((ref) {
     expiredToday: expiredToday,
     renewalsDue: renewalsDue,
     activeStudentsCount: activeCount,
+    graceStudentsCount: graceCount,
     totalStudentsCount: allStudents.length,
     defaultersCount: defaultersCount,
     churnRiskCount: churnRiskCount,
@@ -223,7 +238,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
         });
       }
       BadgeService.updateBadge(snap.docs.length);
-    });
+    }, onError: (_) {});
   }
 
   Future<void> _loadTodayStats() async {
@@ -289,6 +304,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
 
     final result =
         await MembershipAutomationService.runDailyMaintenance(libraryId);
+    if (!mounted) return;
 
     // Silent rolling 7-day snapshot backup
     ref.read(backupServiceProvider).checkAndRunRollingBackup(libraryId);
@@ -303,15 +319,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
           duration: const Duration(seconds: 4),
         ),
       );
-      ref.invalidate(studentsStreamProvider);
+      if (mounted) {
+        ref.invalidate(studentsStreamProvider);
+      }
     }
   }
 
-  String get _greeting {
+  String _localizedGreeting(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return l10n?.goodMorning ?? 'Good morning';
+    if (hour < 17) return l10n?.goodAfternoon ?? 'Good afternoon';
+    return l10n?.goodEvening ?? 'Good evening';
   }
 
   void _showRecordPaymentPicker(BuildContext context) {
@@ -406,7 +425,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             child: RefreshIndicator(
                 onRefresh: () async {
           ref.invalidate(occupancyProvider);
-          ref.invalidate(studentsStreamProvider);
+          if (mounted) {
+        ref.invalidate(studentsStreamProvider);
+      }
           ref.invalidate(unifiedFinancialLedgerProvider);
           ref.invalidate(expensesStreamProvider);
           ref.invalidate(holidaysStreamProvider);
@@ -448,7 +469,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '$_greeting, $displayName',
+                          '${_localizedGreeting(context)}, $displayName',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
@@ -476,6 +497,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     final reqCounts = ref.watch(requestModuleCountsProvider);
                     final hasUrgentPending = reqCounts.hasAnyActionable || totalUnread > 0;
                     final displayBadgeCount = totalUnread > 0 ? totalUnread : (reqCounts.hasAnyActionable ? 1 : 0);
+                    BadgeService.updateBadge(displayBadgeCount);
 
                     return Badge(
                       isLabelVisible: displayBadgeCount > 0,
@@ -486,11 +508,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         alignment: Alignment.center,
                         children: [
                           IconButton(
-                            icon: Icon(
-                              hasUrgentPending
+                            padding: EdgeInsets.zero,
+                            icon: Cozy3DIconBadge(
+                              icon: hasUrgentPending
                                   ? Icons.notifications_active_rounded
-                                  : Icons.notifications_outlined,
-                              color: hasUrgentPending ? const Color(0xFFF59E0B) : null,
+                                  : Icons.notifications_rounded,
+                              color: hasUrgentPending
+                                  ? const Color(0xFFF59E0B)
+                                  : const Color(0xFF6366F1),
+                              size: 34,
+                              iconSize: 18,
+                              tapStyle: CozyIconTapStyle.wiggle,
                             ),
                             tooltip: 'Admin Notifications ($displayBadgeCount)',
                             onPressed: () {
@@ -536,7 +564,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     final reqCounts = ref.watch(requestModuleCountsProvider);
                     final displayBadgeCount = totalUnread > 0 ? totalUnread : (reqCounts.hasAnyActionable ? 1 : 0);
                     return IconButton(
-                      icon: const Icon(Icons.tune_rounded),
+                      padding: EdgeInsets.zero,
+                      icon: Cozy3DIconBadge(
+                        icon: Icons.tune_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 34,
+                        iconSize: 18,
+                        tapStyle: CozyIconTapStyle.spin,
+                      ),
                       tooltip: 'Quick Controls & Security',
                       onPressed: () {
                         QuickControlCenterSheet.show(
@@ -824,7 +859,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Expiring within 48h. Tap to review & send 1-click WhatsApp alerts.',
+                                      'In grace period or expiring within 7 days. Tap to review & send 1-click WhatsApp alerts.',
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         color: theme.brightness == Brightness.dark
@@ -932,12 +967,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       const SizedBox(height: 12),
                     ],
 
+                    // 0.5 Today's Birthdays Quick-Wish Card (only visible when at least 1 scholar has birthday today)
+                    _buildTodaysBirthdaysCard(
+                      context: context,
+                      theme: theme,
+                      students: studentsAsync.value ?? [],
+                    ),
+
                     // 1. Facility Occupancy Radar & Metrics Ribbon
                     _buildOccupancyRadarCard(
                       context: context,
                       theme: theme,
                       occupancyAsync: occupancy,
                       activeStudentsCount: metrics.activeStudentsCount,
+                      graceStudentsCount: metrics.graceStudentsCount,
                       totalStudentsCount: metrics.totalStudentsCount,
                       renewalsDue: effectiveRenewalsDue,
                       libId: libId ?? '',
@@ -972,7 +1015,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     ],
 
                     // Recent Students
-                    Text('Recent Students', style: theme.textTheme.titleLarge),
+                    Text(AppLocalizations.of(context)?.recentStudents ?? 'Recent Students', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 12),
                     metrics.recentStudents.isEmpty
                         ? Card(
@@ -983,9 +1026,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                   children: [
                                     Icon(Icons.people_outline, size: 48, color: theme.colorScheme.outline),
                                     const SizedBox(height: 8),
-                                    Text('No students yet', style: theme.textTheme.bodyLarge),
+                                    Text(AppLocalizations.of(context)?.noStudentsYet ?? 'No students yet', style: theme.textTheme.bodyLarge),
                                     const SizedBox(height: 4),
-                                    Text('Add your first student to get started', style: theme.textTheme.bodySmall),
+                                    Text(AppLocalizations.of(context)?.addFirstStudentHint ?? 'Add your first student to get started', style: theme.textTheme.bodySmall),
                                   ],
                                 ),
                               ),
@@ -1047,11 +1090,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                     ),
                                     child: ListTile(
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                                      leading: Hero(
-                                        tag: 'student-avatar-${student.id}',
-                                        child: Stack(
+                                      leading: Stack(
                                           children: [
                                             CircleAvatar(
+                                              key: ValueKey('dash_avatar_${student.id}_${student.photoUrl.hashCode}'),
                                               radius: 20,
                                               backgroundColor: theme.colorScheme.surfaceContainerHighest,
                                               backgroundImage: ImageService.getAvatarProvider(student.photoUrl),
@@ -1080,18 +1122,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                             ),
                                           ],
                                         ),
-                                      ),
-                                      title: Hero(
-                                        tag: 'student-name-${student.id}',
-                                        child: Material(
-                                          type: MaterialType.transparency,
-                                          child: Text(
-                                            student.name,
-                                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                      title: Text(
+                                          student.name,
+                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                      ),
                                       subtitle: Text(
                                         '${student.membershipNumber != null ? "#${student.membershipNumber} • " : ""}${student.phone}',
                                         style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
@@ -1307,6 +1342,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
     required ThemeData theme,
     required AsyncValue<Map<String, int>> occupancyAsync,
     required int activeStudentsCount,
+    int graceStudentsCount = 0,
     required int totalStudentsCount,
     required int renewalsDue,
     required String libId,
@@ -1354,7 +1390,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    'Facility Occupancy Radar',
+                    AppLocalizations.of(context)?.facilityOccupancyRadar ?? 'Facility Occupancy Radar',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.3,
@@ -1473,7 +1509,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                 ),
                               ),
                               Text(
-                                'Occupied',
+                                AppLocalizations.of(context)?.occupiedLabel ?? 'Occupied',
                                 style: TextStyle(
                                   fontSize: screenWidth < 380 ? 9 : 10,
                                   fontWeight: FontWeight.w600,
@@ -1495,7 +1531,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       children: [
                         Expanded(
                           child: _buildMicroMetricTile(
-                            label: 'Occupied',
+                            label: AppLocalizations.of(context)?.occupiedLabel ?? 'Occupied',
                             value: '$occupiedSeats',
                             subtext: 'of $totalSeats desks',
                             color: const Color(0xFFEF4444),
@@ -1506,11 +1542,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildMicroMetricTile(
-                            label: 'Available',
+                            label: AppLocalizations.of(context)?.availableLabel ?? 'Available',
                             value: '$availableSeats',
                             subtext: (occ['reserved'] != null && occ['reserved']! > 0)
                                 ? 'ready (${occ['reserved']} res)'
-                                : 'ready to assign',
+                                : ((totalSeats - occupiedSeats - availableSeats) > 0
+                                    ? 'ready (${totalSeats - occupiedSeats - availableSeats} maint/res)'
+                                    : 'ready to assign'),
                             color: const Color(0xFF10B981),
                             icon: Icons.chair_rounded,
                             onTap: () => context.push(Routes.adminSeats),
@@ -1523,9 +1561,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       children: [
                         Expanded(
                           child: _buildMicroMetricTile(
-                            label: 'Active Students',
+                            label: AppLocalizations.of(context)?.activeStudentsLabel ?? 'Active Students',
                             value: '$activeStudentsCount',
-                            subtext: '$totalStudentsCount enrolled',
+                            subtext: graceStudentsCount > 0
+                                ? '$graceStudentsCount grace • $totalStudentsCount total'
+                                : '$totalStudentsCount enrolled',
                             color: const Color(0xFF3B82F6),
                             icon: Icons.school_rounded,
                             onTap: () => context.go(Routes.adminStudents),
@@ -1539,7 +1579,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                               final count = reqCounts.totalPending;
                               final hasPending = count > 0;
                               return _buildMicroMetricTile(
-                                label: 'Requests Hub',
+                                label: AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub',
                                 value: '$count',
                                 subtext: hasPending ? reqCounts.summaryText : 'all cleared',
                                 color: hasPending ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
@@ -1635,7 +1675,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Interactive Floor Plan & Seat Sections',
+                            AppLocalizations.of(context)?.interactiveFloorPlan ?? 'Interactive Floor Plan & Seat Sections',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1682,8 +1722,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
         children: [
           Row(
             children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
+              Cozy3DIconBadge(
+                icon: icon,
+                color: color,
+                size: 22,
+                iconSize: 12,
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   label,
@@ -1783,7 +1828,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Financial Pulse',
+                        AppLocalizations.of(context)?.financialPulse ?? 'Financial Pulse',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           letterSpacing: -0.3,
@@ -1805,7 +1850,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Analytics',
+                          AppLocalizations.of(context)?.analyticsLabel ?? 'Analytics',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
@@ -1848,7 +1893,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'NET FACILITY PROFIT',
+                                AppLocalizations.of(context)?.netFacilityProfit ?? 'NET FACILITY PROFIT',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -1943,7 +1988,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '₹${fmt.format(totalDueAmount)} Pending Fee Dues',
+                            '₹${fmt.format(totalDueAmount)} ${AppLocalizations.of(context)?.pendingFeeDuesLabel ?? 'Pending Fee Dues'}',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -1979,7 +2024,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'All Fees 100% Settled • Zero Unpaid Dues Across Facility',
+                      AppLocalizations.of(context)?.allFeesSettled ?? 'All Fees 100% Settled • Zero Unpaid Dues Across Facility',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -2002,13 +2047,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
     required int expiredToday,
     required int renewalsDue,
   }) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
-            'Operational Action Dock',
+            l10n?.operationalActionDock ?? 'Operational Action Dock',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               letterSpacing: -0.3,
@@ -2021,7 +2067,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             Expanded(
               child: _AdminDockTile(
                 icon: Icons.person_add_rounded,
-                label: 'Add Student',
+                label: l10n?.addStudent ?? 'Add Student',
                 color: const Color(0xFF2563EB),
                 onTap: () => context.push(Routes.adminStudentAdd),
               ),
@@ -2030,7 +2076,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             Expanded(
               child: _AdminDockTile(
                 icon: Icons.payments_rounded,
-                label: 'Collect Fee',
+                label: l10n?.collectFee ?? 'Collect Fee',
                 color: const Color(0xFF059669),
                 onTap: () => _showRecordPaymentPicker(context),
               ),
@@ -2039,7 +2085,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             Expanded(
               child: _AdminDockTile(
                 icon: Icons.chair_rounded,
-                label: 'Seat Radar',
+                label: l10n?.seatRadar ?? 'Seat Radar',
                 color: const Color(0xFF7C3AED),
                 onTap: () => context.push(Routes.adminSeats),
               ),
@@ -2048,7 +2094,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             Expanded(
               child: _AdminDockTile(
                 icon: Icons.campaign_rounded,
-                label: 'Announce',
+                label: l10n?.announceLabel ?? 'Announce',
                 color: const Color(0xFFD97706),
                 onTap: () => context.push(Routes.adminAnnouncements),
               ),
@@ -2064,7 +2110,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 context: context,
                 theme: theme,
                 icon: Icons.qr_code_scanner_rounded,
-                label: 'Scan QR Pass',
+                label: l10n?.scanQrPass ?? 'Scan QR Pass',
                 onTap: () => context.push(Routes.adminQrScanner),
               ),
             ),
@@ -2074,7 +2120,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 context: context,
                 theme: theme,
                 icon: Icons.qr_code_2_rounded,
-                label: 'Share QR Poster',
+                label: l10n?.shareQrPoster ?? 'Share QR Poster',
                 onTap: () {
                   final currentLib = ref.read(currentLibraryProvider).value;
                   final libId = ref.read(currentLibraryIdProvider);
@@ -2176,6 +2222,147 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
       child: chipContent,
     );
   }
+
+  Widget _buildTodaysBirthdaysCard({
+    required BuildContext context,
+    required ThemeData theme,
+    required List<StudentModel> students,
+  }) {
+    final now = DateTime.now();
+    final birthdayScholars = students.where((s) {
+      if (s.dob == null) return false;
+      if (s.membershipStatus == MembershipStatus.archived) return false;
+      return s.dob!.month == now.month && s.dob!.day == now.day;
+    }).toList();
+
+    if (birthdayScholars.isEmpty) return const SizedBox.shrink();
+
+    final isDark = theme.brightness == Brightness.dark;
+    final lib = ref.watch(currentLibraryProvider).value;
+    final libName = lib?.name ?? 'The Cozy Corner';
+    final defaultLang = lib?.templateLanguage ?? 'mr';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [const Color(0xFF451A03), const Color(0xFF292524)]
+              : [const Color(0xFFFFFBEB), const Color(0xFFFEF3C7)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? const Color(0xFFD97706).withValues(alpha: 0.45) : const Color(0xFFF59E0B).withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('🎂', style: TextStyle(fontSize: 20)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  "Today's Birthdays (${birthdayScholars.length})",
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.18),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '1-Tap Wish',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...birthdayScholars.map((s) {
+            final deskLabel = (s.seatId != null && s.seatId!.isNotEmpty)
+                ? SeatHelper.formatDeskLabel(seatId: s.seatId)
+                : 'No Desk';
+            return Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => context.push('/admin/students/${s.id}', extra: s),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                color: isDark ? Colors.white : const Color(0xFF451A03),
+                              ),
+                            ),
+                            Text(
+                              deskLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark ? Colors.amber.shade200 : const Color(0xFF92400E),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    onPressed: () {
+                      ref.read(whatsappServiceProvider).sendBirthdayWish(
+                            phone: s.phone,
+                            studentName: s.name,
+                            libraryName: libName,
+                            seatLabel: deskLabel,
+                            language: defaultLang,
+                            context: context,
+                          );
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 34),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.cake_rounded, size: 15),
+                    label: const Text('Wish', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
 }
 
 class _AdminDockTile extends StatelessWidget {
@@ -2209,12 +2396,13 @@ class _AdminDockTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: color.withValues(alpha: isDark ? 0.3 : 0.15),
-              child: Icon(icon, size: 18, color: color),
+            Cozy3DIconBadge(
+              icon: icon,
+              color: color,
+              size: 38,
+              iconSize: 19,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
             Text(
               label,
               style: TextStyle(

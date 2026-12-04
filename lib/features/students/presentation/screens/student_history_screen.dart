@@ -85,22 +85,26 @@ class StudentHistoryScreen extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-                                backgroundImage: student.photoUrl.isNotEmpty
-                                    ? ImageService.getImageProvider(student.photoUrl)
-                                    : null,
-                                child: student.photoUrl.isEmpty
-                                    ? Text(
-                                        student.name.isNotEmpty ? student.name[0].toUpperCase() : 'S',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
-                                          color: Theme.of(context).colorScheme.primary,
-                                        ),
-                                      )
-                                    : null,
+                              Builder(
+                                builder: (context) {
+                                  final avatarProvider = ImageService.getAvatarProvider(student?.photoUrl);
+                                  final sName = student?.name ?? '';
+                                  return CircleAvatar(
+                                    radius: 24,
+                                    backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                                    backgroundImage: avatarProvider,
+                                    child: avatarProvider == null
+                                        ? Text(
+                                            sName.isNotEmpty ? sName[0].toUpperCase() : 'S',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 18,
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
+                                          )
+                                        : null,
+                                  );
+                                },
                               ),
                               const SizedBox(width: 12),
                               Expanded(

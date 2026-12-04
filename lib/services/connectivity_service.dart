@@ -7,13 +7,18 @@ final connectivityProvider = Provider<ConnectivityService>((ref) {
 
 class ConnectivityService {
   final Connectivity _connectivity = Connectivity();
+  Stream<bool>? _cachedBroadcastStream;
 
-  /// Stream of connectivity status. Returns true if connected to internet.
+  /// Broadcast stream of connectivity status. Emits initial state immediately on listen.
   Stream<bool> get isConnected {
-    return _connectivity.onConnectivityChanged.map((List<ConnectivityResult> results) {
-      // Return true if any connection type is active (not none)
-      return results.any((result) => result != ConnectivityResult.none);
-    });
+    _cachedBroadcastStream ??= (() async* {
+      yield await checkConnection();
+      yield* _connectivity.onConnectivityChanged.map((List<ConnectivityResult> results) {
+        // Return true if any connection type is active (not none)
+        return results.any((result) => result != ConnectivityResult.none);
+      });
+    })().asBroadcastStream();
+    return _cachedBroadcastStream!;
   }
 
   /// Checks the current connection status immediately.

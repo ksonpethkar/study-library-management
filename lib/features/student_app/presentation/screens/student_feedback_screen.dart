@@ -9,6 +9,7 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/models/feedback_model.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/features/student_app/presentation/widgets/silent_reception_help_sheet.dart';
@@ -140,10 +141,15 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
       });
 
       final studentFeedbackMsg = _messageController.text.trim();
+      final notifTitle = autoFeedbackType == 'issue'
+          ? 'New Issue Report 🛠️'
+          : (autoFeedbackType == 'suggestion'
+              ? 'New Student Suggestion 💡'
+              : 'New Student Feedback 💬');
       AppNotificationService.sendNotification(
         libraryId: libraryId,
-        title: 'New Student ${autoFeedbackType == "issue" ? "Issue Report" : "Feedback"} 💬',
-        body: '${student?.name ?? "A student"} submitted $_category feedback: "$studentFeedbackMsg".',
+        title: notifTitle,
+        body: '${student?.name ?? "A scholar"} shared $_category ${autoFeedbackType == "suggestion" ? "suggestion" : "feedback"}: "$studentFeedbackMsg".',
         type: 'feedback',
         targetRole: 'admin',
         actionRoute: Routes.adminFeedback,
@@ -228,7 +234,7 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('Feedback & Suggestions'),
+        title: Text(AppLocalizations.of(context)?.feedbackSuggestions ?? 'Feedback & Suggestions'),
         centerTitle: true,
         bottom: TabBar(
           controller: _tabController,
@@ -494,8 +500,16 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
     }
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: feedbackQuery.snapshots(),
+      stream: feedbackQuery.snapshots().handleError((_) {}),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Unable to load feedback right now. Please try again later.'),
+            ),
+          );
+        }
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -557,7 +571,7 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
                   FilledButton.tonalIcon(
                     onPressed: () => _tabController.animateTo(0),
                     icon: const Icon(Icons.add_comment_rounded),
-                    label: const Text('Give Feedback Now'),
+                    label: Text(AppLocalizations.of(context)?.giveFeedbackNow ?? 'Give Feedback Now'),
                   ),
                 ],
               ),

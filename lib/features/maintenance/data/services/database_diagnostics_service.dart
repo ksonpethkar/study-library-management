@@ -779,7 +779,7 @@ class DatabaseDiagnosticsService {
     final df = DateFormat('dd MMM yyyy, hh:mm a');
     final b = StringBuffer()
       ..writeln('=====================================================')
-      ..writeln('THE COZY CORNER STUDY CENTRE — SYSTEM DIAGNOSTIC REPORT')
+      ..writeln('STUDY LIBRARY — SYSTEM DIAGNOSTIC REPORT')
       ..writeln('Generated: ${df.format(DateTime.now())}')
       ..writeln('=====================================================')
       ..writeln()

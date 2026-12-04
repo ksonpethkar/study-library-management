@@ -193,15 +193,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   .then((d) => d.exists && (d.data()?['isActive'] ?? true) == true, onError: (_) => false)
               : false;
           if (isStaff) {
+            if (!mounted) return;
             ref.read(currentLibraryIdProvider.notifier).set(libId);
             ref.read(userRoleProvider.notifier).setRole(AppUserRole.admin);
-            if (!mounted) return;
             final isLocked = await BiometricService.isLockEnabled(isAdmin: true);
             if (!mounted) return;
             context.go(isLocked ? Routes.biometricLock : Routes.adminHome);
             return;
           }
           // Not staff or whitelisted — purge illegitimate admin role
+          if (!mounted) return;
           ref.read(userRoleProvider.notifier).clear();
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove('cached_current_user_role');
@@ -550,6 +551,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // Prompt Google sign in first
     final proceed = await showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -895,9 +897,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: FilledButton.tonalIcon(
                       onPressed: _handleNewStudentRegisterClick,
                       icon: const Icon(Icons.how_to_reg_rounded, size: 20),
-                      label: const Text(
-                        'New Student? Register Application',
-                        style: TextStyle(
+                      label: Text(
+                        AppLocalizations.of(context)?.newStudentRegisterCta ??
+                            'New Student? Register Application',
+                        style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                       style: FilledButton.styleFrom(
@@ -936,7 +939,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'Smart Portal Access',
+                              AppLocalizations.of(context)?.smartPortalAccess ??
+                                  'Smart Portal Access',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
@@ -948,7 +952,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Secure & Instant Sign-In',
+                          AppLocalizations.of(context)?.secureInstantSignIn ??
+                              'Secure & Instant Sign-In',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -966,7 +971,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'By continuing, you agree to our',
+                        AppLocalizations.of(context)?.byContinuingAgree ??
+                            'By continuing, you agree to our',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
@@ -980,7 +986,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onTap: () => context.push(Routes.terms),
                             pressScale: 0.95,
                             child: Text(
-                              'Terms (नियम)',
+                              AppLocalizations.of(context)?.termsOfService ??
+                                  'Terms (नियम)',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
@@ -1004,7 +1011,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onTap: () => context.push(Routes.privacyPolicy),
                             pressScale: 0.95,
                             child: Text(
-                              'Privacy Policy (गोपनीयता धोरण)',
+                              AppLocalizations.of(context)?.privacyPolicy ??
+                                  'Privacy Policy (गोपनीयता धोरण)',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,

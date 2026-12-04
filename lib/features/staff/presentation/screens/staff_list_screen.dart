@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
@@ -454,9 +455,9 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
             tooltip: 'Back',
             onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
           ),
-          title: const FittedBox(
+          title: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('Staff & Admin Access'),
+            child: Text(AppLocalizations.of(context)?.staffAdminAccessTitle ?? 'Staff & Admin Access'),
           ),
         ),
       floatingActionButton: (isOwner && (staffAsync.value?.isNotEmpty ?? false))

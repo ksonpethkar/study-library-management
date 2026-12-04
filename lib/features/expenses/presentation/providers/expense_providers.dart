@@ -10,7 +10,7 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
 
 final expensesStreamProvider = StreamProvider<List<ExpenseModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value([]);
+  if (libraryId == null || libraryId.isEmpty) return Stream.value(<ExpenseModel>[]).asBroadcastStream();
   return ref.watch(expenseRepositoryProvider).streamExpenses(libraryId);
 });
 

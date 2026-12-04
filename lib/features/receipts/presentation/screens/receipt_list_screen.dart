@@ -11,6 +11,7 @@ import 'package:study_library/core/widgets/empty_state_widget.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/widgets/staggered_list_item.dart';
 import 'package:study_library/core/error/error_handler.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 final receiptListProvider = StreamProvider<List<ReceiptModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
@@ -64,8 +65,10 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
       }
       return raw;
     }
-    final fallbackId = receipt.id.length >= 6 ? receipt.id.substring(0, 6).toUpperCase() : 'RC2026';
-    return 'REC-$fallbackId';
+    final fallbackId = receipt.id.length >= 6
+        ? receipt.id.substring(0, 6).toUpperCase()
+        : receipt.id.toUpperCase();
+    return fallbackId.isNotEmpty ? 'DRAFT-$fallbackId' : 'DRAFT';
   }
 
   String _formatPaymentMethod(String method) {
@@ -120,7 +123,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -216,12 +219,15 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
     final receiptNum = _getReceiptNumber(receipt);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: 12 + MediaQuery.of(ctx).padding.bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
           children: [
             Center(
               child: Container(
@@ -250,7 +256,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.picture_as_pdf_rounded),
-              title: const Text('View / Share PDF'),
+              title: Text(AppLocalizations.of(context)?.viewSharePdf ?? 'View / Share PDF'),
               onTap: () {
                 Navigator.pop(ctx);
                 context.push('/admin/receipts/${receipt.id}');
@@ -267,7 +273,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
             if (receipt.status == ReceiptStatus.active)
               ListTile(
                 leading: const Icon(Icons.cancel_outlined, color: Colors.orange),
-                title: const Text('Void Receipt'),
+                title: Text(AppLocalizations.of(context)?.voidReceiptTitle ?? 'Void Receipt'),
                 subtitle: const Text('Mark as invalid with a reason'),
                 textColor: Colors.orange.shade800,
                 onTap: () {
@@ -291,7 +297,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
               ),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-              title: const Text('Delete Receipt'),
+              title: Text(AppLocalizations.of(context)?.deleteReceiptTitle ?? 'Delete Receipt'),
               subtitle: const Text('Move to recycle bin'),
               textColor: Colors.red,
               onTap: () {
@@ -302,6 +308,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
             const SizedBox(height: 8),
           ],
         ),
+      ),
       ),
     );
   }

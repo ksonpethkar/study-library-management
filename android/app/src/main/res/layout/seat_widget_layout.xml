@@ -65,6 +65,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/widget_primary_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Seats Occupied"
@@ -91,6 +92,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/widget_badge_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Vacant"

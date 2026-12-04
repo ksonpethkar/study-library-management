@@ -62,7 +62,7 @@ class ReceiptActionSheet extends StatelessWidget {
   String _buildFormattedShareText() {
     final df = DateFormat('dd MMM yyyy');
     final sName = student?.name.isNotEmpty == true ? student!.name : 'Student';
-    final lName = library?.name.isNotEmpty == true ? library!.name : 'The Cozy Corner Study Centre';
+    final lName = library?.name.isNotEmpty == true ? library!.name : 'Study Library';
     final pName = plan?.name.isNotEmpty == true ? plan!.name : 'Monthly Study Plan';
     final seat = (student?.seatId != null && student!.seatId!.isNotEmpty)
         ? SeatHelper.formatSeatLabel(seatId: student!.seatId)
@@ -138,11 +138,12 @@ class ReceiptActionSheet extends StatelessWidget {
   }
 
   Future<void> _downloadPdf(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     final filename = 'Receipt_${receipt.receiptNumber}.pdf';
 
     try {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Row(
             children: [
@@ -200,7 +201,7 @@ class ReceiptActionSheet extends StatelessWidget {
         library ??
             LibraryModel(
               id: receipt.libraryId,
-              name: 'The Cozy Corner Study Centre',
+              name: 'Study Library',
               address: '',
               logoUrl: '',
               contact: '',
@@ -225,8 +226,8 @@ class ReceiptActionSheet extends StatelessWidget {
         mimeType: 'application/pdf',
       );
 
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (messenger.mounted) {
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Saved $filename successfully! ✅'),
             behavior: SnackBarBehavior.floating,
@@ -235,8 +236,8 @@ class ReceiptActionSheet extends StatelessWidget {
         );
       }
     } catch (e) {
-      if (context.mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'receipt');
+      if (messenger.mounted) {
+        AppErrorFormatter.showErrorSnackBar(messenger.context, e, actionContext: 'receipt');
       }
     }
   }

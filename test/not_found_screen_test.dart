@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify key UI elements exist
-    expect(find.text('The Cozy Corner'), findsOneWidget);
+    expect(find.text('Study Library'), findsOneWidget);
     expect(find.text('404 • Page Not Found'), findsOneWidget);
     expect(find.text('Lost in the Study Hall?'), findsOneWidget);
     expect(find.text('Return to Home / Dashboard'), findsOneWidget);

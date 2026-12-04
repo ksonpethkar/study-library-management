@@ -87,6 +87,19 @@ class AuthRoleService {
       if (kDebugMode) debugPrint('[AuthRoleService] userDoc phone lookup note: $e');
     }
 
+    // 0. Zero-index primary-key lookup by doc(uid) in default library
+    try {
+      final directDoc = await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(defaultLibId)
+          .collection('students')
+          .doc(user.uid)
+          .get();
+      if (directDoc.exists) return directDoc;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[AuthRoleService] findStudent directDoc note: $e');
+    }
+
     // 1. Direct search by userId in default library
     try {
       final byUid = await FirebaseFirestore.instance

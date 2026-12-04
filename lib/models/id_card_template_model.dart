@@ -47,30 +47,50 @@ class IdCardTemplateSettings {
     this.backgroundStyle = 'gradientMesh',
   });
 
+  static bool _asBool(dynamic value, bool fallback) {
+    if (value is bool) return value;
+    if (value is String) {
+      final lower = value.trim().toLowerCase();
+      if (lower == 'true') return true;
+      if (lower == 'false') return false;
+    }
+    return fallback;
+  }
+
+  static String _asString(dynamic value, String fallback) {
+    if (value is String) return value;
+    return fallback;
+  }
+
+  static String? _asNullableString(dynamic value) {
+    if (value is String && value.isNotEmpty) return value;
+    return null;
+  }
+
   factory IdCardTemplateSettings.fromJson(Map<String, dynamic> json) {
     return IdCardTemplateSettings(
-      showPhoto: json['showPhoto'] as bool? ?? true,
-      showQrCode: json['showQrCode'] as bool? ?? true,
-      showSeat: json['showSeat'] as bool? ?? true,
-      showPlan: json['showPlan'] as bool? ?? true,
-      showValidTill: json['showValidTill'] as bool? ?? true,
-      showFatherName: json['showFatherName'] as bool? ?? true,
-      showEmergencyContact: json['showEmergencyContact'] as bool? ?? true,
-      showBloodGroup: json['showBloodGroup'] as bool? ?? true,
-      showAddress: json['showAddress'] as bool? ?? true,
-      showHelpline: json['showHelpline'] as bool? ?? true,
-      showRules: json['showRules'] as bool? ?? true,
-      showBarcode: json['showBarcode'] as bool? ?? true,
-      customRulesText: json['customRulesText'] as String? ?? '',
-      cardTheme: json['cardTheme'] as String? ?? 'royalNavy',
-      customColorHex: json['customColorHex'] as String?,
-      templateStyle: json['templateStyle'] as String? ?? 'modernExecutive',
-      showStamp: json['showStamp'] as bool? ?? true,
-      showSignature: json['showSignature'] as bool? ?? true,
-      signatureTitle: json['signatureTitle'] as String? ?? 'Authorized Signatory',
-      stampUrl: json['stampUrl'] as String?,
-      signatureUrl: json['signatureUrl'] as String?,
-      backgroundStyle: json['backgroundStyle'] as String? ?? 'gradientMesh',
+      showPhoto: _asBool(json['showPhoto'], true),
+      showQrCode: _asBool(json['showQrCode'], true),
+      showSeat: _asBool(json['showSeat'], true),
+      showPlan: _asBool(json['showPlan'], true),
+      showValidTill: _asBool(json['showValidTill'], true),
+      showFatherName: _asBool(json['showFatherName'], true),
+      showEmergencyContact: _asBool(json['showEmergencyContact'], true),
+      showBloodGroup: _asBool(json['showBloodGroup'], true),
+      showAddress: _asBool(json['showAddress'], true),
+      showHelpline: _asBool(json['showHelpline'], true),
+      showRules: _asBool(json['showRules'], true),
+      showBarcode: _asBool(json['showBarcode'], true),
+      customRulesText: _asString(json['customRulesText'], ''),
+      cardTheme: _asString(json['cardTheme'], 'royalNavy'),
+      customColorHex: _asNullableString(json['customColorHex']),
+      templateStyle: _asString(json['templateStyle'], 'modernExecutive'),
+      showStamp: _asBool(json['showStamp'], true),
+      showSignature: _asBool(json['showSignature'], true),
+      signatureTitle: _asString(json['signatureTitle'], 'Authorized Signatory'),
+      stampUrl: _asNullableString(json['stampUrl']),
+      signatureUrl: _asNullableString(json['signatureUrl']),
+      backgroundStyle: _asString(json['backgroundStyle'], 'gradientMesh'),
     );
   }
 

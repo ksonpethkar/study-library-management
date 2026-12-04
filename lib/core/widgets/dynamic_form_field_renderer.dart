@@ -35,7 +35,11 @@ class DynamicFormFieldRenderer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final id = (field['id'] ?? '').toString();
-    final label = (field['label'] ?? id).toString().trim();
+    final isMarathi = Localizations.maybeLocaleOf(context)?.languageCode == 'mr';
+    final mrLabel = (field['labelMr'] ?? '').toString().trim();
+    final label = (isMarathi && mrLabel.isNotEmpty)
+        ? mrLabel
+        : (field['label'] ?? id).toString().trim();
     final fType = (field['type'] ?? 'Text').toString();
     final isRequired = field['required'] == true;
     final hintText = field['hintText']?.toString().trim();

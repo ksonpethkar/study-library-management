@@ -9,7 +9,6 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/core/security/encryption_service.dart';
-import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -329,17 +328,50 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
         updatedAt: DateTime.now(),
       );
 
+      if (!mounted) return;
       final repo = ref.read(studentRepositoryProvider);
       await repo.updateStudent(libraryId, updated);
 
-      AuditLogger().log(
-        action: AuditAction.updated,
-        entityType: AuditEntity.student,
-        libraryId: libraryId,
-        entityId: widget.studentId,
-        details: {'name': _nameController.text.trim(), 'libraryId': libraryId},
-      ).ignore();
+      // Auto-release assigned desk if status is switched to Archived, Blocked, or Inactive
+      final shouldReleaseDesk = _membershipStatus == MembershipStatus.archived ||
+          _membershipStatus == MembershipStatus.blocked ||
+          _membershipStatus == MembershipStatus.inactive;
+      final oldSeatId = updated.seatId;
+      final oldSectionId = updated.sectionId;
+      if (shouldReleaseDesk && oldSeatId != null && oldSeatId.isNotEmpty) {
+        final batch = FirebaseFirestore.instance.batch();
+        if (oldSectionId != null && oldSectionId.isNotEmpty) {
+          final seatRef = FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('sections')
+              .doc(oldSectionId)
+              .collection('seats')
+              .doc(oldSeatId);
+          batch.update(seatRef, {
+            'status': 'available',
+            'isOccupied': false,
+            'studentId': null,
+            'studentName': null,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+        final studentRef = FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('students')
+            .doc(widget.studentId);
+        batch.update(studentRef, {
+          'previousSeatId': oldSeatId,
+          'previousSectionId': oldSectionId,
+          'seatId': null,
+          'sectionId': null,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+      }
 
+      if (!mounted) return;
       ref.invalidate(studentsStreamProvider);
 
       if (mounted) {
@@ -441,6 +473,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
           : Form(
               key: _formKey,
               child: ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Photo Avatar with Preview

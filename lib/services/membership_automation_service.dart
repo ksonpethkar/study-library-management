@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/expiry_notification_service.dart';
@@ -108,6 +109,14 @@ class MembershipAutomationService {
         }
       } catch (_) {}
 
+      bool autoReleaseSeat = true;
+      try {
+        final cancelDoc = await libRef.collection('settings').doc('cancellation_policy').get();
+        if (cancelDoc.exists && cancelDoc.data()?['autoReleaseSeat'] == false) {
+          autoReleaseSeat = false;
+        }
+      } catch (_) {}
+
       // Query all students who are currently active or in grace
       final studentsSnap = await libRef
           .collection('students')
@@ -119,6 +128,7 @@ class MembershipAutomationService {
 
       int checked = studentsSnap.docs.length;
       int enteredGrace = 0;
+      int currentInGrace = 0;
       int expired = 0;
       int releasedSeats = 0;
       final newlyReleasedSeats = <Map<String, String>>[];
@@ -161,19 +171,14 @@ class MembershipAutomationService {
                 ? planGraceDays[studentPlanId]!
                 : defaultGraceDays);
 
-        // Calculate grace end safely anchored to the current planEnd
-        DateTime graceEnd;
+        // Always anchor graceEnd to current effectiveGraceDays so policy changes reflect immediately
+        final DateTime graceEnd = planEnd.add(Duration(days: effectiveGraceDays));
+        DateTime? existingGraceEnd;
         final graceEndRaw = studentData['graceEndDate'];
         if (graceEndRaw is Timestamp) {
-          final parsed = graceEndRaw.toDate();
-          graceEnd = parsed.isAfter(planEnd) ? parsed : planEnd.add(Duration(days: effectiveGraceDays));
+          existingGraceEnd = graceEndRaw.toDate();
         } else if (graceEndRaw is String) {
-          final parsed = DateTime.tryParse(graceEndRaw);
-          graceEnd = (parsed != null && parsed.isAfter(planEnd))
-              ? parsed
-              : planEnd.add(Duration(days: effectiveGraceDays));
-        } else {
-          graceEnd = planEnd.add(Duration(days: effectiveGraceDays));
+          existingGraceEnd = DateTime.tryParse(graceEndRaw);
         }
 
         final currentStatus =
@@ -182,9 +187,10 @@ class MembershipAutomationService {
         final sectionId = studentData['sectionId'] as String?;
         final studentName = studentData['name'] as String? ?? 'Student';
         final studentUserId = studentData['userId'] as String? ?? doc.id;
-        final seatText = studentData['seatLabel'] != null
-            ? 'Seat #${studentData['seatLabel']}'
-            : (seatId != null && seatId.isNotEmpty ? 'Seat #$seatId' : 'your study desk');
+        final rawSeatLabel = (studentData['seatLabel'] ?? '').toString().trim();
+        final seatText = (rawSeatLabel.isNotEmpty || (seatId != null && seatId.isNotEmpty))
+            ? SeatHelper.formatDeskLabel(seatId: seatId ?? rawSeatLabel, rawLabel: rawSeatLabel)
+            : 'your study desk';
 
         // Multi-stage renewal tracking
         final remindedStages = List<String>.from(studentData['remindedStages'] as List<dynamic>? ?? []);
@@ -258,16 +264,18 @@ class MembershipAutomationService {
         }
 
         // ── SCENARIO A: Expired past grace period ──────────────────────────
-        // Only release seat if BOTH the plan and the grace period have elapsed.
-        if (now.isAfter(planEnd) && (now.isAfter(graceEnd) || now.isAtSameMomentAs(graceEnd))) {
+        // Date-only comparison matching RenewPlanScreen so midnight/timezone offsets don't hide grace/expired students.
+        if (todayMid.isAfter(planEndMid) &&
+            (todayMid.isAfter(graceEndMid) || todayMid.isAtSameMomentAs(graceEndMid))) {
           expired++;
           final studentUpdate = <String, dynamic>{
             'membershipStatus': MembershipStatus.expired.name,
             'updatedAt': FieldValue.serverTimestamp(),
           };
 
-          // Auto-release seat if assigned
-          if (seatId != null &&
+          // Auto-release seat if assigned and cancellation_policy.autoReleaseSeat is enabled
+          if (autoReleaseSeat &&
+              seatId != null &&
               seatId.isNotEmpty &&
               sectionId != null &&
               sectionId.isNotEmpty) {
@@ -287,6 +295,7 @@ class MembershipAutomationService {
             }));
 
             studentUpdate['seatId'] = null;
+            studentUpdate['seatLabel'] = null;
             studentUpdate['sectionId'] = null;
             studentUpdate['previousSeatId'] = seatId;
             studentUpdate['previousSectionId'] = sectionId;
@@ -302,8 +311,8 @@ class MembershipAutomationService {
 
           // Student Notification: Post-Grace Expiry & Seat Released
           libRef.collection('notifications').add({
-            'title': '❌ Seat Released & Pass Suspended',
-            'body': '$studentName, your grace period for $seatText has ended. The desk has been released to the library pool. Tap here to view available seats and renew your membership.',
+            'title': 'Desk Released — Grace Period Concluded',
+            'body': 'Dear $studentName, your grace period for $seatText has concluded, so the desk has been opened for other scholars. You are always welcome to renew anytime and choose a new desk.',
             'targetRole': 'student',
             'targetUserId': studentUserId,
             'type': 'seat_deallocated',
@@ -329,42 +338,56 @@ class MembershipAutomationService {
           }));
         }
         // ── SCENARIO B: Plan expired, currently in grace period ────────────
-        else if (now.isAfter(planEnd) &&
-            now.isBefore(graceEnd) &&
-            currentStatus != MembershipStatus.grace.name) {
-          enteredGrace++;
-          queueOp((b) => b.update(doc.reference, {
-            'membershipStatus': MembershipStatus.grace.name,
-            'graceEndDate': Timestamp.fromDate(graceEnd),
-            'updatedAt': FieldValue.serverTimestamp(),
-          }));
+        else if (todayMid.isAfter(planEndMid) && todayMid.isBefore(graceEndMid)) {
+          currentInGrace++;
+          if (currentStatus != MembershipStatus.grace.name) {
+            enteredGrace++;
+            queueOp((b) => b.update(doc.reference, {
+              'membershipStatus': MembershipStatus.grace.name,
+              'graceEndDate': Timestamp.fromDate(graceEnd),
+              if ((seatId == null || seatId.isEmpty) && rawSeatLabel.isNotEmpty) 'seatLabel': null,
+              'updatedAt': FieldValue.serverTimestamp(),
+            }));
 
-          // Student Notification: Entered Grace Period
-          final formattedGraceEnd = DateFormat('dd MMM yyyy').format(graceEnd);
-          libRef.collection('notifications').add({
-            'title': '⏳ Plan Expired — Seat Held in Grace Period',
-            'body': '$studentName, your study plan expired today. Your desk ($seatText) is temporarily reserved for you until $formattedGraceEnd under our grace policy. Renew now to retain your seat!',
-            'targetRole': 'student',
-            'targetUserId': studentUserId,
-            'type': 'entered_grace',
-            'actionRoute': '/student/renew',
-            'read': false,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+            // Student Notification: Entered Grace Period
+            final formattedGraceEnd = DateFormat('dd MMM yyyy').format(graceEnd);
+            libRef.collection('notifications').add({
+              'title': '⏳ Plan Expired — Seat Held in Grace Period',
+              'body': '$studentName, your study plan expired today. Your desk ($seatText) is temporarily reserved for you until $formattedGraceEnd under our grace policy. Renew now to retain your seat!',
+              'targetRole': 'student',
+              'targetUserId': studentUserId,
+              'type': 'entered_grace',
+              'actionRoute': '/student/renew',
+              'read': false,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
 
-          // Write audit log entry
-          final auditRef = libRef.collection('audit_log').doc();
-          queueOp((b) => b.set(auditRef, {
-            'action': 'updated',
-            'entityType': 'student',
-            'entityId': doc.id,
-            'userId': 'system_automation',
-            'timestamp': FieldValue.serverTimestamp(),
-            'details': {
-              'studentName': studentName,
-              'note': 'Plan expired. Entered grace period until ${graceEnd.toLocal().toString().split(" ")[0]}',
-            },
-          }));
+            // Write audit log entry
+            final auditRef = libRef.collection('audit_log').doc();
+            queueOp((b) => b.set(auditRef, {
+              'action': 'updated',
+              'entityType': 'student',
+              'entityId': doc.id,
+              'userId': 'system_automation',
+              'timestamp': FieldValue.serverTimestamp(),
+              'details': {
+                'studentName': studentName,
+                'note': 'Plan expired. Entered grace period until ${graceEnd.toLocal().toString().split(" ")[0]}',
+              },
+            }));
+          } else {
+            // Already in grace: sync graceEndDate if policy changed, and heal stale seatLabel if seatId is null
+            final graceChanged = existingGraceEnd == null ||
+                existingGraceEnd.difference(graceEnd).inMinutes.abs() > 1;
+            final staleLabel = (seatId == null || seatId.isEmpty) && rawSeatLabel.isNotEmpty;
+            if (graceChanged || staleLabel) {
+              queueOp((b) => b.update(doc.reference, {
+                if (graceChanged) 'graceEndDate': Timestamp.fromDate(graceEnd),
+                if (staleLabel) 'seatLabel': null,
+                'updatedAt': FieldValue.serverTimestamp(),
+              }));
+            }
+          }
         }
       }
 
@@ -411,7 +434,8 @@ class MembershipAutomationService {
       final report = <String, dynamic>{
         'runAt': now.toIso8601String(),
         'totalChecked': checked,
-        'totalGrace': enteredGrace,
+        'totalGrace': currentInGrace,
+        'enteredGrace': enteredGrace,
         'totalExpired': expired,
         'totalReleasedSeats': releasedSeats,
         'source': 'client_automation_service',

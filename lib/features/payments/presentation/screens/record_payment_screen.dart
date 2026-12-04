@@ -13,11 +13,15 @@ import 'package:study_library/features/receipts/data/repositories/receipt_reposi
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/core/widgets/validated_text_field.dart';
 import 'package:study_library/core/utils/app_validators.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/services/messaging_hub_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
+import 'package:study_library/models/wallet_transaction_model.dart';
+import 'package:study_library/services/wallet_ledger_service.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
@@ -161,9 +165,22 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   double get _payingAmount => double.tryParse(_amountController.text) ?? 0.0;
 
+  double get _netPayableAfterWallet =>
+      (_effectiveTotalFee - _appliedWalletCredit).clamp(0.0, 99999.0);
+
   double get _calculatedRemainingDue {
-    final diff = _effectiveTotalFee - _payingAmount;
+    final diff = _effectiveTotalFee - _payingAmount - _appliedWalletCredit;
     return diff > 0 ? diff : 0.0;
+  }
+
+  void _syncAmountForTotal(double newTotal) {
+    if (_studentWalletBalance > 0 && _appliedWalletCredit > 0) {
+      _appliedWalletCredit = _studentWalletBalance.clamp(0.0, newTotal);
+    }
+    if (!_isPartialPayment) {
+      final net = (newTotal - _appliedWalletCredit).clamp(0.0, 99999.0);
+      _amountController.text = net.round().toString();
+    }
   }
 
   void _togglePowerSurcharge(bool enabled) {
@@ -174,9 +191,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           ? (currentTotal + _powerSurchargeAmount)
           : (currentTotal - _powerSurchargeAmount).clamp(0.0, double.infinity);
       _totalFeeController.text = newTotal.round().toString();
-      if (!_isPartialPayment) {
-        _amountController.text = newTotal.round().toString();
-      }
+      _syncAmountForTotal(newTotal);
     });
   }
 
@@ -263,24 +278,35 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             _selectedPlanName = data['customPlanName'] as String;
           }
           if (data['customPlanFee'] != null && _totalFeeController.text.isEmpty) {
-            final cFee = (data['customPlanFee'] as num).toDouble();
+            final rawFee = data['customPlanFee'];
+            final cFee = rawFee is num ? rawFee.toDouble() : (double.tryParse(rawFee.toString()) ?? 0.0);
             _totalFeeController.text = cFee.toStringAsFixed(0);
             if (!_isPartialPayment) _amountController.text = cFee.toStringAsFixed(0);
           }
           if (data['hasPowerSurcharge'] == true) {
             _hasPowerSurcharge = true;
             if (data['powerSurchargeAmount'] != null) {
-              _powerSurchargeAmount = (data['powerSurchargeAmount'] as num).toDouble();
+              final rawPower = data['powerSurchargeAmount'];
+              _powerSurchargeAmount = rawPower is num ? rawPower.toDouble() : (double.tryParse(rawPower.toString()) ?? 0.0);
             }
           }
           if (data['isStickyCustomPrice'] == true) {
             _isStickyCustomPrice = true;
           }
           if (data['customDiscountReason'] != null) {
-            _discountReasonController.text = data['customDiscountReason'] as String;
+            _discountReasonController.text = data['customDiscountReason'].toString();
           }
           if (data['walletBalance'] != null) {
-            _studentWalletBalance = (data['walletBalance'] as num).toDouble();
+            final rawWallet = data['walletBalance'];
+            _studentWalletBalance = rawWallet is num ? rawWallet.toDouble() : (double.tryParse(rawWallet.toString()) ?? 0.0);
+            if (_studentWalletBalance > 0 && _appliedWalletCredit == 0) {
+              final total = _effectiveTotalFee;
+              if (total > 0) {
+                _appliedWalletCredit = _studentWalletBalance.clamp(0.0, total);
+                final netPayable = (total - _appliedWalletCredit).clamp(0.0, 99999.0);
+                _amountController.text = netPayable.toStringAsFixed(0);
+              }
+            }
           }
           if (hasActivePlanDue) {
             _extendValidity = false; // Paying current plan due does not advance expiry
@@ -322,6 +348,65 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     } catch (_) {
       if (mounted) setState(() => _isLoadingStudent = false);
     }
+  }
+
+  void _showEditAppliedWalletDialog() {
+    final maxAllowed = _effectiveTotalFee > 0
+        ? _studentWalletBalance.clamp(0.0, _effectiveTotalFee)
+        : _studentWalletBalance;
+    final ctrl = TextEditingController(text: _appliedWalletCredit.toStringAsFixed(0));
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Adjust Wallet Credit to Use', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Available Wallet: ₹${_studentWalletBalance.toStringAsFixed(0)} • Max usable on this bill: ₹${maxAllowed.toStringAsFixed(0)}',
+              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Wallet Credit to Apply (₹)',
+                prefixText: '₹ ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _appliedWalletCredit = 0.0;
+                _amountController.text = _effectiveTotalFee.clamp(0.0, 99999.0).toStringAsFixed(0);
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Don\'t Use (₹0)'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final raw = double.tryParse(ctrl.text.trim()) ?? 0.0;
+              final clamped = raw.clamp(0.0, maxAllowed);
+              setState(() {
+                _appliedWalletCredit = clamped;
+                final netPayable = (_effectiveTotalFee - _appliedWalletCredit).clamp(0.0, 99999.0);
+                _amountController.text = netPayable.toStringAsFixed(0);
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _applyWalletCredit() {
@@ -370,7 +455,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               .doc('grace_period')
               .get();
           if (graceDoc.exists && graceDoc.data() != null) {
-            resolvedGrace = (graceDoc.data()!['defaultGraceDays'] as num?)?.toInt() ?? resolvedGrace;
+            resolvedGrace = AppDateUtils.resolveGraceDays(
+              graceDoc.data(),
+              fallback: resolvedGrace,
+            );
           }
         } catch (_) {}
 
@@ -1008,6 +1096,21 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           .doc(widget.studentId)
           .set(studentUpdates, SetOptions(merge: true));
 
+      if (_appliedWalletCredit > 0) {
+        final remainingWallet =
+            (_studentWalletBalance - _appliedWalletCredit).clamp(0.0, double.infinity);
+        await WalletLedgerService.recordTransaction(
+          libraryId: libraryId,
+          studentId: widget.studentId,
+          type: WalletTxType.renewalApplied,
+          amountDelta: -_appliedWalletCredit,
+          balanceAfter: remainingWallet,
+          title: 'Applied on Fee Payment ($effectivePlanName)',
+          reason: receiptNumber.isNotEmpty ? 'Receipt #$receiptNumber' : null,
+          sourceId: receiptNumber.isNotEmpty ? receiptNumber : null,
+        );
+      }
+
       // 6. Update Monthly Revenue Aggregate only if ReceiptRepository did not already apply it
       if (!_generateReceipt && amount > 0) {
         ReceiptRepository.applyRevenueAggregateDelta(
@@ -1262,7 +1365,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Record Payment'),
+        title: Text(AppLocalizations.of(context)?.recordPaymentTitle ?? 'Record Payment'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -1278,6 +1381,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(
                 16,
                 16,
@@ -1387,7 +1491,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                           ),
                                           Text(
                                             _appliedWalletCredit > 0
-                                                ? 'Net payable reduced from ₹${_effectiveTotalFee.toStringAsFixed(0)} to ₹${_amountController.text}.'
+                                                ? 'Net payable: ₹${_netPayableAfterWallet.toStringAsFixed(0)} • Remaining wallet: ₹${(_studentWalletBalance - _appliedWalletCredit).clamp(0.0, 999999.0).toStringAsFixed(0)}'
                                                 : 'Previous cycle surplus available. Tap to apply as discount on this renewal.',
                                             style: TextStyle(
                                               fontSize: 11,
@@ -1407,6 +1511,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                         ),
                                         onPressed: _applyWalletCredit,
                                         child: const Text('Apply Credit', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                      )
+                                    else
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(0xFF15803D),
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        ),
+                                        onPressed: _showEditAppliedWalletDialog,
+                                        icon: const Icon(Icons.edit_rounded, size: 14),
+                                        label: const Text('Adjust', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                                       ),
                                   ],
                                 ),
@@ -1571,8 +1686,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                               _extendValidity = true;
                               final fee = _effectiveTotalFee;
                               if (fee > 0) {
-                                _amountController.text = fee.toStringAsFixed(0);
                                 _totalFeeController.text = fee.toStringAsFixed(0);
+                                _syncAmountForTotal(fee);
                               }
                             }
                           });
@@ -1621,15 +1736,20 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                             if (val == null) return;
                             setState(() {
                               _selectedPlanId = val;
+                              // Switching to a new plan extends validity from current expiry + 1d
+                              if (val != _selectedPlanId || (widget.pendingDue ?? 0) <= 0) {
+                                _extendValidity = true;
+                                _customStartDate = null;
+                                _customCustomExpiryDate = null;
+                              }
                               if (val != 'custom') {
                                 final matching = plans.where((p) => p.id == val);
                                 if (matching.isNotEmpty) {
                                   final p = matching.first;
                                   _selectedPlanName = p.name;
-                                  _totalFeeController.text = p.price.toStringAsFixed(0);
-                                  if (!_isPartialPayment) {
-                                    _amountController.text = p.price.toStringAsFixed(0);
-                                  }
+                                  final totalWithSurcharge = p.price + (_hasPowerSurcharge ? _powerSurchargeAmount : 0.0);
+                                  _totalFeeController.text = totalWithSurcharge.toStringAsFixed(0);
+                                  _syncAmountForTotal(totalWithSurcharge);
                                 }
                               } else {
                                 _selectedPlanName = _customPlanNameController.text.trim().isNotEmpty
@@ -1650,6 +1770,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                           final matching = plans.where((p) => p.id == _selectedPlanId);
                           if (matching.isEmpty) return const SizedBox.shrink();
                           final plan = matching.first;
+                          final now = DateTime.now();
+                          final today = DateTime(now.year, now.month, now.day);
+                          final isGapReAdmission = _studentPlanEndDate != null &&
+                              today.difference(DateTime(_studentPlanEndDate!.year, _studentPlanEndDate!.month, _studentPlanEndDate!.day)).inDays > 30;
+                          if (_studentPlanEndDate != null && !isGapReAdmission) {
+                            // Active / expiring-today / grace renewal: never show "Returning After Gap" proration
+                            return const SizedBox.shrink();
+                          }
                           final start = _getEffectiveStartDate();
                           final smartCalc = PlanCalculatorService.calculateSmartPlan(
                             plan: plan,
@@ -1711,9 +1839,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                     HapticFeedback.selectionClick();
                                     setState(() {
                                       _totalFeeController.text = proratedStr;
-                                      if (!_isPartialPayment) {
-                                        _amountController.text = proratedStr;
-                                      }
+                                      _syncAmountForTotal(smartCalc.proratedPrice);
                                     });
                                   },
                                 ),
@@ -2481,7 +2607,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                         setState(() {
                           _isPartialPayment = val;
                           if (!val) {
-                            _amountController.text = _effectiveTotalFee.toStringAsFixed(0);
+                            _amountController.text = _netPayableAfterWallet.round().toString();
                           }
                         });
                       },
@@ -2523,70 +2649,72 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       onChanged: (val) {
                         final num = double.tryParse(val) ?? 0.0;
                         setState(() {
-                          if (num > 0 && num < _effectiveTotalFee) {
+                          if (num > 0 && num < _netPayableAfterWallet) {
                             _isPartialPayment = true;
                           }
                         });
                       },
                       validator: (val) {
+                        final isWalletFull = _appliedWalletCredit >= _effectiveTotalFee && _effectiveTotalFee > 0;
                         final err = AppValidators.amount(
                           val,
                           required: true,
-                          min: 1.0,
+                          min: isWalletFull ? 0.0 : 1.0,
                           max: 99999.0,
                           label: 'Paying amount',
                         );
                         if (err != null) return err;
                         final num = double.tryParse(val!);
-                        if (_isPartialPayment && num != null && num > _effectiveTotalFee) {
-                          return 'Paying amount cannot exceed total fee';
+                        if (_isPartialPayment && num != null && num > _netPayableAfterWallet) {
+                          return 'Paying amount cannot exceed net payable (₹${_netPayableAfterWallet.toStringAsFixed(0)})';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 6),
 
-                    // 1-Tap Quick Amount Chips (Clean whole-rupee rounding)
+                    // 1-Tap Quick Amount Chips (Wallet-aware whole-rupee rounding)
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
                         ActionChip(
                           avatar: const Icon(Icons.done_all_rounded, size: 16),
-                          label: Text('Full: ₹${_effectiveTotalFee.toStringAsFixed(0)}'),
+                          label: Text('Full: ₹${_netPayableAfterWallet.toStringAsFixed(0)}'),
                           onPressed: () {
                             setState(() {
-                              _amountController.text = _effectiveTotalFee.round().toString();
+                              _isPartialPayment = false;
+                              _amountController.text = _netPayableAfterWallet.round().toString();
                             });
                           },
                         ),
                         ActionChip(
                           avatar: const Icon(Icons.pie_chart_outline_rounded, size: 16),
-                          label: Text('50%: ₹${(_effectiveTotalFee * 0.5).round()}'),
+                          label: Text('50%: ₹${(_netPayableAfterWallet * 0.5).round()}'),
                           onPressed: () {
                             setState(() {
                               _isPartialPayment = true;
-                              _amountController.text = (_effectiveTotalFee * 0.5).round().toString();
+                              _amountController.text = (_netPayableAfterWallet * 0.5).round().toString();
                             });
                           },
                         ),
                         ActionChip(
                           avatar: const Icon(Icons.calendar_today_rounded, size: 16),
-                          label: Text('25%: ₹${(_effectiveTotalFee * 0.25).round()}'),
+                          label: Text('25%: ₹${(_netPayableAfterWallet * 0.25).round()}'),
                           onPressed: () {
                             setState(() {
                               _isPartialPayment = true;
-                              _amountController.text = (_effectiveTotalFee * 0.25).round().toString();
+                              _amountController.text = (_netPayableAfterWallet * 0.25).round().toString();
                             });
                           },
                         ),
                         ActionChip(
                           avatar: const Icon(Icons.hourglass_top_rounded, size: 16),
-                          label: Text('75%: ₹${(_effectiveTotalFee * 0.75).round()}'),
+                          label: Text('75%: ₹${(_netPayableAfterWallet * 0.75).round()}'),
                           onPressed: () {
                             setState(() {
                               _isPartialPayment = true;
-                              _amountController.text = (_effectiveTotalFee * 0.75).round().toString();
+                              _amountController.text = (_netPayableAfterWallet * 0.75).round().toString();
                             });
                           },
                         ),
@@ -2821,7 +2949,70 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       contentPadding: EdgeInsets.zero,
                       onChanged: (val) => setState(() => _generateReceipt = val),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
+
+                    // Itemized Fee & Validity Summary Card
+                    Builder(builder: (context) {
+                      final newStart = _getEffectiveStartDate();
+                      final newEnd = _calculateNewExpiryDate(plans);
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Payment & Validity Summary',
+                              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Total Plan Fee:', style: TextStyle(fontSize: 12.5, color: Colors.grey)),
+                                Text('₹${_effectiveTotalFee.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                              ],
+                            ),
+                            if (_appliedWalletCredit > 0) ...[
+                              const SizedBox(height: 4),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Wallet Credit Applied:', style: TextStyle(fontSize: 12.5, color: Color(0xFF15803D))),
+                                  Text('-₹${_appliedWalletCredit.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF15803D))),
+                                ],
+                              ),
+                            ],
+                            const Divider(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Net Payable:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                                Text('₹${_netPayableAfterWallet.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: theme.colorScheme.primary)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Validity Period:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                Text(
+                                  _extendValidity
+                                      ? '${DateFormat('dd MMM yy').format(newStart)} → ${DateFormat('dd MMM yy').format(newEnd)}'
+                                      : 'Remains till ${DateFormat('dd MMM yy').format(_studentPlanEndDate ?? newEnd)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 18),
 
                     SizedBox(
                       width: double.infinity,

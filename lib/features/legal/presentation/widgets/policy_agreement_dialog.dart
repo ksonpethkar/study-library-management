@@ -165,8 +165,13 @@ class _PolicyAgreementDialogState extends State<PolicyAgreementDialog>
     final policyVersion = widget.policyUpdatedAt.toIso8601String();
 
     try {
-      // 1. Update Student document in Firestore
-      await FirebaseFirestore.instance.collection('students').doc(widget.student.id).update({
+      // 1. Update Student document in Firestore (multi-tenant scoped)
+      final studentRef = FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(widget.library.id)
+          .collection('students')
+          .doc(widget.student.id);
+      await studentRef.update({
         'lastAcceptedPolicyAt': nowIso,
         'acceptedPolicyVersion': policyVersion,
         'customFields.lastAcceptedPolicyAt': nowIso,
@@ -175,9 +180,7 @@ class _PolicyAgreementDialogState extends State<PolicyAgreementDialog>
       });
 
       // 2. Append permanent legal audit log in student's subcollection
-      await FirebaseFirestore.instance
-          .collection('students')
-          .doc(widget.student.id)
+      await studentRef
           .collection('policy_consents')
           .add({
         'acceptedAt': FieldValue.serverTimestamp(),

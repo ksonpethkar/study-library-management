@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:study_library/core/sentinel/sentinel_models.dart';
@@ -11,16 +13,29 @@ class TelemetryService {
   TelemetryService._();
 
   static bool _initialized = false;
+  static String _appVersion = '';
+  static String _buildNumber = '';
+  static String _activeUid = '';
+  static String _activeRole = '';
+  static String _activeLibraryId = '';
+  static final Set<String> _reportedSignatures = <String>{};
 
   /// Initializes Crashlytics hooks and standard environment metadata across mobile and web.
   static Future<void> initialize({
     String? appVersion,
     String? buildNumber,
   }) async {
+    _appVersion = appVersion ?? '';
+    _buildNumber = buildNumber ?? '';
     try {
       // 1. Catch all Flutter framework errors (both Mobile and Web)
       FlutterError.onError = (FlutterErrorDetails details) {
         FlutterError.presentError(details);
+        _mirrorCrashToFirestore(
+          error: details.exceptionAsString(),
+          stack: details.stack?.toString() ?? '',
+          source: 'flutter_framework',
+        );
         if (!kIsWeb) {
           FirebaseCrashlytics.instance.recordFlutterFatalError(details);
         } else {
@@ -56,6 +71,11 @@ class TelemetryService {
 
       // 2. Catch async unhandled platform errors (both Mobile and Web)
       PlatformDispatcher.instance.onError = (error, stack) {
+        _mirrorCrashToFirestore(
+          error: error.toString(),
+          stack: stack.toString(),
+          source: 'platform_dispatcher',
+        );
         if (!kIsWeb) {
           FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         } else {
@@ -115,6 +135,9 @@ class TelemetryService {
     String? libraryId,
   }) async {
     if (!_initialized) return;
+    _activeUid = uid;
+    if (role != null && role.isNotEmpty) _activeRole = role;
+    if (libraryId != null && libraryId.isNotEmpty) _activeLibraryId = libraryId;
 
     try {
       if (!kIsWeb) {
@@ -149,6 +172,8 @@ class TelemetryService {
   /// Clears user context upon logout.
   static Future<void> clearUser() async {
     if (!_initialized) return;
+    _activeUid = '';
+    _activeRole = '';
 
     try {
       if (!kIsWeb) {
@@ -162,6 +187,7 @@ class TelemetryService {
   /// Updates current active library context.
   static Future<void> setLibrary(String libraryId) async {
     if (!_initialized) return;
+    if (libraryId.isNotEmpty) _activeLibraryId = libraryId;
 
     try {
       if (!kIsWeb) {
@@ -230,6 +256,57 @@ class TelemetryService {
         correlationId: correlationId,
         data: {'error': error.toString(), 'stack': stack?.toString()},
       );
+    }
+  }
+
+  /// Non-blocking, session-deduplicated crash mirror to Firestore `system_crashes`
+  /// so automated triage scripts can inspect readable error context in real time.
+  static void _mirrorCrashToFirestore({
+    required String error,
+    required String stack,
+    required String source,
+  }) {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      if (_reportedSignatures.length >= 25) return;
+
+      final cleanErr = error.trim();
+      if (cleanErr.isEmpty) return;
+
+      // Ignore benign noise or network cancellations
+      if (cleanErr.contains('RenderFlex overflowed') && !kReleaseMode) return;
+
+      final sigInput = '${cleanErr.length > 160 ? cleanErr.substring(0, 160) : cleanErr}|$_appVersion';
+      int hash = 0x811c9dc5;
+      for (final codeUnit in sigInput.codeUnits) {
+        hash ^= codeUnit;
+        hash = (hash * 0x01000193) & 0xFFFFFFFF;
+      }
+      final docId = 'err_${hash.toRadixString(16).padLeft(8, '0')}';
+
+      if (!_reportedSignatures.add(docId)) return;
+
+      final safeErr = cleanErr.length > 1000 ? cleanErr.substring(0, 1000) : cleanErr;
+      final safeStack = stack.length > 4000 ? stack.substring(0, 4000) : stack;
+      final platformName = kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
+
+      FirebaseFirestore.instance.collection('system_crashes').doc(docId).set({
+        'errorMessage': safeErr,
+        'stackTrace': safeStack,
+        'source': source,
+        'platform': platformName,
+        'appVersion': _appVersion,
+        'buildNumber': _buildNumber,
+        'libraryId': _activeLibraryId,
+        'userRole': _activeRole,
+        'uid': _activeUid.isNotEmpty ? _activeUid : user.uid,
+        'status': 'open',
+        'occurrences': FieldValue.increment(1),
+        'lastSeenAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)).catchError((_) {});
+    } catch (_) {
+      // Never allow telemetry mirroring to cause a secondary crash
     }
   }
 }

@@ -15,7 +15,7 @@ final seatRepositoryProvider = Provider<SeatRepository>((ref) {
 final sectionsProvider = StreamProvider<List<SectionModel>>((ref) {
   final repository = ref.watch(seatRepositoryProvider);
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty) return Stream.value([]);
+  if (libraryId.isEmpty) return Stream.value(<SectionModel>[]).asBroadcastStream();
   return repository.getSections(libraryId);
 });
 
@@ -25,14 +25,14 @@ final seatsProvider = StreamProvider.family<List<SeatModel>, String>((
 ) {
   final repository = ref.watch(seatRepositoryProvider);
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty) return Stream.value([]);
+  if (libraryId.isEmpty) return Stream.value(<SeatModel>[]).asBroadcastStream();
   return repository.getSeats(libraryId, sectionId);
 });
 
 final availableSeatsProvider = StreamProvider<List<SeatModel>>((ref) {
   final repository = ref.watch(seatRepositoryProvider);
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty) return Stream.value([]);
+  if (libraryId.isEmpty) return Stream.value(<SeatModel>[]).asBroadcastStream();
   return repository.getAvailableSeats(libraryId);
 });
 
@@ -69,7 +69,8 @@ final occupancyProvider = StreamProvider<Map<String, int>>((ref) async* {
     final maintenanceSeatKeys = <String>{};
 
     for (final s in students) {
-      if ((s.membershipStatus == MembershipStatus.active || s.membershipStatus == MembershipStatus.grace) &&
+      final effStatus = s.effectiveMembershipStatus;
+      if ((effStatus == MembershipStatus.active || effStatus == MembershipStatus.grace) &&
           s.seatId != null &&
           s.seatId!.isNotEmpty) {
         // Normalize seat key using SeatHelper so legacy/composite keys map consistently

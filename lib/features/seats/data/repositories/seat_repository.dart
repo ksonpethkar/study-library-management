@@ -734,8 +734,6 @@ class SeatRepository {
     required String studentId,
   }) async {
     try {
-      final batch = _firestore.batch();
-
       final seatRef = _firestore
           .collection(FirestorePaths.libraries)
           .doc(libraryId)
@@ -744,35 +742,48 @@ class SeatRepository {
           .collection(FirestorePaths.seats)
           .doc(seatId);
 
-      batch.update(seatRef, {
-        'status': SeatStatus.available.name,
-        'studentId': null,
-        'studentName': FieldValue.delete(),
-        'assignedAt': FieldValue.delete(),
-        'vacatedAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-
       final studentRef = _firestore
           .collection(FirestorePaths.libraries)
           .doc(libraryId)
           .collection(FirestorePaths.students)
           .doc(studentId);
 
-      batch.update(studentRef, {
-        'seatId': null,
-        'seatNumber': FieldValue.delete(),
-        'seatLabel': FieldValue.delete(),
-        'assignedSeat': FieldValue.delete(),
-        'seat': FieldValue.delete(),
-        'sectionId': null,
-        'sectionName': FieldValue.delete(),
-        'previousSeatId': seatId,
-        'previousSectionId': sectionId,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      await _firestore.runTransaction((tx) async {
+        final seatSnap = await tx.get(seatRef);
+        if (seatSnap.exists) {
+          final seatData = seatSnap.data() ?? {};
+          final currentOccupant = seatData['studentId'] as String?;
+          // Only vacate the seat if it is still held by this student (or already empty)
+          if (currentOccupant == null || currentOccupant.isEmpty || currentOccupant == studentId) {
+            tx.update(seatRef, {
+              'status': SeatStatus.available.name,
+              'studentId': null,
+              'studentName': FieldValue.delete(),
+              'assignedAt': FieldValue.delete(),
+              'vacatedAt': FieldValue.serverTimestamp(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          }
+        }
 
-      await batch.commit();
+        if (studentId.isNotEmpty) {
+          final studentSnap = await tx.get(studentRef);
+          if (studentSnap.exists) {
+            tx.update(studentRef, {
+              'seatId': null,
+              'seatNumber': FieldValue.delete(),
+              'seatLabel': FieldValue.delete(),
+              'assignedSeat': FieldValue.delete(),
+              'seat': FieldValue.delete(),
+              'sectionId': null,
+              'sectionName': FieldValue.delete(),
+              'previousSeatId': seatId,
+              'previousSectionId': sectionId,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          }
+        }
+      });
 
       // Dispatch in-app notification to student
       if (studentId.isNotEmpty) {
@@ -1141,11 +1152,14 @@ class SeatRepository {
           throw Exception('This desk is temporarily reserved by another student. Please select an available desk.');
         }
 
+        final cleanCandidateName = candidateName.trim();
         tx.update(seatRef, {
           'status': SeatStatus.reserved.name,
           'reservationType': 'admission_soft_lock',
           'reservedCandidateId': candidateId,
-          'reservedCandidateName': FieldValue.delete(),
+          'reservedCandidateName': cleanCandidateName.isNotEmpty
+              ? cleanCandidateName
+              : FieldValue.delete(),
           'reservationExpiresAt': Timestamp.fromDate(DateTime.now().add(duration)),
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -1484,7 +1498,7 @@ class SeatRepository {
   Stream<List<SeatModel>> getAvailableSeats(
     String libraryId, {
     GenderRestriction? gender,
-  }) async* {
+  }) {
     Query query = _firestore
         .collectionGroup(FirestorePaths.seats)
         .where('libraryId', isEqualTo: libraryId)
@@ -1494,7 +1508,7 @@ class SeatRepository {
       query = query.where('genderRestriction', isEqualTo: gender.name);
     }
 
-    yield* query.snapshots().map((snapshot) {
+    return query.snapshots().handleError((_) {}).map((snapshot) {
       final list = snapshot.docs
           .map(
             (doc) => SeatModel.fromJson({

@@ -102,13 +102,14 @@ class PosterConfigService {
       AmenityCatalog.toStructuredAmenities(AmenityCatalog.safeDefaultLabels);
 
   static Stream<PosterLayoutConfig> streamPosterConfig(String libraryId) {
-    if (libraryId.isEmpty) return Stream.value(const PosterLayoutConfig());
+    if (libraryId.isEmpty) return Stream<PosterLayoutConfig>.value(const PosterLayoutConfig()).asBroadcastStream();
     return FirebaseFirestore.instance
         .collection('libraries')
         .doc(libraryId)
         .collection('settings')
         .doc('poster')
         .snapshots()
+        .handleError((_) {})
         .map((snap) => PosterLayoutConfig.fromJson(snap.data()));
   }
 
@@ -142,11 +143,12 @@ class PosterConfigService {
   }
 
   static Stream<List<Map<String, dynamic>>> streamAmenities(String libraryId) {
-    if (libraryId.isEmpty) return Stream.value(defaultAmenities);
+    if (libraryId.isEmpty) return Stream<List<Map<String, dynamic>>>.value(defaultAmenities).asBroadcastStream();
     return FirebaseFirestore.instance
         .collection('libraries')
         .doc(libraryId)
         .snapshots()
+        .handleError((_) {})
         .map((snap) {
       if (!snap.exists || snap.data() == null) return defaultAmenities;
       return _extractLibraryAmenities(libraryId, snap.data());

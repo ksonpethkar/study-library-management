@@ -18,7 +18,7 @@ final studentRepositoryProvider = Provider<StudentRepository>((ref) {
 final studentsStreamProvider = StreamProvider<List<StudentModel>>((ref) {
   final repository = ref.watch(studentRepositoryProvider);
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty) return Stream.value([]);
+  if (libraryId.isEmpty) return Stream<List<StudentModel>>.value([]).asBroadcastStream();
   return repository.getStudents(libraryId);
 });
 
@@ -47,7 +47,7 @@ final Set<String> _healedStudentSessions = {};
 /// Yields cached StudentModel instantly (<5ms) for offline access in basements / low connectivity.
 final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  final user = FirebaseAuth.instance.currentUser;
+  final user = ref.watch(currentUserProvider) ?? FirebaseAuth.instance.currentUser;
   if (libraryId.isEmpty || user == null) {
     yield null;
     return;
@@ -115,7 +115,8 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
           .doc(libraryId)
           .collection('students')
           .doc(knownDocId)
-          .snapshots();
+          .snapshots()
+        .handleError((_) {});
 
       bool receivedDoc = false;
       await for (final docSnap in docStream.handleError((e) {
@@ -151,7 +152,8 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
         .collection('students')
         .where('userId', isEqualTo: uid)
         .limit(1)
-        .snapshots();
+        .snapshots()
+        .handleError((_) {});
 
     await for (final snap in stream.handleError((dynamic error) {
       debugPrint('currentStudentProvider query stream handled error: $error');
@@ -172,10 +174,11 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
           await prefs.setString(cacheKey, jsonEncode(model.toJson()));
         } catch (_) {}
         yield model;
-        return;
+      } else {
+        break;
       }
-      break;
     }
+    if (lastKnownModel != null) return;
   } catch (err) {
     debugPrint('currentStudentProvider query error absorbed: $err');
   }
@@ -221,7 +224,7 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
 /// Stream of a specific student by studentId
 final studentDetailProvider = StreamProvider.family<StudentModel?, String>((ref, studentId) {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty || studentId.isEmpty) return Stream.value(null);
+  if (libraryId.isEmpty || studentId.isEmpty) return Stream<StudentModel?>.value(null).asBroadcastStream();
 
   return FirebaseFirestore.instance
       .collection('libraries')
@@ -273,7 +276,8 @@ final studentPendingSeatChangeProvider = StreamProvider<Map<String, dynamic>?>((
         .collection('requests')
         .where('userId', isEqualTo: effectiveUserId)
         .where('type', isEqualTo: 'seat_change')
-        .snapshots();
+        .snapshots()
+        .handleError((_) {});
 
     await for (final snap in queryStream) {
       final docs = snap.docs.where((d) {
@@ -354,7 +358,8 @@ final studentPendingRenewalProvider = StreamProvider<Map<String, dynamic>?>((ref
         .collection('requests')
         .where('userId', isEqualTo: effectiveUserId)
         .where('type', isEqualTo: 'renewal')
-        .snapshots();
+        .snapshots()
+        .handleError((_) {});
 
     await for (final snap in queryStream) {
       final docs = snap.docs.where((d) {
@@ -433,7 +438,8 @@ final studentRecentRejectedRequestProvider = StreamProvider<Map<String, dynamic>
         .doc(libraryId)
         .collection('requests')
         .where('userId', isEqualTo: effectiveUserId)
-        .snapshots();
+        .snapshots()
+        .handleError((_) {});
 
     final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
 

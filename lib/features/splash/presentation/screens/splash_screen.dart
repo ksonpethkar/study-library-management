@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,12 +31,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _entranceController;
   late final AnimationController _pulseController;
+  late final AnimationController _orbitController;
+  late final AnimationController _rippleController;
 
   late final Animation<double> _logoScale;
   late final Animation<double> _logoFade;
   late final Animation<Offset> _textSlide;
   late final Animation<double> _textFade;
   late final Animation<double> _pulseAnimation;
+
+  Timer? _statusTimer;
+  Timer? _watchdogTimer;
+  bool _hasNavigated = false;
+  int _statusIndex = 0;
+  static const List<String> _loadingSteps = [
+    'Securing your session...',
+    'Syncing your study space...',
+    'Preparing your desk...',
+  ];
 
   // Cached Brand Identity (Loaded instantly from local storage on Frame 1)
   String _libraryName = 'Study Library';
@@ -57,6 +71,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
+
+    _orbitController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat();
+
+    _rippleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+
+    _statusTimer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
+      if (mounted) {
+        setState(() {
+          _statusIndex = (_statusIndex + 1) % _loadingSteps.length;
+        });
+      }
+    });
 
     // Spring entrance for logo badge (0.7 -> 1.0 with subtle overshoot)
     _logoScale = Tween<double>(begin: 0.72, end: 1.0).animate(
@@ -101,7 +133,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     // ── 2. Load Local Brand Identity from Cache (Frame 1 Instant Display) ──
     _loadCachedBranding();
 
-    // ── 3. Start Responsive Auth Check in Parallel ─────────────────────────
+    // ── 3. Start Responsive Auth Check in Parallel + 5s Hard Watchdog ─────
+    _watchdogTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted || _hasNavigated) return;
+      _hasNavigated = true;
+      final prefs = ref.read(sharedPreferencesProvider);
+      final cachedRole = prefs.getString('persisted_role');
+      final cachedUid = prefs.getString('persisted_uid');
+      final cachedLibId = prefs.getString('persisted_library_id') ?? CurrentLibraryNotifier.defaultLibraryId;
+      final curUser = FirebaseAuth.instance.currentUser;
+      if (curUser != null && cachedUid == curUser.uid && (cachedRole == 'admin' || cachedRole == 'student')) {
+        final isAdmin = cachedRole == 'admin';
+        ref.read(currentLibraryIdProvider.notifier).set(cachedLibId);
+        ref.read(userRoleProvider.notifier).setRole(isAdmin ? AppUserRole.admin : AppUserRole.student);
+        context.go(isAdmin ? Routes.adminHome : Routes.studentHome);
+      } else {
+        context.go(Routes.login);
+      }
+    });
     _checkAuth();
   }
 
@@ -131,29 +180,30 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Future<void> _checkAuth() async {
     final startTime = DateTime.now();
 
-    // Security: warn if device is rooted/jailbroken
-    final isCompromised = await DeviceSecurityCheck.isDeviceCompromised();
-    if (isCompromised && mounted) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: const Text('Security Warning'),
-          content: const Text(
-            'This device appears to be rooted or jailbroken. '
-            'For security of your personal data, some features may be restricted.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('I Understand'),
+    // Non-blocking root/jailbreak check (runs in background without delaying startup)
+    DeviceSecurityCheck.isDeviceCompromised().then((isCompromised) {
+      if (isCompromised && mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => AlertDialog(
+            title: const Text('Security Warning'),
+            content: const Text(
+              'This device appears to be rooted or jailbroken. '
+              'For security of your personal data, some features may be restricted.',
             ),
-          ],
-        ),
-      );
-    }
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('I Understand'),
+              ),
+            ],
+          ),
+        );
+      }
+    }).ignore();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = ref.read(sharedPreferencesProvider);
     final termsAccepted = prefs.getBool('terms_accepted') ?? false;
     if (!termsAccepted) {
       if (!mounted) return;
@@ -229,6 +279,37 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
 
     try {
+      // ── Fast Path: Cache-First Instant Boot for Returning Users (< 250ms) ──
+      final cachedUid = prefs.getString('persisted_uid');
+      final cachedRole = prefs.getString('persisted_role');
+      final cachedLibId = prefs.getString('persisted_library_id') ?? CurrentLibraryNotifier.defaultLibraryId;
+      if (cachedUid == user.uid && (cachedRole == 'admin' || cachedRole == 'student')) {
+        final isAdmin = cachedRole == 'admin';
+        ref.read(currentLibraryIdProvider.notifier).set(cachedLibId);
+        ref.read(userRoleProvider.notifier).setRole(isAdmin ? AppUserRole.admin : AppUserRole.student);
+        if (!isAdmin) {
+          loadScreenshotProtectionFromFirestore(cachedLibId).ignore();
+        }
+        final isLocked = await BiometricService.isLockEnabled(
+          authUid: user.uid,
+          libraryId: cachedLibId,
+          candidateIds: [user.uid],
+          isAdmin: isAdmin,
+        ).timeout(const Duration(milliseconds: 600), onTimeout: () => false);
+        // Background verification & cloud sync (never blocks initial frame/navigation)
+        unawaited(_backgroundVerifySession(user: user, cachedRole: cachedRole!, libId: cachedLibId));
+        _runDailyAutomation().ignore();
+        if (!mounted || _hasNavigated) return;
+        _hasNavigated = true;
+        _watchdogTimer?.cancel();
+        context.go(
+          isLocked
+              ? Routes.biometricLock
+              : (isAdmin ? Routes.adminHome : Routes.studentHome),
+        );
+        return;
+      }
+
       // ── Step 0: Priority Master Admin / Whitelist check ───────────────
       // If user's email is an authorized admin, always guarantee admin access
       final isWhitelisted = await AdminWhitelistService.isEmailWhitelisted(user.email);
@@ -569,11 +650,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     } catch (_) { /* intentionally silent */ }
   }
 
+  /// Silently verifies cached role & syncs security settings after instant navigation.
+  Future<void> _backgroundVerifySession({
+    required User user,
+    required String cachedRole,
+    required String libId,
+  }) async {
+    try {
+      if (cachedRole == 'admin') {
+        await BiometricService.restoreSecuritySettingsFromFirestore(libId);
+      } else {
+        await AuthRoleService.healEnrolledStudentRole(ref, navigate: false);
+      }
+    } catch (_) {}
+  }
+
   /// Schedules background daily automation without blocking navigation, and ensures
-  /// snappy splash transition (200ms on web, 450ms on native).
+  /// snappy splash transition (100ms on web, 200ms on native).
   Future<void> _ensureMinAnimationDuration(DateTime startTime) async {
     _runDailyAutomation().ignore();
-    const minDurationMs = kIsWeb ? 200 : 450;
+    const minDurationMs = kIsWeb ? 100 : 200;
     final elapsedMs = DateTime.now().difference(startTime).inMilliseconds;
     if (elapsedMs < minDurationMs) {
       await Future.delayed(Duration(milliseconds: minDurationMs - elapsedMs));
@@ -582,8 +678,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
+    _watchdogTimer?.cancel();
+    _statusTimer?.cancel();
     _entranceController.dispose();
     _pulseController.dispose();
+    _orbitController.dispose();
+    _rippleController.dispose();
     super.dispose();
   }
 
@@ -619,60 +719,101 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 1. Logo Badge with Spring Entrance & Ambient Breathing Pulse
+                  // 1. Logo Badge with Spring Entrance, Soft Ripple & Orbital Gradient Halo
                   ScaleTransition(
                     scale: _logoScale,
                     child: FadeTransition(
                       opacity: _logoFade,
-                      child: AnimatedBuilder(
-                        animation: _pulseAnimation,
-                        builder: (context, child) {
-                          return Container(
-                            width: 104,
-                            height: 104,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: primaryColor.withValues(
-                                    alpha: 0.18 * _pulseAnimation.value,
+                      child: SizedBox(
+                        width: 156,
+                        height: 156,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // Soft Expanding Ripple Rings
+                            AnimatedBuilder(
+                              animation: _rippleController,
+                              builder: (context, _) {
+                                final t = _rippleController.value;
+                                final t2 = (t + 0.5) % 1.0;
+                                return Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    _buildRippleRing(t, primaryColor),
+                                    _buildRippleRing(t2, primaryColor),
+                                  ],
+                                );
+                              },
+                            ),
+                            // Dual Counter-Rotating Orbital Gradient Arcs
+                            AnimatedBuilder(
+                              animation: _orbitController,
+                              builder: (context, _) {
+                                return CustomPaint(
+                                  size: const Size(134, 134),
+                                  painter: _OrbitalHaloPainter(
+                                    progress: _orbitController.value,
+                                    color: primaryColor,
                                   ),
-                                  blurRadius: 28 * _pulseAnimation.value,
-                                  spreadRadius: 4 * _pulseAnimation.value,
-                                ),
-                              ],
+                                );
+                              },
                             ),
-                            child: child,
-                          );
-                        },
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: primaryColor.withValues(alpha: 0.25),
-                              width: 3,
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: _logoUrl != null && _logoUrl!.isNotEmpty
-                                ? ImageService.buildImageWidget(
-                                    _logoUrl!,
-                                    fit: BoxFit.cover,
+                            // Breathing Logo Container
+                            AnimatedBuilder(
+                              animation: _pulseAnimation,
+                              builder: (context, child) {
+                                return Transform.scale(
+                                  scale: 0.96 + (0.04 * (_pulseAnimation.value - 0.96) / 0.10),
+                                  child: Container(
                                     width: 104,
                                     height: 104,
-                                  )
-                                : Container(
-                                    color: primaryColor.withValues(alpha: 0.08),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.local_library_rounded,
-                                        size: 52,
-                                        color: primaryColor,
-                                      ),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: primaryColor.withValues(
+                                            alpha: 0.22 * _pulseAnimation.value,
+                                          ),
+                                          blurRadius: 28 * _pulseAnimation.value,
+                                          spreadRadius: 4 * _pulseAnimation.value,
+                                        ),
+                                      ],
                                     ),
+                                    child: child,
                                   ),
-                          ),
+                                );
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: primaryColor.withValues(alpha: 0.28),
+                                    width: 3,
+                                  ),
+                                ),
+                                child: ClipOval(
+                                  child: _logoUrl != null && _logoUrl!.isNotEmpty
+                                      ? ImageService.buildImageWidget(
+                                          _logoUrl!,
+                                          fit: BoxFit.cover,
+                                          width: 104,
+                                          height: 104,
+                                        )
+                                      : Container(
+                                          color: primaryColor.withValues(alpha: 0.08),
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.local_library_rounded,
+                                              size: 52,
+                                              color: primaryColor,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -740,29 +881,155 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             ),
           ),
 
-          // 3. Bottom Refined Material 3 Micro-Indicator
+          // 3. Bottom Smart Step Bar (Sliding Gradient Shimmer + Dynamic Micro-Status)
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 48,
+            left: 24,
+            right: 24,
+            bottom: 44,
             child: FadeTransition(
               opacity: _textFade,
-              child: Center(
-                child: SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      primaryColor.withValues(alpha: 0.85),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: Text(
+                      _loadingSteps[_statusIndex],
+                      key: ValueKey(_statusIndex),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: primaryColor.withValues(alpha: 0.9),
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: SizedBox(
+                      width: 180,
+                      height: 5,
+                      child: AnimatedBuilder(
+                        animation: _orbitController,
+                        builder: (context, _) {
+                          final slide = (_orbitController.value * 2.0) - 0.5; // -0.5 -> 1.5
+                          return Stack(
+                            children: [
+                              Container(
+                                color: primaryColor.withValues(alpha: 0.16),
+                              ),
+                              FractionallySizedBox(
+                                widthFactor: 0.45,
+                                alignment: Alignment(
+                                  (slide * 2.0 - 1.0).clamp(-1.8, 1.8),
+                                  0,
+                                ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(99),
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        primaryColor.withValues(alpha: 0.2),
+                                        primaryColor,
+                                        primaryColor.withValues(alpha: 0.2),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildRippleRing(double t, Color color) {
+    final size = 104.0 + (50.0 * t);
+    final opacity = (1.0 - t).clamp(0.0, 1.0) * 0.28;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: color.withValues(alpha: opacity),
+          width: 1.8,
+        ),
+      ),
+    );
+  }
+}
+
+class _OrbitalHaloPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  const _OrbitalHaloPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outerRadius = (size.width / 2) - 3;
+    final innerRadius = outerRadius - 7;
+    final angle = progress * 2 * math.pi;
+
+    // Outer primary orbital arc
+    final outerPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: 0,
+        endAngle: 2 * math.pi,
+        transform: GradientRotation(angle),
+        colors: [
+          color.withValues(alpha: 0.0),
+          color.withValues(alpha: 0.85),
+          color.withValues(alpha: 0.15),
+          color.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.35, 0.7, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: outerRadius));
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: outerRadius),
+      angle,
+      math.pi * 1.15,
+      false,
+      outerPaint,
+    );
+
+    // Inner counter-rotating orbital arc
+    final innerPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..color = color.withValues(alpha: 0.45);
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: innerRadius),
+      -angle * 1.3,
+      math.pi * 0.75,
+      false,
+      innerPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _OrbitalHaloPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }

@@ -7,6 +7,7 @@ import 'package:study_library/models/holiday_model.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 export '../providers/holiday_providers.dart';
 import '../providers/holiday_providers.dart';
@@ -28,14 +29,14 @@ class _HolidayCalendarScreenState extends ConsumerState<HolidayCalendarScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Holiday'),
+        title: Text(AppLocalizations.of(context)?.deleteHolidayTitle ?? 'Delete Holiday'),
         content: Text(
           'Are you sure you want to delete "${holiday.reason}" on ${DateFormat('EEE, MMM d, yyyy').format(holiday.date)}?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -43,7 +44,7 @@ class _HolidayCalendarScreenState extends ConsumerState<HolidayCalendarScreen> {
               foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context)?.deleteLabel ?? 'Delete'),
           ),
         ],
       ),
@@ -60,12 +61,12 @@ class _HolidayCalendarScreenState extends ConsumerState<HolidayCalendarScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Extend Active Plans'),
+        title: Text(AppLocalizations.of(context)?.extendActivePlansTitle ?? 'Extend Active Plans'),
         content: Text(
           'Extend all active student memberships by +$days day${days > 1 ? 's' : ''} for "${holiday.reason}"?\n\nThis updates each active student\'s planEndDate and marks this holiday as extended.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel')),
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             icon: const Icon(Icons.event_available_rounded),

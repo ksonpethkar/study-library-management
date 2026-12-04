@@ -42,7 +42,7 @@ files.forEach(filePath => {
       setTimeout(function() {
         var el = document.getElementById('flutter-loader');
         if (el) el.remove();
-      }, 7000);
+      }, 35000);
     </script>
   </div>`;
 

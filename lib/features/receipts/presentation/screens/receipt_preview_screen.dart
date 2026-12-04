@@ -1,9 +1,11 @@
 import 'package:intl/intl.dart';
 import 'package:study_library/services/whatsapp_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:study_library/services/pdf_service.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -394,7 +396,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
             ),
             const SizedBox(width: 8),
 
-            // 3. Share / Copy Link Button
+            // 3. Share PDF Button (Direct PDF Share Sheet / Web Share API)
             Expanded(
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -408,7 +410,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
                 label: const FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    'Share Link',
+                    'Share PDF',
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
@@ -524,6 +526,22 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
     required Map<String, dynamic> data,
   }) async {
     try {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+              SizedBox(width: 12),
+              Text('Preparing PDF to share...'),
+            ],
+          ),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
       final bytes = await PdfService().generateReceiptPdf(
         receipt,
         student,
@@ -535,7 +553,38 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         section: data['section'] as SectionModel?,
       );
       final filename = 'Receipt_${receipt.receiptNumber}.pdf';
-      await Printing.sharePdf(bytes: bytes, filename: filename);
+      messenger.hideCurrentSnackBar();
+
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                name: filename,
+                mimeType: 'application/pdf',
+              ),
+            ],
+            subject: 'Fee Receipt - ${receipt.receiptNumber}',
+            text: 'Fee Receipt ${receipt.receiptNumber} • ${library.name}',
+          ),
+        );
+      } catch (shareErr) {
+        debugPrint('[ReceiptPreview] Direct SharePlus fallback: $shareErr');
+        if (kIsWeb) {
+          await Printing.sharePdf(bytes: bytes, filename: filename);
+          if (context.mounted) {
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Browser does not support direct file sharing — PDF downloaded instead.'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        } else {
+          await Printing.sharePdf(bytes: bytes, filename: filename);
+        }
+      }
     } catch (e) {
       if (context.mounted) {
         AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'receipt');

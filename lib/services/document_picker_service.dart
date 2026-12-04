@@ -151,7 +151,7 @@ class DocumentPickerService {
 
               if (isPdfFile) {
                 pickedDoc = await _processPickedPdf(
-                  context: context,
+                  context: (context != null && context.mounted) ? context : null,
                   pdfBytes: fileBytes,
                   fileName: platformFile.name,
                 );

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/sentinel/sentinel_models.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -117,8 +118,10 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     final dateStr = DateFormat('dd-MMM-yyyy HH:mm').format(DateTime.now());
     final statusEmoji = metrics.score >= 90 ? '🟢' : (metrics.score >= 70 ? '🟡' : '🔴');
 
+    final libName = ref.read(currentLibraryProvider).value?.name;
+    final reportTitle = (libName != null && libName.trim().isNotEmpty) ? libName.trim() : 'Study Library';
     final buffer = StringBuffer();
-    buffer.writeln('🛡️ *Cozy Corner System Health Report*');
+    buffer.writeln('🛡️ *$reportTitle — System Health Report*');
     buffer.writeln('📅 $dateStr');
     buffer.writeln('$statusEmoji *Health Score:* ${metrics.score.toStringAsFixed(0)}% (${metrics.statusText})');
     buffer.writeln('🚨 Critical Issues: ${metrics.criticalCount}');
@@ -146,7 +149,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
       }
     }
 
-    buffer.writeln('🔗 *Sentinel Live Dashboard:*');
+    buffer.writeln('🔗 *AI System Health Dashboard:*');
     buffer.writeln('https://study-lib-mgmt-2026.web.app/app/admin/sentinel');
 
     final url = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(buffer.toString())}');
@@ -188,16 +191,16 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               icon: const Icon(Icons.arrow_back),
               onPressed: () => _handleBackNavigation(context),
             ),
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Cozy Sentinel Guardian',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  AppLocalizations.of(context)?.cozySentinelTitle ?? 'AI System Guardian',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
                 Text(
-                  'प्रणाली सुरक्षा व निदान केंद्र (System Guardian)',
-                  style: TextStyle(fontSize: 11, color: Colors.white70),
+                  AppLocalizations.of(context)?.cozySentinelSub ?? 'प्रणाली सुरक्षा व निदान केंद्र (System Guardian)',
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
                 ),
               ],
             ),
@@ -394,7 +397,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Cozy Sentinel',
+                        'AI System Health',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -461,7 +464,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Sentinel AI Diagnostic Summary (बुद्धिमत्ता विश्लेषण)',
+                  'AI Diagnostic Summary (बुद्धिमत्ता विश्लेषण)',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 const SizedBox(height: 4),

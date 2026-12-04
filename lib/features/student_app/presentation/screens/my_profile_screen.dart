@@ -36,6 +36,8 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/core/widgets/dynamic_form_field_renderer.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
+import 'package:study_library/services/quick_actions_service.dart';
+import 'package:study_library/services/seat_widget_service.dart';
 
 class MyProfileScreen extends ConsumerStatefulWidget {
   const MyProfileScreen({super.key});
@@ -68,6 +70,16 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
           'photoUrl': photoUrl,
           'updatedAt': DateTime.now().toIso8601String(),
         });
+        final uidToSync = (student.userId != null && student.userId!.isNotEmpty)
+            ? student.userId!
+            : (FirebaseAuth.instance.currentUser?.uid ?? '');
+        if (uidToSync.isNotEmpty) {
+          FirebaseFirestore.instance.collection('users').doc(uidToSync).set({
+            'photoUrl': photoUrl,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true)).ignore();
+        }
+        if (!mounted) return;
         ref.invalidate(currentStudentProvider);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -188,10 +200,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.of(ctx).padding.bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,9 +425,9 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
 
   void _showAboutDialog(dynamic library) {
     final theme = Theme.of(context);
-    final libName = (library is LibraryModel && library.name.isNotEmpty) ? library.name : 'The Cozy Corner Study Centre';
-    final libAddress = (library is LibraryModel && library.address.isNotEmpty) ? library.address : 'Front Of Reliance Fashion Factory, Nath Road, Parli-431515';
-    final libContact = (library is LibraryModel && library.contact.isNotEmpty) ? library.contact : '+91 94032 43830';
+    final libName = (library is LibraryModel && library.name.isNotEmpty) ? library.name : 'Study Library';
+    final libAddress = (library is LibraryModel && library.address.isNotEmpty) ? library.address : 'Address not configured';
+    final libContact = (library is LibraryModel && library.contact.isNotEmpty) ? library.contact : 'Helpline not configured';
 
     showDialog(
       context: context,
@@ -455,7 +468,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
               children: [
                 const Icon(Icons.phone_outlined, size: 16, color: Colors.grey),
                 const SizedBox(width: 8),
-                Text(libContact, style: const TextStyle(fontSize: 12)),
+                Expanded(child: Text(libContact, style: const TextStyle(fontSize: 12))),
               ],
             ),
             if (library is LibraryModel && library.operatingHours.isNotEmpty) ...[
@@ -464,7 +477,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                 children: [
                   const Icon(Icons.schedule_outlined, size: 16, color: Colors.grey),
                   const SizedBox(width: 8),
-                  Text('Hours: ${library.operatingHours}', style: const TextStyle(fontSize: 12)),
+                  Expanded(child: Text('Hours: ${library.operatingHours}', style: const TextStyle(fontSize: 12))),
                 ],
               ),
             ],
@@ -479,9 +492,13 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('App Version', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  Text(
-                    'v${AppConstants.appVersion}+${AppConstants.buildNumber}',
-                    style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.bold),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'v${AppConstants.appVersion}+${AppConstants.buildNumber}',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(fontSize: 12, fontFamily: 'monospace', fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ],
               ),
@@ -504,6 +521,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -638,6 +656,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
     );
 
     if (confirm == true) {
+      if (!mounted) return;
       final currentLibId = ref.read(currentLibraryIdProvider);
       // 1. Sign out of auth repository first so FirebaseAuth.instance.currentUser becomes null
       try {
@@ -645,7 +664,10 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
       } catch (_) {
         await FirebaseAuth.instance.signOut();
       }
-      // 2. Clear role & cached preferences
+      // 2. Clear role, shortcuts, home widget & cached preferences
+      QuickActionsService.clearShortcuts();
+      await SeatWidgetService.clearWidget();
+      if (!mounted) return;
       ref.read(userRoleProvider.notifier).clear();
       ref.read(currentLibraryIdProvider.notifier).clear();
       final prefs = await SharedPreferences.getInstance();
@@ -676,7 +698,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
           tooltip: 'Back to Home',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('My Profile'),
+        title: Text(AppLocalizations.of(context)?.navProfile ?? 'My Profile'),
         centerTitle: true,
         actions: [
           if (studentAsync.value != null)
@@ -722,9 +744,11 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
           }
 
           final hasPhoto = student.photoUrl.isNotEmpty;
+          final libPrefix = ref.watch(currentLibraryProvider).value?.membershipPrefix;
+          final prefix = (libPrefix != null && libPrefix.isNotEmpty) ? libPrefix : 'CC';
           final membershipId = student.membershipNumber?.isNotEmpty == true
               ? student.membershipNumber!
-              : 'CC${student.id.length >= 8 ? student.id.substring(0, 8).toUpperCase() : student.id.toUpperCase()}';
+              : '$prefix${student.id.length >= 8 ? student.id.substring(0, 8).toUpperCase() : student.id.toUpperCase()}';
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
@@ -761,19 +785,25 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7).withValues(alpha: 0.3),
+                            color: (student.kycVerified ? const Color(0xFF0284C7) : const Color(0xFFF59E0B)).withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.5)),
+                            border: Border.all(
+                              color: (student.kycVerified ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B)).withValues(alpha: 0.5),
+                            ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.verified_rounded, size: 12, color: Color(0xFF38BDF8)),
-                              SizedBox(width: 4),
+                              Icon(
+                                student.kycVerified ? Icons.verified_rounded : Icons.pending_outlined,
+                                size: 12,
+                                color: student.kycVerified ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B),
+                              ),
+                              const SizedBox(width: 4),
                               Text(
-                                'VERIFIED STUDENT',
+                                student.kycVerified ? 'VERIFIED STUDENT' : 'KYC PENDING',
                                 style: TextStyle(
-                                  color: Color(0xFF38BDF8),
+                                  color: student.kycVerified ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 0.6,
@@ -950,10 +980,116 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                         ],
                       ],
                     ),
+                    if (student.dob != null &&
+                        student.dob!.month == DateTime.now().month &&
+                        student.dob!.day == DateTime.now().day) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          '🎂 Happy Birthday, Scholar!',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Live Pending Profile Update Request Banner (Current vs Requested)
+              if (libraryId.isNotEmpty)
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('libraries')
+                      .doc(libraryId)
+                      .collection('requests')
+                      .where('studentId', isEqualTo: student.id)
+                      .snapshots()
+                      .handleError((_) {}),
+                  builder: (context, reqSnap) {
+                    final docs = reqSnap.data?.docs ?? [];
+                    final pendingUpdates = docs.where((d) {
+                      final m = d.data();
+                      return (m['status'] ?? '').toString().toLowerCase() == 'pending' &&
+                          (m['type'] ?? '').toString().toLowerCase() == 'profile_update';
+                    }).toList();
+                    if (pendingUpdates.isEmpty) return const SizedBox.shrink();
+
+                    final reqData = pendingUpdates.first.data();
+                    final cur = reqData['currentData'] is Map ? Map<String, dynamic>.from(reqData['currentData'] as Map) : <String, dynamic>{};
+                    final prop = reqData['proposedData'] is Map ? Map<String, dynamic>.from(reqData['proposedData'] as Map) : <String, dynamic>{};
+                    final changedRows = <MapEntry<String, String>>[];
+                    const labels = {
+                      'fatherName': 'Father / Guardian',
+                      'bloodGroup': 'Blood Group',
+                      'email': 'Email',
+                      'emergencyContact': 'Emergency Contact',
+                      'address': 'Address',
+                      'pincode': 'Pincode',
+                      'prep': 'Target Exam',
+                      'college': 'College',
+                      'course': 'Course',
+                      'year': 'Year',
+                      'rollNumber': 'Roll No.',
+                    };
+                    for (final entry in labels.entries) {
+                      if (!prop.containsKey(entry.key)) continue;
+                      final oldV = (cur[entry.key] ?? '').toString().trim();
+                      final newV = (prop[entry.key] ?? '').toString().trim();
+                      if (oldV != newV) {
+                        changedRows.add(MapEntry(entry.value, '${oldV.isEmpty ? "—" : oldV} → ${newV.isEmpty ? "—" : newV}'));
+                      }
+                    }
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD97706), size: 18),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text(
+                                  'Profile Update Pending Admin Approval',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFFB45309)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (changedRows.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            ...changedRows.map((r) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 3),
+                                  child: Text(
+                                    '• ${r.key}: ${r.value}',
+                                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                                  ),
+                                )),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
 
               // 2. Bento Info Grid (Gated by Form Builder visibility & showOnProfile)
               Builder(
@@ -990,6 +1126,65 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if ((vis('dob') && student.dob != null) || vis('gender')) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+                          ),
+                          child: Row(
+                            children: [
+                              if (vis('dob') && student.dob != null)
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        lbl('dob', 'Date of Birth').toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        DateFormat('dd MMM yyyy').format(student.dob!),
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (vis('gender'))
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        lbl('gender', 'Gender').toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.5,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        student.gender.name.toUpperCase(),
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       if (showContactTile || showEmergTile) ...[
                         Row(
                           children: [
@@ -1287,7 +1482,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.fingerprint_rounded,
                     iconColor: const Color(0xFF4F46E5),
-                    title: 'Biometric & PIN App Lock',
+                    title: AppLocalizations.of(context)?.securitySettings ?? 'Biometric & PIN App Lock',
                     subtitle: 'Protect pass, receipts & records with PIN',
                     onTap: () => SecuritySettingsDialog.show(
                       context,
@@ -1319,8 +1514,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.calendar_today_rounded,
                     iconColor: const Color(0xFFD97706),
-                    title: 'Upcoming Library Holidays',
-                    subtitle: 'View scheduled maintenance & closures',
+                    title: AppLocalizations.of(context)?.upcomingHolidays ?? 'Upcoming Library Holidays',
+                    subtitle: AppLocalizations.of(context)?.upcomingHolidaysSubtitle ?? 'View scheduled maintenance & closures',
                     onTap: () => _showHolidaysSheet(libraryId),
                   ),
                   const CozySettingsDivider(),
@@ -1526,7 +1721,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.system_update_rounded,
                     iconColor: const Color(0xFF0284C7),
-                    title: 'Check for Updates',
+                    title: AppLocalizations.of(context)?.checkForUpdatesTitle ?? 'Check for Updates',
                     subtitle: 'v${AppConstants.appVersion}+${AppConstants.buildNumber} • Tap to check',
                     onTap: _checkForUpdates,
                   ),
@@ -1534,16 +1729,16 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.description_outlined,
                     iconColor: const Color(0xFF4F46E5),
-                    title: 'Terms of Service',
-                    subtitle: 'Study hall guidelines & membership policy',
+                    title: AppLocalizations.of(context)?.termsOfService ?? 'Terms of Service',
+                    subtitle: AppLocalizations.of(context)?.termsSubtitle ?? 'Study hall guidelines & membership policy',
                     onTap: () => context.push(Routes.terms),
                   ),
                   const CozySettingsDivider(),
                   CozySettingsTile(
                     icon: Icons.shield_outlined,
                     iconColor: const Color(0xFF10B981),
-                    title: 'Privacy Policy',
-                    subtitle: 'Data protection & privacy guidelines',
+                    title: AppLocalizations.of(context)?.privacyPolicy ?? 'Privacy Policy',
+                    subtitle: AppLocalizations.of(context)?.privacySubtitle ?? 'Data protection & privacy guidelines',
                     onTap: () => context.push(Routes.privacyPolicy),
                   ),
                   const CozySettingsDivider(),
@@ -1744,6 +1939,9 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
   }
 
   final editFormKey = GlobalKey<FormState>();
+  final fatherNameCtrl = TextEditingController(text: student.fatherName);
+  final bloodGroupCtrl = TextEditingController(text: student.bloodGroup ?? '');
+  final emailCtrl = TextEditingController(text: student.email);
   final emergencyCtrl = TextEditingController(text: student.emergencyContact);
   final collegeCtrl = TextEditingController(text: student.college);
   final courseCtrl = TextEditingController(text: student.course);
@@ -1777,6 +1975,7 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
         ),
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: Form(
             key: editFormKey,
             child: Column(
@@ -1792,6 +1991,31 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
                 ),
                 const Divider(),
                 const SizedBox(height: 8),
+                if (vis('fatherName')) ...[
+                  TextFormField(
+                    controller: fatherNameCtrl,
+                    readOnly: locked('fatherName'),
+                    decoration: InputDecoration(labelText: lbl('fatherName', "Father's / Guardian's Name"), prefixIcon: const Icon(Icons.family_restroom_outlined)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (vis('bloodGroup')) ...[
+                  TextFormField(
+                    controller: bloodGroupCtrl,
+                    readOnly: locked('bloodGroup'),
+                    decoration: InputDecoration(labelText: lbl('bloodGroup', 'Blood Group'), prefixIcon: const Icon(Icons.bloodtype_outlined)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (vis('email')) ...[
+                  TextFormField(
+                    controller: emailCtrl,
+                    readOnly: locked('email'),
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(labelText: lbl('email', 'Email Address'), prefixIcon: const Icon(Icons.email_outlined)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (vis('emergencyContact')) ...[
                   TextFormField(
                     controller: emergencyCtrl,
@@ -1894,6 +2118,74 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
                           }
                         }
 
+                        final currentDataMap = <String, dynamic>{
+                          'fatherName': student.fatherName,
+                          'bloodGroup': student.bloodGroup ?? '',
+                          'email': student.email,
+                          'emergencyContact': student.emergencyContact,
+                          'address': student.address,
+                          'pincode': student.pincode,
+                          'college': student.college,
+                          'course': student.course,
+                          'year': student.year,
+                          'prep': student.targetExamName ?? student.customFields['prep'] ?? '',
+                          'rollNumber': student.rollNumber ?? student.customFields['rollNumber'] ?? '',
+                          'customFields': student.customFields,
+                        };
+                        final proposedDataMap = <String, dynamic>{
+                          if (vis('fatherName') && !locked('fatherName'))
+                            'fatherName': fatherNameCtrl.text.trim(),
+                          if (vis('bloodGroup') && !locked('bloodGroup'))
+                            'bloodGroup': bloodGroupCtrl.text.trim(),
+                          if (vis('email') && !locked('email'))
+                            'email': emailCtrl.text.trim(),
+                          if (vis('emergencyContact') && !locked('emergencyContact'))
+                            'emergencyContact': emergencyCtrl.text.trim(),
+                          if (vis('address') && !locked('address'))
+                            'address': addressCtrl.text.trim(),
+                          if (vis('pincode') && !locked('pincode'))
+                            'pincode': pincodeCtrl.text.trim(),
+                          if (vis('prep') && !locked('prep'))
+                            'prep': prepCtrl.text.trim(),
+                          if (vis('college') && !locked('college'))
+                            'college': collegeCtrl.text.trim(),
+                          if (vis('course') && !locked('course'))
+                            'course': courseCtrl.text.trim(),
+                          if (vis('year') && !locked('year'))
+                            'year': yearCtrl.text.trim(),
+                          if (vis('rollNumber') && !locked('rollNumber'))
+                            'rollNumber': rollCtrl.text.trim(),
+                          'customFields': proposedCustom,
+                        };
+
+                        bool hasChanges = false;
+                        for (final entry in proposedDataMap.entries) {
+                          if (entry.key == 'customFields') {
+                            for (final ce in proposedCustom.entries) {
+                              if ((student.customFields[ce.key] ?? '').toString().trim() != ce.value.toString().trim()) {
+                                hasChanges = true;
+                                break;
+                              }
+                            }
+                          } else if ((currentDataMap[entry.key] ?? '').toString().trim() != entry.value.toString().trim()) {
+                            hasChanges = true;
+                            break;
+                          }
+                        }
+
+                        if (!hasChanges) {
+                          setSheetState(() => saving = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('No profile changes detected to submit.'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                          return;
+                        }
+
                         final requestRef = FirebaseFirestore.instance
                             .collection('libraries')
                             .doc(libraryId)
@@ -1903,41 +2195,14 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
                         await requestRef.set({
                           'id': requestRef.id,
                           'studentId': student.id,
+                          'studentUserId': student.userId ?? FirebaseAuth.instance.currentUser?.uid ?? '',
                           'studentName': student.name,
                           'studentPhone': student.phone,
                           'type': 'profile_update',
                           'title': 'Profile Information Update',
                           'description': 'Student requested profile update',
-                          'currentData': {
-                            'emergencyContact': student.emergencyContact,
-                            'address': student.address,
-                            'pincode': student.pincode,
-                            'college': student.college,
-                            'course': student.course,
-                            'year': student.year,
-                            'prep': student.targetExamName ?? student.customFields['prep'] ?? '',
-                            'rollNumber': student.rollNumber ?? student.customFields['rollNumber'] ?? '',
-                            'customFields': student.customFields,
-                          },
-                          'proposedData': {
-                            if (vis('emergencyContact') && !locked('emergencyContact'))
-                              'emergencyContact': emergencyCtrl.text.trim(),
-                            if (vis('address') && !locked('address'))
-                              'address': addressCtrl.text.trim(),
-                            if (vis('pincode') && !locked('pincode'))
-                              'pincode': pincodeCtrl.text.trim(),
-                            if (vis('prep') && !locked('prep'))
-                              'prep': prepCtrl.text.trim(),
-                            if (vis('college') && !locked('college'))
-                              'college': collegeCtrl.text.trim(),
-                            if (vis('course') && !locked('course'))
-                              'course': courseCtrl.text.trim(),
-                            if (vis('year') && !locked('year'))
-                              'year': yearCtrl.text.trim(),
-                            if (vis('rollNumber') && !locked('rollNumber'))
-                              'rollNumber': rollCtrl.text.trim(),
-                            'customFields': proposedCustom,
-                          },
+                          'currentData': currentDataMap,
+                          'proposedData': proposedDataMap,
                           'status': 'pending',
                           'createdAt': FieldValue.serverTimestamp(),
                         });

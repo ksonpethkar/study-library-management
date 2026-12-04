@@ -9,6 +9,8 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -24,6 +26,7 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 
 enum RenewalTiming { advance, continuousGrace, immediate }
 enum RenewalPaymentMode { upi, bank, deskCash }
@@ -302,50 +305,92 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           ? 'Desk Cash Payment Requested'
           : _transactionRefController.text.trim();
 
+      final authUid = FirebaseAuth.instance.currentUser?.uid ?? student.userId ?? '';
+
       // Guard: Duplicate UTR Check (Guards against reused or duplicate payment references)
       if (mode == RenewalPaymentMode.upi || (mode == RenewalPaymentMode.bank && refNumberStr.isNotEmpty)) {
-        // 1. Check if UTR already exists in completed payments
-        final dupPaymentSnap = await FirebaseFirestore.instance
-            .collection('libraries')
-            .doc(libraryId)
-            .collection('payments')
-            .where('referenceNumber', isEqualTo: refNumberStr)
-            .limit(1)
-            .get();
+        // 1. Check if UTR already exists in student's completed payments (scoped by userId for rules safety)
+        if (authUid.isNotEmpty) {
+          try {
+            final dupPaymentSnap = await FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('payments')
+                .where('studentUserId', isEqualTo: authUid)
+                .where('referenceNumber', isEqualTo: refNumberStr)
+                .limit(1)
+                .get();
 
-        if (dupPaymentSnap.docs.isNotEmpty) {
-          if (mounted) {
-            HapticFeedback.heavyImpact();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('⚠️ This UTR has already been recorded on a previous payment. Please verify your transaction reference number.'),
-                backgroundColor: Colors.redAccent,
-                behavior: SnackBarBehavior.floating,
-                duration: Duration(seconds: 5),
-              ),
-            );
-          }
-          return;
+            if (dupPaymentSnap.docs.isNotEmpty) {
+              if (mounted) {
+                HapticFeedback.heavyImpact();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('⚠️ This UTR has already been recorded on a previous payment. Please verify your transaction reference number.'),
+                    backgroundColor: Colors.redAccent,
+                    behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: 5),
+                  ),
+                );
+              }
+              return;
+            }
+          } catch (_) {}
+
+          // 2. Check if UTR is already in another pending renewal or admission request (scoped by userId for rules safety)
+          try {
+            final dupReqSnap = await FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('requests')
+                .where('userId', isEqualTo: authUid)
+                .where('referenceNumber', isEqualTo: refNumberStr)
+                .limit(2)
+                .get();
+
+            for (final doc in dupReqSnap.docs) {
+              final reqStatus = (doc.data()['status'] ?? '').toString().toLowerCase();
+              if (reqStatus == 'pending' || reqStatus == 'approved') {
+                if (mounted) {
+                  HapticFeedback.heavyImpact();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('⚠️ A renewal or admission request with this UTR is already under review or approved. Please verify your reference number.'),
+                      backgroundColor: Colors.redAccent,
+                      behavior: SnackBarBehavior.floating,
+                      duration: Duration(seconds: 5),
+                    ),
+                  );
+                }
+                return;
+              }
+            }
+          } catch (_) {}
         }
+      }
 
-        // 2. Check if UTR is already in another pending renewal or admission request
-        final dupReqSnap = await FirebaseFirestore.instance
-            .collection('libraries')
-            .doc(libraryId)
-            .collection('requests')
-            .where('referenceNumber', isEqualTo: refNumberStr)
-            .limit(2)
-            .get();
-
-        for (final doc in dupReqSnap.docs) {
-          final reqStatus = (doc.data()['status'] ?? '').toString().toLowerCase();
-          if (reqStatus == 'pending' || reqStatus == 'approved') {
+      // 0. Prevent duplicate active renewal requests (pending or desk_payment_pending)
+      // Must query by authUid ('userId') to satisfy Firestore security rules for student clients.
+      if (authUid.isNotEmpty) {
+        try {
+          final existingReqs = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('requests')
+              .where('userId', isEqualTo: authUid)
+              .where('type', isEqualTo: 'renewal')
+              .get();
+          final hasActiveRenewal = existingReqs.docs.any((d) {
+            final st = (d.data()['status'] ?? '').toString().toLowerCase();
+            return st == 'pending' || st == 'desk_payment_pending';
+          });
+          if (hasActiveRenewal) {
             if (mounted) {
               HapticFeedback.heavyImpact();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('⚠️ A renewal or admission request with this UTR is already under review or approved. Please verify your reference number.'),
-                  backgroundColor: Colors.redAccent,
+                  content: Text('You already have an active renewal request. Cancel it from Home before submitting a new one.'),
+                  backgroundColor: Colors.orange,
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 5),
                 ),
@@ -353,7 +398,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
             }
             return;
           }
-        }
+        } catch (_) {}
       }
 
       final startDate = renewalCalc.startDate;
@@ -361,7 +406,12 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
       final carriedDue = (student.pendingDueBalance != null && student.pendingDueBalance! > 0)
           ? student.pendingDueBalance!
           : 0.0;
-      final amount = renewalCalc.price + carriedDue;
+      final availableWallet = (student.walletBalance != null && student.walletBalance! > 0)
+          ? student.walletBalance!
+          : 0.0;
+      final grossTotal = renewalCalc.price + carriedDue;
+      final walletApplied = availableWallet.clamp(0.0, grossTotal);
+      final amount = (grossTotal - walletApplied).clamp(0.0, 99999.0);
       final isAdvance = renewalCalc.type == RenewalType.advance;
       final isContinuousGrace = renewalCalc.type == RenewalType.backdatedGrace;
       final isGapRenewal = renewalCalc.type == RenewalType.gapRenewal;
@@ -392,6 +442,8 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         'requestedPlanId': selectedPlan.id,
         'requestedPlanName': selectedPlan.name,
         'amount': amount,
+        'grossAmount': grossTotal,
+        'walletApplied': walletApplied,
         'basePlanPrice': renewalCalc.price,
         'pendingDueAmount': carriedDue,
         'clearedDue': carriedDue > 0,
@@ -483,7 +535,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('Renew Membership'),
+        title: Text(AppLocalizations.of(context)?.renewMembership ?? 'Renew Membership'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -532,8 +584,19 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
 
               final baseMonthly = PlanCalculatorService.getBaseMonthlyPrice(activePlans);
 
-              final isCurrentPlanActive = student.planEndDate != null && student.planEndDate!.isAfter(DateTime.now());
-              final isInGrace = student.effectiveMembershipStatus == MembershipStatus.grace;
+              final nowDt = DateTime.now();
+              final todayStart = DateTime(nowDt.year, nowDt.month, nowDt.day);
+              final endDay = student.planEndDate != null
+                  ? DateTime(student.planEndDate!.year, student.planEndDate!.month, student.planEndDate!.day)
+                  : null;
+              final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+              final graceDays = AppDateUtils.resolveGraceDays(
+                graceSettings,
+                planId: student.planId,
+              );
+              final isCurrentPlanActive = endDay != null && !endDay.isBefore(todayStart);
+              final isInGrace = student.effectiveStatusWithGrace(graceDays) == MembershipStatus.grace;
+              final daysPastExpiry = endDay != null ? todayStart.difference(endDay).inDays : 0;
               if (!isCurrentPlanActive && _timingMode == RenewalTiming.advance) {
                 _timingMode = RenewalTiming.continuousGrace;
               } else if (isCurrentPlanActive && _timingMode == RenewalTiming.continuousGrace) {
@@ -545,6 +608,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                       student: student,
                       plan: selectedPlan,
                       chooseBridgeBundle: _isBridgeSelected,
+                      gracePeriodDays: graceDays,
                     )
                   : null;
               final startDate = renewalCalc?.startDate ?? DateTime.now();
@@ -553,13 +617,41 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               final carriedDueBalance = (student.pendingDueBalance != null && student.pendingDueBalance! > 0)
                   ? student.pendingDueBalance!
                   : 0.0;
-              final effectivePrice = baseRenewalPrice + carriedDueBalance;
+              final availableWallet = (student.walletBalance != null && student.walletBalance! > 0)
+                  ? student.walletBalance!
+                  : 0.0;
+              final grossEffectivePrice = baseRenewalPrice + carriedDueBalance;
+              final appliedWalletCredit = availableWallet.clamp(0.0, grossEffectivePrice);
+              final effectivePrice = (grossEffectivePrice - appliedWalletCredit).clamp(0.0, 99999.0);
               final effectiveDeskId = student.seatId ?? student.previousSeatId;
               final isReclaiming = student.seatId == null && student.previousSeatId != null;
 
               return ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 children: [
+                  if (appliedWalletCredit > 0) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.account_balance_wallet_rounded, size: 18, color: Color(0xFF059669)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Wallet Credit Applied: -₹${appliedWalletCredit.toStringAsFixed(0)} (Remaining wallet: ₹${(availableWallet - appliedWalletCredit).toStringAsFixed(0)})',
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   // Current Plan Status Summary
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -688,7 +780,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '🔒 ${SeatHelper.formatSeatLabel(seatId: effectiveDeskId)} Held For You',
+                                        '🔒 ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} Held For You',
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
                                       ),
                                     ),
@@ -1016,7 +1108,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                     renewalCalc.type == RenewalType.advance
                                         ? 'Seamless Renewal (Continuous Access)'
                                         : (renewalCalc.type == RenewalType.backdatedGrace
-                                            ? 'Courtesy Retention Period (Seat Protected)'
+                                            ? 'Grace Period — Day ${daysPastExpiry < 1 ? 1 : daysPastExpiry} of $graceDays (${effectiveDeskId != null && effectiveDeskId.isNotEmpty ? "${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} Protected" : "Previous Desk Released"})'
                                             : (renewalCalc.type == RenewalType.gapRenewal
                                                 ? 'Fresh Start (After Study Break)'
                                                 : 'New Membership Period')),
@@ -1024,10 +1116,10 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                       fontWeight: FontWeight.bold,
                                       fontSize: 14,
                                       color: renewalCalc.type == RenewalType.advance
-                                          ? Colors.teal.shade900
+                                          ? (theme.brightness == Brightness.dark ? Colors.teal.shade200 : Colors.teal.shade900)
                                           : (renewalCalc.type == RenewalType.backdatedGrace
-                                              ? Colors.purple.shade900
-                                              : Colors.orange.shade900),
+                                              ? (theme.brightness == Brightness.dark ? Colors.purple.shade200 : Colors.purple.shade900)
+                                              : (theme.brightness == Brightness.dark ? Colors.orange.shade200 : Colors.orange.shade900)),
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -1146,8 +1238,8 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                       child: SwitchListTile(
                         title: Text(
                           isReclaiming
-                              ? 'Reclaim Previous ${SeatHelper.formatSeatLabel(seatId: effectiveDeskId)}'
-                              : 'Keep My Allocated ${SeatHelper.formatSeatLabel(seatId: effectiveDeskId)}',
+                              ? 'Reclaim Previous ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)}'
+                              : 'Keep My Allocated ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)}',
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         subtitle: Text(
@@ -1303,7 +1395,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                     children: [
                                       const Text('Fee to deposit at counter:', style: TextStyle(fontSize: 13)),
                                       AnimatedRollingPrice(
-                                        targetPrice: selectedPlan?.price ?? 0,
+                                        targetPrice: effectivePrice,
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green),
                                       ),
                                     ],
@@ -1973,22 +2065,22 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                             SegmentedButton<RenewalPaymentMode>(
                               segments: [
                                 if (effectiveAvailable.contains(RenewalPaymentMode.upi))
-                                  const ButtonSegment(
+                                  ButtonSegment(
                                     value: RenewalPaymentMode.upi,
-                                    icon: Icon(Icons.qr_code_2_rounded),
-                                    label: Text('UPI / QR'),
+                                    icon: const Icon(Icons.qr_code_2_rounded),
+                                    label: Text(AppLocalizations.of(context)?.upiQrLabel ?? 'UPI / QR'),
                                   ),
                                 if (effectiveAvailable.contains(RenewalPaymentMode.bank))
-                                  const ButtonSegment(
+                                  ButtonSegment(
                                     value: RenewalPaymentMode.bank,
-                                    icon: Icon(Icons.account_balance_rounded),
-                                    label: Text('Bank Transfer'),
+                                    icon: const Icon(Icons.account_balance_rounded),
+                                    label: Text(AppLocalizations.of(context)?.bankTransferLabel ?? 'Bank Transfer'),
                                   ),
                                 if (effectiveAvailable.contains(RenewalPaymentMode.deskCash))
-                                  const ButtonSegment(
+                                  ButtonSegment(
                                     value: RenewalPaymentMode.deskCash,
-                                    icon: Icon(Icons.storefront_rounded),
-                                    label: Text('Pay Cash at Reception'),
+                                    icon: const Icon(Icons.storefront_rounded),
+                                    label: Text(AppLocalizations.of(context)?.payCashAtReception ?? 'Pay Cash at Reception'),
                                   ),
                               ],
                               selected: {activeMode},
@@ -2047,7 +2139,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                               labelText: activeMode == RenewalPaymentMode.deskCash
                                   ? 'Note for Reception Desk (Optional)'
                                   : 'Special Note / Requests (Optional)',
-                              hintText: 'e.g. Prefer morning shift, paid cash at desk, etc.',
+                              hintText: 'e.g. Paid cash at reception, quiet corner preference, etc.',
                               border: const OutlineInputBorder(),
                             ),
                           ),
@@ -2061,7 +2153,12 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                               child: FilledButton.icon(
                                 icon: _isSubmitting
                                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                    : const Icon(Icons.send_rounded),
+                                    : Icon(
+                                        effectiveDeskId != null && _keepSeat
+                                            ? Icons.lock_rounded
+                                            : Icons.send_rounded,
+                                        size: 19,
+                                      ),
                                 label: _isSubmitting
                                     ? const Text('Submitting...', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))
                                     : FittedBox(
@@ -2071,7 +2168,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                         children: [
                                           Text(
                                             effectiveDeskId != null && _keepSeat
-                                                ? '🔒 Lock In ${SeatHelper.formatSeatLabel(seatId: effectiveDeskId)} ('
+                                                ? 'Lock In ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} ('
                                                 : (activeMode == RenewalPaymentMode.deskCash
                                                     ? 'Submit Desk Renewal ('
                                                     : (activeMode == RenewalPaymentMode.bank

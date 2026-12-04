@@ -193,7 +193,7 @@ class ReleaseVersionEntry {
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.63+4080';
+  static const String currentVersionIdentifier = '1.5.72+4089';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';
@@ -205,76 +205,76 @@ class WhatsNewService {
   static bool _isShowingDialog = false;
   static List<ReleaseVersionEntry>? _memoryCachedChangelog;
 
-  /// Fallback version-grouped changelog synced with v1.5.61 (Build 2078).
+  /// Fallback version-grouped changelog synced with v1.5.72 (Build 4089).
   static final List<ReleaseVersionEntry> builtInChangelog = [
     ReleaseVersionEntry(
       version: AppConstants.appVersion,
       buildNumber: AppConstants.buildNumber,
-      date: '2026-11-26',
+      date: '2026-12-04',
       summary:
-          'Unified Form Builder parity across every form, Digital ID card, receipt & export; status-gated seat maps & canonical amenities; and live version-keyed release notes.',
+          'Student Birthday Celebration & Notifications, 1-Tap Bilingual Birthday Wishes, Dynamic What\'s New & Update Highlights, and Crashlytics Stability Hardening.',
       adminFeatures: [
         const ReleaseChange(
-          icon: Icons.tune_rounded,
-          rawIconName: 'tune',
-          badge: 'Form Builder',
-          title: 'Full Custom Field Parity Across Add, Edit, Cards & Exports',
+          icon: Icons.celebration_rounded,
+          rawIconName: 'auto_awesome',
+          badge: 'Birthday Hub',
+          title: 'Today\'s Birthdays Card & 1-Tap Multilingual WhatsApp Wishes',
           description:
-              'Custom and built-in fields (Text, Long Text, Dropdown, Multi-Select, Date, Toggle, Regex Presets) now render live across Admin Add/Edit, Online Registration, Profile, ID Cards, Receipts, and CSV/Excel exports.',
-          actionRoute: Routes.adminFormCustomizer,
-          actionLabel: 'Open Form Builder',
+              'Admin Dashboard highlights scholars celebrating their birthday today with 1-tap English, Marathi & Hindi WhatsApp greetings, plus automated daily birthday alerts.',
+          actionRoute: Routes.adminHome,
+          actionLabel: 'Open Dashboard',
         ),
         const ReleaseChange(
-          icon: Icons.event_seat_rounded,
-          rawIconName: 'seat',
-          badge: 'Seat & Amenity Sync',
-          title: 'Status-Gated Public Seat Maps & Single Amenity Catalog',
+          icon: Icons.people_alt_rounded,
+          rawIconName: 'badge',
+          badge: 'Directory & IDs',
+          title: 'Clean 2-Row Student Directory Cards & Dynamic ID Prefixes',
           description:
-              'Reserved, Maintenance, and Occupied desks restrict booking on public/student seat maps, while Library Profile amenities act as the single canonical source of truth everywhere.',
-          actionRoute: Routes.adminSeats,
-          actionLabel: 'Open Seat Map',
+              'Redesigned student directory cards eliminate name/ID wrapping on mobile and propagate custom Membership ID prefixes dynamically across ID cards, receipts & exports.',
+          actionRoute: Routes.adminStudents,
+          actionLabel: 'View Students',
         ),
         const ReleaseChange(
-          icon: Icons.system_update_rounded,
-          rawIconName: 'system_update',
-          badge: 'Release Sync',
-          title: 'Unified Version-Keyed What\'s New & Dynamic APK/Web Links',
+          icon: Icons.shield_rounded,
+          rawIconName: 'security',
+          badge: 'Stability & Triage',
+          title: 'Crashlytics Hardening & Real-Time Error Monitoring',
           description:
-              'What\'s New highlights now hydrate live per version across Web, APK, update banners, and the /download portal with verified release binary links.',
+              'Fixed broadcast stream, Firestore listener, unmounted ref, and type-cast edge cases, plus non-blocking real-time error mirroring and dynamic update highlights.',
           actionRoute: Routes.adminMore,
-          actionLabel: 'Check Updates',
+          actionLabel: 'Open More',
         ),
       ],
       studentFeatures: [
         const ReleaseChange(
-          icon: Icons.tune_rounded,
-          rawIconName: 'tune',
-          badge: 'Smart Forms',
-          title: 'Upgraded Admission Forms & Full Profile Editing',
+          icon: Icons.cake_rounded,
+          rawIconName: 'auto_awesome',
+          badge: 'Birthday Theme',
+          title: 'Birthday Celebration Banner, Greeting Card & Profile Badge',
           description:
-              'Registration & Profile Update forms now adapt dynamically with toggles, multi-select tags, custom validations, accurate blood group display, and Digital Pass custom tags.',
-          actionRoute: Routes.studentProfile,
-          actionLabel: 'View Profile',
+              'Scholars receive a morning birthday notification, a festive Student Home banner with a shareable Library Greeting Card, and a golden Birthday Scholar badge on their profile.',
+          actionRoute: Routes.studentHome,
+          actionLabel: 'Go Home',
         ),
         const ReleaseChange(
-          icon: Icons.event_seat_rounded,
-          rawIconName: 'seat',
-          badge: 'Seat Map',
-          title: 'Clear Status-Gated Seat Selection & Genuine Amenities',
+          icon: Icons.badge_rounded,
+          rawIconName: 'badge',
+          badge: 'Profile & Pass',
+          title: 'Aligned Profile Header & Dynamic Membership ID Sync',
           description:
-              'See exact hall availability (Reserved, Maintenance, Occupied vs Available) and genuine library-equipped amenities without accidental booking triggers.',
-          actionRoute: Routes.studentSeatMap,
-          actionLabel: 'View Seat Map',
+              'Cleaner profile layout with maximum space utilization and automatic synchronization with your library\'s latest Membership ID prefix.',
+          actionRoute: Routes.studentProfile,
+          actionLabel: 'View Profile',
         ),
         const ReleaseChange(
           icon: Icons.system_update_rounded,
           rawIconName: 'system_update',
           badge: 'What\'s New',
-          title: 'Version-Accurate Release Notes Across Web & App',
+          title: 'Live Version-Specific Release Highlights',
           description:
-              'See the exact new features added in each build right inside What\'s New and when reloading a fresh web or APK release.',
+              'See exact new features in every update banner and inside What\'s New across both Web and Android.',
           actionRoute: Routes.studentHome,
-          actionLabel: 'Go Home',
+          actionLabel: 'Explore',
         ),
       ],
     ),

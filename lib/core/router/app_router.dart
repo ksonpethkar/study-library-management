@@ -293,7 +293,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       // Staff permission: revenue and operating expenses require canViewRevenue
-      if ((path == Routes.adminRevenue || path == Routes.adminExpenses) && !canViewRevenue) {
+      final cleanPath = state.uri.path;
+      if ((cleanPath == Routes.adminRevenue || cleanPath == Routes.adminExpenses) && !canViewRevenue) {
         return Routes.adminHome;
       }
 
@@ -847,30 +848,34 @@ class _PaymentRouteWrapperState extends ConsumerState<_PaymentRouteWrapper> {
       if (mounted) setState(() => _loading = false);
       return;
     }
-    final doc = await FirebaseFirestore.instance
-        .collection('libraries').doc(libraryId)
-        .collection('students').doc(widget.studentId).get();
-    if (doc.exists && mounted) {
-      final student = StudentModel.fromJson({...doc.data()!, 'id': doc.id});
-      double planPrice = 0.0;
-      if (student.planId != null && student.planId!.isNotEmpty) {
-        try {
-          final planDoc = await FirebaseFirestore.instance
-              .collection('libraries').doc(libraryId)
-              .collection('plans').doc(student.planId!).get();
-          if (planDoc.exists) {
-            planPrice = (planDoc.data()?['price'] as num?)?.toDouble() ?? 0.0;
-          }
-        } catch (_) { /* fallback to 0 if plan missing */ }
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('libraries').doc(libraryId)
+          .collection('students').doc(widget.studentId).get();
+      if (doc.exists && mounted) {
+        final student = StudentModel.fromJson({...doc.data()!, 'id': doc.id});
+        double planPrice = 0.0;
+        if (student.planId != null && student.planId!.isNotEmpty) {
+          try {
+            final planDoc = await FirebaseFirestore.instance
+                .collection('libraries').doc(libraryId)
+                .collection('plans').doc(student.planId!).get();
+            if (planDoc.exists) {
+              planPrice = (planDoc.data()?['price'] as num?)?.toDouble() ?? 0.0;
+            }
+          } catch (_) { /* fallback to 0 if plan missing */ }
+        }
+        if (mounted) {
+          setState(() {
+            _student = student;
+            _planPrice = planPrice;
+            _loading = false;
+          });
+        }
+      } else {
+        if (mounted) setState(() => _loading = false);
       }
-      if (mounted) {
-        setState(() {
-          _student = student;
-          _planPrice = planPrice;
-          _loading = false;
-        });
-      }
-    } else {
+    } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
   }

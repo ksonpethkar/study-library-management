@@ -21,7 +21,9 @@ import 'package:study_library/services/image_transparency_service.dart';
 import 'package:study_library/core/widgets/brand_color_picker_dialog.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
+import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class ReceiptTemplateScreen extends ConsumerStatefulWidget {
   const ReceiptTemplateScreen({super.key});
@@ -80,6 +82,8 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isRepairingReceipts = false;
+  bool _resetOnFinancialYear = false;
   bool _isUploadingStamp = false;
   bool _isUploadingWatermark = false;
 
@@ -104,6 +108,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     }
     if (libraryId == null || libraryId.isEmpty) {
       await Future.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
       libraryId = ref.read(currentLibraryIdProvider) ??
           ref.read(currentLibraryProvider).value?.id ??
           CurrentLibraryNotifier.defaultLibraryId;
@@ -133,6 +138,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
   void _applyTemplateData(Map<String, dynamic> data) {
     setState(() {
       _prefixController.text = (data['prefix'] as String?) ?? 'REC';
+      _resetOnFinancialYear = data['resetOnFinancialYear'] == true;
       _termsController.text = (data['customTerms'] as String?) ?? '';
       _footerController.text = (data['footerText'] as String?) ?? 'Thank you for your payment! 📚';
       _stampUrl = data['stampUrl'] as String?;
@@ -465,6 +471,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
       final payload = <String, dynamic>{
         ..._elements,
         'prefix': prefixText,
+        'resetOnFinancialYear': _resetOnFinancialYear,
         'customTerms': _termsController.text.trim(),
         'footerText': _footerController.text.trim(),
         'stampUrl': safeStamp ?? '',
@@ -542,8 +549,11 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
           updatedAt: DateTime.now(),
         );
 
+    final memPrefix = library.membershipPrefix.isNotEmpty ? library.membershipPrefix : 'CC';
+    final sampleMemberId = '$memPrefix${DateTime.now().year}0002';
+
     final mockStudent = StudentModel(
-      id: 'CC20260002',
+      id: sampleMemberId,
       name: 'Ashish Wagesh Choudhari',
       fatherName: 'Wagesh Choudhari',
       phone: '+91 73858 17571',
@@ -560,7 +570,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
       year: 'Completed',
       emergencyContact: '+91 73858 17571',
       membershipStatus: MembershipStatus.active,
-      membershipNumber: 'CC20260002',
+      membershipNumber: sampleMemberId,
       seatId: 'seat_2',
       customFields: const {},
       createdAt: DateTime.now(),
@@ -658,14 +668,14 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
 
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Receipt Template')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)?.receiptTemplateTitle ?? 'Receipt Template')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Receipt Template'),
+        title: Text(AppLocalizations.of(context)?.receiptTemplateTitle ?? 'Receipt Template'),
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_rounded),
@@ -801,19 +811,74 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Prefix
-                  Text('Receipt Number Prefix', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  // Prefix & Sequential Series
+                  Text('Receipt Number Prefix & Series', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _prefixController,
+                    maxLength: 6,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       hintText: 'e.g. REC, INV, CC',
                       prefixIcon: const Icon(Icons.tag_rounded),
-                      helperText: 'Sample generated number: ${_prefixController.text.trim().isEmpty ? "REC" : _prefixController.text.trim()}-${DateTime.now().year}-0001',
+                      helperText: 'Sample: ${ReceiptRepository.formatReceiptNumber(prefix: _prefixController.text.trim().isEmpty ? "REC" : _prefixController.text.trim(), count: 1, yearLabel: _resetOnFinancialYear ? ReceiptRepository.resolveFinancialYearLabel(DateTime.now()) : DateTime.now().year.toString())} (GST 16-char compliant)',
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setState(() => _hasLocalEdits = true),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Financial Year Series (Apr 1 – Mar 31)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      _resetOnFinancialYear
+                          ? 'Resets sequence to 0001 each Apr 1 (${ReceiptRepository.resolveFinancialYearLabel(DateTime.now())})'
+                          : 'Uses calendar year (${DateTime.now().year})',
+                      style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    value: _resetOnFinancialYear,
+                    onChanged: (val) => setState(() {
+                      _resetOnFinancialYear = val;
+                      _hasLocalEdits = true;
+                    }),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _isRepairingReceipts
+                          ? null
+                          : () async {
+                              final libId = ref.read(currentLibraryIdProvider) ??
+                                  CurrentLibraryNotifier.defaultLibraryId;
+                              setState(() => _isRepairingReceipts = true);
+                              try {
+                                final res = await ReceiptRepository()
+                                    .repairLegacyReceiptsAndSyncCounter(libId);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Synced counter to #${res.syncedCounter.toString().padLeft(4, '0')} • Fixed ${res.fixedNames} missing student name(s)',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Repair failed: $e')),
+                                  );
+                                }
+                              } finally {
+                                if (mounted) setState(() => _isRepairingReceipts = false);
+                              }
+                            },
+                      icon: _isRepairingReceipts
+                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.build_circle_outlined, size: 18),
+                      label: Text(_isRepairingReceipts ? 'Syncing Counter...' : 'Repair Legacy Names & Sync Counter'),
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -1447,7 +1512,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Show Allocated Seat & Hall', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-                    subtitle: const Text('Prints assigned seat number (e.g. Seat #2 (Cozy Hall))', style: TextStyle(fontSize: 11.5)),
+                    subtitle: const Text('Prints assigned seat number (e.g. Seat #2 (Main Hall))', style: TextStyle(fontSize: 11.5)),
                     value: _elements['Seat Number'] ?? true,
                     onChanged: (val) => setState(() => _elements['Seat Number'] = val),
                   ),

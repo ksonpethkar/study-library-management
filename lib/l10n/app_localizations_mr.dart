@@ -132,4 +132,952 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get noReceiptsYet => 'अद्याप कोणतीही पावती नाही';
+
+  @override
+  String get newStudentRegisterCta => 'नवीन विद्यार्थी? अर्ज नोंदणी करा';
+
+  @override
+  String get smartPortalAccess => 'स्मार्ट पोर्टल प्रवेश';
+
+  @override
+  String get secureInstantSignIn => 'सुरक्षित आणि त्वरित साइन-इन';
+
+  @override
+  String get byContinuingAgree =>
+      'पुढे सुरू ठेवून, तुम्ही आमच्या अटींना सहमती देता';
+
+  @override
+  String get settingsTitle => 'सेटिंग्ज';
+
+  @override
+  String get revenueShort => 'महसूल';
+
+  @override
+  String get profitAndTrends => 'नफा आणि कल';
+
+  @override
+  String get plansShort => 'प्लॅन्स';
+
+  @override
+  String get tiersAndPricing => 'दर आणि शुल्क';
+
+  @override
+  String get broadcastShort => 'प्रसारण';
+
+  @override
+  String get noticesAndAlerts => 'सूचना आणि संदेश';
+
+  @override
+  String get backupShort => 'बॅकअप';
+
+  @override
+  String get databaseBackup => 'डेटाबेस बॅकअप';
+
+  @override
+  String get operationsAndManagement => 'कार्यप्रणाली आणि व्यवस्थापन';
+
+  @override
+  String get membershipPlans => 'सदस्यत्व प्लॅन्स';
+
+  @override
+  String get membershipPlansSub => 'दर, कालावधी आणि सवलती';
+
+  @override
+  String get receiptsAndInvoices => 'पावत्या आणि बिले';
+
+  @override
+  String get receiptsAndInvoicesSub =>
+      'शुल्क पावत्या पहा, डाउनलोड करा आणि शेअर करा';
+
+  @override
+  String get revenueAndAnalytics => 'महसूल आणि विश्लेषण';
+
+  @override
+  String get revenueAndAnalyticsSub => 'महसूल, खर्च आणि निव्वळ नफा पहा';
+
+  @override
+  String get announcementsAndNotices => 'घोषणा आणि सूचना';
+
+  @override
+  String get announcementsAndNoticesSub =>
+      'विद्यार्थ्यांना नोटीस बोर्डवर सूचना पाठवा';
+
+  @override
+  String get holidaysAndClosures => 'सुट्ट्या आणि बंद दिवस';
+
+  @override
+  String get holidaysAndClosuresSub =>
+      'ग्रंथालयाच्या सुट्ट्या आणि बंद तारखा व्यवस्थापित करा';
+
+  @override
+  String get studentFeedbackComplaints => 'विद्यार्थी अभिप्राय आणि तक्रारी';
+
+  @override
+  String get studentFeedbackComplaintsSub =>
+      'विद्यार्थ्यांच्या सूचना, प्रश्न आणि समस्या पहा';
+
+  @override
+  String get admissionsAndSeatRequests => 'प्रवेश आणि सीट विनंत्या';
+
+  @override
+  String get admissionsAndSeatRequestsSub =>
+      'नवीन प्रवेश व सीट बदल विनंत्या मंजूर/नाकार करा';
+
+  @override
+  String get waitingListQueue => 'प्रतीक्षा यादी (Waiting List)';
+
+  @override
+  String get waitingListQueueSub => 'सीटसाठी प्रतीक्षेत असलेले विद्यार्थी पहा';
+
+  @override
+  String get facilityProfileTemplates => 'संस्था प्रोफाइल आणि टेम्पलेट्स';
+
+  @override
+  String get libraryProfileFacilities => 'अभ्यासिका प्रोफाइल आणि सुविधा';
+
+  @override
+  String get libraryProfileFacilitiesSub => 'नाव, लोगो, संपर्क, वेळ आणि सुविधा';
+
+  @override
+  String get entranceQrPoster => 'प्रवेशद्वार QR पोस्टर आणि पोर्टल';
+
+  @override
+  String get entranceQrPosterSub =>
+      'A4 प्रवेशद्वार पोस्टर प्रिंट करा आणि पोर्टल लिंक शेअर करा';
+
+  @override
+  String get studentIdCardTemplate => 'विद्यार्थी ओळखपत्र टेम्पलेट';
+
+  @override
+  String get studentIdCardTemplateSub =>
+      'कार्ड डिझाइन, माहिती आणि नियम सानुकूलित करा';
+
+  @override
+  String get receiptTemplateBranding => 'पावती टेम्पलेट आणि ब्रँडिंग';
+
+  @override
+  String get receiptTemplateBrandingSub =>
+      'पावती डिझाइन, डिजिटल शिक्का आणि अटी सेट करा';
+
+  @override
+  String get whatsappTemplateStudio => 'WhatsApp आणि संदेश स्टुडिओ';
+
+  @override
+  String get whatsappTemplateStudioSub =>
+      'स्वागत, पावती, थकबाकी आणि नूतनीकरण संदेश सानुकूलित करा';
+
+  @override
+  String get admissionFormBuilder => 'प्रवेश अर्ज बिल्डर';
+
+  @override
+  String get admissionFormBuilderSub =>
+      'आवश्यक रकाने आणि विद्यार्थी नोंदणी फॉर्म सेट करा';
+
+  @override
+  String get paymentMethodsUpi => 'पेमेंट पद्धती आणि UPI';
+
+  @override
+  String get paymentMethodsUpiSub =>
+      'UPI QR, बँक खाते तपशील आणि रोख डेस्क सेट करा';
+
+  @override
+  String get preferencesAndAutomation => 'प्राधान्ये आणि ऑटोमेशन';
+
+  @override
+  String get communicationsAutomation => 'संपर्क आणि ऑटोमेशन';
+
+  @override
+  String get communicationsAutomationSub =>
+      'WhatsApp, SMS, Telegram आणि स्वयंचलित सूचना';
+
+  @override
+  String get gracePeriodRenewalBuffer => 'वाढीव मुदत आणि नूतनीकरण कालावधी';
+
+  @override
+  String get gracePeriodRenewalBufferSub =>
+      'मुदत संपल्यानंतर सीट मोकळी करण्यापूर्वीचे दिवस';
+
+  @override
+  String get cancellationFreezePolicy => 'रद्दीकरण आणि फ्रीझ धोरण';
+
+  @override
+  String get cancellationFreezePolicySub =>
+      'लवकर बाहेर पडण्याचे शुल्क, परतावा व फ्रीझ नियम';
+
+  @override
+  String get waitingListCapacity => 'प्रतीक्षा यादी आणि क्षमता';
+
+  @override
+  String get waitingListCapacitySub => 'प्रतीक्षा रांग आणि सीट होल्ड कालावधी';
+
+  @override
+  String get libraryRulesGuidelines => 'अभ्यासिका नियम आणि मार्गदर्शक तत्त्वे';
+
+  @override
+  String get libraryRulesGuidelinesSub =>
+      'विद्यार्थी अ‍ॅपमध्ये दिसणारे आचारसंहिता नियम';
+
+  @override
+  String get soundboxCounterAlerts => 'साउंडबॉक्स काउंटर अलर्ट';
+
+  @override
+  String get soundboxCounterAlertsSub =>
+      'पेमेंट झाल्यावर व्हॉइस घोषणा आणि घंटी';
+
+  @override
+  String get securityAndAccessControl => 'सुरक्षा आणि प्रवेश नियंत्रण';
+
+  @override
+  String get appLockBiometrics => 'अ‍ॅप लॉक आणि बायोमेट्रिक्स';
+
+  @override
+  String get appLockBiometricsSub =>
+      'फिंगरप्रिंट, पिन लॉक, ऑटो-लॉक आणि स्क्रीन गोपनीयता';
+
+  @override
+  String get instantLockCounterScreen => 'काउंटर स्क्रीन तात्काळ लॉक करा';
+
+  @override
+  String get instantLockCounterScreenSub =>
+      'आधार, शुल्क आणि डेस्क माहिती त्वरित लपवा';
+
+  @override
+  String get staffAndPermissions => 'कर्मचारी आणि परवानग्या';
+
+  @override
+  String get staffAndPermissionsSub =>
+      'कर्मचारी जोडा आणि भूमिकेनुसार प्रवेश नियंत्रित करा';
+
+  @override
+  String get deviceSessionSecurity => 'डिव्हाइस आणि सत्र सुरक्षा';
+
+  @override
+  String get deviceSessionSecuritySub =>
+      'सक्रिय लॉगिन पहा आणि इतर सत्रे बंद करा';
+
+  @override
+  String get dataAndMaintenance => 'डेटा आणि देखभाल';
+
+  @override
+  String get systemDiagnosticsHealth => 'सिस्टम तपासणी आणि आरोग्य';
+
+  @override
+  String get systemDiagnosticsHealthSub =>
+      'Firebase कोटा, ऑटो-हीलर आणि डेटा स्वच्छता';
+
+  @override
+  String get databaseBackupRestore => 'डेटाबेस बॅकअप आणि रिस्टोअर';
+
+  @override
+  String get databaseBackupRestoreSub =>
+      'अभ्यासिका डेटाचा सुरक्षित बॅकअप घ्या किंवा परत मिळवा';
+
+  @override
+  String get dataExportReports => 'डेटा निर्यात आणि अहवाल';
+
+  @override
+  String get dataExportReportsSub =>
+      'विद्यार्थी, थकबाकी आणि आर्थिक Excel/CSV अहवाल';
+
+  @override
+  String get auditTrailLog => 'ऑडिट ट्रेल आणि क्रियाकलाप लॉग';
+
+  @override
+  String get auditTrailLogSub =>
+      'कर्मचारी कृती, आर्थिक बदल आणि सिस्टम नोंदी पहा';
+
+  @override
+  String get recycleBinTitle => 'रिसायकल बिन';
+
+  @override
+  String get recycleBinSub =>
+      'हटवलेले विद्यार्थी, पेमेंट, प्लॅन्स आणि विभाग परत आणा';
+
+  @override
+  String get cozySentinelTitle => 'AI सिस्टम रक्षक';
+
+  @override
+  String get cozySentinelSub => 'रिअल-टाइम देखरेख आणि स्वयंचलित दुरुस्ती';
+
+  @override
+  String get systemPreferencesAbout => 'सिस्टम प्राधान्ये आणि माहिती';
+
+  @override
+  String get darkTheme => 'डार्क थीम';
+
+  @override
+  String get lightTheme => 'लाइट थीम';
+
+  @override
+  String get darkThemeEnabled => 'डार्क थीम सुरू आहे';
+
+  @override
+  String get lightThemeEnabled => 'लाइट थीम सुरू आहे';
+
+  @override
+  String get appVersionBuildInfo =>
+      'अ‍ॅप आवृत्ती, बिल्ड तपशील आणि सिस्टम माहिती';
+
+  @override
+  String get checkUpdatesSub => 'नवीनतम आवृत्ती आणि वैशिष्ट्ये तपासा';
+
+  @override
+  String get whatsNewViewNotes => 'अलीकडील अपडेट्स आणि सुधारणा पहा';
+
+  @override
+  String get supportHelpDesk => 'मदत आणि सपोर्ट डेस्क';
+
+  @override
+  String get supportHelpDeskSub => 'WhatsApp, फोन किंवा ईमेलद्वारे संपर्क साधा';
+
+  @override
+  String get signOutConfirm =>
+      'तुम्हाला खात्री आहे की तुम्ही साइन आउट करू इच्छिता?';
+
+  @override
+  String get cancel => 'रद्द करा';
+
+  @override
+  String get close => 'बंद करा';
+
+  @override
+  String get openSuffix => 'उघडे';
+
+  @override
+  String get pendingSuffix => 'प्रलंबित';
+
+  @override
+  String get waitingSuffix => 'प्रतीक्षेत';
+
+  @override
+  String get shieldScreenImmediately => 'स्क्रीन ताबडतोब लॉक करा';
+
+  @override
+  String get switchToLightMode => 'लाइट मोडवर स्विच करा';
+
+  @override
+  String get switchToDarkMode => 'डार्क मोडवर स्विच करा';
+
+  @override
+  String get syncLiveData => 'डेटा सिंक करा';
+
+  @override
+  String get refreshCloudData => 'क्लाउड डेटा रिफ्रेश करा';
+
+  @override
+  String get typography => 'टायपोग्राफी';
+
+  @override
+  String get textSizeFontStyles => 'मजकूर आकार आणि फॉन्ट';
+
+  @override
+  String get globalSearch => 'जागतिक शोध';
+
+  @override
+  String get searchStudentsSeats => 'विद्यार्थी आणि सीट शोधा';
+
+  @override
+  String get digitalIdCard => 'डिजिटल ओळखपत्र';
+
+  @override
+  String get viewYourPass => 'तुमचा पास पहा';
+
+  @override
+  String get securityPin => 'सुरक्षा आणि पिन';
+
+  @override
+  String get autoLockAndPin => 'ऑटो-लॉक आणि पिन';
+
+  @override
+  String get personalPrivacyShortcuts => 'वैयक्तिक आणि गोपनीयता शॉर्टकट्स';
+
+  @override
+  String get frontDeskSecurityShortcuts =>
+      'काउंटर आणि टर्मिनल सुरक्षा शॉर्टकट्स';
+
+  @override
+  String get syncingLatestData =>
+      'ताजा ग्रंथालय आणि प्रोफाइल डेटा सिंक होत आहे...';
+
+  @override
+  String get signOutAccount => 'खाते साइन आउट करा';
+
+  @override
+  String get recentStudents => 'अलीकडील विद्यार्थी';
+
+  @override
+  String get noStudentsYet => 'अद्याप कोणतेही विद्यार्थी नाहीत';
+
+  @override
+  String get addFirstStudentHint => 'सुरू करण्यासाठी पहिला विद्यार्थी जोडा';
+
+  @override
+  String get addStudent => 'विद्यार्थी जोडा';
+
+  @override
+  String get addSection => 'विभाग जोडा';
+
+  @override
+  String get retry => 'पुन्हा प्रयत्न करा';
+
+  @override
+  String get clear => 'साफ करा';
+
+  @override
+  String get deselectAll => 'सर्व निवड रद्द करा';
+
+  @override
+  String get bulkActions => 'सामूहिक कृती';
+
+  @override
+  String get noMatchingStudents => 'जुळणारे विद्यार्थी सापडले नाहीत';
+
+  @override
+  String get tryChangingSearchFilter => 'शोध किंवा फिल्टर बदलून पहा';
+
+  @override
+  String get showAllStudents => 'सर्व विद्यार्थी पहा';
+
+  @override
+  String get welcomeBack => 'पुन्हा स्वागत आहे,';
+
+  @override
+  String get retryConnection => 'कनेक्शन पुन्हा प्रयत्न करा';
+
+  @override
+  String get accountBlocked => 'खाते अवरोधित आहे';
+
+  @override
+  String get requestPending => 'विनंती प्रलंबित आहे';
+
+  @override
+  String get seatRequestWaitingApproval =>
+      'तुमची सीट विनंती अ‍ॅडमिनच्या मंजुरीच्या प्रतीक्षेत आहे.';
+
+  @override
+  String get registerForSeat => 'सीटसाठी नोंदणी करा';
+
+  @override
+  String get studyAccess => 'अभ्यास प्रवेश';
+
+  @override
+  String get environmentLabel => 'वातावरण';
+
+  @override
+  String get paymentHistory => 'पेमेंट इतिहास';
+
+  @override
+  String get viewAllReceipts => 'सर्व पावत्या पहा';
+
+  @override
+  String get payViaUpi => 'UPI द्वारे भरा';
+
+  @override
+  String get payOutstandingDue => 'थकबाकी भरा';
+
+  @override
+  String get copyUpiId => 'UPI आयडी कॉपी करा';
+
+  @override
+  String get upiIdCopied => 'UPI आयडी कॉपी केला';
+
+  @override
+  String get cashLabel => 'रोख';
+
+  @override
+  String get upiOnlineLabel => 'UPI / ऑनलाइन';
+
+  @override
+  String get activePassesLabel => 'सक्रिय पास';
+
+  @override
+  String get paidBadge => 'भरले';
+
+  @override
+  String get planServiceLabel => 'प्लॅन / सेवा:';
+
+  @override
+  String get paymentModeLabel => 'पेमेंट पद्धत:';
+
+  @override
+  String get validityPeriodLabel => 'वैधता कालावधी:';
+
+  @override
+  String get totalPlanFeeLabel => 'एकूण प्लॅन शुल्क:';
+
+  @override
+  String get paymentStatusLabel => 'पेमेंट स्थिती:';
+
+  @override
+  String get actionableItemsSuffix => 'कृतीयोग्य बाबी';
+
+  @override
+  String get myDigitalIdCard => 'माझे डिजिटल ओळखपत्र';
+
+  @override
+  String get renewMembership => 'सदस्यत्व नूतनीकरण';
+
+  @override
+  String get noticeBoardCirculars => 'सूचना फलक आणि परिपत्रके';
+
+  @override
+  String get feedbackSuggestions => 'अभिप्राय आणि सूचना';
+
+  @override
+  String get seatMapDeskChange => 'आसनव्यवस्था आणि सीट बदल';
+
+  @override
+  String get noFeedbackHistory => 'कोणताही अभिप्राय इतिहास सापडला नाही';
+
+  @override
+  String get giveFeedbackNow => 'आता अभिप्राय द्या';
+
+  @override
+  String get cancelRequest => 'विनंती रद्द करा';
+
+  @override
+  String get callReception => 'रिसेप्शनला कॉल करा';
+
+  @override
+  String get shareReceipt => 'पावती शेअर करा';
+
+  @override
+  String get upiQrLabel => 'UPI / QR';
+
+  @override
+  String get bankTransferLabel => 'बँक ट्रान्सफर';
+
+  @override
+  String get payCashAtReception => 'काउंटरवर रोख भरा';
+
+  @override
+  String get submittingEllipsis => 'सबमिट करत आहे...';
+
+  @override
+  String get uploadPaymentSlip => 'पेमेंट स्क्रीनशॉट / पावती अपलोड करा';
+
+  @override
+  String get viewAllCirculars => 'सर्व परिपत्रके पहा';
+
+  @override
+  String get holidayPolicyRules => 'सुट्टी धोरण आणि नियम';
+
+  @override
+  String get revenueDashboardTitle => 'महसूल डॅशबोर्ड';
+
+  @override
+  String get revenueNetProfitTitle => 'महसूल आणि निव्वळ नफा';
+
+  @override
+  String get noTransactionsYet => 'अद्याप कोणतेही व्यवहार नाहीत';
+
+  @override
+  String get requestsHubTitle => 'विनंत्या आणि प्रवेश';
+
+  @override
+  String get approvedLabel => 'मंजूर';
+
+  @override
+  String get rejectedLabel => 'नाकारले';
+
+  @override
+  String get clearFilterLabel => 'फिल्टर साफ करा';
+
+  @override
+  String get rejectRequestTitle => 'विनंती नाकारा';
+
+  @override
+  String get announcementsTitle => 'घोषणा';
+
+  @override
+  String get noAnnouncementsYet => 'अद्याप कोणत्याही घोषणा नाहीत';
+
+  @override
+  String get deleteAnnouncementTitle => 'घोषणा हटवा';
+
+  @override
+  String get deleteHolidayTitle => 'सुट्टी हटवा';
+
+  @override
+  String get extendActivePlansTitle => 'सक्रिय प्लॅन्स वाढवा';
+
+  @override
+  String get deleteLabel => 'हटवा';
+
+  @override
+  String get editLabel => 'संपादित करा';
+
+  @override
+  String get viewSharePdf => 'PDF पहा / शेअर करा';
+
+  @override
+  String get voidReceiptTitle => 'पावती रद्द करा';
+
+  @override
+  String get deleteReceiptTitle => 'पावती हटवा';
+
+  @override
+  String get libraryProfileTitle => 'अभ्यासिका प्रोफाइल';
+
+  @override
+  String get paymentBillingSettingsTitle => 'पेमेंट आणि बिलिंग सेटिंग्ज';
+
+  @override
+  String get formFieldsTitle => 'अर्ज रकाने (Form Fields)';
+
+  @override
+  String get customizeIdCardTitle => 'ओळखपत्र सानुकूलित करा';
+
+  @override
+  String get receiptTemplateTitle => 'पावती टेम्पलेट';
+
+  @override
+  String get backupRestoreTitle => 'बॅकअप आणि रिस्टोअर';
+
+  @override
+  String get exportDataReportsTitle => 'डेटा आणि अहवाल निर्यात करा';
+
+  @override
+  String get staffAdminAccessTitle => 'कर्मचारी आणि अ‍ॅडमिन प्रवेश';
+
+  @override
+  String get shareLibraryQrTitle => 'अभ्यासिका QR शेअर करा';
+
+  @override
+  String get globalSearchHint => 'विद्यार्थी, डेस्क #, फोन, पावतीने शोधा...';
+
+  @override
+  String get adminConsoleLocked => 'अ‍ॅडमिन कन्सोल लॉक आहे';
+
+  @override
+  String get studentPassLocked => 'विद्यार्थी पास लॉक आहे';
+
+  @override
+  String get masterPinRequiredSub => 'प्रशासनासाठी मास्टर पिन आवश्यक आहे';
+
+  @override
+  String get signOutSwitchAccount => 'साइन आउट / खाते बदला';
+
+  @override
+  String get verifyingWithGoogle => 'Google द्वारे पडताळणी सुरू आहे...';
+
+  @override
+  String get forgotMasterPinGoogle =>
+      'मास्टर पिन विसरलात? Google ने पडताळणी करा';
+
+  @override
+  String get forgotPinGoogle => 'पिन विसरलात? Google ने पडताळणी करा';
+
+  @override
+  String get askReceptionResetPin => 'किंवा रिसेप्शन / अ‍ॅडमिनकडे रीसेट करा';
+
+  @override
+  String get goodMorning => 'सुप्रभात';
+
+  @override
+  String get goodAfternoon => 'शुभ दुपार';
+
+  @override
+  String get goodEvening => 'शुभ संध्याकाळ';
+
+  @override
+  String get facilityOccupancyRadar => 'आसनव्यवस्था रडार';
+
+  @override
+  String get occupiedLabel => 'व्यापलेले';
+
+  @override
+  String get availableLabel => 'उपलब्ध';
+
+  @override
+  String get activeStudentsLabel => 'सक्रिय विद्यार्थी';
+
+  @override
+  String get interactiveFloorPlan => 'इंटरअ‍ॅक्टिव्ह फ्लोअर प्लॅन व विभाग';
+
+  @override
+  String get financialPulse => 'आर्थिक स्थिती';
+
+  @override
+  String get analyticsLabel => 'विश्लेषण';
+
+  @override
+  String get netFacilityProfit => 'निव्वळ नफा';
+
+  @override
+  String get pendingFeeDuesLabel => 'थकीत शुल्क';
+
+  @override
+  String get allFeesSettled => 'सर्व शुल्क १००% जमा • कोणतीही थकबाकी नाही';
+
+  @override
+  String get operationalActionDock => 'त्वरित कार्यपद्धती';
+
+  @override
+  String get collectFee => 'शुल्क गोळा करा';
+
+  @override
+  String get seatRadar => 'सीट रडार';
+
+  @override
+  String get announceLabel => 'घोषणा करा';
+
+  @override
+  String get scanQrPass => 'QR पास स्कॅन करा';
+
+  @override
+  String get shareQrPoster => 'QR पोस्टर शेअर करा';
+
+  @override
+  String get last6Months => 'मागील ६ महिने';
+
+  @override
+  String get netProfitLabel => 'निव्वळ नफा';
+
+  @override
+  String get expensesLabel => 'खर्च';
+
+  @override
+  String get activePassBadge => 'सक्रिय पास';
+
+  @override
+  String get inactivePassBadge => 'निष्क्रिय पास';
+
+  @override
+  String get oneDayRemaining => '१ दिवस शिल्लक';
+
+  @override
+  String get tapCardToFlip =>
+      'बारकोड आणि आपत्कालीन संपर्कासाठी कार्ड टॅप करा 🔄';
+
+  @override
+  String get tapCardToFlipBack => 'मागे वळण्यासाठी कार्ड टॅप करा 🔄';
+
+  @override
+  String get todaysTargetSubject => 'आजचा लक्ष्य विषय';
+
+  @override
+  String get saveLabel => 'जतन करा';
+
+  @override
+  String get updateLabel => 'अपडेट करा';
+
+  @override
+  String get studentSmartAccessCard => 'विद्यार्थी स्मार्ट अ‍ॅक्सेस कार्ड';
+
+  @override
+  String get allocatedBadge => 'वाटप केलेली';
+
+  @override
+  String get changeDeskLabel => 'डेस्क बदला';
+
+  @override
+  String get noSeatAssignedLabel => 'सीट नेमलेली नाही';
+
+  @override
+  String get readingHallHours => 'अभ्यासिका वेळ';
+
+  @override
+  String get quickServicesTitle => 'त्वरित सेवा';
+
+  @override
+  String get idPassLabel => 'ID पास';
+
+  @override
+  String get renewLabel => 'नूतनीकरण';
+
+  @override
+  String get historyLabel => 'इतिहास';
+
+  @override
+  String get seatMapLabel => 'सीट नकाशा';
+
+  @override
+  String get bookSeatLabel => 'सीट बुक करा';
+
+  @override
+  String get rulesLabel => 'नियम';
+
+  @override
+  String get supportLabel => 'मदत';
+
+  @override
+  String get quietDeskAssistance => 'शांत डेस्क मदत';
+
+  @override
+  String get quietDeskAssistanceSub =>
+      'रिसेप्शनला १-टॅप सायलेंट अलर्ट — आवाज, Wi-Fi, पाणी किंवा डेस्क मदत';
+
+  @override
+  String get facilitiesAndRules => 'सुविधा आणि नियम';
+
+  @override
+  String get feedbackAndSupport => 'अभिप्राय आणि मदत';
+
+  @override
+  String get needHelpContactAdmin => 'मदत हवी आहे? अ‍ॅडमिनशी संपर्क साधा';
+
+  @override
+  String get copyLabel => 'कॉपी';
+
+  @override
+  String get tapToCopyPassword => 'पासवर्ड कॉपी करण्यासाठी कार्ड टॅप करा:';
+
+  @override
+  String get seatHeldBadge => 'सीट राखीव';
+
+  @override
+  String get oneTapRenewBtn => '१-टॅप नूतनीकरण';
+
+  @override
+  String get verifiedBadge => 'पडताळलेले';
+
+  @override
+  String get validTillPrefix => 'वैधता';
+
+  @override
+  String get feeSettledLabel => 'शुल्क पूर्ण';
+
+  @override
+  String get daysRemainingLabel => 'दिवस शिल्लक';
+
+  @override
+  String get checkForUpdatesTitle => 'अपडेट्स तपासा';
+
+  @override
+  String get totalInvestmentLabel => 'एकूण शुल्क भरणा';
+
+  @override
+  String get allSettledZeroDues => '१००% पूर्ण • थकबाकी शून्य';
+
+  @override
+  String get noReceiptsFound => 'कोणतीही पावती सापडली नाही';
+
+  @override
+  String get noActiveMembershipFound => 'सक्रिय सदस्यता आढळली नाही';
+
+  @override
+  String get auditSearchHint =>
+      'विद्यार्थी, फोन, पावती, डेस्क किंवा स्टाफ शोधा...';
+
+  @override
+  String get auditFilterAll => 'सर्व नोंदी';
+
+  @override
+  String get auditFilterStudents => 'विद्यार्थी';
+
+  @override
+  String get auditFilterFees => 'पावत्या आणि शुल्क';
+
+  @override
+  String get auditFilterSeats => 'सीट्स आणि लेआउट';
+
+  @override
+  String get auditFilterRequests => 'विनंत्या';
+
+  @override
+  String get auditFilterStaff => 'स्टाफ आणि सुरक्षा';
+
+  @override
+  String get auditFilterSystem => 'सिस्टम आणि बॅकअप';
+
+  @override
+  String get auditDateToday => 'आज';
+
+  @override
+  String get auditDate7Days => 'मागील ७ दिवस';
+
+  @override
+  String get auditDateMonth => 'हा महिना';
+
+  @override
+  String get auditDateAll => 'सर्व तारखा';
+
+  @override
+  String get auditPerformedBy => 'कोणी केले';
+
+  @override
+  String get auditCategory => 'प्रकार';
+
+  @override
+  String get auditRecordId => 'रेकॉर्ड ID';
+
+  @override
+  String get auditPlatform => 'डिव्हाइस / प्लॅटफॉर्म';
+
+  @override
+  String get auditReason => 'कारण / टीप';
+
+  @override
+  String get auditChangesDiff => 'बदल (पूर्वी → नंतर)';
+
+  @override
+  String get auditBeforeLabel => 'पूर्वी';
+
+  @override
+  String get auditAfterLabel => 'नंतर';
+
+  @override
+  String get auditDetailsTitle => 'कारवाईचा सारांश आणि तपशील';
+
+  @override
+  String get auditOpenStudent => 'विद्यार्थी प्रोफाइल उघडा';
+
+  @override
+  String get auditExportCsv => 'CSV निर्यात करा';
+
+  @override
+  String get auditLoadMore => 'जुने लॉग लोड करा';
+
+  @override
+  String get auditNoRecords => 'कोणतीही ऑडिट नोंद आढळली नाही';
+
+  @override
+  String get auditNoRecordsSub =>
+      'सर्व प्रशासकीय कामे, शुल्क पावत्या, खर्च आणि सीट बदल येथे रिअल-टाइममध्ये दिसतील.';
+
+  @override
+  String get studentDetailsTitle => 'विद्यार्थी तपशील';
+
+  @override
+  String get overviewProfileTab => 'माहिती व प्रोफाइल';
+
+  @override
+  String get paymentsDuesTab => 'पेमेंट आणि थकबाकी';
+
+  @override
+  String get documentsKycTab => 'कागदपत्रे व KYC';
+
+  @override
+  String get activityPinTab => 'हालचाली व PIN';
+
+  @override
+  String get renewMembershipBtn => 'सदस्यता नूतनीकरण';
+
+  @override
+  String get assignPlanBtn => 'प्लॅन निवडा';
+
+  @override
+  String get recordFeeBtn => 'शुल्क नोंदवा';
+
+  @override
+  String get assignDeskBtn => 'डेस्क नेमा';
+
+  @override
+  String get changeDeskBtn => 'डेस्क बदला';
+
+  @override
+  String get recordPaymentTitle => 'शुल्क भरणा नोंदवा';
+
+  @override
+  String get registrationTitle => 'विद्यार्थी नोंदणी';
+
+  @override
+  String get chooseSeatTitle => 'तुमचा डेस्क निवडा';
+
+  @override
+  String get choosePlanTitle => 'सदस्यता प्लॅन निवडा';
+
+  @override
+  String get reviewSubmitTitle => 'तपासा आणि सबमिट करा';
 }

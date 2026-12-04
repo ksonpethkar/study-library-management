@@ -1,24 +1,29 @@
+import 'dart:convert';
 import 'dart:ui' as ui;
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
-import 'package:study_library/models/student_model.dart';
 import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/core/widgets/in_app_pdf_viewer.dart';
+import 'package:study_library/core/widgets/id_card_scanner_dialog.dart';
+import 'package:study_library/core/widgets/styled_document_image.dart';
 import 'package:study_library/core/widgets/zoomable_document_viewport.dart';
+import 'package:study_library/core/error/error_handler.dart';
+import 'package:study_library/features/registration/data/ocr_parser.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/document_picker_service.dart';
+import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
-
-enum DocumentFilterMode { original, highContrast, grayscale }
 
 /// Professional Admin Document Studio for viewing, modifying, re-uploading,
 /// cropping/rotating, filtering, and watermarking Government IDs.
@@ -110,30 +115,16 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
   late final TextEditingController _idNumberController;
   bool _isSavingDetails = false;
   bool _isUploadingNewImage = false;
+  bool _isOcrScanning = false;
   bool _isEditorExpanded = true;
+  bool _isToolsExpanded = true;
+  bool _isFullscreenPreview = false;
+  String? _inlineStatusMessage;
+  bool _inlineStatusIsError = false;
+  final GlobalKey _viewportBoundaryKey = GlobalKey();
 
-  // Color Filter Matrices
-  static const List<double> _grayscaleMatrix = [
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0,      0,      0,      1, 0,
-  ];
-
-  static const List<double> _highContrastMatrix = [
-    1.6, 1.6, 1.6, 0, -130,
-    1.6, 1.6, 1.6, 0, -130,
-    1.6, 1.6, 1.6, 0, -130,
-    0,   0,   0,   1, 0,
-  ];
-
-  static DocumentFilterMode _parseFilterMode(String? mode) {
-    if (mode == null) return DocumentFilterMode.original;
-    final lower = mode.toLowerCase();
-    if (lower.contains('contrast') || lower == 'highcontrast') return DocumentFilterMode.highContrast;
-    if (lower.contains('gray') || lower == 'grayscale') return DocumentFilterMode.grayscale;
-    return DocumentFilterMode.original;
-  }
+  static DocumentFilterMode _parseFilterMode(String? mode) =>
+      DocumentFilterUtils.parseFilterMode(mode);
 
   String get _prefKey => 'doc_studio_${widget.studentId ?? widget.requestId ?? widget.imageUrl.hashCode}';
 
@@ -162,8 +153,12 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
       orElse: () => GovIdType.aadhaar,
     );
 
+    final decryptedInitialId = EncryptionService.safeDecryptGovId(
+      widget.initialGovIdNumber,
+      widget.libraryId,
+    );
     _idNumberController = TextEditingController(
-      text: GovIdValidator.format(_selectedType, widget.initialGovIdNumber),
+      text: GovIdValidator.format(_selectedType, decryptedInitialId),
     );
 
     // Audit log document inspection
@@ -271,7 +266,7 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
       };
 
       if (widget.requestId != null && widget.libraryId.isNotEmpty) {
-        FirebaseFirestore.instance
+        await FirebaseFirestore.instance
             .collection('libraries')
             .doc(widget.libraryId)
             .collection('requests')
@@ -280,11 +275,11 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
           ...updates,
           'studentData': updates,
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true)).ignore();
+        }, SetOptions(merge: true));
       }
 
       if (widget.studentId != null && widget.libraryId.isNotEmpty) {
-        FirebaseFirestore.instance
+        await FirebaseFirestore.instance
             .collection('libraries')
             .doc(widget.libraryId)
             .collection('students')
@@ -292,10 +287,18 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
             .set({
           ...updates,
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true)).ignore();
+        }, SetOptions(merge: true));
       }
+
+      widget.onDocumentUpdated?.call();
     } catch (e) {
       debugPrint('Error persisting document studio preferences: $e');
+      if (mounted) {
+        setState(() {
+          _inlineStatusMessage = 'Could not sync studio changes: ${ErrorHandler.handleError(e)}';
+          _inlineStatusIsError = true;
+        });
+      }
     }
   }
 
@@ -366,6 +369,86 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
       _quarterTurns = nextTurns;
     });
     _persistPreferences(quarterTurns: nextTurns);
+  }
+
+  Future<void> _runOcrScanAndFix(String activeUrl) async {
+    if (_isOcrScanning) return;
+    HapticFeedback.selectionClick();
+    setState(() => _isOcrScanning = true);
+    try {
+      Uint8List? bytes;
+      final trimmed = activeUrl.trim();
+      if (trimmed.startsWith('data:') && trimmed.contains(',')) {
+        bytes = base64Decode(trimmed.split(',').last);
+      } else if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+        final resp = await http.get(Uri.parse(trimmed));
+        if (resp.statusCode >= 200 && resp.statusCode < 300) {
+          bytes = resp.bodyBytes;
+        }
+      }
+
+      if (bytes != null && bytes.isNotEmpty) {
+        final ocr = OcrService();
+        final isPdf = DocumentPickerService.isPdf(trimmed);
+        final qrString = isPdf ? null : await ocr.decodeQrBytes(bytes);
+        final rawText = isPdf ? await ocr.extractPdfText(bytes) : await ocr.processImageBytes(bytes);
+        final qrParsed = await QrIdParser.parseQrStringAsync(qrString);
+        final detectedType = qrParsed?.type ?? OcrParser.detectGovIdType(rawText);
+        final parsed = await OcrParser.parseUnifiedAsync(
+          qrString: qrString,
+          rawText: rawText,
+          preferredType: detectedType,
+        );
+
+        if (parsed.idNumber != null && parsed.idNumber!.trim().isNotEmpty && mounted) {
+          setState(() {
+            _selectedType = detectedType;
+            _idNumberController.text = GovIdValidator.format(_selectedType, parsed.idNumber!);
+            _isOcrScanning = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('OCR detected ${_selectedType.displayName}: ${_idNumberController.text} — tap Save ID to apply.'),
+              backgroundColor: const Color(0xFF059669),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() => _isOcrScanning = false);
+      await IdCardScannerDialog.show(
+        context,
+        initialType: _selectedType,
+        onScanned: (result) {
+          if (!mounted) return;
+          setState(() {
+            _selectedType = result.detectedType;
+            if (result.idNumber?.isNotEmpty == true) {
+              _idNumberController.text = GovIdValidator.format(result.detectedType, result.idNumber!);
+            }
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result.idNumber?.isNotEmpty == true
+                    ? 'OCR scanned ${result.detectedType.displayName}: ${_idNumberController.text}'
+                    : 'Scan complete — please review ID number and tap Save ID.',
+              ),
+              backgroundColor: const Color(0xFF059669),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isOcrScanning = false);
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'gov_id');
+      }
+    }
   }
 
   Future<void> _reuploadDocument({bool isBackSide = false}) async {
@@ -554,15 +637,21 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
 
   Future<void> _saveIdDetails() async {
     final clean = _idNumberController.text.trim();
-    final validationError = GovIdValidator.validate(_selectedType, clean, isRequired: true);
-    if (validationError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(validationError), backgroundColor: Colors.amber.shade900),
-      );
-      return;
+    if (clean.isNotEmpty) {
+      final validationError = GovIdValidator.validate(_selectedType, clean, isRequired: false);
+      if (validationError != null) {
+        setState(() {
+          _inlineStatusMessage = validationError;
+          _inlineStatusIsError = true;
+        });
+        return;
+      }
     }
 
-    setState(() => _isSavingDetails = true);
+    setState(() {
+      _isSavingDetails = true;
+      _inlineStatusMessage = null;
+    });
 
     try {
       final encryptedId = clean.isNotEmpty ? EncryptionService.encryptGovId(clean, widget.libraryId) : '';
@@ -579,12 +668,14 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
           'govIdFilterMode': _filterMode.name,
           'govIdShowWatermark': _showWatermark,
           'govIdRotation': _quarterTurns,
+          'kycVerified': _kycVerified,
           'studentData': {
             'govIdType': _selectedType.name,
-            'govIdNumber': clean,
+            'govIdNumber': encryptedId,
             'govIdFilterMode': _filterMode.name,
             'govIdShowWatermark': _showWatermark,
             'govIdRotation': _quarterTurns,
+            'kycVerified': _kycVerified,
           },
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
@@ -602,6 +693,7 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
           'govIdFilterMode': _filterMode.name,
           'govIdShowWatermark': _showWatermark,
           'govIdRotation': _quarterTurns,
+          'kycVerified': _kycVerified,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       }
@@ -611,26 +703,120 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
       widget.onDocumentUpdated?.call();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 20),
-                SizedBox(width: 8),
-                Text('Government ID details and studio preferences saved!'),
-              ],
-            ),
-            backgroundColor: Color(0xFF1E293B),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        setState(() {
+          _inlineStatusMessage = 'All studio settings, filters, rotation & ID details saved!';
+          _inlineStatusIsError = false;
+        });
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'camera');
+        setState(() {
+          _inlineStatusMessage = 'Save failed: ${e.toString().replaceFirst('Exception: ', '')}';
+          _inlineStatusIsError = true;
+        });
       }
     } finally {
       if (mounted) setState(() => _isSavingDetails = false);
+    }
+  }
+
+  Future<void> _bakeAndSaveImage() async {
+    final activeUrl = _showingBackSide && _currentBackImageUrl != null
+        ? _currentBackImageUrl!
+        : _currentImageUrl;
+    if (activeUrl.trim().isEmpty || DocumentPickerService.isPdf(activeUrl)) {
+      setState(() {
+        _inlineStatusMessage = 'Bake & Save applies to image documents only.';
+        _inlineStatusIsError = true;
+      });
+      return;
+    }
+
+    final boundary = _viewportBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return;
+
+    setState(() {
+      _isUploadingNewImage = true;
+      _inlineStatusMessage = null;
+    });
+
+    try {
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) throw Exception('Failed to render edited image');
+      final pngBytes = byteData.buffer.asUint8List();
+
+      // Compress to JPEG so baked document stays well below Firestore's 1 MB doc limit
+      String dataUrl;
+      final decoded = img.decodePng(pngBytes);
+      if (decoded != null) {
+        final resized = decoded.width > 1200 ? img.copyResize(decoded, width: 1200) : decoded;
+        final jpgBytes = img.encodeJpg(resized, quality: 78);
+        dataUrl = 'data:image/jpeg;base64,${base64Encode(jpgBytes)}';
+      } else {
+        dataUrl = 'data:image/png;base64,${base64Encode(pngBytes)}';
+      }
+
+      final key = _showingBackSide ? 'govIdBackImageUrl' : 'govIdImageUrl';
+      final fieldUpdates = <String, dynamic>{
+        key: dataUrl,
+        if (_showingBackSide) 'govIdBackDataUrl': dataUrl else 'govIdDataUrl': dataUrl,
+        'govIdFilterMode': DocumentFilterMode.original.name,
+        'govIdRotation': 0,
+      };
+
+      if (widget.requestId != null) {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(widget.libraryId)
+            .collection('requests')
+            .doc(widget.requestId)
+            .set({
+          key: dataUrl,
+          'govIdFilterMode': DocumentFilterMode.original.name,
+          'govIdRotation': 0,
+          'studentData': fieldUpdates,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+
+      if (widget.studentId != null) {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(widget.libraryId)
+            .collection('students')
+            .doc(widget.studentId)
+            .set(fieldUpdates, SetOptions(merge: true));
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      final prefKey = _prefKey;
+      await prefs.setString('${prefKey}_filter', DocumentFilterMode.original.name);
+      await prefs.setInt('${prefKey}_rotation', 0);
+
+      if (mounted) {
+        setState(() {
+          if (_showingBackSide) {
+            _currentBackImageUrl = dataUrl;
+          } else {
+            _currentImageUrl = dataUrl;
+          }
+          _filterMode = DocumentFilterMode.original;
+          _quarterTurns = 0;
+          _inlineStatusMessage = 'Edited image permanently baked & saved!';
+          _inlineStatusIsError = false;
+        });
+      }
+      widget.onDocumentUpdated?.call();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _inlineStatusMessage = 'Could not bake image: ${e.toString().replaceFirst('Exception: ', '')}';
+          _inlineStatusIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingNewImage = false);
     }
   }
 
@@ -766,6 +952,17 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                     const SizedBox(width: 10),
                   ],
 
+                  // Tools Collapse/Expand & Fullscreen toggles
+                  IconButton(
+                    icon: Icon(_isToolsExpanded ? Icons.tune_rounded : Icons.build_circle_outlined, size: 20),
+                    tooltip: _isToolsExpanded ? 'Hide Studio Tools' : 'Show Studio Tools',
+                    onPressed: () => setState(() => _isToolsExpanded = !_isToolsExpanded),
+                  ),
+                  IconButton(
+                    icon: Icon(_isFullscreenPreview ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, size: 22),
+                    tooltip: _isFullscreenPreview ? 'Exit Fullscreen' : 'Fullscreen Preview',
+                    onPressed: () => setState(() => _isFullscreenPreview = !_isFullscreenPreview),
+                  ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     tooltip: 'Close Studio',
@@ -775,14 +972,16 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
               ),
             ),
 
-            // Studio Toolbar (Rotate, Filters, Watermark, Re-upload)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+            // Compact Single-Row Horizontal Scrollable Studio Toolbar
+            if (_isToolsExpanded && !_isFullscreenPreview && MediaQuery.viewInsetsOf(context).bottom == 0)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
                     // Rotate
                     OutlinedButton.icon(
                       onPressed: _rotateClockwise,
@@ -930,10 +1129,59 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                         ),
                       ),
                     ],
+                    if (activeUrl.trim().isNotEmpty && !DocumentPickerService.isPdf(activeUrl)) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _isUploadingNewImage ? null : _bakeAndSaveImage,
+                        icon: const Icon(Icons.photo_filter_rounded, size: 16, color: Color(0xFF2563EB)),
+                        label: const Text(
+                          'Bake & Save Image',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB)),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          side: const BorderSide(color: Color(0xFF93C5FD)),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
+
+            if (_inlineStatusMessage != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                color: _inlineStatusIsError
+                    ? Colors.red.withValues(alpha: 0.14)
+                    : Colors.green.withValues(alpha: 0.14),
+                child: Row(
+                  children: [
+                    Icon(
+                      _inlineStatusIsError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+                      size: 16,
+                      color: _inlineStatusIsError ? Colors.red.shade700 : Colors.green.shade700,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _inlineStatusMessage!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _inlineStatusIsError ? Colors.red.shade800 : Colors.green.shade800,
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => setState(() => _inlineStatusMessage = null),
+                      child: const Icon(Icons.close_rounded, size: 16),
+                    ),
+                  ],
+                ),
+              ),
 
             if (_currentBackImageUrl != null &&
                 _currentBackImageUrl!.isNotEmpty &&
@@ -983,14 +1231,40 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                           minScale: 0.5,
                           maxScale: 5.0,
                           boundaryMargin: const EdgeInsets.all(100),
-                          child: RotatedBox(
-                            quarterTurns: _quarterTurns,
-                            child: _buildFilteredImage(activeUrl),
+                          child: RepaintBoundary(
+                            key: _viewportBoundaryKey,
+                            child: RotatedBox(
+                              quarterTurns: _quarterTurns,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  _buildFilteredImage(activeUrl),
+                                  if (_showWatermark)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: Consumer(
+                                          builder: (_, cRef, _) {
+                                            final libName = cRef.watch(currentLibraryProvider).value?.name.trim();
+                                            final watermarkBrand = (libName != null && libName.isNotEmpty)
+                                                ? libName.toUpperCase()
+                                                : 'STUDY LIBRARY';
+                                            return CustomPaint(
+                                              painter: SecurityWatermarkPainter(
+                                                text: '$watermarkBrand • ADMISSION VERIFIED • $dateStr',
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
 
-                      // Diagonal Security Watermark Overlay (clipped strictly inside viewport)
-                      if (_showWatermark && activeUrl.trim().isNotEmpty)
+                      // Diagonal Security Watermark Overlay for PDFs
+                      if (_showWatermark && activeUrl.trim().isNotEmpty && DocumentPickerService.isPdf(activeUrl))
                         Positioned.fill(
                           child: IgnorePointer(
                             child: Consumer(
@@ -1000,7 +1274,7 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                                     ? libName.toUpperCase()
                                     : 'STUDY LIBRARY';
                                 return CustomPaint(
-                                  painter: _SecurityWatermarkPainter(
+                                  painter: SecurityWatermarkPainter(
                                     text: '$watermarkBrand • ADMISSION VERIFIED • $dateStr',
                                   ),
                                 );
@@ -1015,7 +1289,8 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
             ),
 
             // Bottom In-Line ID Details Editor (Responsive & Collapsible for Mobile)
-            Container(
+            if (!_isFullscreenPreview)
+              Container(
               padding: EdgeInsets.fromLTRB(16, isMobileViewport ? 8 : 14, 16, isMobileViewport ? 12 : 16),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -1141,12 +1416,26 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                     },
                   );
 
+                  final ocrButton = OutlinedButton.icon(
+                    onPressed: (_isOcrScanning || activeUrl.trim().isEmpty)
+                        ? null
+                        : () => _runOcrScanAndFix(activeUrl),
+                    icon: _isOcrScanning
+                        ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.document_scanner_rounded, size: 17),
+                    label: Text(_isOcrScanning ? 'Scanning...' : 'OCR Scan'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  );
+
                   final saveButton = FilledButton.icon(
                     onPressed: _isSavingDetails ? null : _saveIdDetails,
                     icon: _isSavingDetails
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.save_rounded, size: 18),
-                    label: const Text('Save ID'),
+                    label: const Text('Save All Changes'),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1165,9 +1454,12 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        SizedBox(
-                          width: double.infinity,
-                          child: saveButton,
+                        Row(
+                          children: [
+                            Expanded(child: ocrButton),
+                            const SizedBox(width: 8),
+                            Expanded(child: saveButton),
+                          ],
                         ),
                       ],
                     );
@@ -1178,7 +1470,9 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
                       SizedBox(width: 150, child: dropdownWidget),
                       const SizedBox(width: 10),
                       Expanded(child: idFieldWidget),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
+                      ocrButton,
+                      const SizedBox(width: 8),
                       saveButton,
                     ],
                   );
@@ -1257,59 +1551,14 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
           )
         : ImageService.buildImageWidget(url, fit: BoxFit.contain);
 
-    if (_filterMode == DocumentFilterMode.highContrast) {
+    final colorFilter = DocumentFilterUtils.colorFilterFor(_filterMode);
+    if (colorFilter != null) {
       return ColorFiltered(
-        colorFilter: const ColorFilter.matrix(_highContrastMatrix),
-        child: contentWidget,
-      );
-    } else if (_filterMode == DocumentFilterMode.grayscale) {
-      return ColorFiltered(
-        colorFilter: const ColorFilter.matrix(_grayscaleMatrix),
+        colorFilter: colorFilter,
         child: contentWidget,
       );
     }
 
     return contentWidget;
-  }
-}
-
-/// Custom Painter that renders repeated diagonal security watermarks
-class _SecurityWatermarkPainter extends CustomPainter {
-  final String text;
-
-  _SecurityWatermarkPainter({required this.text});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final textStyle = TextStyle(
-      color: Colors.black.withValues(alpha: 0.16),
-      fontSize: 13,
-      fontWeight: FontWeight.bold,
-      letterSpacing: 1.2,
-    );
-    final textSpan = TextSpan(text: text, style: textStyle);
-    final textPainter = TextPainter(
-      text: textSpan,
-      textDirection: ui.TextDirection.ltr,
-    )..layout();
-
-    canvas.save();
-    canvas.rotate(-math.pi / 5.5);
-
-    final stepX = textPainter.width + 120;
-    final stepY = textPainter.height + 90;
-
-    for (double y = -size.height; y < size.height * 2; y += stepY) {
-      for (double x = -size.width; x < size.width * 2; x += stepX) {
-        textPainter.paint(canvas, Offset(x, y));
-      }
-    }
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _SecurityWatermarkPainter oldDelegate) {
-    return oldDelegate.text != text;
   }
 }

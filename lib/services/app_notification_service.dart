@@ -13,7 +13,7 @@ import 'package:study_library/services/notification_service.dart';
 /// Stream of all notifications for the given library
 final libraryNotificationsStreamProvider =
     StreamProvider.family<List<AppNotificationModel>, String>((ref, libraryId) {
-  if (libraryId.isEmpty) return Stream.value([]);
+  if (libraryId.isEmpty) return Stream.value(<AppNotificationModel>[]).asBroadcastStream();
 
   return FirebaseFirestore.instance
       .collection('libraries')
@@ -22,6 +22,7 @@ final libraryNotificationsStreamProvider =
       .orderBy('createdAt', descending: true)
       .limit(50)
       .snapshots()
+      .handleError((_) {})
       .map((snap) => snap.docs.map((doc) => AppNotificationModel.fromFirestore(doc)).toList());
 });
 
@@ -80,7 +81,9 @@ List<AppNotificationModel> _deduplicateNotifications(List<AppNotificationModel> 
 /// Stream of admin-targeted notifications
 final adminNotificationsStreamProvider = StreamProvider<List<AppNotificationModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value([]);
+  if (libraryId == null || libraryId.isEmpty || FirebaseAuth.instance.currentUser == null) {
+    return Stream.value(<AppNotificationModel>[]).asBroadcastStream();
+  }
 
   AppNotificationService._ensureLocalPrefsLoaded(libraryId, 'admin');
 
@@ -91,6 +94,7 @@ final adminNotificationsStreamProvider = StreamProvider<List<AppNotificationMode
       .orderBy('createdAt', descending: true)
       .limit(50)
       .snapshots()
+      .handleError((_) {})
       .map((snap) {
         final all = snap.docs.map((doc) => AppNotificationModel.fromFirestore(doc)).toList();
         final filtered = all.where((n) {
@@ -125,7 +129,7 @@ final unreadAdminNotificationsCountProvider = Provider<int>((ref) {
 final studentNotificationsStreamProvider =
     StreamProvider.family<List<AppNotificationModel>, String?>((ref, studentId) {
   final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value([]);
+  if (libraryId == null || libraryId.isEmpty) return Stream.value(<AppNotificationModel>[]).asBroadcastStream();
 
   final authUid = FirebaseAuth.instance.currentUser?.uid;
   final effectiveId = (studentId != null && studentId.trim().isNotEmpty)
@@ -136,6 +140,11 @@ final studentNotificationsStreamProvider =
   AppNotificationService._ensureLocalPrefsLoaded(libraryId, effectiveId);
 
   // STRICT PRIVACY PROTECTION:
+  // If signed out, return empty broadcast stream immediately to avoid permission-denied on logout.
+  if (FirebaseAuth.instance.currentUser == null) {
+    return Stream.value(<AppNotificationModel>[]).asBroadcastStream();
+  }
+
   // If effectiveId is null or empty, only query public broadcast announcements
   // so Firestore rules never fail on restricted per-user/admin notifications.
   if (effectiveId == null || effectiveId.isEmpty) {
@@ -145,6 +154,7 @@ final studentNotificationsStreamProvider =
         .collection('notifications')
         .where('type', isEqualTo: 'announcement')
         .snapshots()
+        .handleError((_) {})
         .map((snap) {
           final all = snap.docs.map((doc) => AppNotificationModel.fromFirestore(doc)).toList();
           all.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -277,7 +287,7 @@ final studentNotificationsStreamProvider =
         await s.cancel();
       }
     };
-  });
+  }, isBroadcast: true);
 });
 
 class AppNotificationService {
@@ -285,7 +295,7 @@ class AppNotificationService {
 
   static final Set<String> _locallyReadIds = {};
   static final Set<String> _locallyDismissedIds = {};
-  static bool _localPrefsLoaded = false;
+  static String? _loadedScopeKey;
 
   static String _readKey(String libraryId, String? userId) =>
       'locally_read_notifs_${libraryId}_${userId ?? "all"}';
@@ -293,14 +303,19 @@ class AppNotificationService {
       'locally_dismissed_notifs_${libraryId}_${userId ?? "all"}';
 
   static Future<void> _ensureLocalPrefsLoaded(String libraryId, String? userId) async {
-    if (_localPrefsLoaded) return;
+    final scopeKey = '${libraryId}_${userId ?? "all"}';
+    if (_loadedScopeKey == scopeKey) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final readList = prefs.getStringList(_readKey(libraryId, userId)) ?? [];
       final dismissedList = prefs.getStringList(_dismissKey(libraryId, userId)) ?? [];
-      _locallyReadIds.addAll(readList);
-      _locallyDismissedIds.addAll(dismissedList);
-      _localPrefsLoaded = true;
+      _locallyReadIds
+        ..clear()
+        ..addAll(readList);
+      _locallyDismissedIds
+        ..clear()
+        ..addAll(dismissedList);
+      _loadedScopeKey = scopeKey;
     } catch (_) {}
   }
 
@@ -341,7 +356,7 @@ class AppNotificationService {
   static void clearLocalCachesForTest() {
     _locallyReadIds.clear();
     _locallyDismissedIds.clear();
-    _localPrefsLoaded = false;
+    _loadedScopeKey = null;
   }
 
   static bool isLocallyDismissed(String id) => _locallyDismissedIds.contains(id);
@@ -543,12 +558,16 @@ class AppNotificationService {
   }) async {
     _recordLocallyRead(libraryId, targetUserId, notificationId);
     try {
-      await _firestore
+      final docRef = _firestore
           .collection('libraries')
           .doc(libraryId)
           .collection('notifications')
-          .doc(notificationId)
-          .update({'read': true, 'readAt': FieldValue.serverTimestamp()});
+          .doc(notificationId);
+      final snap = await docRef.get();
+      final docTargetUserId = snap.data()?['targetUserId'] as String?;
+      // Do not mutate shared broadcast docs globally for all students
+      if (docTargetUserId == null || docTargetUserId.isEmpty) return;
+      await docRef.update({'read': true, 'readAt': FieldValue.serverTimestamp()});
     } catch (e) {
       if (kDebugMode) debugPrint('Error marking notification as read: $e');
     }
@@ -663,12 +682,16 @@ class AppNotificationService {
   }) async {
     _recordLocallyDismissed(libraryId, targetUserId, notificationId);
     try {
-      await _firestore
+      final docRef = _firestore
           .collection('libraries')
           .doc(libraryId)
           .collection('notifications')
-          .doc(notificationId)
-          .delete();
+          .doc(notificationId);
+      final snap = await docRef.get();
+      final docTargetUserId = snap.data()?['targetUserId'] as String?;
+      // Do not delete shared broadcast docs globally for all students
+      if (docTargetUserId == null || docTargetUserId.isEmpty) return;
+      await docRef.delete();
     } catch (e) {
       if (kDebugMode) debugPrint('Error deleting notification: $e');
     }

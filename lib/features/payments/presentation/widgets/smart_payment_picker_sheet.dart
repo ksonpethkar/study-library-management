@@ -356,25 +356,28 @@ class _SmartPaymentPickerContentState extends State<_SmartPaymentPickerContent> 
 
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            leading: Hero(
-                              tag: 'payment-picker-avatar-${student.id}',
-                              child: CircleAvatar(
-                                radius: 22,
-                                backgroundColor: hasDue
-                                    ? Colors.red.withValues(alpha: 0.12)
-                                    : theme.colorScheme.primaryContainer,
-                                backgroundImage: ImageService.getImageProvider(student.photoUrl),
-                                child: ImageService.getImageProvider(student.photoUrl) == null
-                                    ? Text(
-                                        student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: hasDue ? Colors.red : theme.colorScheme.primary,
-                                        ),
-                                      )
-                                    : null,
+                            leading: Builder(
+                                builder: (context) {
+                                  final avatarProvider = ImageService.getAvatarProvider(student.photoUrl);
+                                  return CircleAvatar(
+                                    key: ValueKey('picker_avatar_${student.id}_${student.photoUrl.hashCode}'),
+                                    radius: 22,
+                                    backgroundColor: hasDue
+                                        ? Colors.red.withValues(alpha: 0.12)
+                                        : theme.colorScheme.primaryContainer,
+                                    backgroundImage: avatarProvider,
+                                    child: avatarProvider == null
+                                        ? Text(
+                                            student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: hasDue ? Colors.red : theme.colorScheme.primary,
+                                            ),
+                                          )
+                                        : null,
+                                  );
+                                },
                               ),
-                            ),
                             title: Row(
                               children: [
                                 Expanded(

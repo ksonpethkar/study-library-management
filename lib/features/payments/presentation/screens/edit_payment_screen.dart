@@ -8,7 +8,9 @@ import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/models/receipt_model.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/features/payments/data/repositories/payment_repository.dart';
+import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/services/wallet_ledger_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class EditPaymentScreen extends ConsumerStatefulWidget {
@@ -188,6 +190,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
             ),
           );
           if (confirmUtr != true) {
+            if (!mounted) return;
             setState(() => _isSaving = false);
             return;
           }
@@ -299,6 +302,9 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
             'amount': newAmount,
             'paidAmount': newEffectivePaid,
             'paymentMethod': _selectedMethod,
+            'createdAt': Timestamp.fromDate(_selectedDate),
+            'customFields.notes': newNotes.isNotEmpty ? newNotes : null,
+            'customFields.reference': newRef.isNotEmpty ? newRef : null,
             'updatedAt': FieldValue.serverTimestamp(),
           };
           if (_selectedStatus == PaymentStatus.voided ||
@@ -332,18 +338,47 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         tx.update(studentRef, studentUpdates);
       });
 
+      // Keep settings/revenue_aggregate in sync with edited amount / status
+      final wasActive = widget.payment.status != PaymentStatus.voided &&
+          widget.payment.status != PaymentStatus.cancelled &&
+          widget.payment.status != PaymentStatus.refunded;
+      final isNowActive = _selectedStatus != PaymentStatus.voided &&
+          _selectedStatus != PaymentStatus.cancelled &&
+          _selectedStatus != PaymentStatus.refunded;
+      final double aggAmountDelta = (isNowActive ? newAmount : 0.0) - (wasActive ? widget.payment.amount : 0.0);
+      final int aggPaymentsDelta = (isNowActive ? 1 : 0) - (wasActive ? 1 : 0);
+      if (aggAmountDelta != 0 || aggPaymentsDelta != 0) {
+        ReceiptRepository.applyRevenueAggregateDelta(
+          FirebaseFirestore.instance,
+          widget.libraryId,
+          amountDelta: aggAmountDelta,
+          paymentsDelta: aggPaymentsDelta,
+          referenceDate: _selectedDate,
+        ).ignore();
+      }
+
       // 4. Audit Log Entry
       AuditLogger().log(
         action: AuditAction.updated,
         entityType: AuditEntity.payment,
         libraryId: widget.libraryId,
         entityId: widget.payment.id,
+        entityName: widget.student.name,
+        summary:
+            'Edited payment for ${widget.student.name}: ₹${widget.payment.amount.toStringAsFixed(0)} → ₹${newAmount.toStringAsFixed(0)} ($_selectedMethod)',
+        changes: {
+          if (widget.payment.amount != newAmount)
+            'amount': {'from': widget.payment.amount, 'to': newAmount},
+          if (widget.payment.method != _selectedMethod)
+            'method': {'from': widget.payment.method, 'to': _selectedMethod},
+        },
         details: {
           'event': 'payment_edited',
+          'studentName': widget.student.name,
+          'studentId': widget.student.id,
           'oldAmount': widget.payment.amount,
           'newAmount': newAmount,
           'method': _selectedMethod,
-          'studentId': widget.student.id,
         },
       ).ignore();
 
@@ -427,6 +462,45 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
             .doc(widget.payment.id);
         batch.delete(payRef);
 
+        // Cascade soft-delete / void to any linked receipt(s) so Student Portal stays in sync
+        try {
+          final receiptsSnap = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(widget.libraryId)
+              .collection('receipts')
+              .where('studentId', isEqualTo: widget.student.id)
+              .get();
+
+          final payDate = widget.payment.date;
+          for (final rDoc in receiptsSnap.docs) {
+            final rData = rDoc.data();
+            if (rData['deletedAt'] != null) continue;
+            final linkedPaymentId = (rData['paymentId'] ?? '').toString();
+            final rAmount = (rData['amount'] as num?)?.toDouble() ?? 0.0;
+            final rCreatedRaw = rData['createdAt'];
+            DateTime? rDate;
+            if (rCreatedRaw is Timestamp) {
+              rDate = rCreatedRaw.toDate();
+            } else if (rCreatedRaw is String) {
+              rDate = DateTime.tryParse(rCreatedRaw);
+            }
+            final sameDay = rDate != null &&
+                rDate.year == payDate.year &&
+                rDate.month == payDate.month &&
+                rDate.day == payDate.day;
+
+            if (linkedPaymentId == widget.payment.id ||
+                rDoc.id == widget.payment.receiptId ||
+                (linkedPaymentId.isEmpty && rAmount == widget.payment.amount && sameDay)) {
+              batch.update(rDoc.reference, {
+                'status': 'voided',
+                'deletedAt': now.toIso8601String(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        } catch (_) {}
+
         // Restore due balance on student
         final newDue = (widget.student.pendingDueBalance ?? 0.0) + widget.payment.amount;
         final studentRef = FirebaseFirestore.instance
@@ -441,12 +515,44 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
 
         await batch.commit();
 
+        await WalletLedgerService.syncSourceDeletedState(
+          libraryId: widget.libraryId,
+          studentId: widget.student.id,
+          sourceId: widget.payment.id,
+          isDeleted: true,
+        );
+        if (widget.payment.receiptId != null && widget.payment.receiptId!.isNotEmpty) {
+          await WalletLedgerService.syncSourceDeletedState(
+            libraryId: widget.libraryId,
+            studentId: widget.student.id,
+            sourceId: widget.payment.receiptId!,
+            isDeleted: true,
+          );
+        }
+        if (widget.receiptNumber != null && widget.receiptNumber!.isNotEmpty) {
+          await WalletLedgerService.syncSourceDeletedState(
+            libraryId: widget.libraryId,
+            studentId: widget.student.id,
+            sourceId: widget.receiptNumber!,
+            isDeleted: true,
+          );
+        }
+
         AuditLogger().log(
           action: AuditAction.deleted,
           entityType: AuditEntity.payment,
           libraryId: widget.libraryId,
           entityId: widget.payment.id,
-          details: {'amount': widget.payment.amount, 'studentId': widget.student.id},
+          entityName: widget.student.name,
+          summary:
+              'Moved ₹${widget.payment.amount.toStringAsFixed(0)} payment for ${widget.student.name} to Recycle Bin',
+          details: {
+            'studentName': widget.student.name,
+            'studentId': widget.student.id,
+            'amount': widget.payment.amount,
+            'method': widget.payment.method,
+            'movedToRecycleBin': true,
+          },
         ).ignore();
 
         if (mounted) {
@@ -557,6 +663,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           child: Form(
             key: _formKey,
             child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
               children: [
                 // 1. Student Identity Header Banner

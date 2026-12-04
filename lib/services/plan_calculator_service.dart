@@ -341,6 +341,7 @@ class PlanCalculatorService {
     required PlanModel plan,
     DateTime? fromDate,
     bool isBridgeBundle = false,
+    int? bundleThresholdDays,
   }) {
     final start = fromDate ?? DateTime.now();
     final startDay = DateTime(start.year, start.month, start.day);
@@ -356,9 +357,20 @@ class PlanCalculatorService {
     int daysRemaining;
     bool isProrated = false;
 
-    // Check if Bridge Bundle option is available (Joining on or after 20th of the month)
+    final int daysInCurrentMonthForCheck = DateTime(startDay.year, startDay.month + 1, 0).day;
+    final int remainingInCurrentMonthForCheck =
+        (daysInCurrentMonthForCheck - startDay.day + 1).clamp(1, daysInCurrentMonthForCheck);
+
+    // Check if Bridge Bundle option is available:
+    // If bundleThresholdDays is provided (e.g. 20, 15, 10, 5), trigger when remaining days <= threshold (and not 1st of month).
+    // Otherwise keep default backward-compatible threshold (joining on or after 20th of the month).
+    final bool meetsBridgeThreshold = bundleThresholdDays != null
+        ? (startDay.day > 1 && remainingInCurrentMonthForCheck <= bundleThresholdDays)
+        : (startDay.day >= 20);
+
     // Multi-month passes already span multiple months, so bridge bundle is only for 1-month passes.
-    final bool hasBridgeOption = startDay.day >= 20 && (plan.durationUnit == DurationUnit.months || isDays) && duration == 1;
+    final bool hasBridgeOption =
+        meetsBridgeThreshold && (plan.durationUnit == DurationUnit.months || isDays) && duration == 1;
     double? bridgePrice;
     DateTime? bridgeEndDate;
     String? bridgeCycleLabel;
@@ -457,15 +469,68 @@ class PlanCalculatorService {
     );
   }
 
+  /// Calculates dynamic pro-rata pricing for an explicit [startDate]..[endDate] range
+  /// (e.g. when Admin overrides Plan Start / End dates in Add Student).
+  static SmartPlanCalculation calculateCustomRangePlan({
+    required PlanModel plan,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    final s = DateTime(startDate.year, startDate.month, startDate.day);
+    final e = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    final effectiveEnd = e.isBefore(s) ? DateTime(s.year, s.month, s.day, 23, 59, 59) : e;
+    final days = (DateTime(effectiveEnd.year, effectiveEnd.month, effectiveEnd.day)
+                .difference(s)
+                .inDays +
+            1)
+        .clamp(1, 3660);
+    final dailyRate = getDailyRate(plan);
+    final rawFee = days * dailyRate;
+    final roundedFee = ((rawFee / 10).round() * 10.0).clamp(50.0, 999999.0);
+    final standardDays = getStandardCycleDays(plan);
+
+    return SmartPlanCalculation(
+      plan: plan,
+      startDate: s,
+      endDate: effectiveEnd,
+      daysRemaining: days,
+      totalCycleDays: standardDays,
+      dailyRate: dailyRate,
+      fullPrice: plan.price,
+      proratedPrice: roundedFee,
+      isProrated: days != standardDays,
+      cycleLabel: 'Custom Range ($days Days)',
+    );
+  }
+
+  static DateTime _computeCycleEnd(DateTime start, int durationMonths) {
+    if (start.day == 1) {
+      return DateTime(start.year, start.month + durationMonths, 0, 23, 59, 59);
+    }
+    // If start is within the last 3 days of the month (e.g. 28-30 Nov), snap to
+    // the end of the next full calendar month(s) so billing re-aligns to the 1st.
+    final daysInStartMonth = DateTime(start.year, start.month + 1, 0).day;
+    final remainingInStartMonth = daysInStartMonth - start.day + 1;
+    if (remainingInStartMonth <= 3) {
+      return DateTime(start.year, start.month + 1 + durationMonths, 0, 23, 59, 59);
+    }
+    final targetMonthLastDay = DateTime(start.year, start.month + durationMonths + 1, 0).day;
+    final clampedDay = start.day > targetMonthLastDay ? targetMonthLastDay : start.day;
+    final anniversary = DateTime(start.year, start.month + durationMonths, clampedDay);
+    final end = anniversary.subtract(const Duration(days: 1));
+    return DateTime(end.year, end.month, end.day, 23, 59, 59);
+  }
+
   /// Calculates renewal parameters honoring:
   /// - Advance Renewal (renewing before expiry: extends seamlessly from current planEndDate)
-  /// - Backdated Grace Renewal (< 10 days since expiry: backdates to 1st of month to protect seats)
-  /// - Gap Renewal (>= 10 days since expiry: student was on a break, starts fresh from today with pro-rata!)
+  /// - Backdated Grace Renewal (within [gracePeriodDays] since expiry: backdates to protect seats)
+  /// - Gap Renewal (> [gracePeriodDays] since expiry: student was on a break, starts fresh from today with pro-rata!)
   static RenewalCalculation calculateRenewal({
     required StudentModel student,
     required PlanModel plan,
     DateTime? fromDate,
     bool chooseBridgeBundle = false,
+    int gracePeriodDays = 3,
   }) {
     final now = fromDate ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -477,7 +542,7 @@ class PlanCalculatorService {
       // 1. Advance Renewal: current membership has not expired yet
       if (cleanCurrentEnd.isAfter(today) || cleanCurrentEnd.isAtSameMomentAs(today)) {
         final nextStart = DateTime(cleanCurrentEnd.year, cleanCurrentEnd.month, cleanCurrentEnd.day + 1);
-        final nextEnd = DateTime(nextStart.year, nextStart.month + plan.duration, 0, 23, 59, 59);
+        final nextEnd = _computeCycleEnd(nextStart, plan.duration);
         final smartCalc = calculateSmartPlan(plan: plan, fromDate: nextStart);
         return RenewalCalculation(
           type: RenewalType.advance,
@@ -492,20 +557,30 @@ class PlanCalculatorService {
 
       // 2. Expired: calculate the gap in days
       final daysSinceExpiry = today.difference(cleanCurrentEnd).inDays;
+      final effectiveGraceWindow = gracePeriodDays > 0 ? gracePeriodDays : 0;
 
-      // 3. Backdated Grace Renewal (< 10 days gap)
-      // Student occupied the seat during grace period; backdate to 1st of current renewal month
-      if (daysSinceExpiry < 10) {
+      // 3. Backdated Grace Renewal (within library grace period)
+      // Student occupied/held the seat during grace period; backdate to day after expiry
+      if (effectiveGraceWindow > 0 && daysSinceExpiry <= effectiveGraceWindow) {
         final backdatedStart = DateTime(cleanCurrentEnd.year, cleanCurrentEnd.month, cleanCurrentEnd.day + 1);
-        final cycleEnd = DateTime(backdatedStart.year, backdatedStart.month + plan.duration, 0, 23, 59, 59);
-        final smartCalc = calculateSmartPlan(plan: plan, fromDate: backdatedStart);
+        final smartCalc = calculateSmartPlan(
+          plan: plan,
+          fromDate: backdatedStart,
+          isBridgeBundle: chooseBridgeBundle,
+        );
+        final cycleEnd = chooseBridgeBundle && smartCalc.hasBridgeOption
+            ? smartCalc.endDate
+            : _computeCycleEnd(backdatedStart, plan.duration);
+        final cyclePrice = chooseBridgeBundle && smartCalc.hasBridgeOption
+            ? smartCalc.proratedPrice
+            : plan.price;
         return RenewalCalculation(
           type: RenewalType.backdatedGrace,
           startDate: backdatedStart,
           endDate: cycleEnd,
-          price: plan.price,
-          isProrated: false,
-          explanation: 'Courtesy Retention ($daysSinceExpiry days past plan end): Keeps your reserved desk and seat assignment protected from ${_monthName(backdatedStart.month)} ${backdatedStart.day}.',
+          price: cyclePrice,
+          isProrated: chooseBridgeBundle && smartCalc.hasBridgeOption,
+          explanation: 'Grace Period — Day $daysSinceExpiry of $effectiveGraceWindow: Keeps your reserved desk and seat assignment protected from ${_monthName(backdatedStart.month)} ${backdatedStart.day}.',
           smartCalc: smartCalc,
         );
       }

@@ -13,14 +13,14 @@ final planRepositoryProvider = Provider<PlanRepository>((ref) {
 final plansStreamProvider = StreamProvider<List<PlanModel>>((ref) {
   final repo = ref.watch(planRepositoryProvider);
   final libId = ref.watch(currentLibraryIdProvider);
-  if (libId == null) return Stream.value([]);
+  if (libId == null) return Stream<List<PlanModel>>.value([]).asBroadcastStream();
   return repo.getPlans(libId);
 });
 
 final activePlansStreamProvider = StreamProvider<List<PlanModel>>((ref) {
   final repo = ref.watch(planRepositoryProvider);
   final libId = ref.watch(currentLibraryIdProvider);
-  if (libId == null) return Stream.value([]);
+  if (libId == null) return Stream<List<PlanModel>>.value([]).asBroadcastStream();
   return repo.getActivePlans(libId);
 });
 

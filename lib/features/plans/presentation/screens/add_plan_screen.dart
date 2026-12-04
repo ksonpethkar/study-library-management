@@ -137,6 +137,7 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
           entityType: AuditEntity.plan,
           libraryId: libraryId,
           entityId: plan.id.isNotEmpty ? plan.id : plan.name,
+          entityName: plan.name,
           details: {'planName': plan.name, 'price': plan.price, 'duration': plan.duration},
         ).ignore();
         Navigator.of(context).pop();
@@ -153,6 +154,7 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(16),
               child: Form(
                 key: _formKey,

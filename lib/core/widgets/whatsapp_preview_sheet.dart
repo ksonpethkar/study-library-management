@@ -124,6 +124,10 @@ class _WhatsAppPreviewSheetState extends State<WhatsAppPreviewSheet> {
       en = '🎉 *Welcome to $libEn!*\n\nDear *$nameEn*,\nWe are delighted to welcome you to our study community! Your library membership registration has been confirmed.\n\nWarm regards,\n*Team $libEn*';
       mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\n$libEn मध्ये आपले हार्दिक स्वागत आहे! आपला प्रवेश आणि डेस्क यशस्वीरीत्या निश्चित झाला आहे. आपल्या उज्ज्वल भविष्यासाठी हार्दिक शुभेच्छा!\n\n$libEn';
       hi = 'नमस्ते $nameHi,\n\n$libEn में आपका हार्दिक स्वागत है! आपका प्रवेश और डेस्क सफलतापूर्वक आवंटित हो गया है। आपके उज्ज्वल भविष्य के लिए शुभकामनाएं!\n\n$libEn';
+    } else if (lower.contains('rejoin') || lower.contains('reactivat') || lower.contains('miss having you') || lower.contains('inactive')) {
+      en = '✨ *Your Study Desk is Waiting for You!*\n\nDear *$nameEn*,\nWe miss having you at *$libEn*! Your dedicated study space is ready for reactivation.\n\nReply here or visit reception to activate your pass and reserve your desk.\n\nWarm regards,\n*$libEn*';
+      mr = '✨ *तुमची अभ्यासाची जागा तुमची वाट पाहत आहे!*\n\nसस्नेह नमस्कार *$name*,\n*$libEn* मध्ये तुमचे पुन्हा स्वागत करण्यासाठी आम्ही उत्सुक आहोत! तुमचा समर्पित अभ्यास डेस्क सक्रिय होण्यासाठी सज्ज आहे.\n\nतुमचा पास आणि डेस्क सुरू करण्यासाठी कृपया येथे उत्तर द्या किंवा रिसेप्शनवर संपर्क साधा.\n\nधन्यवाद,\n*$libEn*';
+      hi = '✨ *आपका स्टडी डेस्क आपका इंतज़ार कर रहा है!*\n\nनमस्ते *$nameHi*,\n*$libEn* में आपका फिर से स्वागत करने के लिए हम उत्साहित हैं! आपका समर्पित स्टडी डेस्क एक्टिवेशन के लिए तैयार है।\n\nअपना पास और डेस्क सक्रिय करने के लिए कृपया यहीं उत्तर दें या रिसेप्शन पर संपर्क करें।\n\nसादर धन्यवाद,\n*$libEn*';
     } else if (lower.contains('receipt') || lower.contains('payment') || baseMsg.contains('पावती') || baseMsg.contains('जमा')) {
       en = 'Dear $nameEn,\n\nThank you for your payment of ₹$amount. Your digital fee receipt has been registered in our system.\n\nThank you,\n$libEn';
       mr = isDevanagari ? baseMsg : 'सस्नेह नमस्कार $name,\n\n$libEn मध्ये आपले ₹$amount चे शुल्क यशस्वीरीत्या प्राप्त झाले आहे. आपली डिजिटल पावती प्रणालीमध्ये नोंदवली गेली आहे.\n\nधन्यवाद,\n$libEn';

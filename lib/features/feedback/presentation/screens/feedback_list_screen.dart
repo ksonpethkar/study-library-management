@@ -15,7 +15,7 @@ import 'package:study_library/core/utils/seat_helper.dart';
 final feedbackStreamProvider = StreamProvider.autoDispose<List<FeedbackModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream.value(<FeedbackModel>[]).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance
@@ -23,6 +23,7 @@ final feedbackStreamProvider = StreamProvider.autoDispose<List<FeedbackModel>>((
       .doc(libraryId)
       .collection('feedback')
       .snapshots()
+      .handleError((_) {})
       .map((snapshot) {
     final list = snapshot.docs.map((doc) {
       final data = doc.data();
@@ -582,12 +583,14 @@ class FeedbackListScreen extends ConsumerWidget {
         ? SeatHelper.formatDeskLabel(seatId: feedback.seatNumber, rawLabel: feedback.seatNumber)
         : '';
     final seatText = deskFormatted.isNotEmpty ? ' ($deskFormatted)' : '';
+    final libName = ProviderScope.containerOf(context, listen: false).read(currentLibraryProvider).value?.name;
+    final adminSignOff = (libName != null && libName.trim().isNotEmpty) ? '${libName.trim()} Admin' : 'Library Admin';
     final message = 'Hello $studentName$seatText,\n\n'
         'We received your feedback regarding:\n'
         '*"${feedback.message}"*\n\n'
         'Our library team is looking into this immediately. Thank you for notifying us!\n\n'
         'Best regards,\n'
-        'Cozy Corner Admin';
+        '$adminSignOff';
 
     if (context.mounted) {
       await WhatsAppService().sendMessage(

@@ -149,24 +149,54 @@
   </script>
 
   <title>The Cozy Corner Study Centre</title>
-  <!-- Non-blocking Asynchronous Multilingual Font Stylesheet (Zero Render Block) -->
+  <!-- Non-blocking Asynchronous Multilingual Font & Firebase Preconnects -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" as="script" href="/app/main.dart.js">
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 </head>
-<body style="margin:0;padding:0;background:#0F172A;overflow:hidden;">
-  <!-- Instant Branded Splash Loader (Zero Blank Screen Guarantee) -->
-  <div id="flutter-loader" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0F172A;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:white;z-index:999999;transition:opacity 0.4s ease;">
-    <div style="width:68px;height:68px;border-radius:18px;background:#5D4037;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(0,0,0,0.4);margin-bottom:18px;overflow:hidden;">
-      <img src="/app/favicon.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.innerText='??';">
+<body style="margin:0;padding:0;background:#FAF7F2;overflow:hidden;">
+  <!-- Instant 3D Branded Splash Loader (Zero Blank Screen Guarantee) -->
+  <div id="flutter-loader" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%, #FFF8F0 0%, #F3ECE3 100%);font-family:'Noto Sans',system-ui,-apple-system,sans-serif;color:#2D1E17;z-index:999999;transition:opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);">
+    <div style="perspective:800px;margin-bottom:20px;">
+      <div class="cozy-3d-badge" style="width:78px;height:78px;border-radius:22px;background:linear-gradient(145deg,#795548 0%,#4E342E 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 34px rgba(93,64,55,0.28), inset 0 1px 1px rgba(255,255,255,0.35);overflow:hidden;position:relative;">
+        <img src="/app/favicon.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=&quot;color:#FFF8F0;font-weight:800;font-size:24px;letter-spacing:1px;&quot;>CC</span>';">
+        <div class="cozy-sheen"></div>
+      </div>
     </div>
-    <div style="font-weight:800;font-size:17px;letter-spacing:-0.02em;margin-bottom:6px;color:#F8FAFC;">The Cozy Corner Study Centre</div>
-    <div style="font-size:12.5px;color:#94A3B8;margin-bottom:22px;">Launching Smart Study Library...</div>
-    <div style="width:140px;height:4px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;position:relative;">
-      <div style="position:absolute;left:0;top:0;height:100%;width:40%;background:#F59E0B;border-radius:4px;animation:cozyPulse 1.4s infinite ease-in-out;"></div>
+    <div style="font-weight:800;font-size:18px;letter-spacing:-0.02em;margin-bottom:6px;color:#3E2723;">The Cozy Corner Study Centre</div>
+    <div id="flutter-loader-status" style="font-size:12.5px;color:#6D4C41;margin-bottom:22px;font-weight:500;">Preparing your smart study workspace...</div>
+    <div style="width:156px;height:5px;background:rgba(93,64,55,0.12);border-radius:6px;overflow:hidden;position:relative;">
+      <div style="position:absolute;left:0;top:0;height:100%;width:42%;background:linear-gradient(90deg,#8D6E63,#059669);border-radius:6px;animation:cozyPulse 1.3s infinite ease-in-out;"></div>
     </div>
     <style>
+      @media (prefers-color-scheme: dark) {
+        body, #flutter-loader { background: radial-gradient(circle at 50% 35%, #1A1D24 0%, #0F1115 100%) !important; color: #F8FAFC !important; }
+        #flutter-loader div:nth-child(2) { color: #F8FAFC !important; }
+        #flutter-loader div:nth-child(3) { color: #94A3B8 !important; }
+      }
+      .cozy-3d-badge {
+        animation: cozyFloat3D 3.2s ease-in-out infinite;
+        transform-style: preserve-3d;
+      }
+      .cozy-sheen {
+        position:absolute;inset:0;
+        background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,0.28) 50%,transparent 70%);
+        transform:translateX(-120%);
+        animation:cozySheen 2.4s ease-in-out infinite;
+        pointer-events:none;
+      }
+      @keyframes cozyFloat3D {
+        0%, 100% { transform: rotateX(4deg) rotateY(-6deg) translateY(0px); }
+        50% { transform: rotateX(-4deg) rotateY(6deg) translateY(-5px); }
+      }
+      @keyframes cozySheen {
+        0% { transform: translateX(-120%); }
+        60%, 100% { transform: translateX(140%); }
+      }
       @keyframes cozyPulse {
         0% { left: -40%; width: 40%; }
         50% { left: 30%; width: 50%; }
@@ -182,9 +212,13 @@
         }
       });
       setTimeout(function() {
+        var st = document.getElementById('flutter-loader-status');
+        if (st) st.textContent = 'Loading app modules (first launch may take a few seconds)...';
+      }, 6000);
+      setTimeout(function() {
         var el = document.getElementById('flutter-loader');
         if (el) el.remove();
-      }, 7000);
+      }, 35000);
     </script>
   </div>
   <!-- On-Demand Lazy Script Loader for Document Scanning (OCR, PDF, QR) - Zero Startup Blocking -->
@@ -391,27 +425,15 @@
   </script>
 
   <!--
-    You can customize the "flutter_bootstrap.js?v=20261129_1037" script.
+    You can customize the "flutter_bootstrap.js?v=20261204_1201" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
 
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-    <!-- Progressive Web App (PWA) Offline-First Loader -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      const hadController = !!navigator.serviceWorker.controller;
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (hadController && !refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      });
-    }
-  </script>
-  <script src="/app/flutter_bootstrap.js?v=20261129_1037" async></script>
+  <!-- Service worker updates are handled cleanly by in-app version banners without mid-boot reloads. -->
+  <script src="/app/flutter_bootstrap.js?v=20261204_1201" async></script>
 </body>
 </html>
 

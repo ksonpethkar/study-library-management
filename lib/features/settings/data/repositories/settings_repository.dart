@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class SettingsRepository {
   final FirebaseFirestore _firestore;
@@ -10,8 +11,13 @@ class SettingsRepository {
       _firestore.collection('libraries').doc(libraryId).collection('settings').doc(docName);
 
   Stream<Map<String, dynamic>> streamSetting(String libraryId, String docName) {
-    if (libraryId.isEmpty) return Stream.value({});
-    return _settingsDoc(libraryId, docName).snapshots().map((doc) {
+    if (libraryId.isEmpty || FirebaseAuth.instance.currentUser == null) {
+      return Stream<Map<String, dynamic>>.value({}).asBroadcastStream();
+    }
+    return _settingsDoc(libraryId, docName)
+        .snapshots()
+        .handleError((_) {})
+        .map((doc) {
       if (!doc.exists || doc.data() == null) return {};
       return doc.data()!;
     });

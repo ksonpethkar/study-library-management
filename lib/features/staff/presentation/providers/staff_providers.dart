@@ -12,7 +12,7 @@ final staffRepositoryProvider = Provider<StaffRepository>((ref) {
 /// Streams all staff/admin members for the current active library
 final staffListStreamProvider = StreamProvider<List<StaffModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value([]);
+  if (libraryId == null || libraryId.isEmpty) return Stream<List<StaffModel>>.value([]).asBroadcastStream();
   final repo = ref.watch(staffRepositoryProvider);
   return repo.streamStaff(libraryId);
 });
@@ -24,19 +24,19 @@ final currentUserStaffProvider = StreamProvider<StaffModel?>((ref) {
   final user = FirebaseAuth.instance.currentUser;
 
   if (libraryId == null || libraryId.isEmpty || user == null) {
-    return Stream.value(null);
+    return Stream<StaffModel?>.value(null).asBroadcastStream();
   }
 
   // If user is the library owner, grant full Owner permissions
   if (library != null && library.ownerId == user.uid) {
-    return Stream.value(StaffModel.defaultForRole(
+    return Stream<StaffModel?>.value(StaffModel.defaultForRole(
       id: 'owner_${user.uid}',
       libraryId: libraryId,
       userId: user.uid,
       email: user.email ?? '',
       name: user.displayName ?? 'Owner',
       role: StaffRole.owner,
-    ));
+    )).asBroadcastStream();
   }
 
   // Otherwise, stream staff doc by userId or email

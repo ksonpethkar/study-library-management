@@ -77,6 +77,10 @@ import 'package:study_library/core/sentinel/sentinel_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/features/seats/presentation/widgets/seat_assignment_map_sheet.dart';
 import 'package:study_library/core/utils/student_ledger_helper.dart';
+import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/models/wallet_transaction_model.dart';
+import 'package:study_library/services/wallet_ledger_service.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 
 StudentModel createTestStudent({
   required String id,
@@ -1805,8 +1809,8 @@ void main() {
     test('67. REAL-TIME SEAT CHANGE & MAP AMBER SYNC STABILITY', () {
       // 1. Version consistency check
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.63'));
-      expect(AppConstants.buildNumber, equals(4080));
+      expect(AppConstants.appVersion, equals('1.5.64'));
+      expect(AppConstants.buildNumber, equals(4081));
 
       // 2. Pending Seat Change Multi-Identifier Matching
       final testStudent = StudentModel(
@@ -3231,7 +3235,7 @@ void main() {
         plans: [samplePlan],
       );
       expect(syntheticPaid, isNotNull, reason: 'Active paid students must always have their enrollment receipt visible');
-      expect(syntheticPaid!.receiptNumber, equals('REC-2026-CC20260001'));
+      expect(syntheticPaid!.receiptNumber, equals('PASS-2026-CC20260001'));
       expect(syntheticPaid.amount, equals(2000.0));
       expect(syntheticPaid.studentUserId, equals('usr_auth_abc'));
       expect(syntheticPaid.status, equals(ReceiptStatus.active));
@@ -3811,7 +3815,7 @@ void main() {
 
       // Effective Wi-Fi fallback properties
       expect(defaultLib.effectiveWifiSsid, equals('The Cozy Corner Study Centre 5G'));
-      expect(defaultLib.effectiveWifiPassword, equals('Study@Cozy2026'));
+      expect(defaultLib.effectiveWifiPassword, equals('Library@2026'));
 
       // Custom Wi-Fi Credentials configuration
       final configuredLib = defaultLib.copyWith(
@@ -4499,7 +4503,7 @@ void main() {
       final service = DatabaseDiagnosticsService();
       final reportText = service.generateDiagnosticTextReport(sampleMetrics, sampleReport);
 
-      expect(reportText, contains('THE COZY CORNER STUDY CENTRE — SYSTEM DIAGNOSTIC REPORT'));
+      expect(reportText, contains('STUDY LIBRARY — SYSTEM DIAGNOSTIC REPORT'));
       expect(reportText, contains('FIREBASE DATABASE QUOTA & USAGE PULSE'));
       expect(reportText, contains('50,000 Free Limit'));
       expect(reportText, contains('20,000 Free Limit'));
@@ -5158,8 +5162,8 @@ void main() {
     test('109. UNIVERSAL UPDATED INFO & LEGAL VISIBILITY PARITY (STUDENT, ADMIN & PUBLIC)', () {
       // 1. Version synchronization verification
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.63'));
-      expect(AppConstants.buildNumber, equals(4080));
+      expect(AppConstants.appVersion, equals('1.5.64'));
+      expect(AppConstants.buildNumber, equals(4081));
 
       // 2. Student-facing release changes include current release highlights
       final studentTitles = WhatsNewService.studentChanges.map((c) => c.title).toList();
@@ -5180,7 +5184,7 @@ void main() {
 
       // 5. App version string formatting for student profile
       final formattedVersion = 'v${AppConstants.appVersion}+${AppConstants.buildNumber}';
-      expect(formattedVersion, equals('v1.5.63+4080'));
+      expect(formattedVersion, equals('v1.5.64+4081'));
     });
 
     test('110. 1-TAP WAITING LIST PROMOTION & MULTI-LINGUAL WHATSAPP OFFER SUITE', () async {
@@ -6230,8 +6234,8 @@ void main() {
     test('126. MOBILE PERSPECTIVE INVARIANTS: BOTTOM SCROLL CLEARANCE, TABBAR SCROLLABILITY & ZERO-TEXT-SQUISHING', () {
       // 1. Version consistency check
       expect(WhatsNewService.currentVersionIdentifier, equals('${AppConstants.appVersion}+${AppConstants.buildNumber}'));
-      expect(AppConstants.appVersion, equals('1.5.63'));
-      expect(AppConstants.buildNumber, equals(4080));
+      expect(AppConstants.appVersion, equals('1.5.64'));
+      expect(AppConstants.buildNumber, equals(4081));
 
       // 2. Minimum bottom clearance for mobile navigation bar & FAB visibility (>= 100dp)
       const standardShellBottomClearance = 110.0;
@@ -8670,7 +8674,7 @@ Session: 2024-2025
       expect(find.text('Typography'), findsOneWidget);
       expect(find.text('Global Search'), findsOneWidget);
       expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('Sentinel AI Guardian'), findsOneWidget);
+      expect(find.text('AI System Guardian'), findsOneWidget);
       expect(find.text('Audit Log'), findsOneWidget);
     });
 
@@ -12080,7 +12084,7 @@ Gender: Female
 
       final detailSrc = readProj('lib/features/students/presentation/screens/student_detail_screen.dart');
       expect(
-        detailSrc.contains('(currentPendingDue > 0 ? currentPendingDue : planPrice)'),
+        detailSrc.contains('final double recalculatedDue = math.max(0.0, proRataFee - paidAmount);'),
         isTrue,
       );
 
@@ -12091,6 +12095,80 @@ Gender: Female
       final myIdSrc = readProj('lib/features/student_app/presentation/screens/my_id_card_screen.dart');
       expect(myIdSrc.contains('_resolveOfficialStampUrl'), isTrue);
       expect(myIdSrc.contains('bottom: 44,'), isTrue);
+      expect(myIdSrc.contains('if (settings.showBarcode)'), isFalse);
+
+      final studentHomeSrc = readProj('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect('minHeight: 278'.allMatches(studentHomeSrc).length, greaterThanOrEqualTo(2));
+      expect(studentHomeSrc.contains('SeatHelper.formatSeatNumberOnly'), isTrue);
+
+      final receiptPreviewSrc = readProj('lib/features/receipts/presentation/screens/receipt_preview_screen.dart');
+      expect(receiptPreviewSrc.contains("'Share Link'"), isFalse);
+      expect(receiptPreviewSrc.contains("'Share PDF'"), isTrue);
+      expect(receiptPreviewSrc.contains('SharePlus.instance.share'), isTrue);
+      expect(receiptPreviewSrc.contains('XFile.fromData'), isTrue);
+
+      final policyDialogSrc = readProj('lib/features/legal/presentation/widgets/policy_agreement_dialog.dart');
+      expect(policyDialogSrc.contains(".collection('libraries')"), isTrue);
+      expect(policyDialogSrc.contains("FirebaseFirestore.instance.collection('students')"), isFalse);
+
+      final seatTileSrc = readProj('lib/features/seats/presentation/widgets/seat_tile.dart');
+      expect(seatTileSrc.contains('Active shift'), isFalse);
+
+      final renewPlanSrc = readProj('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewPlanSrc.contains('Prefer morning shift'), isFalse);
+
+      final notifCenterSrc = readProj('lib/features/dashboard/presentation/widgets/notification_center_sheet.dart');
+      expect(notifCenterSrc.contains("'silent_alert'"), isTrue);
+      expect(notifCenterSrc.contains("'due_clearance'"), isTrue);
+
+      final studentShellSrc = readProj('lib/core/router/student_shell.dart');
+      expect(studentShellSrc.contains('if (!isMainTab)'), isTrue);
+
+      final enArbSrc = readProj('lib/l10n/app_en.arb');
+      final hiArbSrc = readProj('lib/l10n/app_hi.arb');
+      final mrArbSrc = readProj('lib/l10n/app_mr.arb');
+      expect(enArbSrc.contains('Cozy Sentinel'), isFalse);
+      expect(hiArbSrc.contains('Cozy Sentinel'), isFalse);
+      expect(mrArbSrc.contains('Cozy Sentinel'), isFalse);
+      expect(enArbSrc.contains('AI System Guardian'), isTrue);
+
+      final seatRepoSrc = readProj('lib/features/seats/data/repositories/seat_repository.dart');
+      expect(seatRepoSrc.contains('unassignStudent'), isTrue);
+      expect('_firestore.runTransaction'.allMatches(seatRepoSrc).length, greaterThanOrEqualTo(5));
+
+      final forceUpdateSrc = readProj('lib/services/force_update_service.dart');
+      expect(forceUpdateSrc.contains('remoteCode >= 4000 && localCode >= 4000'), isTrue);
+
+      final genReceiptSrc = readProj('lib/features/receipts/presentation/screens/generate_receipt_screen.dart');
+      expect(genReceiptSrc.contains('SharePlus.instance.share'), isTrue);
+
+      final updateJsonSrc = readProj('public/update.json');
+      expect(updateJsonSrc.contains('legacy32DownloadUrl'), isFalse);
+      expect(updateJsonSrc.contains('v1.5.64 (Build 4081)'), isTrue);
+
+      expect(studentHomeSrc.contains('l10n?.studentSmartAccessCard'), isTrue);
+      expect(studentHomeSrc.contains('l10n?.quickServicesTitle'), isTrue);
+
+      expect(detailSrc.contains('excessCredit'), isTrue);
+      expect(detailSrc.contains('Remaining Credit from Paid Fee'), isTrue);
+      expect(detailSrc.contains('Save & Credit ₹'), isTrue);
+      expect(detailSrc.contains('_showAdjustWalletDialog'), isTrue);
+      expect(detailSrc.contains('Adjust Wallet Credit Balance'), isTrue);
+      expect(studentHomeSrc.contains('Wallet Credit Balance:'), isTrue);
+
+      final myMembershipSrc = readProj('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(myMembershipSrc.contains('Wallet Credit Balance:'), isTrue);
+
+      final recordPaymentSrc = readProj('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recordPaymentSrc.contains('_showEditAppliedWalletDialog'), isTrue);
+
+      final editPaymentSrc = readProj('lib/features/payments/presentation/screens/edit_payment_screen.dart');
+      expect(editPaymentSrc.contains("rData['paymentId']"), isTrue);
+      expect(editPaymentSrc.contains("'status': 'voided'"), isTrue);
+
+      final myReceiptsSrc = readProj('lib/features/student_app/presentation/screens/my_receipts_screen.dart');
+      expect(myReceiptsSrc.contains('r.status != ReceiptStatus.voided'), isTrue);
+      expect(detailSrc.contains('_syncOrphanedReceipts'), isTrue);
 
       final docStudioSrc = readProj('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart');
       expect(docStudioSrc.contains('_deleteDocument'), isTrue);
@@ -12359,6 +12437,1766 @@ Gender: Female
         isLatestActiveReceipt: false,
       );
       expect(resolvedCancelled.validTo, equals(DateTime(2026, 12, 16)));
+    });
+
+    test('Test 199: ANNOUNCEMENT EXPIRY BANNER FILTER, TIME DISPLAY & AUTO-HIDE', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('a.isActive && !a.isExpired'), isTrue);
+      expect(homeSrc.contains('_scheduleNextExpiryTimer'), isTrue);
+
+      final detailSrc = readProjFile('lib/features/student_app/presentation/widgets/student_notice_detail_sheet.dart');
+      expect(detailSrc.contains('MMM d, yyyy • h:mm a'), isTrue);
+    });
+
+    test('Test 202: LOGIN SCREEN LOCALIZATION PARITY & PDF HELPER CLEANUP', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      for (final key in [
+        'newStudentRegisterCta',
+        'smartPortalAccess',
+        'secureInstantSignIn',
+        'byContinuingAgree',
+        'termsOfService',
+        'privacyPolicy',
+      ]) {
+        expect(loginSrc.contains('AppLocalizations.of(context)?.$key'), isTrue);
+      }
+
+      for (final arbPath in ['lib/l10n/app_en.arb', 'lib/l10n/app_mr.arb', 'lib/l10n/app_hi.arb']) {
+        final arbSrc = readProjFile(arbPath);
+        for (final key in [
+          '"newStudentRegisterCta"',
+          '"smartPortalAccess"',
+          '"secureInstantSignIn"',
+          '"byContinuingAgree"',
+        ]) {
+          expect(arbSrc.contains(key), isTrue);
+        }
+      }
+
+      final pdfHelperSrc = readProjFile('lib/core/utils/pdf_helper.dart');
+      expect(pdfHelperSrc.contains("import 'pdf_raster_result.dart';"), isTrue);
+      expect(pdfHelperSrc.contains("import 'pdf_helper_stub.dart' show PdfRasterResult;"), isFalse);
+    });
+
+    test('Test 203: PHASE 1 SETTINGS, QUICK CONTROLS, ADMIN & STUDENT PORTAL LOCALIZATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      for (final key in [
+        'settingsTitle',
+        'revenueShort',
+        'plansShort',
+        'broadcastShort',
+        'backupShort',
+        'operationsAndManagement',
+        'membershipPlans',
+        'receiptsAndInvoices',
+        'facilityProfileTemplates',
+        'preferencesAndAutomation',
+        'securityAndAccessControl',
+        'dataAndMaintenance',
+        'systemPreferencesAbout',
+        'signOutConfirm',
+      ]) {
+        expect(settingsSrc.contains('l10n?.$key'), isTrue);
+      }
+
+      final qccSrc = readProjFile('lib/features/dashboard/presentation/widgets/quick_control_center_sheet.dart');
+      expect(qccSrc.contains('l10n?.shieldScreenImmediately'), isTrue);
+      expect(qccSrc.contains('l10n?.syncLiveData'), isTrue);
+      expect(qccSrc.contains('l10n?.globalSearch'), isTrue);
+
+      final adminDashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(adminDashSrc.contains('AppLocalizations.of(context)?.recentStudents'), isTrue);
+
+      final seatMapSrc = readProjFile('lib/features/seats/presentation/screens/seat_map_screen.dart');
+      expect(seatMapSrc.contains('AppLocalizations.of(context)?.addSection'), isTrue);
+      expect(seatMapSrc.contains('AppLocalizations.of(context)?.bulkActions'), isTrue);
+
+      final studentListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(studentListSrc.contains('AppLocalizations.of(context)?.addStudent'), isTrue);
+
+      final studentHomeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(studentHomeSrc.contains('AppLocalizations.of(context)?.welcomeBack'), isTrue);
+
+      final membershipSrc = readProjFile('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(membershipSrc.contains('AppLocalizations.of(context)?.paymentHistory'), isTrue);
+
+      final receiptsSrc = readProjFile('lib/features/student_app/presentation/screens/my_receipts_screen.dart');
+      expect(receiptsSrc.contains('AppLocalizations.of(context)?.paidBadge'), isTrue);
+
+      for (final arbPath in ['lib/l10n/app_en.arb', 'lib/l10n/app_mr.arb', 'lib/l10n/app_hi.arb']) {
+        final arbSrc = readProjFile(arbPath);
+        for (final key in [
+          '"settingsTitle"',
+          '"operationsAndManagement"',
+          '"recentStudents"',
+          '"welcomeBack"',
+          '"paymentHistory"',
+          '"paidBadge"',
+        ]) {
+          expect(arbSrc.contains(key), isTrue);
+        }
+      }
+    });
+
+    test('Test 204: PHASE 2 STUDENT SUB-SCREENS & ADMIN OPERATIONAL LOCALIZATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final checks = <String, String>{
+        'lib/features/student_app/presentation/screens/my_id_card_screen.dart': 'myDigitalIdCard',
+        'lib/features/student_app/presentation/screens/my_payment_history_screen.dart': 'paymentHistory',
+        'lib/features/student_app/presentation/screens/renew_plan_screen.dart': 'renewMembership',
+        'lib/features/student_app/presentation/screens/student_announcements_screen.dart': 'noticeBoardCirculars',
+        'lib/features/student_app/presentation/screens/student_feedback_screen.dart': 'feedbackSuggestions',
+        'lib/features/student_app/presentation/screens/student_seat_map_screen.dart': 'seatMapDeskChange',
+        'lib/features/plans/presentation/screens/plan_list_screen.dart': 'membershipPlans',
+        'lib/features/receipts/presentation/screens/receipt_list_screen.dart': 'viewSharePdf',
+        'lib/features/dashboard/presentation/screens/revenue_dashboard_screen.dart': 'revenueNetProfitTitle',
+        'lib/features/requests/presentation/screens/request_list_screen.dart': 'requestsHubTitle',
+        'lib/features/announcements/presentation/screens/announcement_list_screen.dart': 'announcementsTitle',
+        'lib/features/holidays/presentation/screens/holiday_calendar_screen.dart': 'deleteHolidayTitle',
+      };
+
+      for (final entry in checks.entries) {
+        final src = readProjFile(entry.key);
+        expect(src.contains('AppLocalizations.of(context)?.${entry.value}'), isTrue,
+            reason: '${entry.key} should localize ${entry.value}');
+      }
+
+      for (final arbPath in ['lib/l10n/app_en.arb', 'lib/l10n/app_mr.arb', 'lib/l10n/app_hi.arb']) {
+        final arbSrc = readProjFile(arbPath);
+        for (final key in checks.values) {
+          expect(arbSrc.contains('"$key"'), isTrue, reason: '$arbPath missing "$key"');
+        }
+      }
+    });
+
+    test('Test 205: PHASE 3 ADMIN CONFIG & UTILITY SCREENS LOCALIZATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final checks = <String, String>{
+        'lib/features/settings/presentation/screens/library_profile_screen.dart': 'libraryProfileTitle',
+        'lib/features/settings/presentation/screens/payment_methods_screen.dart': 'paymentBillingSettingsTitle',
+        'lib/features/settings/presentation/screens/form_customizer_screen.dart': 'formFieldsTitle',
+        'lib/features/settings/presentation/screens/id_card_customizer_screen.dart': 'customizeIdCardTitle',
+        'lib/features/settings/presentation/screens/receipt_template_screen.dart': 'receiptTemplateTitle',
+        'lib/features/backup/presentation/screens/backup_restore_screen.dart': 'backupRestoreTitle',
+        'lib/features/settings/presentation/screens/data_export_screen.dart': 'exportDataReportsTitle',
+        'lib/features/staff/presentation/screens/staff_list_screen.dart': 'staffAdminAccessTitle',
+        'lib/features/audit_log/presentation/screens/audit_log_screen.dart': 'auditTrailLog',
+        'lib/features/recycle_bin/presentation/screens/recycle_bin_screen.dart': 'recycleBinTitle',
+        'lib/features/maintenance/presentation/screens/maintenance_diagnostics_screen.dart': 'systemDiagnosticsHealth',
+        'lib/features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart': 'cozySentinelTitle',
+        'lib/features/qr_share/presentation/screens/qr_share_screen.dart': 'shareLibraryQrTitle',
+        'lib/features/search/presentation/screens/global_search_screen.dart': 'globalSearchHint',
+      };
+
+      for (final entry in checks.entries) {
+        final src = readProjFile(entry.key);
+        expect(src.contains('AppLocalizations.of(context)?.${entry.value}'), isTrue,
+            reason: '${entry.key} should localize ${entry.value}');
+      }
+
+      for (final arbPath in ['lib/l10n/app_en.arb', 'lib/l10n/app_mr.arb', 'lib/l10n/app_hi.arb']) {
+        final arbSrc = readProjFile(arbPath);
+        for (final key in checks.values) {
+          expect(arbSrc.contains('"$key"'), isTrue, reason: '$arbPath missing "$key"');
+        }
+      }
+    });
+
+    test('Test 206: LOCK SCREEN CENTERING, DESKTOP CARD FRAMING & LOCALIZATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final lockSrc = readProjFile('lib/features/auth/presentation/screens/biometric_lock_screen.dart');
+      expect(lockSrc.contains('textAlign: TextAlign.center'), isTrue);
+      expect(lockSrc.contains('constraints: const BoxConstraints(maxWidth: 440)'), isTrue);
+      expect(lockSrc.contains('l10n?.adminConsoleLocked'), isTrue);
+      expect(lockSrc.contains('l10n?.studentPassLocked'), isTrue);
+      expect(lockSrc.contains('l10n?.masterPinRequiredSub'), isTrue);
+      expect(lockSrc.contains('AppLocalizations.of(context)?.signOutSwitchAccount'), isTrue);
+      expect(lockSrc.contains('AppLocalizations.of(context)?.forgotMasterPinGoogle'), isTrue);
+    });
+
+    test('Test 200: LIVE FORM PREVIEW LAYOUT, ID/RECEIPT EMPTY ACTION & SURFACE BADGES', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final fcSrc = readProjFile('lib/features/settings/presentation/screens/form_customizer_screen.dart');
+      expect(fcSrc.contains('Enable Default ID & Receipt Fields'), isTrue);
+      expect(fcSrc.contains('showSelectedIcon: false'), isTrue);
+      expect(fcSrc.contains('_buildPreviewSurfaceTag'), isTrue);
+    });
+
+    test('Test 201: FORM CUSTOMIZER DELETE BUTTON, RESET DEFAULTS, SEARCH/FILTER, LABEL_MR & POPSCOPE', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final fcSrc = readProjFile('lib/features/settings/presentation/screens/form_customizer_screen.dart');
+      expect(fcSrc.contains('_confirmDeleteCustomField'), isTrue);
+      expect(fcSrc.contains('_confirmResetToDefaults'), isTrue);
+      expect(fcSrc.contains('PopScope'), isTrue);
+      expect(fcSrc.contains("'labelMr'"), isTrue);
+      expect(fcSrc.contains('_searchCtrl'), isTrue);
+    });
+
+    test('Test 207: DYNAMIC PLAN PRICING, CONFIGURABLE BUNDLE THRESHOLDS (20/15/10/5d) & CUSTOM RANGE', () {
+      final monthlyPlan = PlanModel(
+        id: 'plan_m',
+        libraryId: 'lib_1',
+        name: 'Monthly',
+        description: 'Monthly Full Access',
+        duration: 1,
+        durationUnit: DurationUnit.months,
+        price: 700,
+        displayOrder: 1,
+        gracePeriodDays: 3,
+        isFeatured: false,
+        isActive: true,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+      );
+
+      // 1. Joining Nov 29 (2 days left): pro-rata = ₹50, bundle = ₹750 (ends Dec 31)
+      final nov29ProRata = PlanCalculatorService.calculateSmartPlan(
+        plan: monthlyPlan,
+        fromDate: DateTime(2026, 11, 29),
+      );
+      expect(nov29ProRata.proratedPrice, equals(50.0));
+      expect(nov29ProRata.endDate.day, equals(30));
+
+      final nov29Bundle = PlanCalculatorService.calculateSmartPlan(
+        plan: monthlyPlan,
+        fromDate: DateTime(2026, 11, 29),
+        isBridgeBundle: true,
+        bundleThresholdDays: 15,
+      );
+      expect(nov29Bundle.hasBridgeOption, isTrue);
+      expect(nov29Bundle.proratedPrice, equals(750.0));
+      expect(nov29Bundle.endDate.month, equals(12));
+      expect(nov29Bundle.endDate.day, equals(31));
+
+      // 2. Joining Nov 12 (19 days left): threshold 20d enables bundle; 15d does not
+      final nov12Threshold20 = PlanCalculatorService.calculateSmartPlan(
+        plan: monthlyPlan,
+        fromDate: DateTime(2026, 11, 12),
+        isBridgeBundle: true,
+        bundleThresholdDays: 20,
+      );
+      expect(nov12Threshold20.hasBridgeOption, isTrue);
+      expect(nov12Threshold20.proratedPrice, greaterThan(monthlyPlan.price));
+
+      final nov12Threshold15 = PlanCalculatorService.calculateSmartPlan(
+        plan: monthlyPlan,
+        fromDate: DateTime(2026, 11, 12),
+        isBridgeBundle: true,
+        bundleThresholdDays: 15,
+      );
+      expect(nov12Threshold15.hasBridgeOption, isFalse);
+
+      // 3. Custom Start..End range pricing
+      final customRange = PlanCalculatorService.calculateCustomRangePlan(
+        plan: monthlyPlan,
+        startDate: DateTime(2026, 11, 29),
+        endDate: DateTime(2026, 12, 13),
+      );
+      expect(customRange.daysRemaining, equals(15));
+      expect(customRange.proratedPrice, equals(350.0));
+
+      // 4. AddStudentScreen wires _resolvePlanQuote and bundle thresholds
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final addSrc = readProjFile('lib/features/students/presentation/screens/add_student_screen.dart');
+      expect(addSrc.contains('_resolvePlanQuote'), isTrue);
+      expect(addSrc.contains('[20, 15, 10, 5]'), isTrue);
+      expect(addSrc.contains('calculateCustomRangePlan'), isTrue);
+    });
+
+    test('Test 202: ADMIN SETTINGS REFLECTION GAPS (LABEL_MR, EXPORT FILTER, ID CARD PDF, PROFILE EDIT, AUTO_RELEASE_SEAT)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Marathi labelMr resolution
+      final labelMr = FormConfigService.getFieldLabel(
+        [
+          {'id': 'locker', 'label': 'Locker No', 'labelMr': 'लॉकर क्रमांक'},
+        ],
+        'locker',
+        'Locker No',
+        languageCode: 'mr',
+      );
+      expect(labelMr, 'लॉकर क्रमांक');
+
+      final rendererSrc = readProjFile('lib/core/widgets/dynamic_form_field_renderer.dart');
+      expect(rendererSrc.contains("field['labelMr']"), isTrue);
+
+      // 2. CSV export built-in filtering
+      final exportSrc = readProjFile('lib/services/data_export_service.dart');
+      expect(exportSrc.contains('FormConfigService.isFieldVisibleOnSurface(configuredFields, id, export: true)'), isTrue);
+
+      // 3. ID Card PDF + Preview surface/template gating
+      final idPdfSrc = readProjFile('lib/services/id_card_pdf_service.dart');
+      expect(idPdfSrc.contains('settings.showFatherName'), isTrue);
+      expect(idPdfSrc.contains('settings.showQrCode'), isTrue);
+      expect(idPdfSrc.contains('settings.showRules'), isTrue);
+      expect(idPdfSrc.contains('settings.showStamp'), isTrue);
+
+      // 4. Student Profile Edit includes fatherName, bloodGroup, email
+      final profileSrc = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(profileSrc.contains("vis('fatherName')"), isTrue);
+      expect(profileSrc.contains("vis('bloodGroup')"), isTrue);
+      expect(profileSrc.contains("vis('email')"), isTrue);
+
+      // 5. autoReleaseSeat gating in check_expiry.js & MembershipAutomationService
+      final expirySrc = readProjFile('scripts/check_expiry.js');
+      expect(expirySrc.contains("doc('cancellation_policy')"), isTrue);
+      expect(expirySrc.contains('autoReleaseSeat'), isTrue);
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains("doc('cancellation_policy')"), isTrue);
+      expect(autoSrc.contains('autoReleaseSeat'), isTrue);
+
+      // 6. Receipt PDF remains A4 size
+      final pdfSrc = readProjFile('lib/services/pdf_service.dart');
+      expect(pdfSrc.contains('PdfPageFormat.a4'), isTrue);
+    });
+
+    test('Test 203: ADMIN DOCUMENT STUDIO DECRYPTION, WRAP TOOLBAR, SCOPED WATERMARK & OCR SCAN', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final studioSrc = readProjFile('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart');
+      expect(studioSrc.contains('EncryptionService.safeDecryptGovId('), isTrue);
+      expect(studioSrc.contains('_runOcrScanAndFix('), isTrue);
+      expect(studioSrc.contains("'OCR Scan'"), isTrue);
+      expect(studioSrc.contains("scrollDirection: Axis.horizontal"), isTrue);
+      expect(studioSrc.contains("'govIdNumber': encryptedId"), isTrue);
+    });
+
+    test('Test 208: VALIDATOR EDGE CASES, DUPLICATE NORMALIZATION & REGISTRATION SEAT-TO-RECEIPT DATA FLOW', () {
+      // 1. DuplicateDetectionService normalization invariants
+      expect(DuplicateDetectionService.normalizePhone10('+91 98765-43210'), '9876543210');
+      expect(DuplicateDetectionService.normalizePhone10('09876543210'), '9876543210');
+      expect(DuplicateDetectionService.normalizeEmail('  Test.User@Example.COM '), 'test.user@example.com');
+      expect(DuplicateDetectionService.normalizeGovId('  abcde 1234 f '), 'ABCDE1234F');
+
+      // 2. AppValidators contact, emergency, email & pincode edge cases
+      expect(AppValidators.phone('9876543210'), isNull);
+      expect(AppValidators.phone('9999999999'), isNotNull);
+      expect(AppValidators.phone('5876543210'), isNotNull);
+      expect(
+        AppValidators.emergencyPhone('9876543210', primaryPhone: '9876543210'),
+        isNotNull,
+      );
+      expect(
+        AppValidators.emergencyPhone('9876543211', primaryPhone: '9876543210'),
+        isNull,
+      );
+      expect(AppValidators.pinCode('431401'), isNull);
+      expect(AppValidators.pinCode('031401'), isNotNull);
+      expect(AppValidators.email('user@example.com', required: true), isNull);
+      expect(AppValidators.email('invalid-email', required: true), isNotNull);
+
+      // 3. GovIdValidator strict format & checksum rules
+      expect(GovIdValidator.validate(GovIdType.aadhaar, 'XXXX XXXX 1234'), isNull);
+      expect(GovIdValidator.validate(GovIdType.aadhaar, '123456789012'), isNotNull);
+      expect(GovIdValidator.validate(GovIdType.pan, 'ABCDE1234F'), isNull);
+      expect(GovIdValidator.validate(GovIdType.pan, '12345ABCDE'), isNotNull);
+      expect(GovIdValidator.validate(GovIdType.voterId, 'ABC1234567'), isNull);
+      expect(GovIdValidator.validate(GovIdType.passport, 'A1234567'), isNull);
+      expect(GovIdValidator.validate(GovIdType.drivingLicence, 'MH12 20210001234'), isNull);
+
+      // 4. Registration-to-Receipt ledger, seat formatting & validity reconciliation
+      expect(StudentLedgerHelper.isConfirmedPaidStatus('paid'), isTrue);
+      expect(StudentLedgerHelper.isConfirmedPaidStatus('voided'), isFalse);
+      expect(StudentLedgerHelper.isConfirmedPaidStatus('desk_payment_pending'), isFalse);
+      expect(SeatHelper.formatDeskLabel(seatId: 'Desk #Seat #35'), 'Desk #35');
+
+      final start = DateTime(2026, 11, 1);
+      final end = DateTime(2026, 11, 30);
+      final pendingStudent = createTestStudent(
+        id: 'stu_pending',
+        name: 'Pending Student',
+        membershipStatus: MembershipStatus.pending,
+        planStartDate: start,
+        planEndDate: end,
+      );
+      expect(StudentLedgerHelper.isPaidAdmissionEligible(pendingStudent), isFalse);
+
+      final activeStudent = createTestStudent(
+        id: 'stu_active',
+        name: 'Active Student',
+        membershipStatus: MembershipStatus.active,
+        planStartDate: start,
+        planEndDate: end,
+      );
+      expect(StudentLedgerHelper.isPaidAdmissionEligible(activeStudent), isTrue);
+
+      final activeReceipt = ReceiptModel(
+        id: 'rec_active',
+        receiptNumber: 'RCP-2026-001',
+        libraryId: 'lib_1',
+        studentId: activeStudent.id,
+        planId: 'plan_monthly',
+        amount: 700,
+        paymentMethod: 'upi',
+        validFrom: start,
+        validTo: start,
+        customFields: const {'seatNumber': '35', 'planName': 'Monthly'},
+        createdAt: start,
+        status: ReceiptStatus.active,
+      );
+      final resolvedActive = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: activeReceipt,
+        student: activeStudent,
+        isLatestActiveReceipt: true,
+      );
+      expect(resolvedActive.validFrom, start);
+      expect(resolvedActive.validTo, end);
+
+      final voidedReceipt = activeReceipt.copyWith(
+        status: ReceiptStatus.voided,
+        validFrom: DateTime(2026, 10, 1),
+        validTo: DateTime(2026, 10, 31),
+      );
+      final resolvedVoided = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: voidedReceipt,
+        student: activeStudent,
+        isLatestActiveReceipt: true,
+      );
+      expect(resolvedVoided.validFrom, DateTime(2026, 10, 1));
+      expect(resolvedVoided.validTo, DateTime(2026, 10, 31));
+    });
+
+    test('Test 204: WAITING LIST HOLDING HOURS TEMPLATE AUTO-ADJUSTMENT & NO LITERAL CAPTURE ARTIFACTS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final wlSrc = readProjFile('lib/features/waiting_list/presentation/screens/waiting_list_screen.dart');
+      expect(wlSrc.contains('replaceAllMapped'), isTrue);
+      expect(wlSrc.contains(r'\${1}'), isFalse);
+      expect(wlSrc.contains('_sanitizeTemplateHours'), isTrue);
+    });
+
+    test('Test 205: ADMIN-STUDENT PARITY, WALLET DEDUCTION & PAYMENT-RECEIPT SYNC GUARDRAILS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final recordPaySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recordPaySrc.contains('_effectiveTotalFee - _payingAmount - _appliedWalletCredit'), isTrue);
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains("'walletApplied': walletApplied"), isTrue);
+      expect(renewSrc.contains('Wallet Credit Applied:'), isTrue);
+      expect(renewSrc.contains('AnimatedRollingPrice('), isTrue);
+
+      final reqDetailSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetailSrc.contains("_requestData?['walletApplied']"), isTrue);
+
+      final editPaySrc = readProjFile('lib/features/payments/presentation/screens/edit_payment_screen.dart');
+      expect(editPaySrc.contains("'customFields.notes':"), isTrue);
+      expect(editPaySrc.contains("'customFields.reference':"), isTrue);
+      expect(editPaySrc.contains("'createdAt': Timestamp.fromDate(_selectedDate)"), isTrue);
+
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains("Payment voided by admin"), isTrue);
+      expect(stuDetailSrc.contains("Payment moved to recycle bin"), isTrue);
+      expect(stuDetailSrc.contains('s.effectiveMembershipStatus.name.toUpperCase()'), isTrue);
+      expect(stuDetailSrc.contains("'Expires Today'"), isTrue);
+
+      final receiptRepoSrc = readProjFile('lib/features/receipts/data/repositories/receipt_repository.dart');
+      expect(receiptRepoSrc.contains("final linkedPaymentId = data['paymentId'] as String?;"), isTrue);
+
+      final myReceiptsSrc = readProjFile('lib/features/student_app/presentation/screens/my_receipts_screen.dart');
+      expect(myReceiptsSrc.contains("r.customFields['isRefund'] != true"), isTrue);
+      expect(myReceiptsSrc.contains('Pending Due: ₹'), isTrue);
+      expect(myReceiptsSrc.contains('activePaymentIds'), isTrue);
+
+      final myMemberSrc = readProjFile('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(myMemberSrc.contains("student.planId == 'custom'"), isTrue);
+      expect(myMemberSrc.contains('MembershipStatus.blocked'), isTrue);
+      expect(myMemberSrc.contains('cols: section?.cols'), isTrue);
+
+      final stuProvSrc = readProjFile('lib/features/students/presentation/providers/student_providers.dart');
+      expect(stuProvSrc.contains('if (lastKnownModel != null) return;'), isTrue);
+
+      final myProfileSrc = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(myProfileSrc.contains("student.kycVerified ? 'VERIFIED STUDENT' : 'KYC PENDING'"), isTrue);
+      expect(myProfileSrc.contains("vis('dob')"), isTrue);
+      expect(myProfileSrc.contains("vis('gender')"), isTrue);
+    });
+
+    test('Test 206: CRASHLYTICS UNMOUNTED REF, BROADCAST STREAMS, AUDIT LOG & SCROLLABLE SHEETS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('MembershipAutomationService.runDailyMaintenance(libraryId);\n    if (!mounted) return;'), isTrue);
+
+      final bioSrc = readProjFile('lib/features/auth/presentation/screens/biometric_lock_screen.dart');
+      expect(bioSrc.contains('if (!mounted) return;\n    final activeStudentDocId'), isTrue);
+
+      final notifSrc = readProjFile('lib/features/dashboard/presentation/widgets/notification_center_sheet.dart');
+      expect(notifSrc.contains('if (mounted) {\n                                    setState(() {\n                                      _locallyDismissedIds.addAll(_locallyReadIds);'), isTrue);
+
+      final seatRepoSrc = readProjFile('lib/features/seats/data/repositories/seat_repository.dart');
+      expect(seatRepoSrc.contains('query.snapshots().handleError((_) {}).map'), isTrue);
+
+      final payHistSrc = readProjFile('lib/features/student_app/presentation/screens/my_payment_history_screen.dart');
+      expect(payHistSrc.contains('.asBroadcastStream()'), isTrue);
+
+      final stuRepoSrc = readProjFile('lib/features/students/data/repositories/student_repository.dart');
+      expect(stuRepoSrc.contains('entityName: deletedName'), isTrue);
+
+      final auditSrc = readProjFile('lib/features/audit_log/presentation/screens/audit_log_screen.dart');
+      expect(auditSrc.contains('_formatDetailKey'), isTrue);
+      expect(auditSrc.contains("e.key != 'libraryId'"), isTrue);
+
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('Membership & Safety Controls'), isTrue);
+      expect(stuDetailSrc.contains('isScrollControlled: true'), isTrue);
+      expect(stuDetailSrc.contains('SingleChildScrollView('), isTrue);
+    });
+
+    test('Test 207: CANCEL DESK RENEWAL RULE, NO DUPLICATE RENEWAL, UNPAID PLAN ASSIGN & EARLY EXIT WIZARD', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains("resource.data.get('status', 'pending') in ['pending', 'desk_payment_pending']"), isTrue);
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains('hasActiveRenewal'), isTrue);
+      expect(renewSrc.contains('You already have an active renewal request'), isTrue);
+
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains("paymentMethod: 'Plan Assigned'"), isFalse);
+      expect(stuDetailSrc.contains('revertValidity'), isTrue);
+      expect(stuDetailSrc.contains('actualPaidSum'), isTrue);
+      expect(stuDetailSrc.contains("ChoiceChip(\n                            label: const Text('Wallet Credit')") || stuDetailSrc.contains("Text('Wallet Credit')"), isTrue);
+      expect(stuDetailSrc.contains('showDatePicker('), isTrue);
+
+      final binSrc = readProjFile('lib/features/recycle_bin/data/repositories/recycle_bin_repository.dart');
+      expect(binSrc.contains('Cascade restore to any linked receipt'), isTrue);
+      expect(binSrc.contains('Re-sync student validity from latest active receipt'), isTrue);
+    });
+
+    test('Test 205: BRANDED ERROR_WIDGET BUILDER, SMART PASS MIN-HEIGHT, DESK UNASSIGNED & WIFI WRAP', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final mainSrc = readProjFile('lib/main.dart');
+      expect(mainSrc.contains('ErrorWidget.builder'), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('const BoxConstraints(minHeight: 278)'), isTrue);
+      expect(homeSrc.contains("'UNASSIGNED'"), isTrue);
+      expect(homeSrc.contains("'Select Seat'"), isTrue);
+    });
+
+    test('Test 209: AUDIT LOGGER ENRICHMENT, DIFF COMPUTATION, REPOSITORY COVERAGE & AUDIT SCREEN', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. AuditLogger.computeChanges & detectPlatform & enum coverage
+      final changes = AuditLogger.computeChanges(
+        {'name': 'Rahul', 'seatId': '12', 'phone': '9876543210'},
+        {'name': 'Rahul', 'seatId': '18', 'phone': '9876543211'},
+        fields: const ['name', 'seatId', 'phone'],
+      );
+      expect(changes.containsKey('name'), isFalse);
+      expect(changes['seatId'], {'from': '12', 'to': '18'});
+      expect(changes['phone'], {'from': '9876543210', 'to': '9876543211'});
+      expect(AuditLogger.detectPlatform().isNotEmpty, isTrue);
+      expect(AuditEntity.values.contains(AuditEntity.expense), isTrue);
+      expect(AuditEntity.values.contains(AuditEntity.recycleBin), isTrue);
+
+      // 2. Repository-level audit coverage
+      final expenseRepoSrc = readProjFile('lib/features/expenses/data/repositories/expense_repository.dart');
+      expect(expenseRepoSrc.contains('AuditLogger().log('), isTrue);
+      expect(expenseRepoSrc.contains('AuditEntity.expense'), isTrue);
+
+      final binRepoSrc = readProjFile('lib/features/recycle_bin/data/repositories/recycle_bin_repository.dart');
+      expect(binRepoSrc.contains('AuditLogger().log('), isTrue);
+      expect(binRepoSrc.contains('AuditEntity.recycleBin'), isTrue);
+
+      final payRepoSrc = readProjFile('lib/features/payments/data/repositories/payment_repository.dart');
+      expect(payRepoSrc.contains('AuditLogger().log('), isTrue);
+
+      final receiptRepoSrc = readProjFile('lib/features/receipts/data/repositories/receipt_repository.dart');
+      expect(receiptRepoSrc.contains('AuditLogger().log('), isTrue);
+
+      final stuRepoSrc = readProjFile('lib/features/students/data/repositories/student_repository.dart');
+      expect(stuRepoSrc.contains('AuditLogger.computeChanges('), isTrue);
+
+      // 3. No bare {'libraryId': libraryId} audit payloads in RequestDetailScreen
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqSrc.contains("details: {'libraryId': libraryId}"), isFalse);
+
+      // 4. AuditLogScreen pagination, CSV export, Before->After diff UI, deep link & l10n
+      final auditSrc = readProjFile('lib/features/audit_log/presentation/screens/audit_log_screen.dart');
+      expect(auditSrc.contains('.limit(_currentLimit)'), isTrue);
+      expect(auditSrc.contains('_exportCsv('), isTrue);
+      expect(auditSrc.contains("'/admin/students/\$targetStudentId'"), isTrue);
+      expect(auditSrc.contains("log['changes']"), isTrue);
+      expect(auditSrc.contains('AppLocalizations.of(context)'), isTrue);
+    });
+
+    test('Test 208: BATCH 1-3 LINKAGE, REVENUE AGGREGATE, WAITLIST CASCADE, NOTIFICATIONS & ROUTING', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final binRepoSrc = readProjFile('lib/features/recycle_bin/data/repositories/recycle_bin_repository.dart');
+      expect(binRepoSrc.contains("case 'payment': return FirestorePaths.payments;"), isTrue);
+
+      final recRepoSrc = readProjFile('lib/features/receipts/data/repositories/receipt_repository.dart');
+      expect(recRepoSrc.contains("if ((data['status'] ?? '') == ReceiptStatus.voided.name) return;"), isTrue);
+      expect(recRepoSrc.contains("if ((data['status'] ?? '') == ReceiptStatus.active.name) return;"), isTrue);
+
+      final reqDetSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetSrc.contains('amount > 0 || reqWalletApplied > 0'), isTrue);
+      expect(reqDetSrc.contains("data['cycleStartDate']"), isTrue);
+
+      final wlPromoSrc = readProjFile('lib/services/waiting_list_promotion_service.dart');
+      expect(wlPromoSrc.contains("if (entry.status != 'waiting') continue;"), isTrue);
+
+      final notifSvcSrc = readProjFile('lib/services/app_notification_service.dart');
+      expect(notifSvcSrc.contains('static String? _loadedScopeKey;'), isTrue);
+      expect(notifSvcSrc.contains('if (docTargetUserId == null || docTargetUserId.isEmpty) return;'), isTrue);
+
+      final stuShellSrc = readProjFile('lib/core/router/student_shell.dart');
+      expect(stuShellSrc.contains('authUid: authUid'), isTrue);
+
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('context.push(Routes.adminRecordPayment)'), isFalse);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('final cleanPath = state.uri.path;'), isTrue);
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains("staffCan(libraryId, 'canManageRequests')"), isTrue);
+    });
+
+    test('Test 209: RECORD PAYMENT WALLET NET PAYABLE, PLAN CHANGE EXTEND & GAP-ONLY PRORATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final recPaySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recPaySrc.contains('double get _netPayableAfterWallet'), isTrue);
+      expect(recPaySrc.contains('void _syncAmountForTotal(double newTotal)'), isTrue);
+      expect(recPaySrc.contains("label: Text('Full: ₹\${_netPayableAfterWallet.toStringAsFixed(0)}')"), isTrue);
+      expect(recPaySrc.contains('if (_studentPlanEndDate != null && !isGapReAdmission)'), isTrue);
+      expect(recPaySrc.contains('min: isWalletFull ? 0.0 : 1.0'), isTrue);
+      expect(recPaySrc.contains('Payment & Validity Summary'), isTrue);
+    });
+
+    test('Test 210: PLAN UPGRADE WALLET CREDIT, DAY-AFTER-EXPIRY DEFAULT, DATE PICKERS & RICH PLAN CARDS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. RenewPlanScreen uses date-only expiry check so Expires Today stays active
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains('!endDay.isBefore(todayStart)'), isTrue);
+
+      // 2. StudentDetailScreen Plan Upgrade dialog defaults to day-after-expiry, auto-applies walletBalance,
+      //    exposes Start/End date pickers & per-day calc, and renders full Admin Plan info cards
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('startAfterCurrentExpiry = canStartAfterExpiry'), isTrue);
+      expect(stuDetailSrc.contains('Auto-Apply Wallet Credit'), isTrue);
+      expect(stuDetailSrc.contains('SELECT PLAN START DATE'), isTrue);
+      expect(stuDetailSrc.contains('SELECT CUSTOM EXPIRY DATE'), isTrue);
+      expect(stuDetailSrc.contains('Live Per-Day Calc:'), isTrue);
+      expect(stuDetailSrc.contains('plan.description.trim().isNotEmpty'), isTrue);
+      expect(stuDetailSrc.contains('plan.isFeatured'), isTrue);
+      expect(stuDetailSrc.contains('plan.originalPrice'), isTrue);
+    });
+
+    test('Test 211: IDEMPOTENT DATE-ADJUSTMENT REFUND DELTA, WALLET PASSBOOK LEDGER & DELETE/RESTORE SYNC', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Idempotent cycle refund delta prevents double-crediting
+      expect(
+        WalletLedgerService.computeIncrementalCycleRefundDelta(
+          targetExcessCredit: 373,
+          alreadyCreditedForCycle: 0,
+        ),
+        373,
+      );
+      expect(
+        WalletLedgerService.computeIncrementalCycleRefundDelta(
+          targetExcessCredit: 373,
+          alreadyCreditedForCycle: 373,
+        ),
+        0,
+      );
+      expect(
+        WalletLedgerService.computeIncrementalCycleRefundDelta(
+          targetExcessCredit: 396,
+          alreadyCreditedForCycle: 373,
+        ),
+        23,
+      );
+      expect(
+        WalletLedgerService.computeIncrementalCycleRefundDelta(
+          targetExcessCredit: 300,
+          alreadyCreditedForCycle: 373,
+        ),
+        -73,
+      );
+
+      // 2. WalletTransactionModel serialization & Admin Adjusted flag
+      final tx = WalletTransactionModel.fromJson({
+        'id': 'tx1',
+        'libraryId': 'lib1',
+        'studentId': 'stu1',
+        'type': 'adminAdjustment',
+        'amountDelta': 150,
+        'balanceAfter': 500,
+        'title': 'Admin Adjusted Wallet',
+        'reason': 'Goodwill credit',
+        'actorName': 'Admin',
+        'isDeleted': false,
+      });
+      expect(tx.isAdminAdjusted, isTrue);
+      expect(tx.isCredit, isTrue);
+      expect(tx.toJson()['type'], 'adminAdjustment');
+
+      // 3. Passbook wired in Admin & Student portals + Delete/Restore sync
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('computeIncrementalCycleRefundDelta'), isTrue);
+      expect(stuDetailSrc.contains('lastCycleRefundCredited'), isTrue);
+      expect(stuDetailSrc.contains('WalletPassbookCard('), isTrue);
+
+      final myMemberSrc = readProjFile('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(myMemberSrc.contains('WalletPassbookCard('), isTrue);
+
+      final binSrc = readProjFile('lib/features/recycle_bin/data/repositories/recycle_bin_repository.dart');
+      expect(binSrc.contains('WalletLedgerService.syncSourceDeletedState('), isTrue);
+
+      final receiptRepoSrc = readProjFile('lib/features/receipts/data/repositories/receipt_repository.dart');
+      expect(receiptRepoSrc.contains('WalletLedgerService.syncSourceDeletedState('), isTrue);
+    });
+
+    test('Test 211: 2-WAY IN-APP ALERT THREAD, STUDENT REPLY, HISTORY & ADMIN EDIT/DELETE SYNC', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final threadSrc = readProjFile('lib/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart');
+      expect(threadSrc.contains('_editAlert'), isTrue);
+      expect(threadSrc.contains('_deleteAlert'), isTrue);
+      expect(threadSrc.contains('_sendReply'), isTrue);
+      expect(threadSrc.contains("'isEdited': true"), isTrue);
+      expect(threadSrc.contains("'direct_message_reply'"), isTrue);
+
+      final notifSheetSrc = readProjFile('lib/features/dashboard/presentation/widgets/notification_center_sheet.dart');
+      expect(notifSheetSrc.contains('InAppAlertThreadSheet.show('), isTrue);
+
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('_buildInAppAlertsHistoryCard'), isTrue);
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains('match /replies/{replyId}'), isTrue);
+      expect(rulesSrc.contains('isParentNotificationOwner()'), isTrue);
+    });
+
+    test('Test 212: FIX PACK 1-3 ASYNC MOUNTED, BROADCAST STREAMS, LEDGER PARITY & KEYBOARD DISMISS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final walletSvcSrc = readProjFile('lib/services/wallet_ledger_service.dart');
+      expect(walletSvcSrc.contains('.asBroadcastStream()'), isTrue);
+
+      final posterSvcSrc = readProjFile('lib/services/poster_config_service.dart');
+      expect(posterSvcSrc.contains('.asBroadcastStream()'), isTrue);
+
+      final ledgerHelperSrc = readProjFile('lib/core/utils/student_ledger_helper.dart');
+      expect(ledgerHelperSrc.contains('activePaymentIds'), isTrue);
+      expect(ledgerHelperSrc.contains("if (t['isRefund'] == true) continue;"), isTrue);
+
+      final payHistSrc = readProjFile('lib/features/student_app/presentation/screens/my_payment_history_screen.dart');
+      expect(payHistSrc.contains("rawStatus == 'refunded' || item['isRefund'] == true"), isTrue);
+
+      final recPaySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recPaySrc.contains('ScrollViewKeyboardDismissBehavior.onDrag'), isTrue);
+
+      final stuHomeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(stuHomeSrc.contains('if (savedSettings.showQrCode)'), isTrue);
+    });
+
+    test('Test 213: FIX PACK 4 HERO REMOVAL, SEAT EFFECTIVE STATUS, DESK LABELS & STREAM GUARDS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final adminDashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(adminDashSrc.contains('Hero('), isFalse);
+
+      final pickerSrc = readProjFile('lib/features/payments/presentation/widgets/smart_payment_picker_sheet.dart');
+      expect(pickerSrc.contains('Hero('), isFalse);
+
+      final secDetailSrc = readProjFile('lib/features/seats/presentation/screens/section_detail_screen.dart');
+      expect(secDetailSrc.contains('s.isOccupied'), isTrue);
+      expect(secDetailSrc.contains('s.status == SeatStatus.occupied'), isFalse);
+
+      final seatDetailSrc = readProjFile('lib/features/seats/presentation/widgets/seat_detail_sheet.dart');
+      expect(seatDetailSrc.contains('widget.seat.isOccupied'), isTrue);
+
+      final autoSvcSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSvcSrc.contains('SeatHelper.formatDeskLabel('), isTrue);
+
+      final waSvcSrc = readProjFile('lib/services/whatsapp_service.dart');
+      expect(waSvcSrc.contains('SeatHelper.formatDeskLabel('), isTrue);
+
+      final fbSrc = readProjFile('lib/features/student_app/presentation/screens/student_feedback_screen.dart');
+      expect(fbSrc.contains('feedbackQuery.snapshots().handleError'), isTrue);
+    });
+
+    test('Test 214: STUDENT FILTER TAB COLOUR CODES, CONTEXT PILLS & DESKTOP EFFECTIVE STATUS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final stuListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(stuListSrc.contains('Color _getFilterChipColor('), isTrue);
+      expect(stuListSrc.contains('Widget? _buildStatusContextPill('), isTrue);
+      expect(stuListSrc.contains("Expiring in \${daysLeft}d"), isTrue);
+      expect(stuListSrc.contains("Expired \${daysLeft.abs()}d ago"), isTrue);
+      expect(stuListSrc.contains("\${graceLeft}d grace left"), isTrue);
+      expect(stuListSrc.contains('student.membershipStatus.name.toUpperCase()'), isFalse);
+    });
+
+    test('Test 215: SMART EDGE-DOCKED ADD STUDENT SHORTCUT ON STUDENT LIST SCREEN', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final stuListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(stuListSrc.contains('class _SmartEdgeAddButton extends StatefulWidget'), isTrue);
+      expect(stuListSrc.contains('_hasShownIntroThisSession'), isTrue);
+      expect(stuListSrc.contains('NotificationListener<UserScrollNotification>'), isTrue);
+      expect(stuListSrc.contains("heroTag: 'student_list_add_fab'"), isFalse);
+    });
+
+    test('Test 216: RENEW PLAN USES AUTH UID FOR REQUEST QUERIES & MATERIAL LOCK ICON', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains(".where('userId', isEqualTo: authUid)"), isTrue);
+      expect(renewSrc.contains(".where('studentId', isEqualTo: student.id)"), isFalse);
+      expect(renewSrc.contains('Icons.lock_rounded'), isTrue);
+      expect(renewSrc.contains('🔒 Lock In'), isFalse);
+    });
+
+    testWidgets('Test 212: STARTUP OPTIMIZATION, 3D WEB SPLASH, COZY 3D ICON BADGE, DESKTOP RAIL & LIVE STREAM', (tester) async {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Parallel startup & bounded Firestore cache in main.dart
+      final mainSrc = readProjFile('lib/main.dart');
+      expect(mainSrc.contains('Future.wait<dynamic>(['), isTrue);
+      expect(mainSrc.contains('40 * 1024 * 1024 : 100 * 1024 * 1024'), isTrue);
+
+      // 2. 3D branded splash & preconnects in web/index.html
+      final webIdxSrc = readProjFile('web/index.html');
+      expect(webIdxSrc.contains('cozy-3d-badge'), isTrue);
+      expect(webIdxSrc.contains('cozyFloat3D'), isTrue);
+      expect(webIdxSrc.contains('firestore.googleapis.com'), isTrue);
+
+      // 3. Desktop NavigationRail & Ctrl+K Command Palette in AdminShell
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('NavigationRail('), isTrue);
+      expect(shellSrc.contains('_openCommandPalette'), isTrue);
+      expect(shellSrc.contains('LogicalKeyboardKey.keyK'), isTrue);
+
+      // 4. Real-time StudentDetail stream & Cozy3DIconBadge on AdminDashboard
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('_attachLiveStudentStream'), isTrue);
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('Cozy3DIconBadge('), isTrue);
+
+      // 5. Render Cozy3DIconBadge widget cleanly
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: Cozy3DIconBadge(
+                icon: Icons.person_add_rounded,
+                color: Color(0xFF2563EB),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Cozy3DIconBadge), findsOneWidget);
+      expect(find.byIcon(Icons.person_add_rounded), findsOneWidget);
+    });
+
+    test('Test 213: STUDENT DETAIL DECLUTTER, 3D BADGES, L10N COVERAGE & PUBLIC PORTAL OVERHAUL', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. StudentDetailScreen decluttered quick bar + More sheet + Cozy3DIconBadge + l10n
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('Cozy3DIconBadge('), isTrue);
+      expect(stuDetailSrc.contains('overviewProfileTab'), isTrue);
+      expect(stuDetailSrc.contains('renewMembershipBtn'), isTrue);
+      expect(stuDetailSrc.contains('Send In-App Alert'), isTrue);
+      expect(stuDetailSrc.contains('Reset Student Portal PIN'), isTrue);
+
+      // 2. StudentHomeScreen Quiet Desk Assistance uses Cozy3DIconBadge
+      final stuHomeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(stuHomeSrc.contains('Cozy3DIconBadge('), isTrue);
+
+      // 3. RecordPayment & Registration sub-screens localized (registration_form_screen keeps English lock per Test 200)
+      for (final path in [
+        'lib/features/payments/presentation/screens/record_payment_screen.dart',
+        'lib/features/registration/presentation/screens/seat_selection_screen.dart',
+        'lib/features/registration/presentation/screens/plan_selection_screen.dart',
+        'lib/features/registration/presentation/screens/review_submit_screen.dart',
+      ]) {
+        expect(readProjFile(path).contains('AppLocalizations.of(context)'), isTrue, reason: '$path should use AppLocalizations');
+      }
+
+      // 4. Public portal language switcher & preconnects
+      final pubIndex = File('../public/index.html').existsSync()
+          ? File('../public/index.html').readAsStringSync()
+          : File('public/index.html').readAsStringSync();
+      expect(pubIndex.contains('publicLangBar'), isTrue);
+      expect(pubIndex.contains('firestore.googleapis.com'), isTrue);
+    });
+
+    test('Test 214: MORE TAB ROUTING, PERMISSION GATING, SETTINGS SEARCH, SOUNDBOX SYNC & POLICY AUDIT', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      // 1. Waiting List queue & alert banner route to adminWaitingQueue (not adminWaitingList settings tab)
+      expect(settingsSrc.contains('Routes.adminWaitingQueue'), isTrue);
+      // 2. Communications uses context.push (not context.go)
+      expect(settingsSrc.contains('context.go(Routes.adminCommunications)'), isFalse);
+      expect(settingsSrc.contains('context.push(Routes.adminCommunications)'), isTrue);
+      // 3. Expenses, QR Scanner, and Bulk Import tiles present in More
+      expect(settingsSrc.contains('Routes.adminExpenses'), isTrue);
+      expect(settingsSrc.contains('Routes.adminQrScanner'), isTrue);
+      expect(settingsSrc.contains('Routes.adminStudentImport'), isTrue);
+      // 4. Staff permission gating & Search bar & Cozy3DIconBadge
+      expect(settingsSrc.contains('canViewRevenueProvider'), isTrue);
+      expect(settingsSrc.contains('canManageSettingsProvider'), isTrue);
+      expect(settingsSrc.contains('canExportDataProvider'), isTrue);
+      expect(settingsSrc.contains('_matchesQuery('), isTrue);
+      expect(settingsSrc.contains('Cozy3DIconBadge('), isTrue);
+      // 5. Soundbox awaited sync & Cancellation Policy AuditLogger
+      expect(settingsSrc.contains('await soundbox.syncFromLibrary(libId);'), isTrue);
+      expect(settingsSrc.contains("entityId: 'cancellation_policy'"), isTrue);
+    });
+
+    test('Test 215: GRACE PERIOD KEY PARITY, SEATLABEL DEALLOCATION HYGIENE, COMMS HUB SYNC & CARD CLIPPING', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Unified AppDateUtils.resolveGraceDays used across StudentList, RenewPlan, RecordPayment, CommsHub
+      final dateUtilsSrc = readProjFile('lib/core/utils/app_date_utils.dart');
+      expect(dateUtilsSrc.contains('static int resolveGraceDays('), isTrue);
+      for (final path in [
+        'lib/features/students/presentation/screens/student_list_screen.dart',
+        'lib/features/student_app/presentation/screens/renew_plan_screen.dart',
+        'lib/features/payments/presentation/screens/record_payment_screen.dart',
+        'lib/features/settings/presentation/screens/communications_hub_screen.dart',
+      ]) {
+        expect(readProjFile(path).contains('AppDateUtils.resolveGraceDays('), isTrue, reason: '$path should use AppDateUtils.resolveGraceDays');
+      }
+
+      // 2. MembershipAutomationService clears seatLabel on release & tracks currentInGrace
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains("studentUpdate['seatLabel'] = null;"), isTrue);
+      expect(autoSrc.contains("'totalGrace': currentInGrace"), isTrue);
+
+      // 3. CommunicationsHubScreen checks hasActiveSeat before claiming GRACE: SEAT HELD
+      final commsSrc = readProjFile('lib/features/settings/presentation/screens/communications_hub_screen.dart');
+      expect(commsSrc.contains('GRACE: NO DESK'), isTrue);
+
+      // 4. RenewPlanScreen does not say "Seat Protected" when desk is released
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains('"Previous Desk Released"'), isTrue);
+
+      // 5. StudentListScreen grid mainAxisExtent >= 200 to prevent churn banner clipping
+      final stuListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(stuListSrc.contains('mainAxisExtent: 204,'), isTrue);
+    });
+
+    test('Test 206: MOBILE FCM DEEP-LINK, CONNECTIVITY SEED, OTA 200/206 RESUME & SHELL LOCK DISPOSAL', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final notifSrc = readProjFile('lib/services/notification_service.dart');
+      expect(notifSrc.contains('onMessageOpenedApp'), isTrue);
+      expect(notifSrc.contains('getInitialMessage'), isTrue);
+      expect(notifSrc.contains('_extractValidActionRoute'), isTrue);
+      expect(notifSrc.contains('message.data.toString()'), isFalse);
+
+      final connSrc = readProjFile('lib/services/connectivity_service.dart');
+      expect(connSrc.contains('yield await checkConnection();'), isTrue);
+
+      final otaSrc = readProjFile('lib/services/force_update_service.dart');
+      expect(otaSrc.contains('response.statusCode == 206 && resumeFrom > 0'), isTrue);
+      expect(otaSrc.contains('inMilliseconds >= 150'), isTrue);
+
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('InactivityLockService.dispose()'), isFalse);
+
+      final studentShellSrc = readProjFile('lib/core/router/student_shell.dart');
+      expect(studentShellSrc.contains('InactivityLockService.dispose()'), isFalse);
+    });
+
+    test('Test 216: ATOMIC RECEIPT NUMBERING, FY SERIES, NO TIMESTAMP/RC2026 FALLBACK & REPAIR UTILITY', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final repoSrc = readProjFile('lib/features/receipts/data/repositories/receipt_repository.dart');
+      expect(repoSrc.contains('resolveFinancialYearLabel'), isTrue);
+      expect(repoSrc.contains('repairLegacyReceiptsAndSyncCounter'), isTrue);
+      expect(repoSrc.contains('millisecondsSinceEpoch.toString().substring(7)'), isFalse);
+      expect(repoSrc.contains('DRAFT-\$shortCode'), isTrue);
+
+      final ledgerSrc = readProjFile('lib/core/utils/student_ledger_helper.dart');
+      expect(ledgerSrc.contains("receiptNumber: 'PASS-\${startDate.year}-\$uniqueSuffix'"), isTrue);
+
+      final myRecSrc = readProjFile('lib/features/student_app/presentation/screens/my_receipts_screen.dart');
+      expect(myRecSrc.contains("final receiptNumber = 'PASS-\${DateTime.now().year}-\$uniqueSuffix';"), isTrue);
+
+      final recListSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_list_screen.dart');
+      expect(recListSrc.contains('RC2026'), isFalse);
+      expect(recListSrc.contains('DRAFT-\$fallbackId'), isTrue);
+
+      final recTplSrc = readProjFile('lib/features/settings/presentation/screens/receipt_template_screen.dart');
+      expect(recTplSrc.contains('resetOnFinancialYear'), isTrue);
+      expect(recTplSrc.contains('repairLegacyReceiptsAndSyncCounter'), isTrue);
+    });
+
+    test('Test 207: GRACE PERIOD SYNC, MIDNIGHT ENGINE DATE LOGIC, REQUEST DESK FORMATTING & RENEW CONSISTENCY', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('AppDateUtils.resolveGraceDays(graceSettings)'), isTrue);
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains('todayMid.isAfter(planEndMid)'), isTrue);
+
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqSrc.contains('SeatHelper.formatDeskLabel('), isTrue);
+      expect(reqSrc.contains('if (refNumber.isNotEmpty && !isDeskCash)'), isTrue);
+      expect(reqSrc.contains("'GRACE PERIOD'"), isTrue);
+      expect(reqSrc.contains("'EXPIRES TODAY'"), isTrue);
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains('effectiveDeskId != null && effectiveDeskId.isNotEmpty'), isTrue);
+      expect(renewSrc.contains('SeatHelper.formatDeskLabel(seatId: effectiveDeskId)'), isTrue);
+    });
+
+    test('Test 208: DYNAMIC MEMBERSHIP ID PREFIX ACROSS FALLBACKS & PROFILE MIGRATION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      for (final path in const [
+        'lib/features/id_cards/presentation/screens/id_card_preview_screen.dart',
+        'lib/features/student_app/presentation/screens/my_id_card_screen.dart',
+        'lib/features/student_app/presentation/screens/my_profile_screen.dart',
+        'lib/features/student_app/presentation/screens/student_home_screen.dart',
+      ]) {
+        final src = readProjFile(path);
+        expect(src.contains('membershipPrefix'), isTrue, reason: '$path should use library.membershipPrefix');
+      }
+
+      final repoSrc = readProjFile('lib/features/students/data/repositories/student_repository.dart');
+      expect(repoSrc.contains('fallbackPrefix'), isTrue);
+
+      final profSrc = readProjFile('lib/features/settings/presentation/screens/library_profile_screen.dart');
+      expect(profSrc.contains('_promptPrefixMigration'), isTrue);
+      expect(profSrc.contains('_confirmAndSyncExistingStudentIds'), isTrue);
+      expect(profSrc.contains('_runPrefixMigration'), isTrue);
+    });
+
+    test('Test 217: REAL-TIME NOTIFICATION TRAY SYNC, AUTO-LOGIN FCM, ADMIN ALERT REPLY, POLITE COPY & GEMINI RULES', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Auto-login FCM token sync
+      final notifSvcSrc = readProjFile('lib/services/notification_service.dart');
+      expect(notifSvcSrc.contains('syncTokenForCurrentUser'), isTrue);
+
+      // 2. Both AdminShell & StudentShell trigger Android notification tray on live stream arrivals
+      for (final path in [
+        'lib/core/router/admin_shell.dart',
+        'lib/core/router/student_shell.dart',
+      ]) {
+        expect(readProjFile(path).contains('NotificationService.showNotification('), isTrue,
+            reason: '$path should post live notifications to NotificationService');
+      }
+
+      // 3. Admin reply in InAppAlertThreadSheet notifies student & avoids raw $e
+      final threadSrc = readProjFile('lib/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart');
+      expect(threadSrc.contains('Message from Library Management'), isTrue);
+      expect(threadSrc.contains('Could not send reply: \$e'), isFalse);
+
+      // 4. Suggestion title & polite grace-release wording
+      final fbSrc = readProjFile('lib/features/student_app/presentation/screens/student_feedback_screen.dart');
+      expect(fbSrc.contains('New Student Suggestion'), isTrue);
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains('Pass Suspended'), isFalse);
+      expect(autoSrc.contains('Desk Released — Grace Period Concluded'), isTrue);
+
+      // 5. GEMINI.md records Rules 58-61
+      final geminiSrc = File('../GEMINI.md').existsSync()
+          ? File('../GEMINI.md').readAsStringSync()
+          : File('GEMINI.md').readAsStringSync();
+      expect(geminiSrc.contains('## 58.'), isTrue);
+      expect(geminiSrc.contains('## 59.'), isTrue);
+      expect(geminiSrc.contains('## 60.'), isTrue);
+      expect(geminiSrc.contains('## 61.'), isTrue);
+    });
+
+    test('Test 218: ID CARD LIVE TIMER STRICTLY ACTIVE ONLY, DYNAMIC GRACE DAYS & UNASSIGNED DESK COPY', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      for (final path in [
+        'lib/features/student_app/presentation/screens/my_id_card_screen.dart',
+        'lib/features/id_cards/presentation/screens/id_card_preview_screen.dart',
+      ]) {
+        final src = readProjFile(path);
+        expect(src.contains('final isPassActive = !isInactive && !isExpired && !isBlocked && !isGrace && !isPaymentPending;'), isTrue,
+            reason: '$path should gate isPassActive strictly to active status');
+        expect(src.contains('if (isPassActive)'), isTrue,
+            reason: '$path should only run live clock Stream.periodic when isPassActive');
+        expect(src.contains('AppDateUtils.resolveGraceDays('), isTrue,
+            reason: '$path should resolve dynamic graceDays');
+      }
+
+      final myIdSrc = readProjFile('lib/features/student_app/presentation/screens/my_id_card_screen.dart');
+      expect(myIdSrc.contains("'Grace Until: '"), isTrue);
+      expect(myIdSrc.contains('Your previous desk has been released.'), isTrue);
+    });
+
+    test('Test 219: SMART STATUS-AWARE WHATSAPP SHEET, NO FAKE 2000 FALLBACK & SECTION RESOLUTION', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final detailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detailSrc.contains('s.effectiveStatusWithGrace(graceDays)'), isTrue);
+      expect(detailSrc.contains("'₹0 Recorded (Unpaid)'"), isTrue);
+      expect(detailSrc.contains("?? (hasDue ? '0' : '2000')"), isFalse);
+      expect(detailSrc.contains('Send Re-Join / Reactivation Offer'), isTrue);
+      expect(detailSrc.contains('Send Admission Fee / UPI Payment Link'), isTrue);
+      expect(detailSrc.contains('Send Account Hold / Contact Reception Notice'), isTrue);
+      expect(detailSrc.contains('if (isStatusActive && hasRecordedPayment)'), isTrue);
+      expect(detailSrc.contains('if (isStatusActive && hasDesk)'), isTrue);
+      expect(detailSrc.contains('resolvedSectionName.isNotEmpty'), isTrue);
+    });
+
+    test('Test 220: CRASHLYTICS FIXES — BROADCAST STREAMS, PERMISSION GUARDS, SAFE PARSING & SYMBOL UPLOAD', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Stream.multi uses isBroadcast: true & auth-null guard
+      final notifSvcSrc = readProjFile('lib/services/app_notification_service.dart');
+      expect(notifSvcSrc.contains('isBroadcast: true'), isTrue);
+      expect(notifSvcSrc.contains('FirebaseAuth.instance.currentUser == null'), isTrue);
+
+      // 2. Broadcast empty streams + .handleError((_) {}) guards across repositories/providers
+      for (final path in [
+        'lib/features/announcements/data/repositories/announcements_repository.dart',
+        'lib/features/audit_log/presentation/providers/audit_log_provider.dart',
+        'lib/features/expenses/data/repositories/expense_repository.dart',
+        'lib/features/feedback/presentation/screens/feedback_list_screen.dart',
+        'lib/features/holidays/presentation/providers/holiday_providers.dart',
+      ]) {
+        final src = readProjFile(path);
+        expect(src.contains('.asBroadcastStream()'), isTrue, reason: '$path should return broadcast empty stream');
+        expect(src.contains('.handleError((_) {})'), isTrue, reason: '$path should guard Firestore stream errors');
+      }
+
+      // 3. AppNotificationModel uses safe type-checked parsing
+      final notifModelSrc = readProjFile('lib/models/app_notification_model.dart');
+      expect(notifModelSrc.contains('rawRead is bool'), isTrue);
+      expect(notifModelSrc.contains('rawMeta is Map'), isTrue);
+
+      // 4. Crashlytics symbol upload in release script
+      final pubScript = readProjFile('scripts/publish_latest_build.ps1');
+      expect(pubScript.contains('crashlytics:symbols:upload'), isTrue);
+    });
+  });
+
+  group('63. Mandatory Plan, Optimistic Seat Selection, Request Full Editing & Document Studio Persistence', () {
+    String readProjFile(String relPath) => File(relPath).readAsStringSync();
+
+    test('PlanSelectionScreen & ReviewSubmitScreen enforce mandatory plan selection', () {
+      final planSrc = readProjFile('lib/features/registration/presentation/screens/plan_selection_screen.dart');
+      expect(planSrc.contains('Continue without Plan'), isFalse);
+      expect(planSrc.contains('Please select a study plan to continue.'), isTrue);
+
+      final reviewSrc = readProjFile('lib/features/registration/presentation/screens/review_submit_screen.dart');
+      expect(reviewSrc.contains('Please select a study plan before submitting your application.'), isTrue);
+    });
+
+    test('SeatSelectionScreen uses optimistic selection, lock guard, countdown, and medium 58px tiles', () {
+      final seatSrc = readProjFile('lib/features/registration/presentation/screens/seat_selection_screen.dart');
+      expect(seatSrc.contains('_isLockingSeat'), isTrue);
+      expect(seatSrc.contains('_formatHoldCountdown'), isTrue);
+      expect(seatSrc.contains('crossAxisCount * 58.0'), isTrue);
+    });
+
+    test('RequestDetailScreen supports Plan/Dates/Seat/Fee editing, Plan Not Selected fallback, and StyledDocumentImage', () {
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqSrc.contains('Plan Not Selected'), isTrue);
+      expect(reqSrc.contains('Assign Plan & Fee'), isTrue);
+      expect(reqSrc.contains('Plan, Dates & Seat'), isTrue);
+      expect(reqSrc.contains('StyledDocumentImage('), isTrue);
+
+      final provSrc = readProjFile('lib/services/student_provisioning_service.dart');
+      expect(provSrc.contains('govIdFilterMode'), isTrue);
+      expect(provSrc.contains('govIdShowWatermark'), isTrue);
+      expect(provSrc.contains('govIdRotation'), isTrue);
+    });
+
+    test('AdminDocumentStudioDialog uses compact horizontal toolbar, awaited persistence, Bake & Save, and StyledDocumentImage', () {
+      final studioSrc = readProjFile('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart');
+      expect(studioSrc.contains('scrollDirection: Axis.horizontal'), isTrue);
+      expect(studioSrc.contains('Bake & Save Image'), isTrue);
+      expect(studioSrc.contains('Save All Changes'), isTrue);
+      expect(studioSrc.contains('MediaQuery.viewInsetsOf(context).bottom == 0'), isTrue);
+
+      final studentDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(studentDetailSrc.contains('StyledDocumentImage('), isTrue);
+    });
+
+    test('Test 221: SEAT MAP EDGE-DOCKED ADD SECTION SHORTCUT & WIDE HEADER PILL', () {
+      final edgeBtnSrc = readProjFile('lib/core/widgets/edge_docked_action_button.dart');
+      expect(edgeBtnSrc.contains('class EdgeDockedActionButton extends StatefulWidget'), isTrue);
+
+      final seatMapSrc = readProjFile('lib/features/seats/presentation/screens/seat_map_screen.dart');
+      expect(seatMapSrc.contains('EdgeDockedActionButton('), isTrue);
+      expect(seatMapSrc.contains('NotificationListener<UserScrollNotification>'), isTrue);
+      expect(seatMapSrc.contains("heroTag: 'add_section_fab'"), isFalse);
+      expect(seatMapSrc.contains('FilledButton.icon('), isTrue);
+    });
+
+    test('Test 222: STUDENT PROFILE EDIT DIFF, ADMIN FATHERNAME/BLOODGROUP/EMAIL APPROVAL & PENDING BANNER', () {
+      final reqDetailSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetailSrc.contains("updateFields['fatherName'] = proposedData['fatherName'];"), isTrue);
+      expect(reqDetailSrc.contains("updateFields['bloodGroup'] = proposedData['bloodGroup'];"), isTrue);
+      expect(reqDetailSrc.contains("updateFields['email'] = proposedData['email'];"), isTrue);
+      expect(reqDetailSrc.contains("_buildDiffRow('Father / Guardian Name'"), isTrue);
+      expect(reqDetailSrc.contains("if (oldStr.isEmpty && newStr.isEmpty)"), isTrue);
+
+      final myProfSrc = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(myProfSrc.contains('Profile Update Pending Admin Approval'), isTrue);
+      expect(myProfSrc.contains('No profile changes detected to submit.'), isTrue);
+      expect(myProfSrc.contains("'studentUserId':"), isTrue);
+    });
+
+    test('Test 220: CUSTOM STUDENT FOCUS TIMER (START/PAUSE/RESUME/STOP/CANCEL/DISMISS) & DYNAMIC TOPICS', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final focusSrc = readProjFile('lib/features/student_app/presentation/widgets/student_daily_focus_card.dart');
+      expect(focusSrc.contains('enum _FocusTimerStatus'), isTrue);
+      expect(focusSrc.contains('_openCustomDurationPicker'), isTrue);
+      expect(focusSrc.contains('Stopwatch'), isTrue);
+      expect(focusSrc.contains('_stopAndSaveEarly'), isTrue);
+      expect(focusSrc.contains('_cancelTimer'), isTrue);
+      expect(focusSrc.contains('_dismissCompletion'), isTrue);
+      expect(focusSrc.contains('_addNewTopic'), isTrue);
+      expect(focusSrc.contains('_deleteTopic'), isTrue);
+    });
+
+    test('Test 221: ANDROID UPDATE NOTIFICATION (SMART EXPERIENCE COPY) & AUTO MORNING QUOTES', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final updateSrc = readProjFile('lib/services/force_update_service.dart');
+      expect(updateSrc.contains('_notifyAndroidUpdateAvailable'), isTrue);
+      expect(updateSrc.contains('Update now to explore the latest smart & intelligent library experience!'), isTrue);
+
+      final notifSrc = readProjFile('lib/services/notification_service.dart');
+      expect(notifSrc.contains('ensureAutoMorningMotivation'), isTrue);
+      expect(notifSrc.contains('_morningStudyQuotes'), isTrue);
+      expect(notifSrc.contains('Good Morning from'), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('NotificationService.ensureAutoMorningMotivation'), isTrue);
+    });
+
+    test('Test 222: WAITING LIST PROMOTION, SECTION WAITLIST, QUEUE MATH & ADMIN ALERT', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final repoSrc = readProjFile('lib/features/waiting_list/data/repositories/waiting_list_repository.dart');
+      expect(repoSrc.contains('Stream<StudentQueueInfo?>.value(null).asBroadcastStream()'), isTrue);
+      expect(repoSrc.contains("entries.where((e) => e.status == 'waiting').toList()"), isTrue);
+      expect(repoSrc.contains('entry.offeredSeatLabel'), isTrue);
+
+      final wizardSrc = readProjFile('lib/features/registration/presentation/screens/student_registration_wizard.dart');
+      expect(wizardSrc.contains('alreadyQueued'), isTrue);
+      expect(wizardSrc.contains('Routes.adminWaitingQueue'), isTrue);
+
+      final seatSelSrc = readProjFile('lib/features/registration/presentation/screens/seat_selection_screen.dart');
+      expect(seatSelSrc.contains('_openSectionWaitlistDialog'), isTrue);
+      expect(seatSelSrc.contains('Join Waiting List for \${section.name}'), isTrue);
+
+      final reqDetailSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetailSrc.contains("type == 'waiting_list_promotion'"), isTrue);
+      expect(reqDetailSrc.contains('WaitingListPromotionService().assignSeatToCandidate'), isTrue);
+    });
+
+    test('Test 223: DYNAMIC GRACE PERIOD REACTIVITY (LIVE ADMIN SETTINGS OVERRIDE STALE GRACEENDDATE)', () {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final planEndThreeDaysAgo = today.subtract(const Duration(days: 3));
+
+      final student = StudentModel(
+        id: 'stu_grace_test',
+        name: 'Grace Test',
+        fatherName: '',
+        phone: '9999999999',
+        email: '',
+        gender: Gender.male,
+        address: '',
+        pincode: '',
+        govIdType: GovIdType.aadhaar,
+        govIdNumber: '',
+        govIdImageUrl: '',
+        photoUrl: '',
+        college: '',
+        course: '',
+        year: '',
+        emergencyContact: '',
+        planStartDate: planEndThreeDaysAgo.subtract(const Duration(days: 30)),
+        planEndDate: planEndThreeDaysAgo,
+        graceEndDate: today, // Stale 3-day graceEndDate stored on doc
+        membershipStatus: MembershipStatus.grace,
+        customFields: const {},
+      );
+
+      // Admin changed grace period to 5 days -> must immediately show 2 days left, NOT "Grace ends today" (0)
+      expect(student.effectiveStatusWithGrace(5), equals(MembershipStatus.grace));
+      expect(student.graceDaysRemainingWith(5), equals(2));
+
+      // With 3-day grace period -> 0 days left ("Grace ends today")
+      expect(student.effectiveStatusWithGrace(3), equals(MembershipStatus.grace));
+      expect(student.graceDaysRemainingWith(3), equals(0));
+    });
+  });
+
+  group('64. Full Trilingual Message Center (EN / MR / HI) & Personal Reactivation Copy', () {
+    test('MessageTemplateService.buildMultilingualMessages returns full EN, MR, and HI without English leakage', () {
+      for (final category in [
+        'rejoin_offer',
+        'pending_admission_payment',
+        'stage_renewal_t3',
+        'stage_renewal_t0',
+        'stage_renewal_grace',
+        'membership_freeze',
+        'membership_unfreeze',
+      ]) {
+        final multi = MessageTemplateService.buildMultilingualMessages(
+          type: category,
+          studentName: 'Dapkar Balaji Manik',
+          libraryName: 'The Cozy Corner Study Centre',
+          planName: 'Monthly',
+          amount: '700',
+          seatLabel: 'Seat #12',
+          membershipId: 'STU20260029',
+          expiryDate: '31 Dec 2026',
+          libraryUpiId: '7276969070@upi',
+          libraryHelpline: '9403243830',
+        );
+        expect(multi['en'], isNotNull);
+        expect(multi['mr'], isNotNull);
+        expect(multi['hi'], isNotNull);
+        expect(RegExp(r'[\u0900-\u097F]').hasMatch(multi['mr']!), isTrue, reason: '$category MR should contain Marathi');
+        expect(RegExp(r'[\u0900-\u097F]').hasMatch(multi['hi']!), isTrue, reason: '$category HI should contain Hindi');
+        expect(multi['mr']!.contains('We miss having you'), isFalse, reason: '$category MR must not leak English body');
+      }
+    });
+
+    test('WhatsAppService & StudentDetailScreen pass multilingualMessages for stage reminders and rejoin/pending offers', () {
+      final waSrc = File('lib/services/whatsapp_service.dart').readAsStringSync();
+      expect(waSrc.contains('type: stageType'), isTrue);
+      expect(waSrc.contains("type: 'membership_unfreeze'"), isTrue);
+      expect(waSrc.contains("type: 'registration_received'"), isTrue);
+      expect(waSrc.contains("type: 'id_card_ready'"), isTrue);
+
+      final sdSrc = File('lib/features/students/presentation/screens/student_detail_screen.dart').readAsStringSync();
+      expect(sdSrc.contains("type: 'rejoin_offer'"), isTrue);
+      expect(sdSrc.contains("type: 'pending_admission_payment'"), isTrue);
+    });
+  });
+
+  group('65. Student Bulk Actions Suite (Status, Plan, Extend, Seats, Smart Trilingual Broadcast)', () {
+    test('StudentRepository implements chunked bulkDelete, bulkChangeStatus, bulkExtendValidity, and bulkReleaseSeats', () {
+      final repoSrc = File('lib/features/students/data/repositories/student_repository.dart').readAsStringSync();
+      expect(repoSrc.contains('const chunkSize = 150;'), isTrue);
+      expect(repoSrc.contains('Future<void> bulkChangeStatus('), isTrue);
+      expect(repoSrc.contains('Future<void> bulkExtendValidity('), isTrue);
+      expect(repoSrc.contains('Future<void> bulkReleaseSeats('), isTrue);
+    });
+
+    test('StudentListScreen provides visible Select button, filter-aware Select All, Bottom Bulk Bar & Smart Bulk Message', () {
+      final listSrc = File('lib/features/students/presentation/screens/student_list_screen.dart').readAsStringSync();
+      expect(listSrc.contains('Icons.checklist_rounded'), isTrue);
+      expect(listSrc.contains('_lastFilteredStudents.every'), isTrue);
+      expect(listSrc.contains('bottomNavigationBar: _isSelectionMode ? _buildBulkActionBar(context) : null'), isTrue);
+      expect(listSrc.contains('Change Status'), isTrue);
+      expect(listSrc.contains('Change Plan'), isTrue);
+      expect(listSrc.contains('Extend Expiry'), isTrue);
+      expect(listSrc.contains('Release Seats'), isTrue);
+      expect(listSrc.contains('Smart Bulk Message'), isTrue);
+      expect(listSrc.contains('Also send In-App Portal Notification'), isTrue);
+    });
+
+    test('Test 222: SPLASH LOADING ANIMATION (ORBITAL HALO, RIPPLE & SMART STEP BAR)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final splashSrc = readProjFile('lib/features/splash/presentation/screens/splash_screen.dart');
+      expect(splashSrc.contains('_OrbitalHaloPainter'), isTrue);
+      expect(splashSrc.contains('_orbitController'), isTrue);
+      expect(splashSrc.contains('_rippleController'), isTrue);
+      expect(splashSrc.contains('_buildRippleRing'), isTrue);
+      expect(splashSrc.contains('_loadingSteps'), isTrue);
+    });
+  });
+
+  group('66. Cache-First Instant Boot (Zero Sequential Splash Blocking)', () {
+    test('SplashScreen uses fast local cache path, non-blocking security check, and background session verify', () {
+      final splashSrc = File('lib/features/splash/presentation/screens/splash_screen.dart').readAsStringSync();
+      expect(splashSrc.contains('DeviceSecurityCheck.isDeviceCompromised().then('), isTrue);
+      expect(splashSrc.contains('Cache-First Instant Boot for Returning Users'), isTrue);
+      expect(splashSrc.contains('_backgroundVerifySession('), isTrue);
+      expect(splashSrc.contains('_watchdogTimer = Timer(const Duration(seconds: 5)'), isTrue);
+      expect(splashSrc.contains('timeout(const Duration(milliseconds: 600)'), isTrue);
+      expect(splashSrc.contains('const minDurationMs = kIsWeb ? 100 : 200;'), isTrue);
+    });
+
+    test('Test 223: BULK CHANGE STATUS DROPDOWN SHOWS ALL 7 MEMBERSHIPSTATUS VALUES DYNAMICALLY', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final listSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(listSrc.contains('MembershipStatus.values.map'), isTrue);
+      expect(listSrc.contains('MembershipStatus.grace'), isTrue);
+      expect(listSrc.contains('MembershipStatus.expired'), isTrue);
+      expect(listSrc.contains('MembershipStatus.pending'), isTrue);
+      expect(listSrc.contains('MembershipStatus.blocked'), isTrue);
+      expect(listSrc.contains('releaseSeats = v == MembershipStatus.inactive'), isTrue);
+    });
+  });
+
+  group('67. Seat Detail Sheet Reservation Holder Visibility', () {
+    test('SeatDetailSheet renders Reserved for name, hold type, expiry, and Release Hold action', () {
+      final seatSheetSrc = File('lib/features/seats/presentation/widgets/seat_detail_sheet.dart').readAsStringSync();
+      expect(seatSheetSrc.contains('Reserved for: \$holderName'), isTrue);
+      expect(seatSheetSrc.contains('Release Hold'), isTrue);
+      expect(seatSheetSrc.contains('_resolveReservedHolder('), isTrue);
+      expect(seatSheetSrc.contains('_resolvedHolderRoute'), isTrue);
+      expect(seatSheetSrc.contains('reservationExpiresAt'), isTrue);
+    });
+
+    test('softLockSeat persists candidateName and SeatTile displays reserved short name', () {
+      final repoSrc = File('lib/features/seats/data/repositories/seat_repository.dart').readAsStringSync();
+      expect(repoSrc.contains("'reservedCandidateName': cleanCandidateName.isNotEmpty"), isTrue);
+      final tileSrc = File('lib/features/seats/presentation/widgets/seat_tile.dart').readAsStringSync();
+      expect(tileSrc.contains('_formatShortName(seat.reservedCandidateName)'), isTrue);
+    });
+
+    test('Test 209: STUDENT DIRECTORY 2-ROW CARD LAYOUT & COMPACT APPBAR TITLE', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final stuListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(stuListSrc.contains('Row 1: Avatar + Full-width Name/ID/Phone + Status Badge'), isTrue);
+      expect(stuListSrc.contains('Row 2: Desk + Context Pill on Left, Call + WhatsApp on Right'), isTrue);
+      expect(stuListSrc.contains("MediaQuery.sizeOf(context).width < 430"), isTrue);
+    });
+  });
+
+  group('68. Student Birthday Experience & Multilingual Wishes', () {
+    test('Test 210: Multilingual Birthday Wish templates substitute studentName and libraryName cleanly', () {
+      for (final lang in ['en', 'mr', 'hi']) {
+        final tpl = MessageTemplateService.getTemplate(type: 'birthday_wish', language: lang);
+        final rendered = MessageTemplateService.substitute(
+          tpl,
+          studentName: 'rahul sharma',
+          libraryName: 'The Cozy Corner',
+        );
+        expect(rendered.contains('Rahul Sharma'), isTrue);
+        expect(rendered.contains('The Cozy Corner'), isTrue);
+        expect(rendered.contains('{studentName}'), isFalse);
+        expect(rendered.contains('{libraryName}'), isFalse);
+      }
+    });
+  });
+
+  group('69. Crashlytics Hardening Guards (Streams, Ref-after-dispose, Bool casts, Firestore onError)', () {
+    test('Test 211: ConnectivityService isConnected is broadcast & socialLinks/Firestore listeners are guarded', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final connSrc = readProjFile('lib/services/connectivity_service.dart');
+      expect(connSrc.contains('asBroadcastStream()'), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('v is! bool'), isTrue);
+      expect(homeSrc.contains('e.value is! bool'), isTrue);
+
+      final bioSrc = readProjFile('lib/features/auth/presentation/screens/biometric_lock_screen.dart');
+      expect(bioSrc.contains('if (!mounted) return;\n                          ref.invalidate(userRoleProvider);') ||
+          bioSrc.contains('if (!mounted) return;\r\n                          ref.invalidate(userRoleProvider);'), isTrue);
+
+      for (final p in [
+        'lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart',
+        'lib/features/auth/presentation/screens/biometric_lock_screen.dart',
+        'lib/features/students/presentation/screens/student_detail_screen.dart',
+        'lib/features/dashboard/presentation/screens/revenue_dashboard_screen.dart',
+        'lib/features/requests/presentation/screens/request_detail_screen.dart',
+        'lib/features/settings/presentation/screens/communications_hub_screen.dart',
+      ]) {
+        expect(readProjFile(p).contains('onError:'), isTrue, reason: '$p must guard .snapshots().listen with onError');
+      }
+    });
+
+    test('Test 212: TelemetryService mirrors deduplicated crashes to system_crashes non-blockingly', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final telSrc = readProjFile('lib/services/telemetry_service.dart');
+      expect(telSrc.contains('_mirrorCrashToFirestore('), isTrue);
+      expect(telSrc.contains("collection('system_crashes')"), isTrue);
+      expect(telSrc.contains('_reportedSignatures'), isTrue);
+      expect(telSrc.contains('FieldValue.increment(1)'), isTrue);
+    });
+
+    test('Test 213: Smart Pass unbounded Spacer fix, broadcast streams, permission-denied, ref-after-dispose & bool type safety', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('class _LivePassClockBadge'), isTrue);
+      expect(homeSrc.contains('stream: Stream.periodic(const Duration'), isFalse);
+
+      final passBackStart = homeSrc.indexOf('Widget _buildPassBack(');
+      final passBackEnd = homeSrc.indexOf('void _showEnlargedQrDialog(', passBackStart);
+      final passBackBody = homeSrc.substring(passBackStart, passBackEnd);
+      expect(passBackBody.contains('const Spacer()'), isFalse);
+
+      final settingsRepoSrc = readProjFile('lib/features/settings/data/repositories/settings_repository.dart');
+      expect(settingsRepoSrc.contains('FirebaseAuth.instance.currentUser == null'), isTrue);
+      expect(settingsRepoSrc.contains('.handleError('), isTrue);
+
+      final idTemplateSrc = readProjFile('lib/models/id_card_template_model.dart');
+      expect(idTemplateSrc.contains('static bool _asBool('), isTrue);
+      expect(idTemplateSrc.contains('static String _asString('), isTrue);
+
+      final libModelSrc = readProjFile('lib/models/library_model.dart');
+      expect(libModelSrc.contains('e?.toString()'), isTrue);
+    });
+  });
+
+  group('68. Document Studio Bake JPEG Compression & Pref Reset', () {
+    test('AdminDocumentStudioDialog compresses baked image to JPEG and resets SharedPreferences', () {
+      final studioSrc = File('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart').readAsStringSync();
+      expect(studioSrc.contains('img.encodeJpg('), isTrue);
+      expect(studioSrc.contains("await prefs.setString('\${prefKey}_filter', DocumentFilterMode.original.name);"), isTrue);
+      expect(studioSrc.contains("await prefs.setInt('\${prefKey}_rotation', 0);"), isTrue);
+    });
+
+    test('RequestDetailScreen reads govId studio metadata with _requestData fallback', () {
+      final reqSrc = File('lib/features/requests/presentation/screens/request_detail_screen.dart').readAsStringSync();
+      expect(reqSrc.contains("studentData['govIdFilterMode'] ?? _requestData?['govIdFilterMode']"), isTrue);
+      expect(reqSrc.contains("studentData['govIdRotation'] ?? _requestData?['govIdRotation']"), isTrue);
+    });
+  });
+
+  group('70. Dynamic What\'s New, Update Banner & Safe Double/Bool Parsing', () {
+    test('Test 213: Web AppUpdateBanner displays releaseNotes, update.json has 1.5.72 changelog, and num/bool casts are safe', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final bannerSrc = readProjFile('lib/features/dashboard/presentation/widgets/app_update_banner.dart');
+      expect(bannerSrc.contains('info.releaseNotes.take(3)'), isTrue);
+
+      final whatsNewSrc = readProjFile('lib/services/whats_new_service.dart');
+      expect(whatsNewSrc.contains('Birthday Hub'), isTrue);
+
+      final updateJsonSrc = readProjFile('public/update.json');
+      expect(updateJsonSrc.contains('"1.5.72"'), isTrue);
+
+      final ledgerSrc = readProjFile('lib/core/utils/student_ledger_helper.dart');
+      expect(ledgerSrc.contains("data['paidAmount'] is num"), isTrue);
+
+      final recPaySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recPaySrc.contains('rawFee is num'), isTrue);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:study_library/core/utils/pdf_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -144,10 +145,23 @@ class _InAppPdfViewerState extends State<InAppPdfViewer> {
   Future<void> _downloadOrSharePdf() async {
     final bytes = _pdfBytes;
     if (bytes != null) {
-      await Printing.sharePdf(
-        bytes: bytes,
-        filename: '${(widget.title ?? 'document').replaceAll(' ', '_')}.pdf',
-      );
+      final filename = '${(widget.title ?? 'document').replaceAll(' ', '_')}.pdf';
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                bytes,
+                name: filename,
+                mimeType: 'application/pdf',
+              ),
+            ],
+            subject: widget.title ?? 'Document PDF',
+          ),
+        );
+      } catch (_) {
+        await Printing.sharePdf(bytes: bytes, filename: filename);
+      }
       return;
     }
     final uri = Uri.tryParse(widget.pdfUrlOrDataUrl);

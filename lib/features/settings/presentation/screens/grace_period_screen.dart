@@ -195,8 +195,10 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
 
       await batch.commit();
 
-      // Trigger instant automation recalculation with new settings
-      MembershipAutomationService.runDailyMaintenance(libraryId, force: true).ignore();
+      // Trigger instant automation recalculation with new settings before returning
+      try {
+        await MembershipAutomationService.runDailyMaintenance(libraryId, force: true);
+      } catch (_) {}
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

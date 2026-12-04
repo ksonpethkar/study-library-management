@@ -56,7 +56,7 @@ class NotificationService {
       settings: settings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         final payload = response.payload;
-        if (payload != null && payload.isNotEmpty) {
+        if (payload != null && payload.startsWith('/')) {
           navigateViaRoot(payload);
         }
       },
@@ -127,9 +127,7 @@ class NotificationService {
       if (!canDisplay) return;
 
       final channelId = message.data['channel_id'] ?? channelFeeAlerts;
-      final routePayload = (message.data['actionRoute'] ?? '').toString().isNotEmpty
-          ? message.data['actionRoute'].toString()
-          : message.data.toString();
+      final routePayload = _extractValidActionRoute(message.data) ?? '';
       _showLocalNotification(
         title: notification.title ?? 'Library Notice',
         body: notification.body ?? '',
@@ -137,6 +135,19 @@ class NotificationService {
         channelId: channelId,
       );
     });
+
+    // Handle FCM notification taps when app is in background or terminated
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleRemoteMessageTap);
+    try {
+      final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+      if (initialMessage != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _handleRemoteMessageTap(initialMessage);
+        });
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[NotificationService] getInitialMessage note: $e');
+    }
 
     // NF-3: Listen for token rotation and keep Firestore user doc in sync
     // ignore: deprecated_member_use
@@ -156,6 +167,41 @@ class NotificationService {
             });
       }
     });
+
+    // Also sync FCM token for already-signed-in users on cold start (non-blocking)
+    unawaited(syncTokenForCurrentUser());
+  }
+
+  /// Non-blocking FCM token sync for auto-logged-in sessions on app startup.
+  static Future<void> syncTokenForCurrentUser() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      final token = await getToken();
+      if (token == null || token.isEmpty) return;
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .set({
+            'fcmToken': token,
+            'tokenUpdatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+    } catch (e) {
+      if (kDebugMode) debugPrint('[NotificationService] Auto-login token sync note: $e');
+    }
+  }
+
+  static String? _extractValidActionRoute(Map<String, dynamic> data) {
+    final raw = (data['actionRoute'] ?? '').toString().trim();
+    if (raw.startsWith('/')) return raw;
+    return null;
+  }
+
+  static void _handleRemoteMessageTap(RemoteMessage message) {
+    final route = _extractValidActionRoute(message.data);
+    if (route != null) {
+      navigateViaRoot(route);
+    }
   }
 
   static Future<bool> _shouldDisplayIncomingPush(Map<String, dynamic> data) async {
@@ -266,6 +312,86 @@ class NotificationService {
   }
 
   static const int _morningBriefingNotificationId = 88001;
+  static const int _autoMorningQuoteNotificationId = 88002;
+
+  static const List<String> _morningStudyQuotes = [
+    'Small daily focus sessions build big exam results. Your desk is ready for today!',
+    'Discipline is choosing between what you want now and what you want most. Stay focused!',
+    'One focused hour today is worth three distracted hours tomorrow. Make today count!',
+    'Success is the sum of small efforts repeated day in and day out.',
+    'Quiet desk, calm mind, clear target. You are closer to your goal than yesterday!',
+    'Start before you feel ready — momentum follows action.',
+    'Your future self will thank you for the pages you master today.',
+    'Consistency beats intensity. Show up at your desk and trust the process.',
+    'Every concept you revise today is one less worry on exam day.',
+    'Stay patient, stay humble, and let your daily preparation speak for itself.',
+    'Focus on progress, not perfection. Complete one topic at a time.',
+    'Great achievements begin with a quiet morning and a clear study plan.',
+    'Protect your study hours today — distractions can wait, your dreams cannot.',
+    'Hard work in silence lets your results make the noise.',
+    'Turn today\'s effort into tomorrow\'s confidence. Happy studying!',
+    'A calm mind absorbs faster. Breathe deep and begin your first focus block.',
+    'Every mock test and revision note brings you one step closer to selection.',
+    'Don\'t watch the clock; do what it does — keep moving forward.',
+    'You don\'t need to finish everything today, just give your best to today\'s topics.',
+    'Excellence is not an act, it is a daily habit built at your study desk.',
+    'Believe in your preparation and keep showing up — results are built quietly.',
+    'One chapter, one practice set, one revision at a time. You\'ve got this!',
+    'Clarity comes from practice. Open your books and start strong this morning!',
+    'Your seat is waiting, your goals are clear — make this morning productive.',
+    'Stay hungry to learn, stay calm under pressure, and keep pushing forward.',
+    'Today is a fresh chance to master what felt difficult yesterday.',
+    'Focus on what you can control right now: this page, this hour, this effort.',
+    'Dream big, plan well, and execute quietly every single day.',
+    'Steady effort every morning turns tough syllabi into easy wins.',
+    'Keep going — the toughest chapters always reward the most persistent students.',
+  ];
+
+  /// Automatically schedules a rotating daily morning motivational quote for students
+  /// on Android without requiring any admin configuration or student settings toggle.
+  static Future<void> ensureAutoMorningMotivation({String? libraryName}) async {
+    if (kIsWeb) return;
+    try {
+      if (!_initialized) {
+        await initialize();
+      }
+      final now = DateTime.now();
+      final dayKey = '${now.year}-${now.month}-${now.day}';
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('auto_morning_quote_day_key') == dayKey) return;
+
+      final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
+      final quote = _morningStudyQuotes[dayOfYear % _morningStudyQuotes.length];
+      final libLabel = (libraryName != null && libraryName.trim().isNotEmpty)
+          ? libraryName.trim()
+          : 'Study Library';
+
+      const androidDetails = AndroidNotificationDetails(
+        channelAnnouncements,
+        'Library Announcements',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        icon: '@drawable/ic_stat_notification',
+      );
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(),
+      );
+
+      await _localNotifications.cancel(id: _autoMorningQuoteNotificationId);
+      await _localNotifications.periodicallyShow(
+        id: _autoMorningQuoteNotificationId,
+        title: '☀️ Good Morning from $libLabel',
+        body: quote,
+        repeatInterval: RepeatInterval.daily,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+      await prefs.setString('auto_morning_quote_day_key', dayKey);
+    } catch (e) {
+      if (kDebugMode) debugPrint('[NotificationService] Auto morning quote skipped: $e');
+    }
+  }
 
   /// Opt-in offline daily study reminder using flutter_local_notifications (free, no Blaze needed).
   static Future<void> setDailyMorningBriefing({

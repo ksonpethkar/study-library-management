@@ -11,7 +11,7 @@ final auditLoggerProvider = Provider<AuditLogger>((ref) {
 final auditLogStreamProvider = StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream.value(<Map<String, dynamic>>[]).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance
@@ -19,6 +19,7 @@ final auditLogStreamProvider = StreamProvider.autoDispose<List<Map<String, dynam
       .doc(libraryId)
       .collection('audit_log')
       .snapshots()
+      .handleError((_) {})
       .map((snapshot) {
     final logs = snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
     logs.sort((a, b) {

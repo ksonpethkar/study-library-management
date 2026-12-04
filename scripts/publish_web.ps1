@@ -68,6 +68,11 @@ if (Test-Path "web\flutter_service_worker.js") {
     Set-Content -Path "web\flutter_service_worker.js" -Value $swRaw -Encoding UTF8 -NoNewline
     Copy-Item -Path "web\flutter_service_worker.js" -Destination "public\app\flutter_service_worker.js" -Force
 }
+if (Test-Path "web\index.html") {
+    $webIdxRaw = Get-Content "web\index.html" -Raw -Encoding UTF8
+    $webIdxRaw = [regex]::Replace($webIdxRaw, 'flutter_bootstrap\.js\?v=[A-Za-z0-9_]+', "flutter_bootstrap.js?v=$cacheBust")
+    Set-Content -Path "web\index.html" -Value $webIdxRaw -Encoding UTF8 -NoNewline
+}
 if (Test-Path "public\app\index.html") {
     $idxRaw = Get-Content "public\app\index.html" -Raw -Encoding UTF8
     $idxRaw = [regex]::Replace($idxRaw, 'flutter_bootstrap\.js\?v=[A-Za-z0-9_]+', "flutter_bootstrap.js?v=$cacheBust")

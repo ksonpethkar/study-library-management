@@ -164,6 +164,14 @@ async function runExpiryCheck() {
         });
       } catch (_) {}
 
+      let autoReleaseSeat = true;
+      try {
+        const cancelDoc = await db.collection(`libraries/${libraryId}/settings`).doc('cancellation_policy').get();
+        if (cancelDoc.exists && cancelDoc.data()?.autoReleaseSeat === false) {
+          autoReleaseSeat = false;
+        }
+      } catch (_) {}
+
       const studentsSnap = commsRules.autoExpiryGrace === false
         ? { docs: [], size: 0 }
         : await db
@@ -218,7 +226,7 @@ async function runExpiryCheck() {
             updatedAt: nowTs,
           };
 
-          if (data.seatId && data.sectionId) {
+          if (autoReleaseSeat && data.seatId && data.sectionId) {
             libraryReleased++;
             const seatRef = db
               .collection(`libraries/${libraryId}/sections/${data.sectionId}/seats`)
@@ -471,6 +479,111 @@ async function runExpiryCheck() {
         }
       } catch (auditErr) {
         console.warn(`[${libraryName}] Invariant audit skipped:`, auditErr?.message || auditErr);
+      }
+
+      // 4) Daily Student Birthday Wishes & Admin Briefing (Once per IST Day)
+      try {
+        const istFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+        const istToday = istFmt.format(nowDate); // YYYY-MM-DD
+        const [, todayMonth, todayDay] = istToday.split('-');
+
+        if (libData.lastBirthdayCheckKey !== istToday) {
+          const bdayStudentsSnap = await db.collection(`libraries/${libraryId}/students`).get();
+          const birthdayScholars = [];
+
+          for (const stDoc of bdayStudentsSnap.docs) {
+            const s = stDoc.data() || {};
+            const status = (s.membershipStatus || '').toLowerCase();
+            if (status === 'archived' || status === 'deleted') continue;
+
+            const dobDate = parseDateValue(s.dob);
+            if (!dobDate) continue;
+            const dobIst = istFmt.format(dobDate);
+            const [, dobMonth, dobDay] = dobIst.split('-');
+            if (dobMonth !== todayMonth || dobDay !== todayDay) continue;
+
+            const studentName = (s.name || 'Scholar').toString().trim();
+            const firstName = studentName.split(/\s+/)[0] || studentName;
+            const seatLabel = (s.seatLabel || s.seatId || '').toString().trim();
+
+            birthdayScholars.push({
+              id: stDoc.id,
+              name: studentName,
+              seatLabel,
+            });
+
+            // Write personal in-app birthday wish for the student
+            await db.collection(`libraries/${libraryId}/notifications`).add({
+              title: `🎂 Happy Birthday, ${firstName}! 🎉`,
+              body: `The entire team at ${libraryName} wishes you a joyful birthday filled with focus, good health, and success in your studies!`,
+              targetRole: 'student',
+              targetUserId: (s.userId || stDoc.id).toString(),
+              type: 'birthday_wish',
+              actionRoute: '/student/home',
+              metadata: {
+                studentId: stDoc.id,
+                studentUserId: (s.userId || '').toString(),
+              },
+              createdAt: nowTs,
+              read: false,
+            });
+
+            // Optional FCM push if token is available
+            const fcmToken = (s.fcmToken || '').toString().trim();
+            if (fcmToken) {
+              try {
+                await admin.messaging().send({
+                  token: fcmToken,
+                  notification: {
+                    title: `🎂 Happy Birthday, ${firstName}! 🎉`,
+                    body: `Warm wishes from ${libraryName}! Wishing you a bright and successful year ahead.`,
+                  },
+                  data: {
+                    type: 'birthday_wish',
+                    route: '/student/home',
+                  },
+                });
+              } catch (_) {}
+            }
+          }
+
+          if (birthdayScholars.length > 0) {
+            const summaryNames = birthdayScholars
+              .slice(0, 3)
+              .map((b) => (b.seatLabel ? `${b.name} (${b.seatLabel})` : b.name))
+              .join(', ');
+            const extraCount = birthdayScholars.length > 3 ? ` +${birthdayScholars.length - 3} more` : '';
+
+            await db.collection(`libraries/${libraryId}/notifications`).add({
+              title: `🎂 ${birthdayScholars.length} Student Birthday${birthdayScholars.length > 1 ? 's' : ''} Today!`,
+              body: `${summaryNames}${extraCount}. Tap to send a 1-tap WhatsApp birthday wish.`,
+              targetRole: 'admin',
+              type: 'birthday_alert',
+              actionRoute: '/admin/home',
+              createdAt: nowTs,
+              read: false,
+            });
+
+            if (commsChannels.telegramEnabled === true) {
+              const botToken = (commsSecrets.telegramBotToken || '').trim();
+              const chatId = (commsSecrets.telegramChatId || '').trim();
+              if (botToken && chatId) {
+                await sendFreeTelegramMessage(
+                  botToken,
+                  chatId,
+                  `<b>🎂 Today's Birthdays — ${libraryName}</b>\n${summaryNames}${extraCount}\n\nOpen the Admin Dashboard to send a 1-tap WhatsApp wish!`
+                );
+              }
+            }
+          }
+
+          await db.collection('libraries').doc(libraryId).set(
+            { lastBirthdayCheckKey: istToday },
+            { merge: true }
+          );
+        }
+      } catch (bdayErr) {
+        console.warn(`[${libraryName}] Birthday check skipped:`, bdayErr?.message || bdayErr);
       }
 
       grandTotalExpired += libraryExpired;

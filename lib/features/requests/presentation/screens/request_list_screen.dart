@@ -18,6 +18,7 @@ import 'package:study_library/services/soundbox_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/student_ledger_helper.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 /// Data representation of a student request from raw Firestore data.
 class StudentRequestItem {
@@ -176,7 +177,7 @@ class StudentRequestItem {
 final requestsStreamProvider = StreamProvider.autoDispose<List<StudentRequestItem>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream<List<StudentRequestItem>>.value([]).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance
@@ -670,14 +671,14 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
       loading: () => Scaffold(
         appBar: AppBar(
           leading: buildBackButton(),
-          title: const Text('Requests Hub'),
+          title: Text(AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
         ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, _) => Scaffold(
         appBar: AppBar(
           leading: buildBackButton(),
-          title: const Text('Requests Hub'),
+          title: Text(AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
         ),
         body: Center(
           child: Padding(
@@ -709,7 +710,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                 OutlinedButton.icon(
                   onPressed: () => ref.refresh(requestsStreamProvider),
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+                  label: Text(AppLocalizations.of(context)?.retry ?? 'Retry'),
                 ),
               ],
             ),
@@ -748,7 +749,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
           child: Scaffold(
             appBar: AppBar(
               leading: buildBackButton(),
-              title: const Text('Requests Hub'),
+              title: Text(AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
               bottom: TabBar(
                 controller: _tabController,
                 isScrollable: true,
@@ -1375,7 +1376,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                                 children: [
                                   Text('Assigned Desk:', style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant, fontSize: 13)),
                                   Text(
-                                    '${SeatHelper.formatDeskLabel(rawLabel: requestItem!.currentSeatLabel)} • ${requestItem.currentSectionName ?? "Cozy Hall"}',
+                                    '${SeatHelper.formatDeskLabel(rawLabel: requestItem!.currentSeatLabel)} • ${requestItem.currentSectionName ?? "Main Hall"}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF059669)),
                                   ),
                                 ],
@@ -1881,6 +1882,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
 
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: BoxDecoration(

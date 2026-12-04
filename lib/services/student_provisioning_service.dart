@@ -220,6 +220,10 @@ class StudentProvisioningService {
           final shouldVerifyKyc = !existingStudent.kycVerified &&
               (effectiveFront.isNotEmpty || (effectiveBack != null && effectiveBack.isNotEmpty));
 
+          final reqFilterMode = (studentData['govIdFilterMode'] ?? data['govIdFilterMode']) as String?;
+          final reqShowWatermark = (studentData['govIdShowWatermark'] ?? data['govIdShowWatermark']) as bool?;
+          final reqRotation = ((studentData['govIdRotation'] ?? data['govIdRotation']) as num?)?.toInt();
+
           final updatedStudent = existingStudent.copyWith(
             membershipStatus: isPaid ? MembershipStatus.active : MembershipStatus.inactive,
             seatId: requestedSeatId ?? existingStudent.seatId,
@@ -229,6 +233,9 @@ class StudentProvisioningService {
             planEndDate: isPaid ? (planEndDate ?? existingStudent.planEndDate) : null,
             govIdImageUrl: effectiveFront,
             govIdBackImageUrl: effectiveBack,
+            govIdFilterMode: reqFilterMode ?? existingStudent.govIdFilterMode,
+            govIdShowWatermark: reqShowWatermark ?? existingStudent.govIdShowWatermark,
+            govIdRotation: reqRotation ?? existingStudent.govIdRotation,
             kycVerified: shouldVerifyKyc ? true : existingStudent.kycVerified,
             kycVerifiedAt: shouldVerifyKyc ? DateTime.now() : existingStudent.kycVerifiedAt,
             kycVerifiedBy: shouldVerifyKyc ? approver : existingStudent.kycVerifiedBy,
@@ -262,7 +269,10 @@ class StudentProvisioningService {
             govIdNumber: (studentData['govIdNumber'] ?? studentData['idNumber'] ?? studentData['aadhaarNumber'] ?? studentData['panNumber'] ?? '').toString(),
             govIdImageUrl: extractedGovIdFront,
             govIdBackImageUrl: extractedGovIdBack,
-            kycVerified: hasAttachedGovId,
+            govIdFilterMode: (studentData['govIdFilterMode'] ?? data['govIdFilterMode']) as String?,
+            govIdShowWatermark: (studentData['govIdShowWatermark'] ?? data['govIdShowWatermark']) as bool?,
+            govIdRotation: ((studentData['govIdRotation'] ?? data['govIdRotation']) as num?)?.toInt(),
+            kycVerified: (studentData['kycVerified'] ?? data['kycVerified']) as bool? ?? hasAttachedGovId,
             kycVerifiedAt: hasAttachedGovId ? DateTime.now() : null,
             kycVerifiedBy: hasAttachedGovId ? approver : null,
             photoUrl: (studentData['photoUrl'] ?? data['photoUrl'] ?? '').toString(),
@@ -369,48 +379,36 @@ class StudentProvisioningService {
 
         if (targetStudentId.isNotEmpty && targetSeatId != null && targetSectionId != null) {
           if (currentSeatId != null && currentSectionId != null && currentSeatId.isNotEmpty && currentSectionId.isNotEmpty) {
-            try {
-              await _seatRepo.transferStudent(
-                libraryId,
-                currentSectionId,
-                currentSeatId,
-                targetSectionId,
-                targetSeatId,
-                targetStudentId,
-              );
-            } catch (e) {
-              if (kDebugMode) debugPrint('Error in transferStudent: $e');
-            }
+            await _seatRepo.transferStudent(
+              libraryId,
+              currentSectionId,
+              currentSeatId,
+              targetSectionId,
+              targetSeatId,
+              targetStudentId,
+            );
           } else {
-            try {
-              await _seatRepo.assignStudent(
-                libraryId,
-                targetSectionId,
-                targetSeatId,
-                targetStudentId,
-                studentUserId: studentUserId,
-                overrideSoftLock: true,
-              );
-            } catch (e) {
-              if (kDebugMode) debugPrint('Error assigning target seat: $e');
-            }
+            await _seatRepo.assignStudent(
+              libraryId,
+              targetSectionId,
+              targetSeatId,
+              targetStudentId,
+              studentUserId: studentUserId,
+              overrideSoftLock: true,
+            );
           }
 
-          // Update student document
-          try {
-            await _firestore
-                .collection('libraries')
-                .doc(libraryId)
-                .collection('students')
-                .doc(targetStudentId)
-                .update({
-              'seatId': targetSeatId,
-              'sectionId': targetSectionId,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-          } catch (e) {
-            if (kDebugMode) debugPrint('Error updating student doc: $e');
-          }
+          // Update student document only after atomic seat transaction succeeds
+          await _firestore
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('students')
+              .doc(targetStudentId)
+              .update({
+            'seatId': targetSeatId,
+            'sectionId': targetSectionId,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
 
           // Notify student
           final studentName = data['studentName'] ?? studentData['name'] ?? 'Student';

@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class PaymentMethodsScreen extends ConsumerStatefulWidget {
   const PaymentMethodsScreen({super.key});
@@ -735,7 +736,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Payment & Billing Settings'),
+        title: Text(AppLocalizations.of(context)?.paymentBillingSettingsTitle ?? 'Payment & Billing Settings'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8.0),

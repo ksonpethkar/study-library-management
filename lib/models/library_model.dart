@@ -74,9 +74,9 @@ class LibraryModel {
       lastAutomationRunAt != null ? DateTime.tryParse(lastAutomationRunAt!) : null;
 
   String get effectiveWifiSsid =>
-      wifiSsid.trim().isNotEmpty ? wifiSsid.trim() : '${name.trim().isNotEmpty ? name.trim() : "Cozy Corner"} 5G';
+      wifiSsid.trim().isNotEmpty ? wifiSsid.trim() : '${name.trim().isNotEmpty ? name.trim() : "Study Library"} 5G';
   String get effectiveWifiPassword =>
-      wifiPassword.trim().isNotEmpty ? wifiPassword.trim() : 'Study@Cozy2026';
+      wifiPassword.trim().isNotEmpty ? wifiPassword.trim() : 'Library@2026';
 
   String get effectiveWelcomeTemplate =>
       whatsappWelcomeTemplate.trim().isNotEmpty
@@ -183,9 +183,11 @@ class LibraryModel {
       accentColor: json['accentColor'] as int? ?? 0xFF5D4037,
       welcomeMessage: json['welcomeMessage'] as String? ?? '',
       operatingHours: json['operatingHours'] as String? ?? '',
-      socialLinks: (json['socialLinks'] as Map<String, dynamic>?)?.map(
-            (k, e) => MapEntry(k, e as String),
-          ) ?? {},
+      socialLinks: (json['socialLinks'] is Map)
+          ? (json['socialLinks'] as Map).map(
+              (k, e) => MapEntry(k.toString(), e?.toString() ?? ''),
+            )
+          : {},
       rulesText: json['rulesText'] as String? ?? '',
       adminPhotoUrl: json['adminPhotoUrl'] as String? ?? '',
       helplineNumber: json['helplineNumber'] as String? ?? '',
@@ -220,7 +222,7 @@ class LibraryModel {
       managerName: json['managerName'] as String? ?? '',
       managerContact: json['managerContact'] as String? ?? '',
       adminContact: json['adminContact'] as String? ?? '',
-      googleMapsUrl: json['googleMapsUrl'] as String? ?? json['mapsUrl'] as String? ?? (json['socialLinks'] is Map ? (json['socialLinks']['maps'] as String? ?? '') : ''),
+      googleMapsUrl: json['googleMapsUrl']?.toString() ?? json['mapsUrl']?.toString() ?? (json['socialLinks'] is Map ? (json['socialLinks']['maps']?.toString() ?? '') : ''),
       wifiSsid: json['wifiSsid'] as String? ?? json['wifiName'] as String? ?? '',
       wifiPassword: json['wifiPassword'] as String? ?? json['wifiPass'] as String? ?? '',
       lastAutomationRunAt: json['lastAutomationRunAt'] as String?,

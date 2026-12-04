@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/widgets/whatsapp_preview_sheet.dart';
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
@@ -415,7 +416,9 @@ class WhatsAppService {
     BuildContext? context,
   }) async {
     final libName = libraryName.isNotEmpty ? libraryName : 'The Cozy Corner Study Centre';
-    final seatText = seatLabel.isNotEmpty ? 'Seat #$seatLabel' : 'your allocated desk';
+    final seatText = seatLabel.trim().isNotEmpty
+        ? SeatHelper.formatDeskLabel(seatId: seatLabel, rawLabel: seatLabel)
+        : 'your allocated desk';
     final amtText = renewalAmount != null && renewalAmount > 0 ? '₹${renewalAmount.toStringAsFixed(0)}' : 'your membership fee';
     final isAbove2k = renewalAmount != null && renewalAmount >= 2000;
     final upiLink = (libraryUpiId != null && libraryUpiId.isNotEmpty)
@@ -489,12 +492,27 @@ class WhatsAppService {
     }
     buffer.writeln('\nThank you for studying with us! 🙏');
 
+    final stageType = stage == 'T-3'
+        ? 'stage_renewal_t3'
+        : (stage == 'T-0' ? 'stage_renewal_t0' : 'stage_renewal_grace');
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: stageType,
+      studentName: studentName,
+      libraryName: libName,
+      seatLabel: seatText,
+      expiryDate: expiryDate ?? 'soon',
+      amount: renewalAmount != null && renewalAmount > 0 ? renewalAmount.toStringAsFixed(0) : '0',
+      libraryUpiId: libraryUpiId ?? '',
+      libraryHelpline: libraryHelpline ?? '',
+    );
+
     return await sendMessage(
       phone,
       buffer.toString(),
       context: context,
       recipientName: studentName,
       title: 'Renewal Reminder ($stage)',
+      multilingualMessages: multi,
     );
   }
 
@@ -668,14 +686,23 @@ class WhatsAppService {
     int holdHours = 24,
     BuildContext? context,
   }) async {
+    // Guard: never leak raw Firestore numeric/timestamp IDs into customer messages
+    final safeSectionName = (sectionName.trim().isEmpty || RegExp(r'^\d{10,}$').hasMatch(sectionName.trim()))
+        ? 'Main Hall'
+        : sectionName.trim();
+
     String finalMessage;
     if (adminTemplate != null && adminTemplate.trim().isNotEmpty) {
+      final isDevanagari = RegExp(r'[\u0900-\u097F]').hasMatch(adminTemplate);
+      final localizedSeatLabel = (seatLabel == 'Available Desk' && isDevanagari)
+          ? 'उपलब्ध सीट'
+          : seatLabel;
       finalMessage = MessageTemplateService.substitute(
         adminTemplate,
         studentName: studentName,
         libraryName: libraryName,
-        seatLabel: seatLabel,
-        planName: planName ?? sectionName,
+        seatLabel: localizedSeatLabel,
+        planName: planName ?? safeSectionName,
         libraryAddress: libraryAddress,
         libraryHelpline: libraryHelpline,
         libraryUpiId: libraryUpiId,
@@ -691,7 +718,7 @@ class WhatsAppService {
         ..writeln('━━━━━━━━━━━━━━━━━━━━━')
         ..writeln('💺 *RESERVED SEAT OFFER*')
         ..writeln('━━━━━━━━━━━━━━━━━━━━━')
-        ..writeln('🏛️ *Section:* $sectionName')
+        ..writeln('🏛️ *Section:* $safeSectionName')
         ..writeln('💺 *Seat:* *$seatLabel*');
 
       if (planName != null && planName.isNotEmpty) {
@@ -1062,12 +1089,22 @@ class WhatsAppService {
       ..writeln()
       ..writeln('— *Management, $libraryName*');
 
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'membership_unfreeze',
+      studentName: studentName,
+      libraryName: libraryName,
+      seatLabel: seatLabel ?? 'your desk',
+      expiryDate: expiryStr,
+      libraryHelpline: libraryHelpline ?? '',
+    );
+
     return await sendMessage(
       phone,
       buffer.toString(),
       context: context,
       recipientName: studentName,
       title: 'Pass Reactivation Preview',
+      multilingualMessages: multi,
     );
   }
 
@@ -1098,12 +1135,24 @@ class WhatsAppService {
       libraryAddress: libraryAddress ?? '',
     );
 
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'registration_received',
+      studentName: studentName,
+      libraryName: libraryName,
+      planName: planName ?? 'Requested Plan',
+      seatLabel: seatLabel ?? 'Auto-Assign',
+      libraryHelpline: libraryHelpline ?? '',
+      libraryAddress: libraryAddress ?? '',
+    );
+
     return await sendMessage(
       phone,
       finalMessage,
       context: context,
       recipientName: studentName,
       title: 'Registration Acknowledgement',
+      multilingualMessages: multi,
+      defaultLanguage: language,
     );
   }
 
@@ -1134,12 +1183,24 @@ class WhatsAppService {
       libraryHelpline: libraryHelpline ?? '',
     );
 
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'seat_reassignment',
+      studentName: studentName,
+      libraryName: libraryName,
+      seatLabel: newSeatLabel,
+      membershipId: membershipId,
+      planName: planName ?? '',
+      libraryHelpline: libraryHelpline ?? '',
+    );
+
     return await sendMessage(
       phone,
       finalMessage,
       context: context,
       recipientName: studentName,
       title: 'Seat Reassignment Notice',
+      multilingualMessages: multi,
+      defaultLanguage: language,
     );
   }
 
@@ -1174,12 +1235,26 @@ class WhatsAppService {
       libraryHelpline: libraryHelpline ?? '',
     );
 
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'expiry_warning_7days',
+      studentName: studentName,
+      libraryName: libraryName,
+      expiryDate: expiryDate,
+      daysRemaining: daysRemaining.toString(),
+      seatLabel: seatLabel ?? '',
+      planName: planName ?? '',
+      libraryUpiId: libraryUpiId ?? '',
+      libraryHelpline: libraryHelpline ?? '',
+    );
+
     return await sendMessage(
       phone,
       finalMessage,
       context: context,
       recipientName: studentName,
       title: '7-Day Expiry Alert Preview',
+      multilingualMessages: multi,
+      defaultLanguage: language,
     );
   }
 
@@ -1210,12 +1285,64 @@ class WhatsAppService {
       libraryHelpline: libraryHelpline ?? '',
     );
 
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'id_card_ready',
+      studentName: studentName,
+      libraryName: libraryName,
+      membershipId: membershipId,
+      seatLabel: seatLabel ?? '',
+      expiryDate: expiryDate ?? '',
+      libraryHelpline: libraryHelpline ?? '',
+    );
+
     return await sendMessage(
       phone,
       finalMessage,
       context: context,
       recipientName: studentName,
       title: 'Digital ID Card Ready',
+      multilingualMessages: multi,
+      defaultLanguage: language,
+    );
+  }
+
+  /// Sends a warm multilingual birthday wish to the student via WhatsApp.
+  Future<bool> sendBirthdayWish({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    String? seatLabel,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final defaultLang = language ?? 'en';
+    final template = MessageTemplateService.getTemplate(
+      type: 'birthday_wish',
+      language: defaultLang,
+    );
+
+    final finalMessage = MessageTemplateService.substitute(
+      template,
+      studentName: studentName,
+      libraryName: libraryName,
+      seatLabel: seatLabel ?? '',
+    );
+
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'birthday_wish',
+      studentName: studentName,
+      libraryName: libraryName,
+      seatLabel: seatLabel ?? '',
+    );
+
+    return await sendMessage(
+      phone,
+      finalMessage,
+      context: context,
+      recipientName: studentName,
+      title: 'Send Birthday Wish',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
     );
   }
 }

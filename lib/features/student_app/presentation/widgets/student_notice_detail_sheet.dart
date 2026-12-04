@@ -334,7 +334,7 @@ class _StudentNoticeDetailSheetState
                                     size: 13, color: theme.colorScheme.outline),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Active until ${DateFormat("MMM d, yyyy").format(a.expiresAt!)}',
+                                  'Active until ${DateFormat("MMM d, yyyy • h:mm a").format(a.expiresAt!)}',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: theme.colorScheme.outline,

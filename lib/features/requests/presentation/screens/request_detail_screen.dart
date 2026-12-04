@@ -22,6 +22,7 @@ import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/models/seat_model.dart';
 import '../widgets/admin_document_studio_dialog.dart';
+import 'package:study_library/core/widgets/styled_document_image.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/soundbox_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
@@ -31,6 +32,8 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/models/receipt_model.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/services/form_config_service.dart';
+import 'package:study_library/models/waiting_list_model.dart';
+import 'package:study_library/services/waiting_list_promotion_service.dart';
 
 class RequestDetailScreen extends ConsumerStatefulWidget {
   final String requestId;
@@ -442,7 +445,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       if (reqData == null) return;
       _requestData = reqData;
       _bindLiveSeatWatch(libraryId, reqData);
-    });
+    }, onError: (_) {});
   }
 
   void _bindLiveSeatWatch(String libraryId, Map<String, dynamic> reqData) {
@@ -497,7 +500,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         _holdingCandidateName = conflict.holderName;
         _competingApplicantNames = conflict.competingNames;
       });
-    });
+    }, onError: (_) {});
   }
 
   Future<void> _approveRequest({
@@ -673,6 +676,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           final Map<String, dynamic> updateFields = {
             'updatedAt': FieldValue.serverTimestamp(),
           };
+          if (proposedData.containsKey('fatherName')) {
+            updateFields['fatherName'] = proposedData['fatherName'];
+          }
+          if (proposedData.containsKey('bloodGroup')) {
+            updateFields['bloodGroup'] = proposedData['bloodGroup'];
+          }
+          if (proposedData.containsKey('email')) {
+            updateFields['email'] = proposedData['email'];
+          }
           if (proposedData.containsKey('emergencyContact')) {
             updateFields['emergencyContact'] = proposedData['emergencyContact'];
           }
@@ -719,6 +731,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             entityType: AuditEntity.student,
             libraryId: libraryId,
             entityId: studentId,
+            entityName: (data['studentName'] ?? 'Student').toString(),
             details: {'action': 'profile_update_approved', ...proposedData},
           ).ignore();
 
@@ -765,20 +778,27 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             DateTime newStartDate;
             DateTime newEndDate;
 
-            if (currentPlanEndDate != null && currentPlanEndDate.isAfter(DateTime.now())) {
-              newStartDate = currentPlanEndDate;
+            final reqCycleStart = StudentModel.parseDateStatic(data['cycleStartDate']);
+            final reqCycleEnd = StudentModel.parseDateStatic(data['cycleEndDate']);
+            if (reqCycleStart != null && reqCycleEnd != null) {
+              newStartDate = reqCycleStart;
+              newEndDate = reqCycleEnd;
             } else {
-              newStartDate = DateTime.now();
-            }
-
-            if (plan != null) {
-              if (plan.durationUnit.name == 'months') {
-                newEndDate = DateTime(newStartDate.year, newStartDate.month + plan.duration, newStartDate.day);
+              if (currentPlanEndDate != null && currentPlanEndDate.isAfter(DateTime.now())) {
+                newStartDate = currentPlanEndDate.add(const Duration(days: 1));
               } else {
-                newEndDate = newStartDate.add(Duration(days: plan.duration));
+                newStartDate = DateTime.now();
               }
-            } else {
-              newEndDate = newStartDate.add(const Duration(days: 30));
+
+              if (plan != null) {
+                if (plan.durationUnit.name == 'months') {
+                  newEndDate = DateTime(newStartDate.year, newStartDate.month + plan.duration, newStartDate.day);
+                } else {
+                  newEndDate = newStartDate.add(Duration(days: plan.duration));
+                }
+              } else {
+                newEndDate = newStartDate.add(const Duration(days: 30));
+              }
             }
 
             finalPlanStartDate = newStartDate;
@@ -833,6 +853,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             entityType: AuditEntity.student,
             libraryId: libraryId,
             entityId: studentId,
+            entityName: (data['studentName'] ?? 'Student').toString(),
             details: {
               'action': 'study_freeze_approved',
               'freezeDays': freezeDays,
@@ -955,6 +976,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             entityType: AuditEntity.student,
             libraryId: libraryId,
             entityId: studentId,
+            entityName: (data['studentName'] ?? 'Student').toString(),
             details: {
               'action': 'due_payment_cleared',
               'amount': paidAmount,
@@ -975,6 +997,68 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             );
           } catch (_) {}
         }
+      } else if (type == 'waiting_list_promotion') {
+        final waitlistEntryId = widget.requestId.startsWith('wl_hold_')
+            ? widget.requestId.substring('wl_hold_'.length)
+            : (data['waitlistEntryId'] ?? '').toString();
+        final targetSeatId = (data['targetSeatId'] ?? data['seatId'] ?? '').toString();
+        final targetSectionId = (data['targetSectionId'] ?? data['sectionId'] ?? '').toString();
+        final targetSeatLabel = (data['targetSeatLabel'] ?? data['seatLabel'] ?? targetSeatId).toString();
+
+        if (targetSeatId.isEmpty || targetSectionId.isEmpty) {
+          throw Exception('Missing target seat or section for waiting list promotion.');
+        }
+
+        WaitingListEntry? wlEntry;
+        if (waitlistEntryId.isNotEmpty) {
+          final wlDoc = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('waiting_list')
+              .doc(waitlistEntryId)
+              .get();
+          if (wlDoc.exists && wlDoc.data() != null) {
+            wlEntry = WaitingListEntry.fromJson({...wlDoc.data()!, 'id': wlDoc.id});
+          }
+        }
+        wlEntry ??= WaitingListEntry(
+          id: waitlistEntryId.isNotEmpty ? waitlistEntryId : widget.requestId,
+          libraryId: libraryId,
+          studentId: (data['studentId'] ?? '').toString(),
+          studentName: (data['studentName'] ?? 'Student').toString(),
+          studentPhone: (data['studentPhone'] ?? data['phone'] ?? '').toString(),
+          offeredSeatId: targetSeatId,
+          offeredSectionId: targetSectionId,
+          offeredSeatLabel: targetSeatLabel,
+          position: 1,
+          status: 'offered',
+        );
+
+        await WaitingListPromotionService().assignSeatToCandidate(
+          libraryId: libraryId,
+          entry: wlEntry,
+          sectionId: targetSectionId,
+          seatId: targetSeatId,
+          seatLabel: targetSeatLabel,
+        );
+
+        if (wlEntry.studentId.isNotEmpty) {
+          AppNotificationService.sendNotification(
+            libraryId: libraryId,
+            title: 'Waiting List Seat Confirmed! 🎉',
+            body: 'Your desk ($targetSeatLabel) has been approved and assigned.',
+            type: 'seat',
+            targetRole: 'student',
+            targetUserId: wlEntry.studentId,
+            actionRoute: Routes.studentHome,
+            metadata: {
+              'requestId': widget.requestId,
+              'seatId': targetSeatId,
+              'sectionId': targetSectionId,
+              'seatLabel': targetSeatLabel,
+            },
+          ).ignore();
+        }
       }
 
       // Mark request approved
@@ -994,12 +1078,25 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         requestId: widget.requestId,
       ).ignore();
 
+      final reqStudentName = (studentData['name'] ?? data['studentName'] ?? 'Student').toString();
+      final reqPhone = (studentData['phone'] ?? data['studentPhone'] ?? data['phone'] ?? '').toString();
+      final reqSeatId = (studentData['seatId'] ?? data['seatId'] ?? '').toString();
       AuditLogger().log(
         action: AuditAction.approved,
         entityType: AuditEntity.request,
         libraryId: libraryId,
         entityId: widget.requestId,
-        details: {'libraryId': libraryId},
+        entityName: reqStudentName,
+        summary: 'Approved $type request for $reqStudentName'
+            '${reqSeatId.isNotEmpty ? " (Desk #$reqSeatId)" : ""}',
+        details: {
+          'studentName': reqStudentName,
+          if (reqPhone.isNotEmpty) 'phone': reqPhone,
+          'requestType': type,
+          if (reqSeatId.isNotEmpty) 'seatId': reqSeatId,
+          if (_newCreatedStudentId != null && _newCreatedStudentId!.isNotEmpty)
+            'createdStudentId': _newCreatedStudentId,
+        },
       ).ignore();
 
       ref.invalidate(studentsStreamProvider);
@@ -1016,7 +1113,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         ? 'Dues payment approved! Student balance cleared.'
                         : (type == 'renewal'
                             ? 'Renewal approved! Please record payment to extend validity.'
-                            : 'Request approved! Please record payment to activate pass.'))));
+                            : (type == 'waiting_list_promotion'
+                                ? 'Waiting list promotion approved! Desk assigned.'
+                                : 'Request approved! Please record payment to activate pass.')))));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(successMsg), backgroundColor: Colors.green),
         );
@@ -1276,6 +1375,56 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       final studentUserId = (_requestData?['studentUserId'] ?? _requestData?['userId'] ?? '').toString();
       final primaryTarget = (studentId.isNotEmpty && studentId != 'pending') ? studentId : studentUserId;
       final type = (_requestData?['type'] ?? 'request').toString().toLowerCase();
+
+      if (type == 'waiting_list_promotion') {
+        final waitlistEntryId = widget.requestId.startsWith('wl_hold_')
+            ? widget.requestId.substring('wl_hold_'.length)
+            : (_requestData?['waitlistEntryId'] ?? '').toString();
+        final tSeatId = (_requestData?['targetSeatId'] ?? _requestData?['seatId'] ?? '').toString();
+        final tSecId = (_requestData?['targetSectionId'] ?? _requestData?['sectionId'] ?? '').toString();
+        if (tSeatId.isNotEmpty && tSecId.isNotEmpty) {
+          try {
+            final seatRef = FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('sections')
+                .doc(tSecId)
+                .collection('seats')
+                .doc(tSeatId);
+            await FirebaseFirestore.instance.runTransaction((tx) async {
+              final snap = await tx.get(seatRef);
+              final sData = snap.data() ?? {};
+              if (sData['status'] == SeatStatus.reserved.name &&
+                  sData['reservationType'] == 'waitlist_hold') {
+                tx.update(seatRef, {
+                  'status': SeatStatus.available.name,
+                  'reservationType': null,
+                  'reservedCandidateId': null,
+                  'reservedCandidateName': null,
+                  'reservationExpiresAt': null,
+                  'updatedAt': FieldValue.serverTimestamp(),
+                });
+              }
+            });
+          } catch (_) {}
+        }
+        if (waitlistEntryId.isNotEmpty) {
+          try {
+            await FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('waiting_list')
+                .doc(waitlistEntryId)
+                .update({
+              'status': 'rejected',
+              'offeredSeatId': null,
+              'offeredSectionId': null,
+              'offeredSeatLabel': null,
+              'reservationExpiresAt': null,
+            });
+          } catch (_) {}
+        }
+      }
       final studentName = (_requestData?['studentName'] ?? 'Student').toString();
 
       if (primaryTarget.isNotEmpty) {
@@ -1313,12 +1462,21 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         ).ignore();
       }
 
+      final rejPhone = (_requestData?['studentPhone'] ?? _requestData?['phone'] ?? '').toString();
       AuditLogger().log(
         action: AuditAction.rejected,
         entityType: AuditEntity.request,
         libraryId: libraryId,
         entityId: widget.requestId,
-        details: {'libraryId': libraryId},
+        entityName: studentName,
+        reason: reason,
+        summary: 'Rejected $type request for $studentName',
+        details: {
+          'studentName': studentName,
+          if (rejPhone.isNotEmpty) 'phone': rejPhone,
+          'requestType': type,
+          if (reason.trim().isNotEmpty) 'rejectionReason': reason.trim(),
+        },
       ).ignore();
 
       await _loadRequest();
@@ -1626,6 +1784,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           paymentProofUrl: paymentProofUrl,
                           isDeskCash: isDeskCash,
                           createdAt: createdAt,
+                          onEditPlanAndFee: (status == 'pending' && isRegistration)
+                              ? () => _showEditApplicantDialog(studentData, initialTab: 3)
+                              : null,
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -1990,8 +2151,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     required String paymentProofUrl,
     required bool isDeskCash,
     required DateTime? createdAt,
+    VoidCallback? onEditPlanAndFee,
   }) {
-    String formattedAmount = amount != null ? NumberFormat('#,##,###').format(amount) : '—';
+    String? formattedAmount = amount != null ? NumberFormat('#,##,###').format(amount) : null;
     String? formattedOriginal = originalPrice != null ? NumberFormat('#,##,###').format(originalPrice) : null;
     final hasDiscount = originalPrice != null && amount != null && originalPrice > amount;
 
@@ -2032,6 +2194,13 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ],
                   ),
                 ),
+                if (onEditPlanAndFee != null)
+                  TextButton.icon(
+                    onPressed: onEditPlanAndFee,
+                    icon: const Icon(Icons.edit_rounded, size: 15),
+                    label: const Text('Edit Plan/Fee', style: TextStyle(fontSize: 12)),
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  ),
               ],
             ),
             const Divider(height: 24),
@@ -2101,14 +2270,34 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            '₹$formattedAmount',
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF1B5E20),
+                          if (formattedAmount != null)
+                            Text(
+                              '₹$formattedAmount',
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF1B5E20),
+                              ),
+                            )
+                          else ...[
+                            Text(
+                              'Plan Not Selected',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.orange.shade900,
+                              ),
                             ),
-                          ),
+                            if (onEditPlanAndFee != null) ...[
+                              const SizedBox(width: 10),
+                              FilledButton.tonalIcon(
+                                onPressed: onEditPlanAndFee,
+                                icon: const Icon(Icons.add_circle_outline_rounded, size: 16),
+                                label: const Text('Assign Plan & Fee', style: TextStyle(fontSize: 12)),
+                                style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                              ),
+                            ],
+                          ],
                           if (hasDiscount && formattedOriginal != null) ...[
                             const SizedBox(width: 8),
                             Text(
@@ -2187,8 +2376,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             ),
             const SizedBox(height: 14),
 
-            // UTR / Reference Row
-            if (refNumber.isNotEmpty) ...[
+            // UTR / Reference Row (hidden for physical Desk Cash payments)
+            if (refNumber.isNotEmpty && !isDeskCash) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
@@ -2392,7 +2581,14 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             _buildRow(
               'Desk Assignment',
               keepSeat
-                  ? '🪑 Retain Current Desk (Seat #${_liveSeatLabel ?? data['currentSeatId'] ?? 'Current'})'
+                  ? () {
+                      final resolvedDesk = SeatHelper.formatDeskLabel(
+                        seatId: data['currentSeatId']?.toString(),
+                        rawLabel: _liveSeatLabel ?? data['currentSeatLabel']?.toString(),
+                      );
+                      final prefix = _liveSeatLabel != null ? '🪑 Retain Current Desk' : '🪑 Reclaim Previous Desk';
+                      return resolvedDesk.isNotEmpty ? '$prefix ($resolvedDesk)' : prefix;
+                    }()
                   : '🔄 Request New Desk / Open Seating',
             ),
 
@@ -2419,23 +2615,40 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         ),
                         const Spacer(),
                         if (liveExpiry != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isExpired ? Colors.red.shade100 : Colors.green.shade100,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              isExpired
-                                  ? 'EXPIRED (${liveExpiry.difference(DateTime.now()).inDays.abs()}d ago)'
-                                  : 'ACTIVE (${daysRemaining}d left)',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: isExpired ? Colors.red.shade900 : Colors.green.shade900,
+                          () {
+                            final isGraceNow = _liveStudent!.membershipStatus == MembershipStatus.grace;
+                            final isPast = isExpired || (daysRemaining ?? 0) < 0;
+                            final Color badgeBg = isGraceNow
+                                ? Colors.amber.shade100
+                                : (isPast
+                                    ? Colors.red.shade100
+                                    : (daysRemaining == 0 ? Colors.orange.shade100 : Colors.green.shade100));
+                            final Color badgeFg = isGraceNow
+                                ? Colors.amber.shade900
+                                : (isPast
+                                    ? Colors.red.shade900
+                                    : (daysRemaining == 0 ? Colors.orange.shade900 : Colors.green.shade900));
+                            final String badgeText = isGraceNow
+                                ? 'GRACE PERIOD'
+                                : (isPast
+                                    ? 'EXPIRED (${(daysRemaining != null ? daysRemaining.abs() : liveExpiry.difference(DateTime.now()).inDays.abs())}d ago)'
+                                    : (daysRemaining == 0 ? 'EXPIRES TODAY' : 'ACTIVE (${daysRemaining}d left)'));
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: badgeBg,
+                                borderRadius: BorderRadius.circular(4),
                               ),
-                            ),
-                          ),
+                              child: Text(
+                                badgeText,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: badgeFg,
+                                ),
+                              ),
+                            );
+                          }(),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -2444,7 +2657,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     _buildCompactRow(
                       'Assigned Desk',
                       _liveSeatLabel != null
-                          ? 'Seat #$_liveSeatLabel${_liveSectionName != null ? " ($_liveSectionName)" : ""}'
+                          ? '${SeatHelper.formatDeskLabel(seatId: _liveSeatLabel!, rawLabel: _liveSeatLabel)}${_liveSectionName != null ? " ($_liveSectionName)" : ""}'
                           : 'Unassigned',
                     ),
                   ],
@@ -2462,7 +2675,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     required Map<String, dynamic> data,
     required Map<String, dynamic> studentData,
   }) {
-    final planName = (data['planName'] ?? studentData['planName'] ?? 'Cozy Study Plan').toString();
+    final planName = (data['planName'] ?? studentData['planName'] ?? 'Study Plan').toString();
     final planId = (data['planId'] ?? studentData['planId'])?.toString();
 
     double? proratedFee = (data['proratedFee'] as num?)?.toDouble() ??
@@ -2757,26 +2970,47 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               ],
             ),
             const Divider(height: 24),
-            _buildDiffRow('Emergency Contact', (data['currentData'] as Map?)?['emergencyContact'], (data['proposedData'] as Map?)?['emergencyContact']),
-            _buildDiffRow('Residential Address', (data['currentData'] as Map?)?['address'], (data['proposedData'] as Map?)?['address']),
-            _buildDiffRow('Pincode', (data['currentData'] as Map?)?['pincode'], (data['proposedData'] as Map?)?['pincode']),
-            _buildDiffRow('Target Exam / Goal', (data['currentData'] as Map?)?['prep'], (data['proposedData'] as Map?)?['prep']),
-            _buildDiffRow('College / Institution', (data['currentData'] as Map?)?['college'], (data['proposedData'] as Map?)?['college']),
-            _buildDiffRow('Course', (data['currentData'] as Map?)?['course'], (data['proposedData'] as Map?)?['course']),
-            _buildDiffRow('Year / Semester', (data['currentData'] as Map?)?['year'], (data['proposedData'] as Map?)?['year']),
-            _buildDiffRow('Roll / Enroll No.', (data['currentData'] as Map?)?['rollNumber'], (data['proposedData'] as Map?)?['rollNumber']),
-            if ((data['proposedData'] as Map?)?['customFields'] is Map) ...[
-              ...((data['proposedData'] as Map)['customFields'] as Map)
-                  .entries
-                  .where((e) => !_isInternalKey(e.key.toString()))
-                  .map((e) {
-                final curMap = (data['currentData'] as Map?)?['customFields'] as Map?;
-                final curVal = curMap?[e.key];
-                final fieldsList = ref.watch(formConfigStreamProvider).value ?? [];
-                final label = FormConfigService.getFieldLabel(fieldsList, e.key.toString(), _formatFieldKey(e.key.toString()));
-                return _buildDiffRow(label, curVal, e.value);
-              }),
-            ],
+            Builder(builder: (context) {
+              final cur = (data['currentData'] as Map?) ?? {};
+              final prop = (data['proposedData'] as Map?) ?? {};
+              final sId = (data['studentId'] ?? '').toString();
+              final liveStudent = sId.isNotEmpty
+                  ? (ref.watch(studentsStreamProvider).value ?? []).where((s) => s.id == sId).firstOrNull
+                  : null;
+              final liveMap = liveStudent?.toJson();
+              dynamic liveOrSnap(String key, [String? altStudentKey]) =>
+                  liveMap?[altStudentKey ?? key] ?? liveMap?[key] ?? cur[key];
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildDiffRow('Father / Guardian Name', liveOrSnap('fatherName'), prop['fatherName']),
+                  _buildDiffRow('Blood Group', liveOrSnap('bloodGroup'), prop['bloodGroup']),
+                  _buildDiffRow('Email Address', liveOrSnap('email'), prop['email']),
+                  _buildDiffRow('Emergency Contact', liveOrSnap('emergencyContact'), prop['emergencyContact']),
+                  _buildDiffRow('Residential Address', liveOrSnap('address'), prop['address']),
+                  _buildDiffRow('Pincode', liveOrSnap('pincode'), prop['pincode']),
+                  _buildDiffRow('Target Exam / Goal', liveOrSnap('prep', 'targetExamName'), prop['prep']),
+                  _buildDiffRow('College / Institution', liveOrSnap('college'), prop['college']),
+                  _buildDiffRow('Course', liveOrSnap('course'), prop['course']),
+                  _buildDiffRow('Year / Semester', liveOrSnap('year'), prop['year']),
+                  _buildDiffRow('Roll / Enroll No.', liveOrSnap('rollNumber'), prop['rollNumber']),
+                  if (prop['customFields'] is Map) ...[
+                    ...(prop['customFields'] as Map)
+                        .entries
+                        .where((e) => !_isInternalKey(e.key.toString()))
+                        .map((e) {
+                      final liveCustom = liveStudent?.customFields;
+                      final curMap = cur['customFields'] as Map?;
+                      final curVal = liveCustom?[e.key] ?? curMap?[e.key];
+                      final fieldsList = ref.watch(formConfigStreamProvider).value ?? [];
+                      final label = FormConfigService.getFieldLabel(fieldsList, e.key.toString(), _formatFieldKey(e.key.toString()));
+                      return _buildDiffRow(label, curVal, e.value);
+                    }),
+                  ],
+                ],
+              );
+            }),
           ],
         ),
       ),
@@ -2886,7 +3120,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         .toString();
     final sectionName = (data['requestedSectionName'] ??
             studentData['requestedSectionName'] ??
-            'Cozy Hall')
+            'Main Hall')
         .toString();
     final isAuto = seatLabel.toLowerCase().contains('auto') || seatLabel.isEmpty;
     final reqStatus = (data['status'] ?? '').toString().toLowerCase().trim();
@@ -3593,12 +3827,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       seatId: null,
       seatLabel: 'Auto-Assign',
       sectionId: firstSec?.id ?? '',
-      sectionName: firstSec?.name ?? 'Cozy Hall',
+      sectionName: firstSec?.name ?? 'Main Hall',
       studentData: studentData,
     );
   }
 
-  Future<void> _showEditApplicantDialog(Map<String, dynamic> studentData) async {
+  Future<void> _showEditApplicantDialog(
+    Map<String, dynamic> studentData, {
+    int initialTab = 0,
+  }) async {
     final libraryId = ref.read(currentLibraryIdProvider) ?? '';
     if (libraryId.isEmpty) return;
 
@@ -3640,6 +3877,52 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     bool isUploadingFront = false;
     bool isUploadingBack = false;
 
+    // Plan, Dates, Seat & Fee states
+    final activePlans = (ref.read(plansStreamProvider).value ?? []).where((p) => p.isActive).toList();
+    String? selectedPlanId = (studentData['planId'] ?? _requestData?['planId'])?.toString();
+    if (selectedPlanId != null && selectedPlanId.isEmpty) selectedPlanId = null;
+    final customPlanNameCtrl = TextEditingController(
+      text: (studentData['customPlanName'] ?? _requestData?['planName'] ?? '').toString(),
+    );
+    DateTime editStartDate = StudentModel.parseDateStatic(
+          studentData['planStartDate'] ?? _requestData?['planStartDate'] ?? studentData['admissionDate'],
+        ) ??
+        DateTime.now();
+    DateTime editEndDate = StudentModel.parseDateStatic(
+          studentData['planEndDate'] ?? _requestData?['planEndDate'],
+        ) ??
+        editStartDate.add(const Duration(days: 30));
+
+    final initialAmount = (studentData['amount'] ?? studentData['proratedFee'] ?? _requestData?['amount']) as num?;
+    final amountCtrl = TextEditingController(
+      text: initialAmount != null ? initialAmount.toDouble().toStringAsFixed(0) : '',
+    );
+    final discountCtrl = TextEditingController(
+      text: ((_requestData?['discountAmount'] as num?)?.toDouble() ?? 0) > 0
+          ? (_requestData!['discountAmount'] as num).toDouble().toStringAsFixed(0)
+          : '',
+    );
+    String selectedPaymentMethod = (_requestData?['paymentMethod'] ?? 'Cash').toString();
+    if (!['Cash', 'UPI', 'Bank Transfer', 'Card'].contains(selectedPaymentMethod)) {
+      selectedPaymentMethod = 'Cash';
+    }
+
+    String? editSeatId = (_requestData?['requestedSeatId'] ?? studentData['seatId'])?.toString();
+    String editSeatLabel = (_requestData?['requestedSeatLabel'] ?? studentData['seatLabel'] ?? 'Auto-Assign').toString();
+    String? editSectionId = (_requestData?['requestedSectionId'] ?? studentData['sectionId'])?.toString();
+    final allSeats = ref.read(allSeatsProvider);
+    final availableOrCurrentSeats = allSeats.where((s) => !s.isOccupied || s.id == editSeatId).toList();
+
+    // Dynamic Custom Fields controllers
+    final rawCustomFields = studentData['customFields'] is Map
+        ? Map<String, dynamic>.from(studentData['customFields'] as Map)
+        : <String, dynamic>{};
+    final Map<String, TextEditingController> customFieldCtrls = {
+      for (final entry in rawCustomFields.entries)
+        if (!_isInternalKey(entry.key.toString()))
+          entry.key.toString(): TextEditingController(text: (entry.value ?? '').toString()),
+    };
+
     final theme = Theme.of(context);
 
     await showDialog(
@@ -3647,7 +3930,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => DefaultTabController(
-          length: 3,
+          length: 4,
+          initialIndex: initialTab.clamp(0, 3),
           child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -3700,6 +3984,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       Tab(icon: Icon(Icons.person_rounded, size: 18), text: 'Personal & Contact'),
                       Tab(icon: Icon(Icons.school_rounded, size: 18), text: 'Education & Goals'),
                       Tab(icon: Icon(Icons.badge_rounded, size: 18), text: 'Gov ID & Photos'),
+                      Tab(icon: Icon(Icons.event_note_rounded, size: 18), text: 'Plan, Dates & Seat'),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -4219,6 +4504,250 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             ],
                           ),
                         ),
+
+                        // TAB 4: Plan, Dates, Seat, Fee & Custom Fields
+                        SingleChildScrollView(
+                          padding: const EdgeInsets.only(top: 8, right: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              DropdownButtonFormField<String>(
+                                initialValue: activePlans.any((p) => p.id == selectedPlanId)
+                                    ? selectedPlanId
+                                    : (selectedPlanId == '__custom__' ? '__custom__' : null),
+                                decoration: const InputDecoration(
+                                  labelText: 'Study Plan *',
+                                  prefixIcon: Icon(Icons.card_membership_rounded),
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                items: [
+                                  ...activePlans.map((p) => DropdownMenuItem(
+                                        value: p.id,
+                                        child: Text('${p.displayName} (₹${p.price.toInt()})'),
+                                      )),
+                                  const DropdownMenuItem(
+                                    value: '__custom__',
+                                    child: Text('Custom Plan / Manual Fee'),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  if (val == null) return;
+                                  setDialogState(() {
+                                    selectedPlanId = val;
+                                    final matched = activePlans.where((p) => p.id == val).firstOrNull;
+                                    if (matched != null) {
+                                      final calc = PlanCalculatorService.calculateSmartPlan(
+                                        plan: matched,
+                                        fromDate: editStartDate,
+                                      );
+                                      editEndDate = calc.endDate;
+                                      final disc = double.tryParse(discountCtrl.text.trim()) ?? 0;
+                                      final netFee = (calc.proratedPrice - disc).clamp(0, double.infinity);
+                                      amountCtrl.text = netFee.toStringAsFixed(0);
+                                      customPlanNameCtrl.text = matched.name;
+                                    }
+                                  });
+                                },
+                              ),
+                              if (selectedPlanId == '__custom__') ...[
+                                const SizedBox(height: 10),
+                                TextField(
+                                  controller: customPlanNameCtrl,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Custom Plan Name',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () async {
+                                        final picked = await showDatePicker(
+                                          context: ctx,
+                                          initialDate: editStartDate,
+                                          firstDate: DateTime(2020),
+                                          lastDate: DateTime(2035),
+                                        );
+                                        if (picked != null) {
+                                          setDialogState(() {
+                                            editStartDate = picked;
+                                            final matched = activePlans.where((p) => p.id == selectedPlanId).firstOrNull;
+                                            if (matched != null) {
+                                              final calc = PlanCalculatorService.calculateSmartPlan(
+                                                plan: matched,
+                                                fromDate: editStartDate,
+                                              );
+                                              editEndDate = calc.endDate;
+                                              final disc = double.tryParse(discountCtrl.text.trim()) ?? 0;
+                                              amountCtrl.text = (calc.proratedPrice - disc).clamp(0, double.infinity).toStringAsFixed(0);
+                                            }
+                                          });
+                                        }
+                                      },
+                                      child: InputDecorator(
+                                        decoration: const InputDecoration(
+                                          labelText: 'Start Date',
+                                          prefixIcon: Icon(Icons.calendar_today_rounded, size: 16),
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                        ),
+                                        child: Text(DateFormat('dd MMM yyyy').format(editStartDate)),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () async {
+                                        final picked = await showDatePicker(
+                                          context: ctx,
+                                          initialDate: editEndDate.isBefore(editStartDate) ? editStartDate : editEndDate,
+                                          firstDate: editStartDate,
+                                          lastDate: DateTime(2035),
+                                        );
+                                        if (picked != null) {
+                                          setDialogState(() => editEndDate = picked);
+                                        }
+                                      },
+                                      child: InputDecorator(
+                                        decoration: const InputDecoration(
+                                          labelText: 'End Date',
+                                          prefixIcon: Icon(Icons.event_available_rounded, size: 16),
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                        ),
+                                        child: Text(DateFormat('dd MMM yyyy').format(editEndDate)),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: amountCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Payable Amount (₹) *',
+                                        prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: discountCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Discount (₹)',
+                                        prefixIcon: Icon(Icons.discount_outlined, size: 18),
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                      onChanged: (val) {
+                                        final matched = activePlans.where((p) => p.id == selectedPlanId).firstOrNull;
+                                        if (matched != null) {
+                                          final calc = PlanCalculatorService.calculateSmartPlan(
+                                            plan: matched,
+                                            fromDate: editStartDate,
+                                          );
+                                          final disc = double.tryParse(val.trim()) ?? 0;
+                                          amountCtrl.text = (calc.proratedPrice - disc).clamp(0, double.infinity).toStringAsFixed(0);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: selectedPaymentMethod,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Payment Mode',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                      items: const [
+                                        DropdownMenuItem(value: 'Cash', child: Text('Cash at Desk')),
+                                        DropdownMenuItem(value: 'UPI', child: Text('UPI')),
+                                        DropdownMenuItem(value: 'Bank Transfer', child: Text('Bank Transfer')),
+                                        DropdownMenuItem(value: 'Card', child: Text('Card')),
+                                      ],
+                                      onChanged: (v) {
+                                        if (v != null) setDialogState(() => selectedPaymentMethod = v);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: DropdownButtonFormField<String>(
+                                      initialValue: (editSeatId != null && availableOrCurrentSeats.any((s) => s.id == editSeatId))
+                                          ? editSeatId
+                                          : '__auto__',
+                                      decoration: const InputDecoration(
+                                        labelText: 'Assigned Desk',
+                                        border: OutlineInputBorder(),
+                                        isDense: true,
+                                      ),
+                                      items: [
+                                        const DropdownMenuItem(value: '__auto__', child: Text('Auto-Assign')),
+                                        ...availableOrCurrentSeats.map((s) => DropdownMenuItem(
+                                              value: s.id,
+                                              child: Text(SeatHelper.formatDeskLabel(rawLabel: s.label)),
+                                            )),
+                                      ],
+                                      onChanged: (v) {
+                                        setDialogState(() {
+                                          if (v == null || v == '__auto__') {
+                                            editSeatId = null;
+                                            editSeatLabel = 'Auto-Assign';
+                                            editSectionId = null;
+                                          } else {
+                                            final s = availableOrCurrentSeats.where((x) => x.id == v).firstOrNull;
+                                            editSeatId = v;
+                                            editSeatLabel = s?.label ?? v;
+                                            editSectionId = s?.sectionId;
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (customFieldCtrls.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'Custom Form Fields',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                                const SizedBox(height: 8),
+                                ...customFieldCtrls.entries.map((e) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: TextField(
+                                        controller: e.value,
+                                        decoration: InputDecoration(
+                                          labelText: _formatFieldKey(e.key),
+                                          border: const OutlineInputBorder(),
+                                          isDense: true,
+                                        ),
+                                      ),
+                                    )),
+                              ],
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -4288,6 +4817,41 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     if (currentBackUrl != null) updatedStudentData['govIdBackImageUrl'] = currentBackUrl;
                     if (currentPhotoUrl != null) updatedStudentData['photoUrl'] = currentPhotoUrl;
 
+                    final matchedPlan = activePlans.where((p) => p.id == selectedPlanId).firstOrNull;
+                    final resolvedPlanName = matchedPlan?.name ??
+                        (customPlanNameCtrl.text.trim().isNotEmpty
+                            ? customPlanNameCtrl.text.trim()
+                            : (updatedStudentData['planName'] ?? _requestData?['planName'] ?? '').toString());
+                    final parsedAmount = double.tryParse(amountCtrl.text.trim());
+                    final parsedDiscount = double.tryParse(discountCtrl.text.trim()) ?? 0;
+
+                    if (selectedPlanId != null && selectedPlanId != '__custom__') {
+                      updatedStudentData['planId'] = selectedPlanId;
+                    }
+                    if (resolvedPlanName.isNotEmpty) {
+                      updatedStudentData['planName'] = resolvedPlanName;
+                      if (selectedPlanId == '__custom__') {
+                        updatedStudentData['customPlanName'] = resolvedPlanName;
+                      }
+                    }
+                    updatedStudentData['planStartDate'] = editStartDate.toIso8601String();
+                    updatedStudentData['planEndDate'] = editEndDate.toIso8601String();
+                    if (parsedAmount != null) {
+                      updatedStudentData['amount'] = parsedAmount;
+                      updatedStudentData['proratedFee'] = parsedAmount;
+                    }
+                    if (editSeatId != null) {
+                      updatedStudentData['seatId'] = editSeatId;
+                      updatedStudentData['seatLabel'] = editSeatLabel;
+                      if (editSectionId != null) updatedStudentData['sectionId'] = editSectionId;
+                    }
+                    if (customFieldCtrls.isNotEmpty) {
+                      updatedStudentData['customFields'] = {
+                        ...rawCustomFields,
+                        for (final e in customFieldCtrls.entries) e.key: e.value.text.trim(),
+                      };
+                    }
+
                     await FirebaseFirestore.instance
                         .collection('libraries')
                         .doc(libraryId)
@@ -4298,6 +4862,16 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       'studentName': newName,
                       'studentPhone': newPhone,
                       'studentEmail': newEmail,
+                      if (selectedPlanId != null && selectedPlanId != '__custom__') 'planId': selectedPlanId,
+                      if (resolvedPlanName.isNotEmpty) 'planName': resolvedPlanName,
+                      'planStartDate': Timestamp.fromDate(editStartDate),
+                      'planEndDate': Timestamp.fromDate(editEndDate),
+                      if (parsedAmount != null) 'amount': parsedAmount,
+                      if (parsedDiscount > 0) 'discountAmount': parsedDiscount,
+                      'paymentMethod': selectedPaymentMethod,
+                      if (editSeatId != null) 'requestedSeatId': editSeatId,
+                      'requestedSeatLabel': editSeatLabel,
+                      if (editSectionId != null) 'requestedSectionId': editSectionId,
                       ...currentPhotoUrl != null ? {'photoUrl': currentPhotoUrl} : {},
                       ...currentFrontUrl != null ? {'govIdImageUrl': currentFrontUrl} : {},
                       ...currentBackUrl != null ? {'govIdBackImageUrl': currentBackUrl} : {},
@@ -4516,9 +5090,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           initialGovIdNumber: govIdNum,
                           libraryId: ref.read(currentLibraryIdProvider) ?? '',
                           requestId: widget.requestId,
-                          initialFilterMode: studentData['govIdFilterMode'] as String?,
-                          initialShowWatermark: studentData['govIdShowWatermark'] as bool?,
-                          initialQuarterTurns: (studentData['govIdRotation'] as num?)?.toInt(),
+                          initialFilterMode: (studentData['govIdFilterMode'] ?? _requestData?['govIdFilterMode']) as String?,
+                          initialShowWatermark: (studentData['govIdShowWatermark'] ?? _requestData?['govIdShowWatermark']) as bool?,
+                          initialQuarterTurns: ((studentData['govIdRotation'] ?? _requestData?['govIdRotation']) as num?)?.toInt(),
+                          initialKycVerified: (studentData['kycVerified'] ?? _requestData?['kycVerified']) as bool? ?? false,
                           onDocumentUpdated: _loadRequest,
                         );
                       },
@@ -4539,9 +5114,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           backUrl: backUrl,
                           govIdType: govIdType,
                           govIdNum: govIdNum,
-                          filterMode: studentData['govIdFilterMode'] as String?,
-                          showWatermark: studentData['govIdShowWatermark'] as bool?,
-                          quarterTurns: (studentData['govIdRotation'] as num?)?.toInt(),
+                          filterMode: (studentData['govIdFilterMode'] ?? _requestData?['govIdFilterMode']) as String?,
+                          showWatermark: (studentData['govIdShowWatermark'] ?? _requestData?['govIdShowWatermark']) as bool?,
+                          quarterTurns: ((studentData['govIdRotation'] ?? _requestData?['govIdRotation']) as num?)?.toInt(),
                         ),
                       ),
                     if (frontUrl.isNotEmpty && backUrl.isNotEmpty)
@@ -4554,9 +5129,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           backUrl: backUrl,
                           govIdType: govIdType,
                           govIdNum: govIdNum,
-                          filterMode: studentData['govIdFilterMode'] as String?,
-                          showWatermark: studentData['govIdShowWatermark'] as bool?,
-                          quarterTurns: (studentData['govIdRotation'] as num?)?.toInt(),
+                          filterMode: (studentData['govIdFilterMode'] ?? _requestData?['govIdFilterMode']) as String?,
+                          showWatermark: (studentData['govIdShowWatermark'] ?? _requestData?['govIdShowWatermark']) as bool?,
+                          quarterTurns: ((studentData['govIdRotation'] ?? _requestData?['govIdRotation']) as num?)?.toInt(),
                         ),
                       ),
                   ],
@@ -4614,6 +5189,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           initialFilterMode: filterMode,
           initialShowWatermark: showWatermark,
           initialQuarterTurns: quarterTurns,
+          initialKycVerified: (_requestData?['kycVerified'] ?? (_requestData?['studentData'] as Map?)?['kycVerified']) as bool? ?? false,
           onDocumentUpdated: _loadRequest,
         );
       },
@@ -4632,9 +5208,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               child: SizedBox(
                 width: double.infinity,
                 height: double.infinity,
-                child: ImageService.buildImageWidget(
-                  imageUrl,
+                child: StyledDocumentImage(
+                  imageUrl: imageUrl,
                   fit: BoxFit.cover,
+                  filterMode: filterMode,
+                  quarterTurns: quarterTurns,
+                  showWatermark: showWatermark ?? false,
                 ),
               ),
             ),
@@ -4727,6 +5306,9 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   Widget _buildDiffRow(String field, dynamic oldVal, dynamic newVal) {
     final oldStr = (oldVal ?? '').toString().trim();
     final newStr = (newVal ?? '').toString().trim();
+    if (oldStr.isEmpty && newStr.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final isChanged = oldStr != newStr;
 
     return Padding(
@@ -4734,7 +5316,26 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(field, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+          Row(
+            children: [
+              Expanded(child: Text(field, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (isChanged ? Colors.amber : Colors.grey).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  isChanged ? 'Changed' : 'Unchanged',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: isChanged ? Colors.amber.shade900 : Colors.grey.shade600,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -5128,7 +5729,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                   Navigator.of(ctx).pop();
                   DateTime? recordedEnd = curEndDate;
-                  if (amount > 0) {
+                  final double reqWalletApplied = (_requestData?['walletApplied'] as num?)?.toDouble() ?? 0.0;
+                  if (amount > 0 || reqWalletApplied > 0) {
                     recordedEnd = await _recordPaymentAndReceipt(
                       libraryId,
                       studentId,
@@ -5194,27 +5796,69 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final cashNotesController = TextEditingController(text: 'Renewal fee paid at desk');
     bool announceSoundbox = true;
 
-    DateTime curStartDate = planStartDate ?? DateTime.now();
-    DateTime curEndDate = planEndDate ?? curStartDate.add(const Duration(days: 30));
+    final DateTime initialStart = planStartDate ?? DateTime.now();
+    final DateTime initialEnd = planEndDate ?? initialStart.add(const Duration(days: 30));
+    DateTime curStartDate = initialStart;
+    DateTime curEndDate = initialEnd;
+    bool autoRecalcPrice = true;
+    bool isStartFreshMode = false;
+    final int initialDays = (initialEnd.difference(initialStart).inDays + 1).clamp(1, 366);
+    final double baseMonthlyRate = renewalAmount > 0
+        ? (initialDays >= 28 && initialDays <= 31 ? renewalAmount : (renewalAmount / initialDays) * 30.0)
+        : 700.0;
+
+    void recalcPriceForDates(DateTime start, DateTime end) {
+      if (!autoRecalcPrice) return;
+      final days = end.difference(DateTime(start.year, start.month, start.day)).inDays + 1;
+      if (days <= 0) return;
+      if (days >= 28 && days <= 31 && renewalAmount > 0 && initialDays >= 28 && initialDays <= 31) {
+        amountController.text = renewalAmount.toStringAsFixed(0);
+      } else {
+        final calc = PlanCalculatorService.calculateCustomRangePlan(
+          plan: PlanModel(
+            id: planId ?? 'custom',
+            libraryId: libraryId,
+            name: 'Custom Plan',
+            price: baseMonthlyRate,
+            duration: 1,
+            durationUnit: DurationUnit.months,
+            description: '',
+            gracePeriodDays: 0,
+            isActive: true,
+            isFeatured: false,
+            displayOrder: 0,
+          ),
+          startDate: start,
+          endDate: end,
+        );
+        amountController.text = calc.proratedPrice.toStringAsFixed(0);
+      }
+    }
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDs) {
-          final int cycleDurationDays = curEndDate.difference(curStartDate).inDays + 1;
+          final int cycleDurationDays = curEndDate.difference(DateTime(curStartDate.year, curStartDate.month, curStartDate.day)).inDays + 1;
           final durationLabel = '$cycleDurationDays Days (${DateFormat('dd MMM yyyy').format(curStartDate)} → ${DateFormat('dd MMM yyyy').format(curEndDate)})';
+          final curEnteredAmount = double.tryParse(amountController.text.trim()) ?? renewalAmount;
+          final priceDiff = renewalAmount - curEnteredAmount;
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             icon: const Icon(Icons.autorenew_rounded, color: Colors.blue, size: 36),
             title: const Text('Renewal Approved! 🔄', textAlign: TextAlign.center),
             content: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(ctx).size.height * 0.75,
-                maxWidth: 480,
+                maxHeight: MediaQuery.of(ctx).size.height * 0.78,
+                maxWidth: 520,
               ),
               child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -5256,6 +5900,43 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              ChoiceChip(
+                                label: const Text('Continuous (Grace)', style: TextStyle(fontSize: 11)),
+                                selected: !isStartFreshMode,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) {
+                                  setDs(() {
+                                    isStartFreshMode = false;
+                                    curStartDate = initialStart;
+                                    curEndDate = initialEnd;
+                                    recalcPriceForDates(curStartDate, curEndDate);
+                                  });
+                                },
+                              ),
+                              ChoiceChip(
+                                label: const Text('Start Fresh (Today)', style: TextStyle(fontSize: 11)),
+                                selected: isStartFreshMode,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) {
+                                  setDs(() {
+                                    isStartFreshMode = true;
+                                    final now = DateTime.now();
+                                    curStartDate = DateTime(now.year, now.month, now.day);
+                                    curEndDate = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+                                    if (curEndDate.difference(curStartDate).inDays < 5) {
+                                      curEndDate = curStartDate.add(const Duration(days: 29, hours: 23, minutes: 59));
+                                    }
+                                    recalcPriceForDates(curStartDate, curEndDate);
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Row(
                             children: [
                               Expanded(
@@ -5276,9 +5957,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                     );
                                     if (picked != null) {
                                       setDs(() {
-                                        final diff = picked.difference(curStartDate);
                                         curStartDate = picked;
-                                        curEndDate = curEndDate.add(diff);
+                                        if (curEndDate.isBefore(curStartDate)) {
+                                          curEndDate = DateTime(picked.year, picked.month + 1, 0, 23, 59, 59);
+                                        }
+                                        recalcPriceForDates(curStartDate, curEndDate);
                                       });
                                     }
                                   },
@@ -5302,7 +5985,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                       helpText: 'SELECT RENEWAL EXPIRY DATE',
                                     );
                                     if (picked != null) {
-                                      setDs(() => curEndDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59));
+                                      setDs(() {
+                                        curEndDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59);
+                                        recalcPriceForDates(curStartDate, curEndDate);
+                                      });
                                     }
                                   },
                                 ),
@@ -5314,17 +6000,58 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // 2. Amount Field
-                    TextField(
-                      controller: amountController,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Renewal Amount (₹)',
-                        prefixText: '₹ ',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
+                    // 2. Amount Field (with auto-recalc toggle & diff indicator)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: amountController,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => setDs(() => autoRecalcPrice = false),
+                            decoration: InputDecoration(
+                              labelText: 'Renewal Amount (₹)',
+                              prefixText: '₹ ',
+                              helperText: autoRecalcPrice
+                                  ? 'Auto-calculated for $cycleDurationDays days'
+                                  : 'Manual price override active',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: autoRecalcPrice ? 'Auto-pricing active' : 'Re-sync price to dates',
+                          icon: Icon(
+                            autoRecalcPrice ? Icons.auto_awesome_rounded : Icons.refresh_rounded,
+                            color: autoRecalcPrice ? Colors.blue : Colors.orange,
+                          ),
+                          onPressed: () => setDs(() {
+                            autoRecalcPrice = true;
+                            recalcPriceForDates(curStartDate, curEndDate);
+                          }),
+                        ),
+                      ],
                     ),
+                    if (renewalAmount > 0 && priceDiff.abs() >= 1) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: (priceDiff > 0 ? Colors.green : Colors.amber).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: (priceDiff > 0 ? Colors.green : Colors.amber).withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Text(
+                          priceDiff > 0
+                              ? 'Student requested ₹${renewalAmount.toStringAsFixed(0)} → ₹${priceDiff.toStringAsFixed(0)} excess can be credited to Wallet.'
+                              : 'Requested ₹${renewalAmount.toStringAsFixed(0)} → ₹${(-priceDiff).toStringAsFixed(0)} shortfall vs adjusted fee.',
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
 
                     // 3. Payment Method Dropdown
@@ -5457,7 +6184,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                   Navigator.of(ctx).pop();
                   DateTime? recordedEnd = curEndDate;
-                  if (amount > 0) {
+                  final double reqWalletApplied = (_requestData?['walletApplied'] as num?)?.toDouble() ?? 0.0;
+                  if (amount > 0 || reqWalletApplied > 0) {
                     recordedEnd = await _recordPaymentAndReceipt(
                       libraryId,
                       studentId,
@@ -5539,7 +6267,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           if (matchedPlan != null) {
             final currentEnd = StudentModel.parseDateStatic(sData['planEndDate']);
             if (currentEnd != null && currentEnd.isAfter(DateTime.now())) {
-              effectiveStartDate = currentEnd;
+              effectiveStartDate = currentEnd.add(const Duration(days: 1));
             }
             if (matchedPlan.durationUnit == DurationUnit.months) {
               final smartCalc = PlanCalculatorService.calculateSmartPlan(
@@ -5674,6 +6402,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         },
       );
 
+      final double walletApplied = (_requestData?['walletApplied'] as num?)?.toDouble() ?? 0.0;
+      final double currentWallet = (studentDoc.data()?['walletBalance'] as num?)?.toDouble() ?? 0.0;
+      final double remainingWallet = (currentWallet - walletApplied).clamp(0.0, double.infinity);
+
       // Activate student and clear stale grace / reminder / settled due fields
       final Map<String, dynamic> studentUpdates = {
         'membershipStatus': MembershipStatus.active.name,
@@ -5683,6 +6415,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         'remindedStages': FieldValue.delete(),
         if (_requestData?['clearedDue'] == true || (_requestData?['pendingDueAmount'] as num?)?.toDouble() != null)
           'pendingDueBalance': 0.0,
+        if (walletApplied > 0)
+          'walletBalance': remainingWallet > 0 ? remainingWallet : FieldValue.delete(),
         if (effectivePlanId.isNotEmpty) 'planId': effectivePlanId,
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -5938,15 +6672,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
     final libraryName = (library?.name != null && library!.name.trim().isNotEmpty)
         ? library.name.trim()
-        : 'The Cozy Corner Study Centre';
+        : 'Study Library';
     final libraryAddress = (library?.address != null && library!.address.trim().isNotEmpty)
         ? library.address.trim()
-        : 'Front Of Reliance Fashion Factory, Nath Road, Parli-431515';
+        : '';
     final libraryHelpline = (library?.helplineNumber != null && library!.helplineNumber.trim().isNotEmpty)
         ? library.helplineNumber.trim()
         : ((library?.contact != null && library!.contact.trim().isNotEmpty)
             ? library.contact.trim()
-            : '9403243830');
+            : '');
 
     // 7. Dispatch via WhatsAppService with interactive preview sheet and clean UTF-8
     if (!mounted) return;

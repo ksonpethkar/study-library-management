@@ -17,6 +17,7 @@ import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/core/widgets/pressable_scale.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
@@ -955,10 +956,14 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
                                     }
 
                                     // Dispatch admin in-app notification
+                                    final fromDesk = (student.seatId != null && student.seatId!.isNotEmpty)
+                                        ? SeatHelper.formatDeskLabel(seatId: student.seatId)
+                                        : 'None';
+                                    final toDesk = SeatHelper.formatDeskLabel(seatId: targetSeat.id, rawLabel: targetSeat.label);
                                     AppNotificationService.sendNotification(
                                       libraryId: libraryId,
                                       title: 'Seat Change Requested 🪑',
-                                      body: '${student.name} requested desk change from Desk #${student.seatId ?? "None"} to Desk #${targetSeat.label}.',
+                                      body: '${student.name} requested desk change from $fromDesk to $toDesk.',
                                       type: 'seat_change',
                                       targetRole: 'admin',
                                       actionRoute: Routes.adminRequests,
@@ -1031,7 +1036,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('Seat Map & Desk Change'),
+        title: Text(AppLocalizations.of(context)?.seatMapDeskChange ?? 'Seat Map & Desk Change'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -1058,7 +1063,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
 
               return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: effectiveUserId.isEmpty
-                    ? const Stream.empty()
+                    ? const Stream<QuerySnapshot<Map<String, dynamic>>>.empty().asBroadcastStream()
                     : FirebaseFirestore.instance
                         .collection('libraries')
                         .doc(libraryId)

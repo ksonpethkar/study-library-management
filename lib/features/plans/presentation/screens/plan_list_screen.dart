@@ -9,6 +9,7 @@ import 'package:study_library/core/widgets/confirmation_sheet.dart';
 import 'package:study_library/features/plans/presentation/screens/add_plan_screen.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/core/error/error_handler.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class PlanListScreen extends ConsumerWidget {
   const PlanListScreen({super.key});
@@ -20,7 +21,7 @@ class PlanListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Membership Plans'),
+        title: Text(AppLocalizations.of(context)?.membershipPlans ?? 'Membership Plans'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {

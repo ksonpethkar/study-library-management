@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_library/core/theme/app_theme.dart';
 import 'package:study_library/core/widgets/facility_tour_sheet.dart';
 import 'package:study_library/core/widgets/not_found_screen.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/features/qr_share/presentation/widgets/entrance_poster_card.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/poster_config_service.dart';
 
@@ -132,4 +134,37 @@ void main() {
     expect(find.text('404 • Page Not Found'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final localeCode in ['en', 'hi', 'mr']) {
+    testWidgets('QuickControlCenterSheet renders cleanly in "$localeCode" at 360px with 1.3x text scale', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            locale: Locale(localeCode),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+              child: const Scaffold(
+                body: QuickControlCenterSheet(
+                  libraryId: 'lib_ui_test',
+                  isStudent: false,
+                  pendingRequestsCount: 2,
+                  renewalsDueCount: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

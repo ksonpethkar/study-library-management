@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/widgets/live_radar_pulse.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/student_model.dart';
@@ -64,7 +65,7 @@ class SeatTile extends StatelessWidget {
             ? 'Boys Reserved'
             : 'Any / Unisex';
 
-    buffer.writeln('Desk #$displayLabel • $zoneStr');
+    buffer.writeln('${SeatHelper.formatDeskLabel(seatId: seat.id, rawLabel: displayLabel)} • $zoneStr');
 
     final bool isOnLeave = (seat.reservationType == 'study_leave' || seat.reservationType == 'freeze') ||
         (student != null && student!.isCurrentlyFrozen);
@@ -375,7 +376,7 @@ class SeatTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    shiftName ?? (seat.status == SeatStatus.available ? 'Ready for assignment' : 'Active shift'),
+                    shiftName ?? (seat.status == SeatStatus.available ? 'Ready for assignment' : 'Dedicated desk'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -466,7 +467,9 @@ class SeatTile extends StatelessWidget {
                       : (effectiveStatus == SeatStatus.occupied
                           ? 'Occupied'
                           : (effectiveStatus == SeatStatus.reserved
-                              ? 'Reserved'
+                              ? (_formatShortName(seat.reservedCandidateName).isNotEmpty
+                                  ? _formatShortName(seat.reservedCandidateName)
+                                  : 'Reserved')
                               : (effectiveStatus == SeatStatus.maintenance ? 'Service' : 'Vacant')))),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -609,7 +612,9 @@ class SeatTile extends StatelessWidget {
                   ] else if (isReserved) ...[
                     const SizedBox(height: 1.5),
                     Text(
-                      'Reserved',
+                      _formatShortName(seat.reservedCandidateName).isNotEmpty
+                          ? _formatShortName(seat.reservedCandidateName)
+                          : 'Reserved',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -731,7 +736,9 @@ class SeatTile extends StatelessWidget {
                 ] else if (isReserved) ...[
                   const SizedBox(height: 1),
                   Text(
-                    'Res.',
+                    _formatShortName(seat.reservedCandidateName).isNotEmpty
+                        ? _formatShortName(seat.reservedCandidateName)
+                        : 'Res.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

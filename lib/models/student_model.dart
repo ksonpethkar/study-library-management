@@ -761,7 +761,11 @@ class StudentModel {
   /// Real-time dynamic evaluation of student membership status.
   /// Re-evaluates based on current wall-clock time and planEndDate even if
   /// the stored Firestore string has not been updated yet.
-  MembershipStatus get effectiveMembershipStatus {
+  MembershipStatus get effectiveMembershipStatus => effectiveStatusWithGrace(0);
+
+  /// Real-time dynamic evaluation of student membership status using library [gracePeriodDays].
+  /// Starts grace immediately at midnight after [planEndDate] for [gracePeriodDays] days.
+  MembershipStatus effectiveStatusWithGrace(int gracePeriodDays) {
     if (membershipStatus == MembershipStatus.blocked) return MembershipStatus.blocked;
     if (membershipStatus == MembershipStatus.pending) return MembershipStatus.pending;
     if (membershipStatus == MembershipStatus.inactive || membershipStatus == MembershipStatus.archived) {
@@ -776,7 +780,18 @@ class StudentModel {
         23, 59, 59, 999,
       );
       if (now.isAfter(planEndInclusive)) {
-        if (graceEndDate != null) {
+        if (gracePeriodDays > 0) {
+          final autoGraceEnd = DateTime(
+            planEndDate!.year,
+            planEndDate!.month,
+            planEndDate!.day + gracePeriodDays,
+            23, 59, 59, 999,
+          );
+          if (now.isBefore(autoGraceEnd) || now.isAtSameMomentAs(autoGraceEnd)) {
+            return MembershipStatus.grace;
+          }
+          return MembershipStatus.expired;
+        } else if (graceEndDate != null) {
           final graceEndInclusive = DateTime(
             graceEndDate!.year,
             graceEndDate!.month,
@@ -786,6 +801,7 @@ class StudentModel {
           if (now.isBefore(graceEndInclusive) || now.isAtSameMomentAs(graceEndInclusive)) {
             return MembershipStatus.grace;
           }
+          return MembershipStatus.expired;
         } else if (membershipStatus == MembershipStatus.grace) {
           return MembershipStatus.grace;
         }
@@ -869,27 +885,46 @@ class StudentModel {
     return end.difference(today).inDays;
   }
 
+  /// Single source of truth for remaining grace days.
+  /// Prioritizes live [gracePeriodDays] from admin settings over stored [graceEndDate].
+  int graceDaysRemainingWith(int gracePeriodDays) {
+    final days = daysRemaining;
+    if (days != null && days < 0 && gracePeriodDays > 0) {
+      return (gracePeriodDays + days).clamp(0, gracePeriodDays);
+    }
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    if (graceEndDate != null) {
+      final gEndMid = DateTime(graceEndDate!.year, graceEndDate!.month, graceEndDate!.day);
+      return gEndMid.difference(todayMid).inDays.clamp(0, 999);
+    }
+    return 0;
+  }
+
   /// Evaluates whether the student has predictive churn risk.
   /// Risk factors per Blueprint Section 4:
   /// 1. Currently in grace period
-  /// 2. Has outstanding fee balance (> 0) with impending expiry or expired
+  /// 2. Has outstanding fee balance (> 0)
   /// 3. Plan expired without renewal
   bool get isAtChurnRisk {
-    if (membershipStatus == MembershipStatus.grace) return true;
+    if (membershipStatus == MembershipStatus.grace ||
+        effectiveMembershipStatus == MembershipStatus.grace) {
+      return true;
+    }
     if (membershipStatus == MembershipStatus.expired || isExpired) return true;
     final due = pendingDueBalance ?? 0;
-    if (due > 0) {
-      final days = daysRemaining;
-      if (days != null && days <= 5) return true;
-    }
+    if (due > 0) return true;
     return false;
   }
 
   /// Explanatory reason for churn risk
-  String? get churnRiskReason {
-    if (membershipStatus == MembershipStatus.grace) {
-      if (graceEndDate != null) {
-        final days = graceEndDate!.difference(DateTime.now()).inDays;
+  String? get churnRiskReason => churnRiskReasonWithGrace(3);
+
+  String? churnRiskReasonWithGrace(int gracePeriodDays) {
+    final effStatus = effectiveStatusWithGrace(gracePeriodDays);
+    if (membershipStatus == MembershipStatus.grace || effStatus == MembershipStatus.grace) {
+      final days = graceDaysRemainingWith(gracePeriodDays);
+      if (graceEndDate != null || (daysRemaining != null && daysRemaining! < 0)) {
         return days <= 0 ? 'Grace period ending today' : 'In grace period ($days days left)';
       }
       return 'In grace period';

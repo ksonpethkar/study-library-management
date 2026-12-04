@@ -16,6 +16,7 @@ import 'package:study_library/core/widgets/brand_color_picker_dialog.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class LibraryProfileScreen extends ConsumerStatefulWidget {
   const LibraryProfileScreen({super.key});
@@ -31,6 +32,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
   final _nameController = TextEditingController();
   final _taglineController = TextEditingController();
   final _membershipPrefixController = TextEditingController();
+  String _initialMembershipPrefix = 'CC';
   final _hoursController = TextEditingController();
 
   // 2. Contact & Location
@@ -210,7 +212,11 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
 
         _emailController.text = data['email'] ?? '';
         _hoursController.text = data['operatingHours'] ?? '';
-        _membershipPrefixController.text = data['membershipPrefix'] ?? 'CC';
+        final loadedPrefix = (data['membershipPrefix']?.toString().trim().isNotEmpty == true)
+            ? data['membershipPrefix'].toString().trim().toUpperCase()
+            : 'CC';
+        _membershipPrefixController.text = loadedPrefix;
+        _initialMembershipPrefix = loadedPrefix;
 
         final loadedTagline = data['tagline'] ?? '';
         final loadedWelcome = data['welcomeMessage'] ?? '';
@@ -468,6 +474,14 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
       // Invalidate cached library data
       ref.invalidate(currentLibraryProvider);
 
+      final savedPrefix = _membershipPrefixController.text.trim().isNotEmpty
+          ? _membershipPrefixController.text.trim().toUpperCase()
+          : 'CC';
+      if (mounted && savedPrefix != _initialMembershipPrefix) {
+        await _promptPrefixMigration(libraryId, _initialMembershipPrefix, savedPrefix);
+        _initialMembershipPrefix = savedPrefix;
+      }
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -490,6 +504,100 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _promptPrefixMigration(String libraryId, String oldPrefix, String newPrefix) async {
+    final shouldMigrate = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Update Existing Student IDs ($oldPrefix → $newPrefix)?'),
+        content: Text(
+          'New admissions will automatically use "$newPrefix". Would you also like to update existing students whose Membership ID starts with "$oldPrefix"?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('New Students Only'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Update Existing Students'),
+          ),
+        ],
+      ),
+    );
+    if (shouldMigrate != true) return;
+    await _runPrefixMigration(libraryId, newPrefix);
+  }
+
+  Future<void> _runPrefixMigration(String libraryId, String newPrefix) async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('students')
+          .get();
+      final prefixRegex = RegExp(r'^([A-Z]{1,4})(\d{4,})$');
+      var batch = FirebaseFirestore.instance.batch();
+      int count = 0;
+      int updated = 0;
+      for (final doc in snap.docs) {
+        final raw = (doc.data()['membershipNumber'] ?? '').toString().trim().toUpperCase();
+        final match = prefixRegex.firstMatch(raw);
+        if (match != null && match.group(1) != newPrefix) {
+          final nextId = '$newPrefix${match.group(2)}';
+          batch.update(doc.reference, {
+            'membershipNumber': nextId,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          count++;
+          updated++;
+          if (count >= 450) {
+            await batch.commit();
+            batch = FirebaseFirestore.instance.batch();
+            count = 0;
+          }
+        }
+      }
+      if (count > 0) await batch.commit();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              updated > 0
+                  ? 'Updated $updated existing student ID(s) to "$newPrefix" prefix.'
+                  : 'All existing student IDs already use "$newPrefix".',
+            ),
+            backgroundColor: const Color(0xFF15803D),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _confirmAndSyncExistingStudentIds() async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+    final prefix = _membershipPrefixController.text.trim().isNotEmpty
+        ? _membershipPrefixController.text.trim().toUpperCase()
+        : 'CC';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Apply "$prefix" to Existing Student IDs?'),
+        content: Text(
+          'This will update all existing students whose Membership ID uses an older prefix (e.g. CC20260001 → ${prefix}20260001) while keeping their year and sequence number.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Apply $prefix')),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await _runPrefixMigration(libraryId, prefix);
     }
   }
 
@@ -1440,12 +1548,12 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const FittedBox(
+        title: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            'Library Profile',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5),
+            AppLocalizations.of(context)?.libraryProfileTitle ?? 'Library Profile',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5),
           ),
         ),
         actions: [
@@ -1664,17 +1772,39 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                               ),
                               maxLength: 80,
                             ),
-                            right: TextFormField(
-                              controller: _membershipPrefixController,
-                              decoration: const InputDecoration(
-                                labelText: 'Membership ID Prefix',
-                                hintText: 'e.g. CC',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.badge_outlined),
-                                helperText: 'Generates prefixed IDs like CC20260001',
-                              ),
-                              textCapitalization: TextCapitalization.characters,
-                              maxLength: 4,
+                            right: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextFormField(
+                                  controller: _membershipPrefixController,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    labelText: 'Membership ID Prefix',
+                                    hintText: 'e.g. CC',
+                                    border: const OutlineInputBorder(),
+                                    prefixIcon: const Icon(Icons.badge_outlined),
+                                    helperText: 'Generates prefixed IDs like ${(_membershipPrefixController.text.trim().isNotEmpty ? _membershipPrefixController.text.trim().toUpperCase() : 'CC')}${DateTime.now().year}0001',
+                                  ),
+                                  textCapitalization: TextCapitalization.characters,
+                                  maxLength: 4,
+                                ),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: _isSaving ? null : _confirmAndSyncExistingStudentIds,
+                                    icon: const Icon(Icons.sync_rounded, size: 16),
+                                    label: Text(
+                                      'Apply ${(_membershipPrefixController.text.trim().isNotEmpty ? _membershipPrefixController.text.trim().toUpperCase() : 'CC')} to Existing Student IDs',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 4),

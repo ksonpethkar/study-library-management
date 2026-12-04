@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart';
 
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -16,6 +17,7 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/features/payments/presentation/screens/record_payment_screen.dart';
 import 'package:study_library/features/payments/presentation/screens/edit_payment_screen.dart';
 import 'package:study_library/services/image_service.dart';
+import 'package:study_library/core/widgets/styled_document_image.dart';
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/features/id_cards/presentation/screens/id_card_preview_screen.dart';
@@ -28,9 +30,16 @@ import 'package:study_library/models/receipt_model.dart';
 import 'package:flutter/services.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/models/wallet_transaction_model.dart';
+import 'package:study_library/services/wallet_ledger_service.dart';
+import 'package:study_library/core/widgets/wallet_passbook_card.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/soundbox_service.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/services/sms_service.dart';
 import 'package:study_library/services/telegram_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -92,7 +101,28 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       }
     }
     final initialLibId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
+    _attachLiveStudentStream(initialLibId);
     _loadStudent(overrideLibId: initialLibId);
+  }
+
+  void _attachLiveStudentStream(String libraryId) {
+    if (libraryId.isEmpty || widget.studentId.isEmpty) return;
+    _studentSub?.cancel();
+    _studentSub = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('students')
+        .doc(widget.studentId)
+        .snapshots()
+        .handleError((_) {})
+        .listen((doc) {
+      if (!mounted || !doc.exists || doc.data() == null) return;
+      final live = StudentModel.fromJson({...doc.data()!, 'id': doc.id});
+      setState(() {
+        student = live;
+        isLoading = false;
+      });
+    });
   }
 
   @override
@@ -383,7 +413,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           }
         });
       }
-    });
+    }, onError: (_) {});
   }
 
   Color _getStatusColor(MembershipStatus status) {
@@ -406,13 +436,25 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   void _showWhatsAppSheet(BuildContext context, StudentModel s) {
     final library = ref.read(currentLibraryProvider).value;
     final libraryName = library?.name ?? '';
+    final upiId = library?.upiId.trim() ?? '';
+    final helplinePhone = library?.phone.trim() ?? '';
     final whatsapp = ref.read(whatsappServiceProvider);
+
+    final graceSettings = ref.read(gracePeriodSettingsStreamProvider).value;
+    final graceDays = AppDateUtils.resolveGraceDays(graceSettings);
+    final effStatus = s.effectiveStatusWithGrace(graceDays);
+    final isStatusActive = effStatus == MembershipStatus.active;
+    final isStatusGrace = effStatus == MembershipStatus.grace;
+    final isStatusExpired = effStatus == MembershipStatus.expired;
+    final isStatusPending = effStatus == MembershipStatus.pending;
+    final isStatusInactive = effStatus == MembershipStatus.inactive;
+    final isStatusArchived = effStatus == MembershipStatus.archived;
+    final isStatusBlocked = effStatus == MembershipStatus.blocked;
 
     final daysLeft = s.daysRemaining;
     final due = s.pendingDueBalance ?? 0.0;
     final hasDue = due > 0;
-    final isExpired = s.isExpired || (daysLeft != null && daysLeft < 0);
-    final isExpiringSoon = !isExpired && (daysLeft != null && daysLeft <= 7);
+    final isExpiringSoon = isStatusActive && (daysLeft != null && daysLeft <= 7);
     final isMarathi = (library?.templateLanguage ?? 'mr') == 'mr';
 
     // 1. Resolve Human-Friendly Admission / Member ID (never raw 20-char Firestore UIDs)
@@ -448,30 +490,68 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             ? s.customPlanName!.trim()
             : (planPrice > 0 ? '₹${planPrice.toStringAsFixed(0)} Plan' : 'Quarterly'));
 
-    // 3. Resolve Human-Friendly Seat Label
-    final friendlySeat = (s.seatId != null && s.seatId!.isNotEmpty)
+    // 3. Resolve Human-Friendly Seat & Section Label
+    final hasDesk = s.seatId != null && s.seatId!.trim().isNotEmpty;
+    final friendlySeat = hasDesk
         ? SeatHelper.formatDeskLabel(seatId: s.seatId, rawLabel: seatLabel)
         : (isMarathi ? 'फ्लेक्सिबल / जनरल सीट (रिसेप्शनवर संपर्क साधा)' : 'Flexible / General Access');
+    String resolvedSectionName = sectionName.trim();
+    if (hasDesk && resolvedSectionName.isEmpty) {
+      final allSeats = ref.read(allSeatsProvider);
+      final matchedSeat = allSeats.where((seat) => seat.id == s.seatId).firstOrNull;
+      if (matchedSeat != null && matchedSeat.sectionId.isNotEmpty) {
+        final sections = ref.read(sectionsProvider).value ?? [];
+        final matchedSec = sections.where((sec) => sec.id == matchedSeat.sectionId).firstOrNull;
+        if (matchedSec != null && matchedSec.name.trim().isNotEmpty) {
+          resolvedSectionName = matchedSec.name.trim();
+        }
+      }
+    }
 
-    final effectivePlanCost = planPrice > 0
-        ? planPrice
-        : (s.customPlanFee != null && s.customPlanFee! > 0
-            ? s.customPlanFee!
-            : (totalPaidAmount > 0 ? (totalPaidAmount + due) : 0.0));
-
+    final customPaid = double.tryParse(s.customFields['paidAmount']?.toString() ?? '') ?? 0.0;
     final double paidCalc = lastPaidAmount > 0
         ? lastPaidAmount
-        : (totalPaidAmount > 0
-            ? totalPaidAmount
-            : (effectivePlanCost > 0
-                ? (hasDue ? (effectivePlanCost - due).clamp(0, effectivePlanCost) : effectivePlanCost)
-                : (s.customFields['paidAmount'] != null ? double.tryParse(s.customFields['paidAmount'].toString()) ?? 0.0 : 0.0)));
+        : (totalPaidAmount > 0 ? totalPaidAmount : customPaid);
+    final hasRecordedPayment = paidCalc > 0;
+    final friendlyAmount = paidCalc.toStringAsFixed(0);
 
-    final friendlyAmount = paidCalc > 0
-        ? paidCalc.toStringAsFixed(0)
-        : (effectivePlanCost > 0
-            ? effectivePlanCost.toStringAsFixed(0)
-            : (s.customFields['paidAmount']?.toString() ?? (hasDue ? '0' : '2000')));
+    final String statusBadgeLabel;
+    final Color statusBadgeColor;
+    if (s.isFrozen && isStatusActive) {
+      statusBadgeLabel = 'FROZEN';
+      statusBadgeColor = Colors.blue;
+    } else {
+      switch (effStatus) {
+        case MembershipStatus.active:
+          statusBadgeLabel = 'ACTIVE';
+          statusBadgeColor = Colors.green;
+          break;
+        case MembershipStatus.grace:
+          statusBadgeLabel = 'GRACE';
+          statusBadgeColor = Colors.orange;
+          break;
+        case MembershipStatus.expired:
+          statusBadgeLabel = 'EXPIRED';
+          statusBadgeColor = Colors.red;
+          break;
+        case MembershipStatus.pending:
+          statusBadgeLabel = 'PENDING';
+          statusBadgeColor = Colors.blue;
+          break;
+        case MembershipStatus.inactive:
+          statusBadgeLabel = 'INACTIVE';
+          statusBadgeColor = Colors.grey;
+          break;
+        case MembershipStatus.archived:
+          statusBadgeLabel = 'ARCHIVED';
+          statusBadgeColor = Colors.blueGrey;
+          break;
+        case MembershipStatus.blocked:
+          statusBadgeLabel = 'BLOCKED';
+          statusBadgeColor = Colors.red;
+          break;
+      }
+    }
 
     final friendlyPaymentMethod = lastPaymentMethod.isNotEmpty
         ? lastPaymentMethod
@@ -548,18 +628,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: (isExpired ? Colors.red : (s.isFrozen ? Colors.blue : Colors.green)).withValues(alpha: 0.15),
+                          color: statusBadgeColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: isExpired ? Colors.red.shade300 : (s.isFrozen ? Colors.blue.shade300 : Colors.green.shade300),
+                            color: statusBadgeColor.withValues(alpha: 0.45),
                           ),
                         ),
                         child: Text(
-                          isExpired ? 'EXPIRED' : (s.isFrozen ? 'FROZEN' : 'ACTIVE'),
+                          statusBadgeLabel,
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: isExpired ? Colors.red.shade800 : (s.isFrozen ? Colors.blue.shade800 : Colors.green.shade800),
+                            color: statusBadgeColor is MaterialColor
+                                ? statusBadgeColor.shade800
+                                : statusBadgeColor,
                           ),
                         ),
                       ),
@@ -568,16 +650,26 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: hasDue ? Colors.amber.shade100 : const Color(0xFFD1FAE5),
+                          color: hasDue
+                              ? Colors.amber.shade100
+                              : (hasRecordedPayment ? const Color(0xFFD1FAE5) : Colors.grey.shade100),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: hasDue ? Colors.amber.shade400 : const Color(0xFF34D399)),
+                          border: Border.all(
+                            color: hasDue
+                                ? Colors.amber.shade400
+                                : (hasRecordedPayment ? const Color(0xFF34D399) : Colors.grey.shade300),
+                          ),
                         ),
                         child: Text(
-                          hasDue ? '⚠️ Due: ₹${due.toStringAsFixed(0)}' : '✅ Paid in Full',
+                          hasDue
+                              ? '⚠️ Due: ₹${due.toStringAsFixed(0)}'
+                              : (hasRecordedPayment ? '✅ ₹$friendlyAmount Paid' : '₹0 Recorded (Unpaid)'),
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: hasDue ? Colors.amber.shade900 : const Color(0xFF065F46),
+                            color: hasDue
+                                ? Colors.amber.shade900
+                                : (hasRecordedPayment ? const Color(0xFF065F46) : Colors.grey.shade700),
                           ),
                         ),
                       ),
@@ -591,7 +683,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: Text(
-                          '💺 $friendlySeat',
+                          hasDesk ? '💺 $friendlySeat' : '💺 No Desk Assigned',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
@@ -606,8 +698,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               const SizedBox(height: 8),
               const Divider(height: 1),
 
-              // OPTION A: Outstanding Fee Due Reminder (Highlighted if student has dues)
-              if (hasDue)
+              // OPTION A: Outstanding Fee Due Reminder (Highlighted if student has dues & not blocked)
+              if (hasDue && !isStatusBlocked)
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFFEF3C7),
@@ -615,8 +707,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   ),
                   title: Row(
                     children: [
-                      Text('Send Fee Due Reminder (₹${due.toStringAsFixed(0)} Due)',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      Flexible(
+                        child: Text('Send Fee Due Reminder (₹${due.toStringAsFixed(0)} Due)',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -629,7 +723,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       ),
                     ],
                   ),
-                  subtitle: Text('Itemized due reminder with UPI payment link (${library?.upiId ?? ""})'),
+                  subtitle: Text(
+                    upiId.isNotEmpty
+                        ? 'Itemized due reminder with UPI payment link ($upiId)'
+                        : 'Itemized due reminder for reception / online settlement',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     whatsapp.sendDueReminder(
@@ -648,39 +746,250 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   },
                 ),
 
-              // OPTION B: Expiry / Renewal Notice (Highlighted if expired or expiring soon)
-              if (isExpired || isExpiringSoon)
+              // OPTION B1: Inactive / Archived Re-Join & Reactivation Offer
+              if (isStatusInactive || isStatusArchived)
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE0F2FE),
+                    child: Icon(Icons.restart_alt_rounded, color: Color(0xFF0284C7)),
+                  ),
+                  title: Row(
+                    children: [
+                      const Flexible(
+                        child: Text('Send Re-Join / Reactivation Offer',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      ),
+                      if (!hasDue) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0284C7),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text('RECOMMENDED',
+                              style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  subtitle: Text(
+                    'Invite ${s.name} to reactivate membership ($friendlyPlanName)',
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final resolvedFee = planPrice > 0 ? planPrice : (s.customPlanFee ?? 0);
+                    final amtStr = resolvedFee > 0 ? resolvedFee.toStringAsFixed(0) : '0';
+                    final multi = MessageTemplateService.buildMultilingualMessages(
+                      type: 'rejoin_offer',
+                      studentName: s.name,
+                      libraryName: libraryName,
+                      planName: friendlyPlanName,
+                      amount: amtStr,
+                      seatLabel: friendlySeat,
+                      membershipId: friendlyMemberId,
+                      libraryUpiId: upiId,
+                      libraryHelpline: helplinePhone,
+                    );
+                    whatsapp.sendMessage(
+                      s.phone,
+                      multi['en'] ?? '',
+                      context: context,
+                      recipientName: s.name,
+                      title: 'Re-Join & Reactivation Offer',
+                      multilingualMessages: multi,
+                    );
+                  },
+                ),
+
+              // OPTION B2: Pending Admission Payment & Verification Notice
+              if (isStatusPending) ...[
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFDBEAFE),
+                    child: Icon(Icons.payments_rounded, color: Color(0xFF2563EB)),
+                  ),
+                  title: Row(
+                    children: [
+                      const Flexible(
+                        child: Text('Send Admission Fee / UPI Payment Link',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      ),
+                      if (!hasDue) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2563EB),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text('RECOMMENDED',
+                              style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  subtitle: Text('Request admission fee payment for $friendlyPlanName to activate pass'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final resolvedFee = planPrice > 0 ? planPrice : (s.customPlanFee ?? 0);
+                    final amtStr = resolvedFee > 0 ? resolvedFee.toStringAsFixed(0) : '0';
+                    final multi = MessageTemplateService.buildMultilingualMessages(
+                      type: 'pending_admission_payment',
+                      studentName: s.name,
+                      libraryName: libraryName,
+                      planName: friendlyPlanName,
+                      amount: amtStr,
+                      seatLabel: friendlySeat,
+                      membershipId: friendlyMemberId,
+                      libraryUpiId: upiId,
+                      libraryHelpline: helplinePhone,
+                    );
+                    whatsapp.sendMessage(
+                      s.phone,
+                      multi['en'] ?? '',
+                      context: context,
+                      recipientName: s.name,
+                      title: 'Pending Admission Payment',
+                      multilingualMessages: multi,
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEDE9FE),
+                    child: Icon(Icons.fact_check_rounded, color: Color(0xFF7C3AED)),
+                  ),
+                  title: const Text('Send Approval / Document Pending Notice',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Notify student that application & ID verification is under review'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final helpline = (library?.phone.trim().isNotEmpty == true)
+                        ? '\n📞 Reception: ${library!.phone}'
+                        : '';
+                    final msg = 'Hello ${s.name},\n\n'
+                        'Your registration ($friendlyMemberId) at *$libraryName* is currently under verification. '
+                        'Please ensure your ID proof and admission details are complete so we can activate your pass.$helpline';
+                    whatsapp.sendMessage(
+                      s.phone,
+                      msg,
+                      context: context,
+                      recipientName: s.name,
+                      title: 'Document / Approval Pending Notice',
+                    );
+                  },
+                ),
+              ],
+
+              // OPTION 0: Today's Birthday Wish (Highlighted when DOB matches today)
+              if (s.dob != null &&
+                  s.dob!.month == DateTime.now().month &&
+                  s.dob!.day == DateTime.now().day)
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFFEF3C7),
+                    child: Icon(Icons.cake_rounded, color: Color(0xFFD97706)),
+                  ),
+                  title: const Text(
+                    '🎂 Send Birthday Wish',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  subtitle: const Text('Send bilingual birthday greetings via WhatsApp'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    whatsapp.sendBirthdayWish(
+                      phone: s.phone,
+                      studentName: s.name,
+                      libraryName: libraryName,
+                      seatLabel: (s.seatId != null && s.seatId!.isNotEmpty)
+                          ? SeatHelper.formatDeskLabel(seatId: s.seatId)
+                          : '',
+                      language: isMarathi ? 'mr' : 'en',
+                      context: context,
+                    );
+                  },
+                ),
+
+              // OPTION B3: Blocked Account Notice
+              if (isStatusBlocked)
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFFEE2E2),
+                    child: Icon(Icons.block_rounded, color: Colors.red),
+                  ),
+                  title: const Text('Send Account Hold / Contact Reception Notice',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: const Text('Ask student to contact reception regarding account hold'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final helpline = (library?.phone.trim().isNotEmpty == true)
+                        ? '\n📞 Reception: ${library!.phone}'
+                        : '';
+                    final msg = 'Hello ${s.name},\n\n'
+                        'Your membership ($friendlyMemberId) at *$libraryName* is currently on hold. '
+                        'Please contact reception at your earliest convenience to resolve this.$helpline';
+                    whatsapp.sendMessage(
+                      s.phone,
+                      msg,
+                      context: context,
+                      recipientName: s.name,
+                      title: 'Account Hold Notice',
+                    );
+                  },
+                ),
+
+              // OPTION B: Grace / Expired / Expiring Soon Renewal Notice
+              if (isStatusGrace || isStatusExpired || isExpiringSoon)
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: isExpired ? const Color(0xFFFEE2E2) : const Color(0xFFFFF3CD),
+                    backgroundColor: (isStatusExpired || isStatusGrace)
+                        ? const Color(0xFFFEE2E2)
+                        : const Color(0xFFFFF3CD),
                     child: Icon(
-                      isExpired ? Icons.timer_off_rounded : Icons.schedule_rounded,
-                      color: isExpired ? Colors.red : Colors.orange.shade800,
+                      isStatusExpired ? Icons.timer_off_rounded : Icons.schedule_rounded,
+                      color: isStatusExpired
+                          ? Colors.red
+                          : (isStatusGrace ? Colors.deepOrange : Colors.orange.shade800),
                     ),
                   ),
                   title: Row(
                     children: [
-                      Text(
-                        isExpired ? 'Send Membership Expired Notice' : 'Send Renewal Reminder ($daysLeft days left)',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      Flexible(
+                        child: Text(
+                          isStatusExpired
+                              ? 'Send Membership Expired Notice'
+                              : (isStatusGrace
+                                  ? 'Send Grace Period Renewal Alert'
+                                  : 'Send Renewal Reminder ($daysLeft days left)'),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
                       ),
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: isExpired ? Colors.red : Colors.orange,
+                          color: isStatusExpired
+                              ? Colors.red
+                              : (isStatusGrace ? Colors.deepOrange : Colors.orange),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          isExpired ? 'EXPIRED' : 'EXPIRING',
+                          isStatusExpired
+                              ? 'EXPIRED'
+                              : (isStatusGrace ? 'GRACE' : 'EXPIRING'),
                           style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
                   ),
-                  subtitle: Text(isExpired
-                      ? 'Expired on $expiryFormatted. Remind student to renew or vacate desk.'
-                      : 'Expiring on $expiryFormatted. Invite student to renew and retain seat.'),
+                  subtitle: Text(
+                    isStatusExpired
+                        ? 'Expired on $expiryFormatted. Remind student to renew or vacate desk.'
+                        : (isStatusGrace
+                            ? 'In grace period (ended $expiryFormatted). Renew now to keep seat.'
+                            : 'Expiring on $expiryFormatted. Invite student to renew and retain seat.'),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     whatsapp.sendExpiryReminder(
@@ -698,93 +1007,96 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   },
                 ),
 
-              // OPTION C: Welcome & Admission Fee Receipt
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: hasDue ? const Color(0xFFDCF8C6) : const Color(0xFFDCF8C6),
-                  child: const Icon(Icons.waving_hand_rounded, color: Color(0xFF25D366)),
+              // OPTION C: Welcome & Admission Fee Receipt (Only for Active students with recorded payment)
+              if (isStatusActive && hasRecordedPayment)
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFDCF8C6),
+                    child: Icon(Icons.waving_hand_rounded, color: Color(0xFF25D366)),
+                  ),
+                  title: Text(
+                    hasDue ? 'Send Admission & Payment Summary' : 'Send Welcome Message & Receipt',
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    '₹$friendlyAmount Paid${hasDue ? " • ₹${due.toStringAsFixed(0)} Due" : " • Fully Paid"} · Plan: $friendlyPlanName',
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    whatsapp.sendWelcomeMessage(
+                      s.phone,
+                      s.name,
+                      libraryName,
+                      adminTemplate: library?.effectiveWelcomeTemplate ?? '',
+                      membershipId: friendlyMemberId,
+                      planName: friendlyPlanName,
+                      seatLabel: friendlySeat,
+                      expiryDate: expiryFormatted,
+                      validFromDate: validFromFormatted,
+                      amount: friendlyAmount,
+                      dueAmount: hasDue ? due.toStringAsFixed(0) : '0',
+                      libraryUpiId: library?.upiId ?? '',
+                      paymentMethod: friendlyPaymentMethod,
+                      libraryAddress: library?.address ?? '',
+                      libraryHelpline: library?.phone ?? '',
+                      context: context,
+                    );
+                  },
                 ),
-                title: Text(
-                  hasDue ? 'Send Admission & Payment Summary' : 'Send Welcome Message & Receipt',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  '₹$friendlyAmount Paid${hasDue ? " • ₹${due.toStringAsFixed(0)} Due" : " • Fully Paid"} · Plan: $friendlyPlanName',
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  whatsapp.sendWelcomeMessage(
-                    s.phone,
-                    s.name,
-                    libraryName,
-                    adminTemplate: library?.effectiveWelcomeTemplate ?? '',
-                    membershipId: friendlyMemberId,
-                    planName: friendlyPlanName,
-                    seatLabel: friendlySeat,
-                    expiryDate: expiryFormatted,
-                    validFromDate: validFromFormatted,
-                    amount: friendlyAmount,
-                    dueAmount: hasDue ? due.toStringAsFixed(0) : '0',
-                    libraryUpiId: library?.upiId ?? '',
-                    paymentMethod: friendlyPaymentMethod,
-                    libraryAddress: library?.address ?? '',
-                    libraryHelpline: library?.phone ?? '',
-                    context: context,
-                  );
-                },
-              ),
 
-              // OPTION D: Verified Fee Statement & Payment Ledger
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE0F2FE),
-                  child: Icon(Icons.receipt_long_rounded, color: Color(0xFF0284C7)),
+              // OPTION D: Verified Fee Statement & Payment Ledger (Only if payment or due exists, and not blocked)
+              if (!isStatusBlocked && (hasRecordedPayment || hasDue))
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE0F2FE),
+                    child: Icon(Icons.receipt_long_rounded, color: Color(0xFF0284C7)),
+                  ),
+                  title: const Text('Send Payment Ledger & Statement',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Itemized history of all recorded payments & balance status'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _sendWhatsAppPaymentLedger(s, library?.id ?? '');
+                  },
                 ),
-                title: const Text('Send Payment Ledger & Statement',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('Itemized history of all recorded payments & balance status'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _sendWhatsAppPaymentLedger(s, library?.id ?? '');
-                },
-              ),
 
-              // OPTION E: Digital Smart ID Card Ready Notice
-              ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFF3E8FF),
-                  child: Icon(Icons.badge_rounded, color: Color(0xFF9333EA)),
+              // OPTION E: Digital Smart ID Card Ready Notice (Only for Active students)
+              if (isStatusActive)
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF3E8FF),
+                    child: Icon(Icons.badge_rounded, color: Color(0xFF9333EA)),
+                  ),
+                  title: const Text('Send Digital ID Card Ready Notice',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text('Notify student that official digital pass is ready in app'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final cardTemplate = MessageTemplateService.getTemplate(
+                      type: 'id_card_ready',
+                      language: library?.templateLanguage ?? 'mr',
+                    );
+                    final cardMsg = MessageTemplateService.substitute(
+                      cardTemplate,
+                      studentName: s.name,
+                      libraryName: libraryName,
+                      membershipId: friendlyMemberId,
+                      seatLabel: friendlySeat,
+                      expiryDate: expiryFormatted,
+                      libraryHelpline: library?.phone ?? '',
+                    );
+                    whatsapp.sendMessage(
+                      s.phone,
+                      cardMsg,
+                      context: context,
+                      recipientName: s.name,
+                      title: 'Digital ID Pass Notification',
+                    );
+                  },
                 ),
-                title: const Text('Send Digital ID Card Ready Notice',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text('Notify student that official digital pass is ready in app'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final cardTemplate = MessageTemplateService.getTemplate(
-                    type: 'id_card_ready',
-                    language: library?.templateLanguage ?? 'mr',
-                  );
-                  final cardMsg = MessageTemplateService.substitute(
-                    cardTemplate,
-                    studentName: s.name,
-                    libraryName: libraryName,
-                    membershipId: friendlyMemberId,
-                    seatLabel: friendlySeat,
-                    expiryDate: expiryFormatted,
-                    libraryHelpline: library?.phone ?? '',
-                  );
-                  whatsapp.sendMessage(
-                    s.phone,
-                    cardMsg,
-                    context: context,
-                    recipientName: s.name,
-                    title: 'Digital ID Pass Notification',
-                  );
-                },
-              ),
 
-              // OPTION F: Seat Assignment Details (if desk is allocated)
-              if (s.seatId != null && s.seatId!.isNotEmpty)
+              // OPTION F: Seat Assignment Details (Only for Active students with allocated desk)
+              if (isStatusActive && hasDesk)
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFE8F5E9),
@@ -792,14 +1104,18 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   ),
                   title: const Text('Send Seat Assignment Info',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  subtitle: Text('Section: $sectionName · Seat: $friendlySeat'),
+                  subtitle: Text(
+                    resolvedSectionName.isNotEmpty
+                        ? 'Section: $resolvedSectionName · Seat: $friendlySeat'
+                        : 'Seat: $friendlySeat',
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     whatsapp.sendSeatAssigned(
                       s.phone,
                       s.name,
                       friendlySeat,
-                      sectionName,
+                      resolvedSectionName,
                       libraryName: libraryName,
                       context: context,
                     );
@@ -953,6 +1269,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           );
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
@@ -1266,6 +1587,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           );
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
@@ -1471,8 +1797,30 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     );
 
     final feeCtrl = TextEditingController(text: defaultCancellationFee.toStringAsFixed(0));
-    final exitDate = DateTime.now();
-    final double totalPaid = s.customPlanFee ?? effectivePlan.price;
+    DateTime exitDate = DateTime.now();
+    double actualPaidSum = 0.0;
+    try {
+      final paySnap = await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('payments')
+          .where('studentId', isEqualTo: s.id)
+          .get();
+      for (final d in paySnap.docs) {
+        final pd = d.data();
+        final st = (pd['status'] ?? 'paid').toString().toLowerCase();
+        final amt = (pd['amount'] as num?)?.toDouble() ?? 0.0;
+        if (pd['deletedAt'] == null &&
+            amt > 0 &&
+            st != 'voided' &&
+            st != 'cancelled' &&
+            st != 'refunded') {
+          actualPaidSum += amt;
+        }
+      }
+    } catch (_) {}
+    final double totalPaid = actualPaidSum;
+    final bool hasNoPaidPayments = actualPaidSum <= 0;
     final paidCtrl = TextEditingController(text: totalPaid.toStringAsFixed(0));
     final refCtrl = TextEditingController();
     final reasonCtrl = TextEditingController(text: 'Early exit requested by student');
@@ -1504,6 +1852,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           final formattedSeatLabel = seatLabel.isNotEmpty ? seatLabel : SeatHelper.formatSeatLabel(seatId: s.seatId);
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
@@ -1524,8 +1877,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               ],
             ),
             content: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               child: SizedBox(
-                width: math.min(MediaQuery.of(context).size.width - 32, 480),
+                width: math.min(MediaQuery.of(context).size.width - 20, 540),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1565,7 +1919,32 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Inputs for Total Paid & Processing Fee
+                    // Inputs for Total Paid & Processing Fee (compact labels prevent mobile truncation)
+                    if (hasNoPaidPayments) ...[
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.info_outline_rounded, size: 18, color: Colors.amber),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'No active paid payments found in ledger (₹0 paid). Enter an amount below only if an offline payment was not recorded.',
+                                style: TextStyle(fontSize: 12, height: 1.35),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -1574,7 +1953,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             keyboardType: TextInputType.number,
                             enabled: !isProcessing,
                             decoration: const InputDecoration(
-                              labelText: 'Total Fee Paid (₹)',
+                              labelText: 'Paid (₹)',
                               prefixIcon: Icon(Icons.currency_rupee_rounded, size: 18),
                               border: OutlineInputBorder(),
                               isDense: true,
@@ -1589,7 +1968,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             keyboardType: TextInputType.number,
                             enabled: !isProcessing,
                             decoration: const InputDecoration(
-                              labelText: 'Cancellation Fee (₹)',
+                              labelText: 'Cancel Fee (₹)',
                               prefixIcon: Icon(Icons.handyman_rounded, size: 18),
                               border: OutlineInputBorder(),
                               isDense: true,
@@ -1612,22 +1991,60 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       child: Column(
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Membership Cycle (${exitCalc.totalCycleDays} days):', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                              Expanded(
+                                child: Text(
+                                  'Cycle (${exitCalc.totalCycleDays}d):',
+                                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
                               Text(
-                                '${DateFormat('dd MMM').format(s.planStartDate!)} → ${DateFormat('dd MMM').format(s.planEndDate!)}',
+                                '${DateFormat('dd MMM').format(s.planStartDate!)} → ${DateFormat('dd MMM yy').format(s.planEndDate!)}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Exit Date (Used ${exitCalc.usedDays}d • Unused ${exitCalc.unusedDays}d):', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                              Text(DateFormat('dd MMM yyyy').format(exitDate), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                            ],
+                          InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: isProcessing
+                                ? null
+                                : () async {
+                                    final picked = await showDatePicker(
+                                      context: ctx,
+                                      initialDate: exitDate,
+                                      firstDate: DateTime(2024),
+                                      lastDate: DateTime(2030),
+                                    );
+                                    if (picked != null) {
+                                      setDlgState(() => exitDate = picked);
+                                    }
+                                  },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Exit Date (Used ${exitCalc.usedDays}d • Left ${exitCalc.unusedDays}d):',
+                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    DateFormat('dd MMM yy').format(exitDate),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(Icons.edit_calendar_rounded, size: 14, color: Theme.of(context).colorScheme.primary),
+                                ],
+                              ),
+                            ),
                           ),
                           const Divider(height: 14),
                           Row(
@@ -1657,7 +2074,13 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Net Refund Due to Student:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              const Expanded(
+                                child: Text(
+                                  'Net Refund Due to Student:',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Text(
                                 exitCalc.formattedNetRefund,
                                 style: TextStyle(
@@ -1677,7 +2100,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     if (exitCalc.netRefund > 0) ...[
                       const Text('Refund Payout Method:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           ChoiceChip(
                             label: const Text('UPI'),
@@ -1685,29 +2110,33 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             selected: refundMethod == 'UPI',
                             onSelected: isProcessing ? null : (_) => setDlgState(() => refundMethod = 'UPI'),
                           ),
-                          const SizedBox(width: 8),
                           ChoiceChip(
                             label: const Text('Cash'),
                             avatar: const Icon(Icons.money_rounded, size: 16),
                             selected: refundMethod == 'Cash',
                             onSelected: isProcessing ? null : (_) => setDlgState(() => refundMethod = 'Cash'),
                           ),
-                          const SizedBox(width: 8),
                           ChoiceChip(
                             label: const Text('Bank Transfer'),
                             avatar: const Icon(Icons.account_balance_rounded, size: 16),
                             selected: refundMethod == 'Bank Transfer',
                             onSelected: isProcessing ? null : (_) => setDlgState(() => refundMethod = 'Bank Transfer'),
                           ),
+                          ChoiceChip(
+                            label: const Text('Wallet Credit'),
+                            avatar: const Icon(Icons.account_balance_wallet_rounded, size: 16),
+                            selected: refundMethod == 'Wallet Credit',
+                            onSelected: isProcessing ? null : (_) => setDlgState(() => refundMethod = 'Wallet Credit'),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
-                      if (refundMethod != 'Cash')
+                      if (refundMethod != 'Cash' && refundMethod != 'Wallet Credit')
                         TextField(
                           controller: refCtrl,
                           enabled: !isProcessing,
                           decoration: const InputDecoration(
-                            labelText: 'Reference ID / UTR Number (Optional)',
+                            labelText: 'UTR / Reference (Optional)',
                             hintText: 'e.g. UPI Ref / Cheque No.',
                             prefixIcon: Icon(Icons.tag_rounded, size: 18),
                             border: OutlineInputBorder(),
@@ -1784,33 +2213,44 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           WaitingListEntry? cascadedCandidate;
 
                           // 1. Release allocated seat if releaseSeat is true
-                          if (releaseSeat && s.seatId != null && s.sectionId != null) {
-                            try {
-                              final seatRepo = ref.read(seatRepositoryProvider);
-                              await seatRepo.unassignStudent(
-                                libraryId: libraryId,
-                                sectionId: s.sectionId!,
-                                seatId: s.seatId!,
-                                studentId: s.id,
-                              );
+                          if (releaseSeat && s.seatId != null && s.seatId!.isNotEmpty) {
+                            String? resolvedSectionId = s.sectionId;
+                            if (resolvedSectionId == null || resolvedSectionId.isEmpty) {
+                              try {
+                                final seats = ref.read(allSeatsProvider);
+                                final match = seats.where((seat) => seat.id == s.seatId).firstOrNull;
+                                resolvedSectionId = match?.sectionId;
+                              } catch (_) {}
+                            }
+                            if (resolvedSectionId != null && resolvedSectionId.isNotEmpty) {
+                              try {
+                                final seatRepo = ref.read(seatRepositoryProvider);
+                                await seatRepo.unassignStudent(
+                                  libraryId: libraryId,
+                                  sectionId: resolvedSectionId,
+                                  seatId: s.seatId!,
+                                  studentId: s.id,
+                                );
 
-                              // Trigger Waiting List priority cascade
-                              final waitlistService = ref.read(waitingListPromotionServiceProvider);
-                              final libModel = ref.read(currentLibraryProvider).value;
-                              cascadedCandidate = await waitlistService.handleSeatReleaseCascade(
-                                libraryId: libraryId,
-                                sectionId: s.sectionId!,
-                                seatId: s.seatId!,
-                                seatLabel: formattedSeatLabel,
-                                libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
-                              );
-                            } catch (e) {
-                              debugPrint('Could not unassign seat or cascade waitlist: $e');
+                                // Trigger Waiting List priority cascade
+                                final waitlistService = ref.read(waitingListPromotionServiceProvider);
+                                final libModel = ref.read(currentLibraryProvider).value;
+                                cascadedCandidate = await waitlistService.handleSeatReleaseCascade(
+                                  libraryId: libraryId,
+                                  sectionId: resolvedSectionId,
+                                  seatId: s.seatId!,
+                                  seatLabel: formattedSeatLabel,
+                                  libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
+                                );
+                              } catch (e) {
+                                debugPrint('Could not unassign seat or cascade waitlist: $e');
+                              }
                             }
                           }
 
                           // 2. Generate official Refund Voucher / Settlement Receipt & record negative ledger payment
                           String? voucherNumber;
+                          String? settlementReceiptId;
                           if (exitCalc.netRefund > 0) {
                             final receiptRepo = ReceiptRepository();
                             voucherNumber = await receiptRepo.getNextReceiptNumber(libraryId);
@@ -1820,6 +2260,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 .doc(libraryId)
                                 .collection('receipts')
                                 .doc();
+                            settlementReceiptId = receiptDoc.id;
 
                             final settlementReceipt = ReceiptModel(
                               id: receiptDoc.id,
@@ -1830,7 +2271,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               planId: s.planId ?? 'early_exit',
                               amount: exitCalc.netRefund,
                               paymentMethod: refundMethod,
-                              validFrom: s.planStartDate!,
+                              validFrom: s.planStartDate ?? exitDate,
                               validTo: exitDate,
                               status: ReceiptStatus.active,
                               customFields: {
@@ -1877,17 +2318,42 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             );
                             await payDoc.set(refundPayment.toJson());
 
-                            // Adjust library revenue aggregate atomically once
-                            ReceiptRepository.applyRevenueAggregateDelta(
-                              FirebaseFirestore.instance,
-                              libraryId,
-                              amountDelta: -exitCalc.netRefund,
-                              refundsDelta: 1,
-                              referenceDate: exitDate,
-                            ).ignore();
+                            // Adjust library revenue aggregate only for cash/UPI/bank payouts (not Wallet Credit)
+                            if (refundMethod != 'Wallet Credit') {
+                              ReceiptRepository.applyRevenueAggregateDelta(
+                                FirebaseFirestore.instance,
+                                libraryId,
+                                amountDelta: -exitCalc.netRefund,
+                                refundsDelta: 1,
+                                referenceDate: exitDate,
+                              ).ignore();
+                            }
                           }
 
-                          // 3. Mark student as inactive, settle dues to ₹0, append settlement log
+                          // 2b. Void previous active membership receipts so cancelled passes cannot be reused
+                          try {
+                            final oldReceipts = await FirebaseFirestore.instance
+                                .collection('libraries')
+                                .doc(libraryId)
+                                .collection('receipts')
+                                .where('studentId', isEqualTo: s.id)
+                                .where('status', isEqualTo: ReceiptStatus.active.name)
+                                .get();
+                            for (final rDoc in oldReceipts.docs) {
+                              if (rDoc.id == settlementReceiptId) continue;
+                              final custom = rDoc.data()['customFields'] as Map<String, dynamic>?;
+                              if (custom?['isEarlyExitSettlement'] == true) continue;
+                              await rDoc.reference.update({
+                                'status': ReceiptStatus.voided.name,
+                                'voidedReason': 'Early exit settlement${voucherNumber != null ? " ($voucherNumber)" : ""}',
+                                'voidedAt': FieldValue.serverTimestamp(),
+                              });
+                            }
+                          } catch (e) {
+                            debugPrint('Could not void prior receipts on early exit: $e');
+                          }
+
+                          // 3. Mark student as inactive, settle dues to ₹0, credit wallet if chosen, append settlement log
                           final exitSummaryNote = '[Exit Settlement] on ${DateFormat('dd MMM yyyy').format(exitDate)}. '
                               'Cycle: ${exitCalc.usedDays}/${exitCalc.totalCycleDays}d. '
                               'Fair usage: ₹${exitCalc.fairUsageFee.toStringAsFixed(0)}. '
@@ -1896,17 +2362,23 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               '${voucherNumber != null ? " (Voucher: $voucherNumber via $refundMethod)" : ""}. '
                               'Reason: ${reasonCtrl.text.trim().isNotEmpty ? reasonCtrl.text.trim() : "Early exit requested by student"}.';
 
+                          final studentExitUpdate = <String, dynamic>{
+                            'membershipStatus': 'inactive',
+                            if (refundMethod == 'Wallet Credit' && exitCalc.netRefund > 0)
+                              'walletBalance': (s.walletBalance ?? 0.0) + exitCalc.netRefund,
+                          };
                           await FirebaseFirestore.instance
                               .collection('libraries')
                               .doc(libraryId)
                               .collection('students')
                               .doc(s.id)
                               .update({
-                            'membershipStatus': 'inactive',
+                            ...studentExitUpdate,
                             'previousSeatId': s.seatId,
                             'previousSectionId': s.sectionId,
-                            'seatId': null,
-                            'sectionId': null,
+                            if (releaseSeat) 'seatId': null,
+                            if (releaseSeat) 'sectionId': null,
+                            'planEndDate': Timestamp.fromDate(exitDate),
                             'pendingDueBalance': 0.0,
                             'notes': (s.notes != null && s.notes!.isNotEmpty) ? '${s.notes}\n$exitSummaryNote' : exitSummaryNote,
                             'updatedAt': FieldValue.serverTimestamp(),
@@ -1973,12 +2445,17 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                         textColor: Colors.amberAccent,
                                         onPressed: () {
                                           final libModel = ref.read(currentLibraryProvider).value;
+                                          final sectionsList = ref.read(sectionsProvider).value ?? const [];
+                                          final matchedSec = sectionsList.where((sec) => sec.id == s.sectionId).firstOrNull;
+                                          final resolvedSecName = (matchedSec != null && matchedSec.name.isNotEmpty)
+                                              ? matchedSec.name
+                                              : 'Main Hall';
                                           ref.read(whatsappServiceProvider).sendWaitingListPromotion(
                                             phone: cascadedCandidate!.studentPhone,
                                             studentName: cascadedCandidate.studentName,
                                             libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
                                             seatLabel: formattedSeatLabel,
-                                            sectionName: s.sectionId ?? 'Main Hall',
+                                            sectionName: resolvedSecName,
                                             libraryHelpline: libModel?.phone,
                                             libraryAddress: libModel?.address,
                                             adminTemplate: libModel?.waitingListNotificationTemplate,
@@ -2169,6 +2646,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     'planStartDate': Timestamp.fromDate(now),
                     'planEndDate': Timestamp.fromDate(effectiveEnd),
                     'membershipStatus': MembershipStatus.active.name,
+                    if (s?.membershipStatus != MembershipStatus.active && fee > 0)
+                      'pendingDueBalance': (s?.pendingDueBalance ?? 0.0) + fee,
                   });
 
                   AuditLogger().log(
@@ -2176,6 +2655,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     entityType: AuditEntity.student,
                     libraryId: libraryId,
                     entityId: widget.studentId,
+                    entityName: s?.name,
                     details: {'planChanged': true, 'planId': 'custom', 'planName': name, 'fee': fee},
                   ).ignore();
 
@@ -2241,13 +2721,22 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       totalPaidForCurrent: curPlanPrice,
     );
 
+    final todayStart = DateTime(now.year, now.month, now.day);
+    final curEndDay = DateTime(curEndDate.year, curEndDate.month, curEndDate.day);
+    final canStartAfterExpiry = !curEndDay.isBefore(todayStart);
+    final availableWallet = (s.walletBalance ?? 0.0).clamp(0.0, double.infinity);
+
     // Selected validity mode:
     // 1 = Month-End Aligned according to plan duration (Default for Upgrade & Switch)
     // 2 = Extended Month-End Bundle (+1 Month Extra days preference)
     // 3 = Custom Expiry Date (Student custom preference / exam date)
     // 0 = Schedule on Current Expiry (Default for Downgrade - zero lost days)
     int selectedMode = settlement.transitionType == PlanTransitionType.downgrade ? 0 : 1;
+    // Default to Day After Existing End Date when expiring today/active so no day is wasted.
+    bool startAfterCurrentExpiry = canStartAfterExpiry;
+    DateTime? customStartDate;
     DateTime? customEndDate;
+    bool applyWalletCredit = availableWallet > 0;
     String paymentMethod = 'Cash';
     bool recordAsPaid = true;
     final refController = TextEditingController();
@@ -2259,9 +2748,45 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       builder: (dlgContext) {
         return StatefulBuilder(
           builder: (ctx, setDlgState) {
-            DateTime effectiveStartDate = settlement.freshStartDate;
-            DateTime effectiveEndDate = settlement.freshEndDate;
-            double effectiveAmount = 0.0;
+            final int targetMonths = targetPlan.durationUnit == DurationUnit.months
+                ? (targetPlan.duration > 0 ? targetPlan.duration : 1)
+                : (targetPlan.durationUnit == DurationUnit.weeks
+                    ? (targetPlan.duration / 4).round().clamp(1, 12)
+                    : (targetPlan.duration / 30).round().clamp(1, 12));
+
+            final DateTime cycleStart = customStartDate ??
+                (startAfterCurrentExpiry
+                    ? curEndDay.add(const Duration(days: 1))
+                    : todayStart);
+            final double activeUnusedCredit =
+                (startAfterCurrentExpiry || customStartDate != null) ? 0.0 : settlement.unusedCredit;
+
+            final DateTime mode1End = PlanCalculatorService.calculateMonthEndDate(
+              startDate: cycleStart,
+              durationMonths: targetMonths,
+            );
+            final int mode1Days = mode1End.difference(cycleStart).inDays + 1;
+            final double mode1Gross = PlanCalculatorService.calculateProratedFeeForRange(
+              plan: targetPlan,
+              startDate: cycleStart,
+              endDate: mode1End,
+            );
+
+            final DateTime mode2End = PlanCalculatorService.calculateMonthEndDate(
+              startDate: cycleStart,
+              durationMonths: targetMonths,
+              extendExtraMonth: true,
+            );
+            final int mode2Days = mode2End.difference(cycleStart).inDays + 1;
+            final double mode2Gross = PlanCalculatorService.calculateProratedFeeForRange(
+              plan: targetPlan,
+              startDate: cycleStart,
+              endDate: mode2End,
+            );
+
+            DateTime effectiveStartDate = cycleStart;
+            DateTime effectiveEndDate = mode1End;
+            double grossFee = mode1Gross;
             double surplusCredit = 0.0;
             bool isScheduledDowngrade = false;
 
@@ -2270,34 +2795,41 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               isScheduledDowngrade = true;
               effectiveStartDate = curStartDate;
               effectiveEndDate = curEndDate;
-              effectiveAmount = 0.0;
+              grossFee = 0.0;
               surplusCredit = 0.0;
             } else if (selectedMode == 1) {
-              // Mode 1: Month-End Aligned according to target plan duration
-              effectiveStartDate = settlement.freshStartDate;
-              effectiveEndDate = settlement.freshEndDate;
-              effectiveAmount = settlement.freshNetPayable;
-              surplusCredit = settlement.freshSurplusCredit;
+              effectiveStartDate = cycleStart;
+              effectiveEndDate = mode1End;
+              grossFee = mode1Gross;
+              surplusCredit = (activeUnusedCredit - grossFee).clamp(0.0, double.infinity);
             } else if (selectedMode == 2) {
-              // Mode 2: Extended Month-End Bundle (Extra Days Option)
-              effectiveStartDate = settlement.freshStartDate;
-              effectiveEndDate = settlement.extendedEndDate;
-              effectiveAmount = settlement.extendedNetPayable;
-              surplusCredit = settlement.extendedSurplusCredit;
+              effectiveStartDate = cycleStart;
+              effectiveEndDate = mode2End;
+              grossFee = mode2Gross;
+              surplusCredit = (activeUnusedCredit - grossFee).clamp(0.0, double.infinity);
             } else if (selectedMode == 3) {
-              // Mode 3: Custom Date / Exam Date (Student Preference)
-              effectiveStartDate = settlement.freshStartDate;
-              effectiveEndDate = customEndDate ?? settlement.freshEndDate;
-              final customGross = PlanCalculatorService.calculateProratedFeeForRange(
+              effectiveStartDate = cycleStart;
+              effectiveEndDate = (customEndDate != null && !customEndDate!.isBefore(cycleStart))
+                  ? customEndDate!
+                  : mode1End;
+              grossFee = PlanCalculatorService.calculateProratedFeeForRange(
                 plan: targetPlan,
                 startDate: effectiveStartDate,
                 endDate: effectiveEndDate,
               );
-              effectiveAmount = (customGross - settlement.unusedCredit).clamp(0.0, double.infinity);
-              surplusCredit = (settlement.unusedCredit - customGross).clamp(0.0, double.infinity);
+              surplusCredit = (activeUnusedCredit - grossFee).clamp(0.0, double.infinity);
             }
 
+            final double netAfterUnused = isScheduledDowngrade
+                ? 0.0
+                : (grossFee - activeUnusedCredit).clamp(0.0, double.infinity);
+            final double walletApplied = (!isScheduledDowngrade && applyWalletCredit && availableWallet > 0)
+                ? availableWallet.clamp(0.0, netAfterUnused)
+                : 0.0;
+            final double effectiveAmount = (netAfterUnused - walletApplied).clamp(0.0, double.infinity);
+
             final totalEffectiveDays = effectiveEndDate.difference(effectiveStartDate).inDays + 1;
+            final perDayRate = totalEffectiveDays > 0 ? (grossFee / totalEffectiveDays) : 0.0;
 
             // UI styling based on transition
             IconData headerIcon;
@@ -2465,6 +2997,68 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         const SizedBox(height: 8),
                       ],
 
+                      if (!isScheduledDowngrade) ...[
+                        Text(
+                          'Start New Cycle From:',
+                          style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (canStartAfterExpiry)
+                              ChoiceChip(
+                                label: Text(
+                                  'After Expiry (${DateFormat('dd MMM').format(curEndDay.add(const Duration(days: 1)))})',
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                selected: startAfterCurrentExpiry && customStartDate == null,
+                                onSelected: (_) => setDlgState(() {
+                                  startAfterCurrentExpiry = true;
+                                  customStartDate = null;
+                                }),
+                              ),
+                            ChoiceChip(
+                              label: Text(
+                                'Today (${DateFormat('dd MMM').format(todayStart)})',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                              selected: !startAfterCurrentExpiry && customStartDate == null,
+                              onSelected: (_) => setDlgState(() {
+                                startAfterCurrentExpiry = false;
+                                customStartDate = null;
+                              }),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.edit_calendar_rounded, size: 15),
+                              label: Text(
+                                customStartDate != null
+                                    ? 'Start: ${DateFormat('dd MMM yyyy').format(customStartDate!)}'
+                                    : 'Custom Start',
+                                style: const TextStyle(fontSize: 11.5),
+                              ),
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: cycleStart,
+                                  firstDate: todayStart.subtract(const Duration(days: 60)),
+                                  lastDate: todayStart.add(const Duration(days: 180)),
+                                  helpText: 'SELECT PLAN START DATE',
+                                );
+                                if (picked != null) {
+                                  setDlgState(() {
+                                    customStartDate = DateTime(picked.year, picked.month, picked.day);
+                                    startAfterCurrentExpiry = false;
+                                  });
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+
                       // ── MODE 1: MONTH-END ALIGNED (STANDARD / RECOMMENDED) ──
                       InkWell(
                         onTap: () => setDlgState(() => selectedMode = 1),
@@ -2500,24 +3094,23 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                       ],
                                     ),
                                     Text(
-                                      'New Validity: ${DateFormat('dd MMM yyyy').format(settlement.freshStartDate)} ➔ ${DateFormat('dd MMM yyyy').format(settlement.freshEndDate)} (${settlement.freshDays} days • Month End)',
+                                      'New Validity: ${DateFormat('dd MMM yyyy').format(cycleStart)} ➔ ${DateFormat('dd MMM yyyy').format(mode1End)} ($mode1Days days • Month End)',
                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
                                     ),
                                     Text(
-                                      'Prorated rate: ₹${settlement.freshGrossPrice.toStringAsFixed(0)} − ₹${settlement.unusedCredit.toStringAsFixed(0)} credit adjusted.',
+                                      activeUnusedCredit > 0
+                                          ? 'Prorated rate: ₹${mode1Gross.toStringAsFixed(0)} − ₹${activeUnusedCredit.toStringAsFixed(0)} unused credit.'
+                                          : 'Cycle fee: ₹${mode1Gross.toStringAsFixed(0)} (zero overlap with current plan).',
                                       style: const TextStyle(fontSize: 10.5, color: Colors.grey),
                                     ),
                                   ],
                                 ),
                               ),
                               Text(
-                                settlement.freshNetPayable > 0
-                                    ? '₹${settlement.freshNetPayable.toStringAsFixed(0)}'
-                                    : (settlement.freshSurplusCredit > 0 ? '+₹${settlement.freshSurplusCredit.toStringAsFixed(0)} Cr' : '₹0'),
-                                style: TextStyle(
+                                '₹${(mode1Gross - activeUnusedCredit).clamp(0.0, double.infinity).toStringAsFixed(0)}',
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: settlement.freshSurplusCredit > 0 ? const Color(0xFF10B981) : null,
                                 ),
                               ),
                             ],
@@ -2560,24 +3153,21 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                       ],
                                     ),
                                     Text(
-                                      'New Validity: ${DateFormat('dd MMM yyyy').format(settlement.freshStartDate)} ➔ ${DateFormat('dd MMM yyyy').format(settlement.extendedEndDate)} (${settlement.extendedDays} days • Next Month End)',
+                                      'New Validity: ${DateFormat('dd MMM yyyy').format(cycleStart)} ➔ ${DateFormat('dd MMM yyyy').format(mode2End)} ($mode2Days days • Next Month End)',
                                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                                     ),
-                                    Text(
+                                    const Text(
                                       'Remainder of current month + full subsequent duration bundled till month-end.',
-                                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                                      style: TextStyle(fontSize: 10.5, color: Colors.grey),
                                     ),
                                   ],
                                 ),
                               ),
                               Text(
-                                settlement.extendedNetPayable > 0
-                                    ? '₹${settlement.extendedNetPayable.toStringAsFixed(0)}'
-                                    : (settlement.extendedSurplusCredit > 0 ? '+₹${settlement.extendedSurplusCredit.toStringAsFixed(0)} Cr' : '₹0'),
-                                style: TextStyle(
+                                '₹${(mode2Gross - activeUnusedCredit).clamp(0.0, double.infinity).toStringAsFixed(0)}',
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: settlement.extendedSurplusCredit > 0 ? const Color(0xFF10B981) : null,
                                 ),
                               ),
                             ],
@@ -2643,38 +3233,120 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               ),
                               if (selectedMode == 3) ...[
                                 const SizedBox(height: 10),
-                                OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                                  label: Text(
-                                    customEndDate != null
-                                        ? 'Target Date: ${DateFormat('dd MMM yyyy').format(customEndDate!)}'
-                                        : 'Pick Specific Expiry Date...',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                  ),
-                                  onPressed: () async {
-                                    final picked = await showDatePicker(
-                                      context: context,
-                                      initialDate: customEndDate ?? settlement.freshEndDate,
-                                      firstDate: settlement.freshStartDate.add(const Duration(days: 1)),
-                                      lastDate: settlement.freshStartDate.add(const Duration(days: 400)),
-                                      helpText: 'SELECT CUSTOM EXPIRY DATE',
-                                    );
-                                    if (picked != null) {
-                                      setDlgState(() {
-                                        customEndDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59, 999);
-                                      });
-                                    }
-                                  },
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                                      label: Text(
+                                        'Start: ${DateFormat('dd MMM yyyy').format(effectiveStartDate)}',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                                      ),
+                                      onPressed: () async {
+                                        final picked = await showDatePicker(
+                                          context: context,
+                                          initialDate: effectiveStartDate,
+                                          firstDate: todayStart.subtract(const Duration(days: 60)),
+                                          lastDate: todayStart.add(const Duration(days: 180)),
+                                          helpText: 'SELECT CUSTOM START DATE',
+                                        );
+                                        if (picked != null) {
+                                          setDlgState(() {
+                                            customStartDate = DateTime(picked.year, picked.month, picked.day);
+                                            startAfterCurrentExpiry = false;
+                                          });
+                                        }
+                                      },
+                                    ),
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                                      label: Text(
+                                        'End: ${DateFormat('dd MMM yyyy').format(effectiveEndDate)}',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                                      ),
+                                      onPressed: () async {
+                                        final picked = await showDatePicker(
+                                          context: context,
+                                          initialDate: effectiveEndDate,
+                                          firstDate: effectiveStartDate.add(const Duration(days: 1)),
+                                          lastDate: effectiveStartDate.add(const Duration(days: 400)),
+                                          helpText: 'SELECT CUSTOM EXPIRY DATE',
+                                        );
+                                        if (picked != null) {
+                                          setDlgState(() {
+                                            customEndDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59, 999);
+                                          });
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Live Per-Day Calc: $totalEffectiveDays days × ₹${perDayRate.toStringAsFixed(1)}/day = ₹${grossFee.toStringAsFixed(0)}',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.deepPurple.shade400),
                                 ),
                               ],
                             ],
                           ),
                         ),
                       ),
+                      if (availableWallet > 0 && !isScheduledDowngrade) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.09),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
+                          ),
+                          child: Column(
+                            children: [
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                value: applyWalletCredit,
+                                title: Text(
+                                  'Auto-Apply Wallet Credit (₹${availableWallet.toStringAsFixed(0)})',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
+                                ),
+                                subtitle: Text(
+                                  applyWalletCredit
+                                      ? 'Applying ₹${walletApplied.toStringAsFixed(0)} • Remaining wallet: ₹${(availableWallet - walletApplied + surplusCredit).toStringAsFixed(0)}'
+                                      : 'Wallet balance will remain untouched at ₹${availableWallet.toStringAsFixed(0)}',
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                onChanged: (v) => setDlgState(() => applyWalletCredit = v),
+                              ),
+                              const Divider(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Gross: ₹${grossFee.toStringAsFixed(0)}'
+                                    '${activeUnusedCredit > 0 ? " − Plan Cr: ₹${activeUnusedCredit.toStringAsFixed(0)}" : ""}'
+                                    '${walletApplied > 0 ? " − Wallet: ₹${walletApplied.toStringAsFixed(0)}" : ""}',
+                                    style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                  ),
+                                  Text(
+                                    'Net: ₹${effectiveAmount.toStringAsFixed(0)}',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
 
                       // Payment Details (shown only if money is collected)
@@ -2804,7 +3476,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               'targetPlanPrice': targetPlan.price,
                               'newStartDate': Timestamp.fromDate(effectiveStartDate),
                               'newEndDate': Timestamp.fromDate(effectiveEndDate),
-                              'unusedCredit': settlement.unusedCredit,
+                              'unusedCredit': activeUnusedCredit,
+                              'walletApplied': walletApplied,
                               'amountPaid': effectiveAmount,
                               'surplusCreditedToWallet': surplusCredit,
                               'paymentMethod': paymentMethod,
@@ -2843,8 +3516,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               if (!recordAsPaid && effectiveAmount > 0) {
                                 studentUpdates['pendingDueBalance'] = (s.pendingDueBalance ?? 0.0) + effectiveAmount;
                               }
-                              if (surplusCredit > 0) {
-                                studentUpdates['walletBalance'] = FieldValue.increment(surplusCredit);
+                              final updatedWallet = (availableWallet - walletApplied + surplusCredit).clamp(0.0, double.infinity);
+                              if (walletApplied > 0 || surplusCredit > 0) {
+                                studentUpdates['walletBalance'] = updatedWallet > 0 ? updatedWallet : FieldValue.delete();
                               }
                             }
 
@@ -2855,19 +3529,58 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 .doc(s.id)
                                 .update(studentUpdates);
 
+                            if (!isScheduledDowngrade && (walletApplied > 0 || surplusCredit > 0)) {
+                              final updatedWalletAfter =
+                                  (availableWallet - walletApplied + surplusCredit).clamp(0.0, double.infinity);
+                              if (walletApplied > 0) {
+                                await WalletLedgerService.recordTransaction(
+                                  libraryId: libraryId,
+                                  studentId: s.id,
+                                  type: WalletTxType.renewalApplied,
+                                  amountDelta: -walletApplied,
+                                  balanceAfter: updatedWalletAfter,
+                                  title: 'Applied on Plan Change (${targetPlan.displayName})',
+                                  reason: receiptNumber != null ? 'Receipt #$receiptNumber' : null,
+                                  sourceId: receiptNumber,
+                                );
+                              }
+                              if (surplusCredit > 0) {
+                                await WalletLedgerService.recordTransaction(
+                                  libraryId: libraryId,
+                                  studentId: s.id,
+                                  type: WalletTxType.planChangeCredit,
+                                  amountDelta: surplusCredit,
+                                  balanceAfter: updatedWalletAfter,
+                                  title: 'Plan Change Surplus Credit',
+                                  reason: '$curPlanName ➔ ${targetPlan.displayName}',
+                                  sourceId: receiptNumber,
+                                );
+                              }
+                            }
+
                             // 4. Audit Log
                             AuditLogger().log(
                               action: AuditAction.updated,
                               entityType: AuditEntity.student,
                               libraryId: libraryId,
                               entityId: s.id,
+                              entityName: s.name,
+                              summary:
+                                  'Changed plan for ${s.name}: $curPlanName ➔ ${targetPlan.displayName} (₹${effectiveAmount.toStringAsFixed(0)}${walletApplied > 0 ? ", Wallet ₹${walletApplied.toStringAsFixed(0)} applied" : ""})',
+                              changes: {
+                                'planName': {'from': curPlanName, 'to': targetPlan.displayName},
+                                'planStartDate': {'from': curStartDate.toIso8601String(), 'to': effectiveStartDate.toIso8601String()},
+                                'planEndDate': {'from': curEndDate.toIso8601String(), 'to': effectiveEndDate.toIso8601String()},
+                              },
                               details: {
+                                'studentName': s.name,
                                 'planChange': true,
                                 'transitionType': settlement.transitionType.name,
                                 'previousPlan': curPlanName,
                                 'newPlan': targetPlan.displayName,
                                 'amount': effectiveAmount,
-                                'receiptNumber': receiptNumber,
+                                if (walletApplied > 0) 'walletApplied': walletApplied,
+                                if (receiptNumber != null) 'receiptNumber': receiptNumber,
                               },
                             ).ignore();
 
@@ -3006,7 +3719,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Student:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        const SizedBox(width: 8),
+                        Flexible(child: Text(student.name, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -3014,7 +3728,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Plan Transition:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text('$previousPlanName ➔ $newPlanName', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        const SizedBox(width: 8),
+                        Flexible(child: Text('$previousPlanName ➔ $newPlanName', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                       ],
                     ),
                     const Divider(height: 16),
@@ -3022,9 +3737,13 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('New Validity Period:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text(
-                          '${DateFormat('dd MMM yyyy').format(startDate)} ➔ ${DateFormat('dd MMM yyyy').format(endDate)}',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: theme.colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${DateFormat('dd MMM yyyy').format(startDate)} ➔ ${DateFormat('dd MMM yyyy').format(endDate)}',
+                            textAlign: TextAlign.end,
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: theme.colorScheme.primary),
+                          ),
                         ),
                       ],
                     ),
@@ -3033,7 +3752,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('Total Duration:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                        Text('$totalDays Days (Month End)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        const SizedBox(width: 8),
+                        Flexible(child: Text('$totalDays Days (Month End)', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                       ],
                     ),
                     if (amountPaid > 0) ...[
@@ -3042,7 +3762,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text('Amount Paid:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          Text('₹${amountPaid.toStringAsFixed(0)} ($paymentMethod)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF10B981))),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text('₹${amountPaid.toStringAsFixed(0)} ($paymentMethod)', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF10B981)))),
                         ],
                       ),
                     ],
@@ -3052,7 +3773,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text('Wallet Credit Stored:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          Text('₹${surplusCredit.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF10B981))),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text('₹${surplusCredit.toStringAsFixed(0)}', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF10B981)))),
                         ],
                       ),
                     ],
@@ -3062,7 +3784,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text('Receipt Voucher:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          Text(receiptNumber, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text(receiptNumber, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                         ],
                       ),
                     ],
@@ -3246,7 +3969,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               .get();
                           if (rcSnap.docs.isNotEmpty) {
                             await rcSnap.docs.first.reference.update({
-                              'status': 'cancelled',
+                              'status': 'voided',
                               'cancellationReason': 'Plan change undone by admin',
                               'cancelledAt': FieldValue.serverTimestamp(),
                             });
@@ -3335,10 +4058,19 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
           final double dailyRate = standardDurationDays > 0 ? (planPrice / standardDurationDays) : (planPrice / 30);
           final double proRataFee = (selectedDurationDays * dailyRate).roundToDouble();
-          final double paidAmount = planPrice > currentPendingDue ? (planPrice - currentPendingDue) : 0.0;
+          final bool isPaidEnrollment = s.membershipStatus != MembershipStatus.pending;
+          final double paidAmount = isPaidEnrollment
+              ? math.max(0.0, planPrice - currentPendingDue)
+              : 0.0;
           final double recalculatedDue = math.max(0.0, proRataFee - paidAmount);
+          final double excessCredit = math.max(0.0, paidAmount - proRataFee);
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
@@ -3682,10 +4414,23 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           '${varianceDays != 0 ? " (${varianceDays > 0 ? "Surcharge +₹" : "Reduction -₹"}${(varianceDays.abs() * dailyRate).round()})" : ""}',
                           style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant, height: 1.35),
                         ),
-                        if (currentPendingDue > 0) ...[
+                        if (paidAmount > 0) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Current Pending Due: ₹${currentPendingDue.toInt()}',
+                            'Already Paid: ₹${paidAmount.toInt()}',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                          ),
+                        ],
+                        if (recalculateDueProRata && excessCredit > 0) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Remaining Credit from Paid Fee: ₹${excessCredit.toInt()} (₹0 due)',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
+                          ),
+                        ] else if (recalculatedDue > 0 || currentPendingDue > 0) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            'Remaining Due: ₹${(recalculateDueProRata ? recalculatedDue : currentPendingDue).toInt()}',
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.deepOrange),
                           ),
                         ],
@@ -3702,9 +4447,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
-                            currentPendingDue > 0
-                                ? 'Sets total fee to ₹${proRataFee.toInt()} and updates remaining due to ₹${recalculatedDue.toInt()}.'
-                                : 'Updates total fee to ₹${proRataFee.toInt()} and records ₹${proRataFee.toInt()} pending dues for this cycle.',
+                            excessCredit > 0
+                                ? 'Sets cycle fee to ₹${proRataFee.toInt()}. ₹0 pending due — ₹${excessCredit.toInt()} remaining credit from ₹${paidAmount.toInt()} paid.'
+                                : (paidAmount > 0
+                                    ? 'Sets cycle fee to ₹${proRataFee.toInt()}. Remaining due after ₹${paidAmount.toInt()} paid: ₹${recalculatedDue.toInt()}.'
+                                    : 'Updates total fee to ₹${proRataFee.toInt()} and records ₹${proRataFee.toInt()} pending dues for this cycle.'),
                             style: const TextStyle(fontSize: 10.5),
                           ),
                           // ignore: deprecated_member_use
@@ -3752,7 +4499,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
                         try {
                           final effectiveNewDue = recalculateDueProRata
-                              ? (currentPendingDue > 0 ? recalculatedDue : proRataFee)
+                              ? recalculatedDue
                               : currentPendingDue;
                           final effectiveNewTotalFee = recalculateDueProRata ? proRataFee : planPrice;
 
@@ -3787,7 +4534,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
                             for (final rDoc in receiptsQuery.docs) {
                               final rData = rDoc.data();
-                              if (rData['status'] == 'active' || rData['status'] == 'paid' || rData['deletedAt'] == null) {
+                              if (rData['deletedAt'] == null &&
+                                  rData['isDeleted'] != true &&
+                                  (rData['status'] == 'active' || rData['status'] == 'paid')) {
                                 await rDoc.reference.update({
                                   if (selectedPlanStartDate != null)
                                     'validFrom': Timestamp.fromDate(selectedPlanStartDate!),
@@ -3843,7 +4592,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               ),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: (recalculateDueProRata && excessCredit > 0)
+                      ? const Color(0xFF0D9488)
+                      : const Color(0xFF059669),
                   foregroundColor: Colors.white,
                 ),
                 onPressed: isSaving
@@ -3855,10 +4606,27 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         setDialogState(() => isSaving = true);
 
                         try {
-                          final effectiveNewDue = recalculateDueProRata
-                              ? (currentPendingDue > 0 ? recalculatedDue : proRataFee)
-                              : (currentPendingDue > 0 ? currentPendingDue : planPrice);
+                          final double actionDue = recalculateDueProRata
+                              ? recalculatedDue
+                              : currentPendingDue;
+                          final bool shouldCreditWallet = recalculateDueProRata && excessCredit > 0 && actionDue == 0;
                           final effectiveNewTotalFee = recalculateDueProRata ? proRataFee : planPrice;
+
+                          final stuRef = FirebaseFirestore.instance
+                              .collection('libraries')
+                              .doc(libraryId)
+                              .collection('students')
+                              .doc(s.id);
+                          final stuSnap = await stuRef.get();
+                          final stuData = stuSnap.data() ?? {};
+                          final double currentWallet = (stuData['walletBalance'] as num?)?.toDouble() ?? (s.walletBalance ?? 0.0);
+                          final double alreadyCreditedForCycle = (stuData['lastCycleRefundCredited'] as num?)?.toDouble() ?? 0.0;
+                          final double targetExcess = shouldCreditWallet ? excessCredit : 0.0;
+                          final double refundDelta = WalletLedgerService.computeIncrementalCycleRefundDelta(
+                            targetExcessCredit: targetExcess,
+                            alreadyCreditedForCycle: alreadyCreditedForCycle,
+                          );
+                          final double nextWallet = (currentWallet + refundDelta).clamp(0.0, double.infinity);
 
                           final updates = <String, dynamic>{
                             'admissionDate': Timestamp.fromDate(selectedAdmissionDate),
@@ -3866,17 +4634,50 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               'planStartDate': Timestamp.fromDate(selectedPlanStartDate!),
                             if (selectedPlanEndDate != null)
                               'planEndDate': Timestamp.fromDate(selectedPlanEndDate!),
-                            'pendingDueBalance': effectiveNewDue,
+                            'pendingDueBalance': actionDue,
                             'totalFee': effectiveNewTotalFee,
+                            'lastCycleRefundCredited': targetExcess,
+                            if (refundDelta != 0)
+                              'walletBalance': nextWallet > 0 ? nextWallet : FieldValue.delete(),
                             'updatedAt': FieldValue.serverTimestamp(),
                           };
 
-                          await FirebaseFirestore.instance
-                              .collection('libraries')
-                              .doc(libraryId)
-                              .collection('students')
-                              .doc(s.id)
-                              .update(updates);
+                          await stuRef.update(updates);
+
+                          if (refundDelta != 0) {
+                            await WalletLedgerService.recordTransaction(
+                              libraryId: libraryId,
+                              studentId: s.id,
+                              type: refundDelta > 0
+                                  ? WalletTxType.dateAdjustmentRefund
+                                  : WalletTxType.reversal,
+                              amountDelta: refundDelta,
+                              balanceAfter: nextWallet,
+                              title: refundDelta > 0
+                                  ? 'Date Adjustment Refund'
+                                  : 'Date Adjustment Reversal',
+                              reason:
+                                  'Cycle adjusted ($selectedDurationDays days • ${selectedPlanStartDate != null ? DateFormat('dd MMM').format(selectedPlanStartDate!) : ''}–${selectedPlanEndDate != null ? DateFormat('dd MMM').format(selectedPlanEndDate!) : ''})',
+                              sourceId: 'cycle_${s.id}',
+                            );
+                          }
+
+                          AuditLogger().log(
+                            action: AuditAction.updated,
+                            entityType: AuditEntity.student,
+                            libraryId: libraryId,
+                            entityId: s.id,
+                            entityName: s.name,
+                            summary:
+                                'Adjusted dates for ${s.name} ($selectedDurationDays days)${refundDelta != 0 ? " • Wallet ${refundDelta > 0 ? "+" : "-"}₹${refundDelta.abs().toStringAsFixed(0)}" : ""}',
+                            details: {
+                              'action': 'adjust_admission_and_cycle_dates_confirm',
+                              'studentName': s.name,
+                              'selectedDurationDays': selectedDurationDays,
+                              'recalculatedDue': actionDue,
+                              if (refundDelta != 0) 'walletDelta': refundDelta,
+                            },
+                          ).ignore();
 
                           // Synchronize latest active receipt(s) with adjusted validity dates
                           try {
@@ -3889,7 +4690,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
                             for (final rDoc in receiptsQuery.docs) {
                               final rData = rDoc.data();
-                              if (rData['status'] == 'active' || rData['status'] == 'paid' || rData['deletedAt'] == null) {
+                              if (rData['deletedAt'] == null &&
+                                  rData['isDeleted'] != true &&
+                                  (rData['status'] == 'active' || rData['status'] == 'paid')) {
                                 await rDoc.reference.update({
                                   if (selectedPlanStartDate != null)
                                     'validFrom': Timestamp.fromDate(selectedPlanStartDate!),
@@ -3906,20 +4709,54 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
                           if (ctx.mounted && mounted) {
                             Navigator.pop(dialogCtx);
-                            final updatedStudent = s.copyWith(
-                              admissionDate: selectedAdmissionDate,
-                              planStartDate: selectedPlanStartDate,
-                              planEndDate: selectedPlanEndDate,
-                              pendingDueBalance: effectiveNewDue,
-                            );
-                            _openRecordPaymentFlow(
-                              context,
-                              updatedStudent,
-                              initialStartDate: selectedPlanStartDate,
-                              initialEndDate: selectedPlanEndDate,
-                              overridePlanPrice: effectiveNewTotalFee,
-                              overrideDue: effectiveNewDue,
-                            );
+                            if (refundDelta > 0) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Dates saved & +₹${refundDelta.toInt()} credited to Wallet Balance!'),
+                                  backgroundColor: const Color(0xFF0D9488),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            } else if (refundDelta < 0) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Dates saved & ₹${refundDelta.abs().toInt()} reversed from Wallet Balance.'),
+                                  backgroundColor: Colors.orange.shade700,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            } else if (shouldCreditWallet && refundDelta == 0) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Dates saved! Cycle refund was already credited previously (no duplicate credit).'),
+                                  backgroundColor: Color(0xFF0284C7),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            } else if (actionDue > 0) {
+                              final updatedStudent = s.copyWith(
+                                admissionDate: selectedAdmissionDate,
+                                planStartDate: selectedPlanStartDate,
+                                planEndDate: selectedPlanEndDate,
+                                pendingDueBalance: actionDue,
+                              );
+                              _openRecordPaymentFlow(
+                                context,
+                                updatedStudent,
+                                initialStartDate: selectedPlanStartDate,
+                                initialEndDate: selectedPlanEndDate,
+                                overridePlanPrice: effectiveNewTotalFee,
+                                overrideDue: actionDue,
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Dates saved — ₹0 pending due.'),
+                                  backgroundColor: Color(0xFF059669),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
                           }
                         } catch (e) {
                           setDialogState(() => isSaving = false);
@@ -3928,8 +4765,19 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           }
                         }
                       },
-                icon: const Icon(Icons.payments_rounded, size: 16),
-                label: Text('Save & Collect Fee (₹${(recalculateDueProRata ? (currentPendingDue > 0 ? recalculatedDue : proRataFee) : (currentPendingDue > 0 ? currentPendingDue : planPrice)).toInt()})'),
+                icon: Icon(
+                  (recalculateDueProRata && excessCredit > 0)
+                      ? Icons.account_balance_wallet_rounded
+                      : Icons.payments_rounded,
+                  size: 16,
+                ),
+                label: Text(
+                  (recalculateDueProRata && excessCredit > 0)
+                      ? 'Save & Credit ₹${excessCredit.toInt()}'
+                      : ((recalculateDueProRata ? recalculatedDue : currentPendingDue) > 0
+                          ? 'Save & Collect Fee (₹${(recalculateDueProRata ? recalculatedDue : currentPendingDue).toInt()})'
+                          : 'Save & Confirm (₹0 Due)'),
+                ),
               ),
             ],
           );
@@ -3953,6 +4801,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           final theme = Theme.of(ctx);
 
           return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
@@ -4111,6 +4964,224 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     );
   }
 
+  void _showAdjustWalletDialog(StudentModel s) {
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    final currentWallet = s.walletBalance ?? 0.0;
+    final walletController = TextEditingController(
+      text: currentWallet > 0 ? currentWallet.toStringAsFixed(0) : '0',
+    );
+    final reasonController = TextEditingController();
+    bool isSaving = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final theme = Theme.of(ctx);
+
+          return AlertDialog(
+            insetPadding: MediaQuery.of(ctx).size.width < 600
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+                : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1FAE5),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF059669), size: 22),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Adjust Wallet Credit Balance',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Modify or clear the advance wallet credit for ${s.name} (Current: ₹${currentWallet.toStringAsFixed(0)}).',
+                    style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ActionChip(
+                        label: const Text('+ ₹100'),
+                        onPressed: () {
+                          final cur = double.tryParse(walletController.text.trim()) ?? 0.0;
+                          walletController.text = (cur + 100).toStringAsFixed(0);
+                        },
+                      ),
+                      ActionChip(
+                        label: const Text('+ ₹500'),
+                        onPressed: () {
+                          final cur = double.tryParse(walletController.text.trim()) ?? 0.0;
+                          walletController.text = (cur + 500).toStringAsFixed(0);
+                        },
+                      ),
+                      ActionChip(
+                        label: const Text('Clear (₹0)'),
+                        onPressed: () {
+                          walletController.text = '0';
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: walletController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'Wallet Credit Balance (₹) *',
+                      hintText: 'e.g. 350 or 0',
+                      prefixText: '₹ ',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: reasonController,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason / Note (Optional)',
+                      hintText: 'e.g. Refund adjusted / manual correction',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline_rounded, size: 16, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Wallet credit automatically reduces the payable fee on the student\'s next renewal. Enter 0 to clear it.',
+                            style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving ? null : () => Navigator.pop(dialogCtx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF059669)),
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        final parsed = double.tryParse(walletController.text.trim()) ?? 0.0;
+                        final newWallet = parsed > 0 ? parsed : 0.0;
+                        setDialogState(() => isSaving = true);
+
+                        try {
+                          final walletDelta = newWallet - currentWallet;
+                          await FirebaseFirestore.instance
+                              .collection('libraries')
+                              .doc(libraryId)
+                              .collection('students')
+                              .doc(s.id)
+                              .update({
+                            'walletBalance': newWallet > 0 ? newWallet : FieldValue.delete(),
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          });
+
+                          if (walletDelta != 0) {
+                            await WalletLedgerService.recordTransaction(
+                              libraryId: libraryId,
+                              studentId: s.id,
+                              type: WalletTxType.adminAdjustment,
+                              amountDelta: walletDelta,
+                              balanceAfter: newWallet,
+                              title: 'Admin Adjusted Wallet',
+                              reason: reasonController.text.trim().isNotEmpty
+                                  ? reasonController.text.trim()
+                                  : 'Manual balance update (₹${currentWallet.toStringAsFixed(0)} → ₹${newWallet.toStringAsFixed(0)})',
+                            );
+                          }
+
+                          AuditLogger().log(
+                            action: AuditAction.updated,
+                            entityType: AuditEntity.student,
+                            libraryId: libraryId,
+                            entityId: s.id,
+                            entityName: s.name,
+                            summary: 'Admin adjusted wallet for ${s.name}: ₹${currentWallet.toStringAsFixed(0)} → ₹${newWallet.toStringAsFixed(0)}',
+                            changes: {
+                              'walletBalance': {'from': currentWallet, 'to': newWallet},
+                            },
+                            reason: reasonController.text.trim(),
+                            details: {
+                              'action': 'adjust_wallet_credit_balance',
+                              'studentName': s.name,
+                              'previousWallet': currentWallet,
+                              'newWallet': newWallet,
+                            },
+                          ).ignore();
+
+                          ref.invalidate(studentsStreamProvider);
+                          _loadStudent();
+
+                          if (dialogCtx.mounted) {
+                            Navigator.pop(dialogCtx);
+                          }
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  newWallet > 0
+                                      ? 'Wallet credit balance updated to ₹${newWallet.toStringAsFixed(0)}! ✅'
+                                      : 'Wallet credit balance cleared (₹0)! ✅',
+                                ),
+                                backgroundColor: const Color(0xFF059669),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            _loadStudent();
+                          }
+                        } catch (e) {
+                          setDialogState(() => isSaving = false);
+                          if (dialogCtx.mounted) {
+                            AppErrorFormatter.showErrorSnackBar(dialogCtx, e, actionContext: 'wallet');
+                          }
+                        }
+                      },
+                icon: isSaving
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.save_rounded, size: 16),
+                label: const Text('Save Wallet'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   void _showAssignPlanSheet() {
     showModalBottomSheet(
       context: context,
@@ -4160,29 +5231,27 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         }
 
                         final plan = activePlans[index - 1];
-                        return ListTile(
-                          title: Text(plan.name),
-                          subtitle: Text('Duration: ${plan.duration} ${plan.durationUnit.name}'),
-                          trailing: Text('₹${plan.price.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        final isCurrent = student?.planId == plan.id;
+                        final dailyRate = PlanCalculatorService.getDailyRate(plan);
+                        final hasDiscount = plan.originalPrice != null && plan.originalPrice! > plan.price;
+                        final discountPct = hasDiscount
+                            ? (((plan.originalPrice! - plan.price) / plan.originalPrice!) * 100).round()
+                            : 0;
+                        return InkWell(
                           onTap: () async {
                             final libraryId = ref.read(currentLibraryIdProvider);
                             if (libraryId == null) return;
 
-                            // Mid-Cycle Plan Change Wizard (Upgrade / Downgrade / Switch) if student already has an active plan
+                            // Mid-Cycle Plan Change Wizard (Upgrade / Downgrade / Switch) if student already has an active paid plan
                             if (student != null &&
                                 student!.planId != null &&
+                                student!.planEndDate != null &&
                                 student!.membershipStatus == MembershipStatus.active) {
                               await _showPlanChangeDialog(context, student!, plan, libraryId, plans);
                               return;
                             }
 
-                            final now = DateTime.now();
-                            final smartCalc = PlanCalculatorService.calculateSmartPlan(
-                              plan: plan,
-                              fromDate: now,
-                            );
-                            final endDate = smartCalc.endDate;
-
+                            // Unpaid / inactive student: only assign/change the plan without activating or issuing a receipt.
                             await FirebaseFirestore.instance
                                 .collection('libraries')
                                 .doc(libraryId)
@@ -4190,9 +5259,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 .doc(widget.studentId)
                                 .update({
                               'planId': plan.id,
-                              'planStartDate': Timestamp.fromDate(now),
-                              'planEndDate': Timestamp.fromDate(endDate),
-                              'membershipStatus': MembershipStatus.active.name,
+                              'customPlanName': FieldValue.delete(),
+                              'customPlanFee': FieldValue.delete(),
+                              'updatedAt': FieldValue.serverTimestamp(),
                             });
 
                             AuditLogger().log(
@@ -4200,37 +5269,145 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               entityType: AuditEntity.student,
                               libraryId: libraryId,
                               entityId: widget.studentId,
+                              entityName: student?.name,
+                              summary: 'Assigned plan ${plan.name} to ${student?.name ?? "student"}',
                               details: {'planChanged': true, 'planId': plan.id, 'planName': plan.name},
                             ).ignore();
 
-                            // C3: Auto-create receipt for direct plan assign
-                            try {
-                              final receiptRepo = ReceiptRepository();
-                              final receiptNumber = await receiptRepo.getNextReceiptNumber(libraryId);
-                              await receiptRepo.generateReceipt(
-                                libraryId,
-                                ReceiptModel(
-                                  id: '',
-                                  libraryId: libraryId,
-                                  receiptNumber: receiptNumber,
-                                  studentId: widget.studentId,
-                                  planId: plan.id,
-                                  amount: plan.price,
-                                  paymentMethod: 'Plan Assigned',
-                                  validFrom: now,
-                                  validTo: endDate,
-                                  customFields: {'note': 'Auto-generated on plan assign'},
-                                  status: ReceiptStatus.active,
-                                ),
-                              );
-                            } catch (_) {}
-
                             if (context.mounted) {
                               Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Plan updated to ${plan.name}. Record payment when fee is collected.'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
                               _loadStudent();
                             }
-
                           },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isCurrent
+                                  ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.22)
+                                  : Theme.of(context).colorScheme.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isCurrent
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context).dividerColor.withValues(alpha: 0.5),
+                                width: isCurrent ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: [
+                                          Text(
+                                            plan.name,
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                          ),
+                                          if (isCurrent)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                'CURRENT',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Theme.of(context).colorScheme.primary,
+                                                ),
+                                              ),
+                                            ),
+                                          if (plan.isFeatured)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.amber.withValues(alpha: 0.18),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: const Text(
+                                                'POPULAR',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFFB45309),
+                                                ),
+                                              ),
+                                            ),
+                                          if (discountPct > 0)
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.green.withValues(alpha: 0.14),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                '$discountPct% OFF',
+                                                style: const TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF15803D),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Duration: ${plan.duration} ${plan.durationUnit.name} • ~₹${dailyRate.toStringAsFixed(0)}/day'
+                                        '${plan.gracePeriodDays > 0 ? ' • ${plan.gracePeriodDays}d grace' : ''}'
+                                        '${plan.hasSecurityDeposit && (plan.securityDepositAmount ?? 0) > 0 ? ' • +₹${plan.securityDepositAmount!.toStringAsFixed(0)} deposit' : ''}',
+                                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                                      ),
+                                      if (plan.description.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          plan.description.trim(),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '₹${plan.price.toStringAsFixed(0)}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                    ),
+                                    if (hasDiscount)
+                                      Text(
+                                        '₹${plan.originalPrice!.toStringAsFixed(0)}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: Colors.grey.shade500,
+                                          decoration: TextDecoration.lineThrough,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
                         );
                       },
                     );
@@ -4244,6 +5421,67 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         );
       },
     );
+  }
+
+  Future<void> _toggleArchiveStudent(StudentModel s) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null) return;
+    final isArchived = s.membershipStatus == MembershipStatus.archived;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        insetPadding: MediaQuery.of(ctx).size.width < 600
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 12)
+            : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        title: Text(isArchived ? 'Restore from Archive' : 'Archive Student'),
+        content: Text(
+          isArchived
+              ? 'Restore ${s.name} from the archive? You can assign a desk or renew their plan afterward.'
+              : 'Move ${s.name} to Archived? Any assigned desk will be released immediately, while payment and receipt history remain preserved.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isArchived ? 'Restore' : 'Archive'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    try {
+      if (isArchived) {
+        final now = DateTime.now();
+        final hasFuturePlan = s.planEndDate != null && s.planEndDate!.isAfter(now);
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('students')
+            .doc(s.id)
+            .update({
+          'membershipStatus': hasFuturePlan ? 'active' : 'inactive',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        await ref.read(studentRepositoryProvider).archiveStudent(libraryId, s.id);
+      }
+      ref.invalidate(studentsStreamProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isArchived ? '${s.name} restored from archive.' : '${s.name} archived & desk released.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _loadStudent();
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'student');
+      }
+    }
   }
 
   Future<void> _deleteStudent() async {
@@ -4474,6 +5712,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 _loadStudent();
               } else if (value == 'delete') {
                 _deleteStudent();
+              } else if (value == 'archive') {
+                _toggleArchiveStudent(s);
               } else if (value == 'reset_pin') {
                 _showResetPinDialog(context, s);
               }
@@ -4496,6 +5736,22 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     Icon(Icons.lock_reset_rounded, color: Color(0xFFEA580C), size: 18),
                     SizedBox(width: 8),
                     Text('Reset Security PIN'),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'archive',
+                child: Row(
+                  children: [
+                    Icon(
+                      s.membershipStatus == MembershipStatus.archived
+                          ? Icons.unarchive_rounded
+                          : Icons.archive_outlined,
+                      color: const Color(0xFF64748B),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(s.membershipStatus == MembershipStatus.archived ? 'Restore from Archive' : 'Archive Student'),
                   ],
                 ),
               ),
@@ -4544,11 +5800,23 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   labelColor: Theme.of(context).colorScheme.primary,
                   unselectedLabelColor: Colors.grey.shade600,
                   indicatorColor: Theme.of(context).colorScheme.primary,
-                  tabs: const [
-                    Tab(icon: Icon(Icons.person_outline_rounded, size: 16), text: 'Overview & Profile'),
-                    Tab(icon: Icon(Icons.receipt_long_rounded, size: 16), text: 'Payments & Dues'),
-                    Tab(icon: Icon(Icons.badge_rounded, size: 16), text: 'Documents & KYC'),
-                    Tab(icon: Icon(Icons.security_rounded, size: 16), text: 'Activity & PIN'),
+                  tabs: [
+                    Tab(
+                      icon: const Icon(Icons.person_outline_rounded, size: 16),
+                      text: AppLocalizations.of(context)?.overviewProfileTab ?? 'Overview & Profile',
+                    ),
+                    Tab(
+                      icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                      text: AppLocalizations.of(context)?.paymentsDuesTab ?? 'Payments & Dues',
+                    ),
+                    Tab(
+                      icon: const Icon(Icons.badge_rounded, size: 16),
+                      text: AppLocalizations.of(context)?.documentsKycTab ?? 'Documents & KYC',
+                    ),
+                    Tab(
+                      icon: const Icon(Icons.security_rounded, size: 16),
+                      text: AppLocalizations.of(context)?.activityPinTab ?? 'Activity & PIN',
+                    ),
                   ],
                 ),
               ),
@@ -4592,10 +5860,13 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
     await showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: 12 + MediaQuery.of(ctx).padding.bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
             Container(
@@ -4661,6 +5932,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             const SizedBox(height: 8),
           ],
         ),
+      ),
       ),
     );
   }
@@ -4889,9 +6161,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         runSpacing: 4,
                         children: [
                           Chip(
-                            label: Text(s.membershipStatus.name.toUpperCase()),
-                            backgroundColor: _getStatusColor(s.membershipStatus).withValues(alpha: 0.15),
-                            labelStyle: TextStyle(color: _getStatusColor(s.membershipStatus), fontWeight: FontWeight.bold, fontSize: 12),
+                            label: Text(s.effectiveMembershipStatus.name.toUpperCase()),
+                            backgroundColor: _getStatusColor(s.effectiveMembershipStatus).withValues(alpha: 0.15),
+                            labelStyle: TextStyle(color: _getStatusColor(s.effectiveMembershipStatus), fontWeight: FontWeight.bold, fontSize: 12),
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
@@ -4987,6 +6259,35 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               ),
                             ),
                           ),
+                          InkWell(
+                            onTap: () => _showAdjustWalletDialog(s),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.savings_outlined,
+                                    size: 13,
+                                    color: (s.walletBalance ?? 0) > 0 ? const Color(0xFF059669) : Theme.of(context).colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    (s.walletBalance ?? 0) > 0
+                                        ? 'Wallet: ₹${(s.walletBalance ?? 0).toStringAsFixed(0)} (Edit)'
+                                        : 'Set Wallet',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: (s.walletBalance ?? 0) > 0 ? const Color(0xFF059669) : Theme.of(context).colorScheme.primary,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -5059,7 +6360,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             ),
             icon: Icon(hasPlan ? Icons.autorenew_rounded : Icons.assignment_turned_in_rounded, size: 18),
             label: Text(
-              hasPlan ? 'Renew Membership' : 'Assign Plan',
+              hasPlan
+                  ? (AppLocalizations.of(context)?.renewMembershipBtn ?? 'Renew Membership')
+                  : (AppLocalizations.of(context)?.assignPlanBtn ?? 'Assign Plan'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -5102,9 +6405,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   icon: const Icon(Icons.add_circle_outline_rounded, size: 17),
-                  label: const Text(
-                    'Record Fee',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  label: Text(
+                    AppLocalizations.of(context)?.recordFeeBtn ?? 'Record Fee',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -5200,6 +6503,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           targetRole: 'student',
                           targetUserId: s.id,
                           actionRoute: '/student/home',
+                          metadata: {
+                            'studentId': s.id,
+                            'studentName': s.name,
+                          },
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (context.mounted) {
@@ -5262,16 +6569,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           ],
           _buildQuickActionPill(
             context: context,
-            icon: Icons.notifications_active_rounded,
-            label: 'In-App Alert',
-            color: const Color(0xFFD97706),
-            onTap: () => _showDirectAlertDialog(context, s),
-          ),
-          const SizedBox(width: 8),
-          _buildQuickActionPill(
-            context: context,
             icon: Icons.event_seat_rounded,
-            label: s.seatId != null && s.seatId!.isNotEmpty ? 'Change Desk' : 'Assign Desk',
+            label: s.seatId != null && s.seatId!.isNotEmpty
+                ? (AppLocalizations.of(context)?.changeDeskBtn ?? 'Change Desk')
+                : (AppLocalizations.of(context)?.assignDeskBtn ?? 'Assign Desk'),
             color: const Color(0xFF8B5CF6),
             onTap: _showAssignSeatSheet,
           ),
@@ -5293,14 +6594,6 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 ),
               );
             },
-          ),
-          const SizedBox(width: 8),
-          _buildQuickActionPill(
-            context: context,
-            icon: Icons.lock_reset_rounded,
-            label: 'Reset PIN',
-            color: const Color(0xFFEA580C),
-            onTap: () => _showResetPinDialog(context, s),
           ),
           const SizedBox(width: 8),
           _buildQuickActionPill(
@@ -5343,8 +6636,14 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
+            Cozy3DIconBadge(
+              icon: icon,
+              color: color,
+              size: 24,
+              iconSize: 13,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            const SizedBox(width: 7),
             Text(
               label,
               style: TextStyle(
@@ -5498,42 +6797,74 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade400,
-                    borderRadius: BorderRadius.circular(2),
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade400,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Membership & Safety Controls',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 20),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Row(
+                      children: [
+                        Text(
+                          'Membership & Safety Controls',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 20),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
                   ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        top: 4,
+                        bottom: 16 + MediaQuery.of(ctx).padding.bottom,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                ListTile(
+                  leading: const Icon(Icons.notifications_active_rounded, color: Color(0xFFD97706)),
+                  title: const Text('Send In-App Alert'),
+                  subtitle: const Text('Send a direct message or reminder to the student app'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showDirectAlertDialog(context, s);
+                  },
                 ),
-                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.lock_reset_rounded, color: Color(0xFFEA580C)),
+                  title: const Text('Reset Student Portal PIN'),
+                  subtitle: const Text('Clear or reset the student\'s 4-digit security lock PIN'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showResetPinDialog(context, s);
+                  },
+                ),
                 if (hasPlan && !isBlocked) ...[
                   ListTile(
                     leading: Icon(
@@ -5544,7 +6875,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     subtitle: Text(
                       isFrozen
                           ? 'Restore active membership and seat privileges'
-                          : 'Pause membership for 10+ days without losing days',
+                          : 'Pause membership for scheduled study leave without losing days',
                     ),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -5616,7 +6947,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     },
                   ),
                 ],
-              ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -5720,8 +7056,167 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildInAppAlertsHistoryCard(context, s),
+          const SizedBox(height: 16),
           _buildActivityAndPinCard(context, s),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInAppAlertsHistoryCard(BuildContext context, StudentModel s) {
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    if (libraryId.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.forum_outlined, size: 20, color: Colors.amber),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'In-App Alerts & Replies History',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => _showDirectAlertDialog(context, s),
+                  icon: const Icon(Icons.add_alert_outlined, size: 16),
+                  label: const Text('New Alert'),
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('libraries')
+                  .doc(libraryId)
+                  .collection('notifications')
+                  .where('targetUserId', isEqualTo: s.id)
+                  .snapshots()
+                  .handleError((_) {}),
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                  return const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()));
+                }
+                final alerts = (snap.data?.docs ?? [])
+                    .where((d) => (d.data()['type'] ?? '') == 'direct_message')
+                    .toList()
+                  ..sort((a, b) {
+                    DateTime parseTs(dynamic raw) {
+                      if (raw is Timestamp) return raw.toDate();
+                      if (raw is String) return DateTime.tryParse(raw) ?? DateTime(2000);
+                      return DateTime(2000);
+                    }
+                    return parseTs(b.data()['createdAt']).compareTo(parseTs(a.data()['createdAt']));
+                  });
+
+                if (alerts.isEmpty) {
+                  return Text(
+                    'No In-App Alerts sent to ${s.name.split(' ').first} yet.',
+                    style: TextStyle(fontSize: 12.5, color: theme.colorScheme.outline),
+                  );
+                }
+
+                return Column(
+                  children: alerts.map((doc) {
+                    final d = doc.data();
+                    final title = (d['title'] ?? 'Message from Library Admin').toString();
+                    final body = (d['body'] ?? '').toString();
+                    final isRead = d['read'] == true;
+                    final isEdited = d['isEdited'] == true;
+                    final lastReply = (d['lastReplyText'] ?? '').toString();
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => InAppAlertThreadSheet.show(
+                        context,
+                        libraryId: libraryId,
+                        alertId: doc.id,
+                        isAdmin: true,
+                        studentId: s.id,
+                        studentName: s.name,
+                      ),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isEdited)
+                                  Container(
+                                    margin: const EdgeInsets.only(right: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Text('Edited', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                                  ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: (isRead ? Colors.green : Colors.orange).withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    isRead ? 'Seen' : 'Unread',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: isRead ? const Color(0xFF059669) : const Color(0xFFD97706),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(body, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                            if (lastReply.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Latest reply: $lastReply',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11.5, color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tap to view replies, edit, or delete',
+                              style: TextStyle(fontSize: 10.5, color: theme.colorScheme.outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -6473,7 +7968,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             Builder(builder: (context) {
                               final daysLeft = s.daysRemaining ?? 0;
                               final color = daysLeft > 7 ? Colors.green : daysLeft > 0 ? Colors.orange : Colors.red;
-                              final label = daysLeft > 0 ? '$daysLeft days remaining' : 'Expired ${-daysLeft} days ago';
+                              final label = daysLeft > 0
+                                  ? '$daysLeft days remaining'
+                                  : (daysLeft == 0 ? 'Expires Today' : 'Expired ${-daysLeft} days ago');
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
@@ -6483,54 +7980,49 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
                               );
                             }),
-                            if ((s.walletBalance ?? 0) > 0) ...[
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.account_balance_wallet_rounded, size: 18, color: Color(0xFF059669)),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Wallet Credit Balance: ₹${s.walletBalance!.toStringAsFixed(0)}',
-                                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF047857), fontSize: 13),
-                                      ),
-                                    ),
-                                    const Text('Auto-applied on renewal', style: TextStyle(fontSize: 11, color: Color(0xFF047857), fontWeight: FontWeight.w500)),
-                                  ],
-                                ),
+                          ],
+                          if ((s.walletBalance ?? 0) > 0) ...[
+                            const SizedBox(height: 10),
+                            WalletPassbookCard(
+                              libraryId: ref.read(currentLibraryIdProvider) ?? '',
+                              studentId: s.id,
+                              currentBalance: s.walletBalance ?? 0.0,
+                              onAdjustTap: () => _showAdjustWalletDialog(s),
+                            ),
+                          ] else ...[
+                            const SizedBox(height: 8),
+                            WalletPassbookCard(
+                              libraryId: ref.read(currentLibraryIdProvider) ?? '',
+                              studentId: s.id,
+                              currentBalance: 0.0,
+                              onAdjustTap: () => _showAdjustWalletDialog(s),
+                            ),
+                          ],
+                          if (s.scheduledPlanName != null && s.scheduledPlanName!.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.amber.shade400),
                               ),
-                            ],
-                            if (s.scheduledPlanName != null && s.scheduledPlanName!.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.amber.shade400),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.schedule_rounded, size: 18, color: Colors.amber),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Scheduled Downgrade: ${s.scheduledPlanName}',
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFB45309)),
-                                      ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.schedule_rounded, size: 18, color: Colors.amber),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Scheduled Downgrade: ${s.scheduledPlanName}',
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFB45309)),
                                     ),
-                                    const Text('Takes effect on expiry', style: TextStyle(fontSize: 11, color: Color(0xFFB45309))),
-                                  ],
-                                ),
+                                  ),
+                                  const Text('Takes effect on expiry', style: TextStyle(fontSize: 11, color: Color(0xFFB45309))),
+                                ],
                               ),
-                            ],
+                            ),
+                          ],
+                          if (s.planStartDate != null && s.planEndDate != null) ...[
                             StreamBuilder<QuerySnapshot>(
                               stream: FirebaseFirestore.instance
                                   .collection('libraries')
@@ -6720,6 +8212,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               _showAdjustDueDialog(s);
                             } else if (val == 'send_ledger') {
                               _sendWhatsAppPaymentLedger(s, libraryId);
+                            } else if (val == 'sync_receipts') {
+                              _syncOrphanedReceipts(s, libraryId);
                             } else if (val == 'refresh') {
                               _loadStudent();
                             }
@@ -6763,6 +8257,16 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                   Icon(Icons.chat_rounded, color: Color(0xFF25D366), size: 18),
                                   SizedBox(width: 8),
                                   Text('Send WhatsApp Ledger Statement'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'sync_receipts',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.cleaning_services_rounded, color: Color(0xFF0284C7), size: 18),
+                                  SizedBox(width: 8),
+                                  Text('Sync & Clean Orphaned Receipts'),
                                 ],
                               ),
                             ),
@@ -6911,7 +8415,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              '₹${payment.amount.toStringAsFixed(0)} • ${payment.method}',
+                                              '₹${payment.amount.toStringAsFixed(0)} • ${payment.method == "desk_cash" ? "Pay at Desk (Cash)" : (payment.method == "bank" ? "Bank Transfer" : payment.method)}',
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 15,
@@ -7253,7 +8757,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       imageUrl: front.isNotEmpty ? front : (back.isNotEmpty ? back : ""),
                       backImageUrl: back.isNotEmpty ? back : null,
                       initialGovIdType: s.govIdType.name,
-                      initialGovIdNumber: s.govIdNumber,
+                      initialGovIdNumber: EncryptionService.safeDecryptGovId(s.govIdNumber, effectiveLibId),
                       libraryId: effectiveLibId,
                       studentId: s.id,
                       initialFilterMode: s.govIdFilterMode,
@@ -7285,7 +8789,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           imageUrl: front,
                           backImageUrl: back.isNotEmpty ? back : null,
                           initialGovIdType: s.govIdType.name,
-                          initialGovIdNumber: s.govIdNumber,
+                          initialGovIdNumber: EncryptionService.safeDecryptGovId(s.govIdNumber, effectiveLibId),
                           libraryId: effectiveLibId,
                           studentId: s.id,
                           initialFilterMode: s.govIdFilterMode,
@@ -7305,9 +8809,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: ImageService.buildImageWidget(
-                            front,
+                          child: StyledDocumentImage(
+                            imageUrl: front,
                             fit: BoxFit.cover,
+                            filterMode: s.govIdFilterMode,
+                            quarterTurns: s.govIdRotation,
+                            showWatermark: s.govIdShowWatermark ?? false,
                           ),
                         ),
                       ),
@@ -7322,7 +8829,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           imageUrl: back.isNotEmpty ? back : "",
                           backImageUrl: back,
                           initialGovIdType: s.govIdType.name,
-                          initialGovIdNumber: s.govIdNumber,
+                          initialGovIdNumber: EncryptionService.safeDecryptGovId(s.govIdNumber, effectiveLibId),
                           libraryId: effectiveLibId,
                           studentId: s.id,
                           initialFilterMode: s.govIdFilterMode,
@@ -7342,9 +8849,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: ImageService.buildImageWidget(
-                            back,
+                          child: StyledDocumentImage(
+                            imageUrl: back,
                             fit: BoxFit.cover,
+                            filterMode: s.govIdFilterMode,
+                            quarterTurns: s.govIdRotation,
+                            showWatermark: s.govIdShowWatermark ?? false,
                           ),
                         ),
                       ),
@@ -7383,6 +8893,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         ),
                         onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           try {
                             await FirebaseFirestore.instance
                                 .collection('libraries')
@@ -7396,8 +8907,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               'updatedAt': FieldValue.serverTimestamp(),
                             });
                             _loadStudent();
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                            if (context.mounted) {
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: const Text('Duplicate Back ID copy removed.'),
                                   backgroundColor: Colors.green.shade700,
@@ -7406,7 +8917,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               );
                             }
                           } catch (e) {
-                            if (mounted) {
+                            if (context.mounted) {
                               AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'document');
                             }
                           }
@@ -7663,6 +9174,103 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     );
   }
 
+  Future<void> _syncOrphanedReceipts(StudentModel s, String libraryId) async {
+    if (libraryId.isEmpty) return;
+    try {
+      final db = FirebaseFirestore.instance;
+      final paymentsSnap = await db
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('payments')
+          .where('studentId', isEqualTo: s.id)
+          .get();
+
+      final activePaymentIds = <String>{};
+      final activePaymentSignatures = <String>{};
+      for (final pDoc in paymentsSnap.docs) {
+        final pData = pDoc.data();
+        if (pData['deletedAt'] != null) continue;
+        activePaymentIds.add(pDoc.id);
+        final amt = ((pData['amount'] as num?)?.toDouble() ?? 0.0).toStringAsFixed(0);
+        final rawDate = pData['date'] ?? pData['createdAt'];
+        DateTime? dt;
+        if (rawDate is Timestamp) {
+          dt = rawDate.toDate();
+        } else if (rawDate is String) {
+          dt = DateTime.tryParse(rawDate);
+        }
+        final dayKey = dt != null ? '${dt.year}-${dt.month}-${dt.day}' : '';
+        activePaymentSignatures.add('$amt|$dayKey');
+      }
+
+      final receiptsSnap = await db
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('receipts')
+          .where('studentId', isEqualTo: s.id)
+          .get();
+
+      final batch = db.batch();
+      int cleaned = 0;
+      final nowIso = DateTime.now().toIso8601String();
+
+      for (final rDoc in receiptsSnap.docs) {
+        final rData = rDoc.data();
+        if (rData['deletedAt'] != null) continue;
+        final status = (rData['status'] ?? 'active').toString().toLowerCase();
+        if (status == 'voided' || status == 'cancelled') continue;
+
+        final linkedPaymentId = (rData['paymentId'] ?? '').toString();
+        bool matchesPayment = false;
+        if (linkedPaymentId.isNotEmpty) {
+          matchesPayment = activePaymentIds.contains(linkedPaymentId);
+        } else {
+          final amt = ((rData['amount'] as num?)?.toDouble() ?? 0.0).toStringAsFixed(0);
+          final rawDate = rData['createdAt'];
+          DateTime? dt;
+          if (rawDate is Timestamp) {
+            dt = rawDate.toDate();
+          } else if (rawDate is String) {
+            dt = DateTime.tryParse(rawDate);
+          }
+          final dayKey = dt != null ? '${dt.year}-${dt.month}-${dt.day}' : '';
+          matchesPayment = activePaymentSignatures.contains('$amt|$dayKey');
+        }
+
+        if (!matchesPayment) {
+          batch.update(rDoc.reference, {
+            'status': 'voided',
+            'deletedAt': nowIso,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          cleaned++;
+        }
+      }
+
+      if (cleaned > 0) {
+        await batch.commit();
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              cleaned > 0
+                  ? 'Cleaned $cleaned orphaned receipt(s) — Student portal synced! ✅'
+                  : 'All receipts already match active payment records.',
+            ),
+            backgroundColor: cleaned > 0 ? const Color(0xFF059669) : const Color(0xFF0284C7),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'receipt');
+      }
+    }
+  }
+
   Future<void> _sendWhatsAppPaymentLedger(StudentModel s, String libraryId) async {
     final phone = s.phone.replaceAll(RegExp(r'\D'), '');
     if (phone.isEmpty) {
@@ -7746,16 +9354,21 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
                 child: Row(
@@ -7770,7 +9383,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           Text(
-                            '₹${payment.amount.toStringAsFixed(0)} • ${payment.method} • ${DateFormat.yMMMd().format(payment.date)}',
+                            '₹${payment.amount.toStringAsFixed(0)} • ${payment.method == "desk_cash" ? "Pay at Desk (Cash)" : (payment.method == "bank" ? "Bank Transfer" : payment.method)} • ${DateFormat.yMMMd().format(payment.date)}',
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
                           ),
                           if (displayReceiptNum != null)
@@ -7849,6 +9462,15 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 ),
               ],
               const Divider(height: 24),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    top: 4,
+                    bottom: 16 + MediaQuery.of(ctx).padding.bottom,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
 
               // 0. Adjust Student Due Balance
               ListTile(
@@ -8103,6 +9725,44 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           .doc(payment.id)
                           .update({'status': PaymentStatus.voided.name, 'updatedAt': FieldValue.serverTimestamp()});
 
+                      // Sync: also void any linked receipts for this payment (by paymentId or payment.receiptId)
+                      final receiptsCol = FirebaseFirestore.instance
+                          .collection('libraries')
+                          .doc(libraryId)
+                          .collection('receipts');
+                      final linkedReceipts = await receiptsCol.where('paymentId', isEqualTo: payment.id).get();
+                      final voidedIds = <String>{};
+                      for (final rDoc in linkedReceipts.docs) {
+                        voidedIds.add(rDoc.id);
+                        await rDoc.reference.update({
+                          'status': 'voided',
+                          'voidReason': 'Payment voided by admin',
+                          'updatedAt': FieldValue.serverTimestamp(),
+                        });
+                      }
+                      if (payment.receiptId != null &&
+                          payment.receiptId!.isNotEmpty &&
+                          !voidedIds.contains(payment.receiptId)) {
+                        final rSnap = await receiptsCol.doc(payment.receiptId!).get();
+                        if (rSnap.exists) {
+                          await rSnap.reference.update({
+                            'status': 'voided',
+                            'voidReason': 'Payment voided by admin',
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          });
+                        }
+                      }
+
+                      if (payment.amount > 0) {
+                        ReceiptRepository.applyRevenueAggregateDelta(
+                          FirebaseFirestore.instance,
+                          libraryId,
+                          amountDelta: -payment.amount,
+                          paymentsDelta: -1,
+                          referenceDate: payment.date,
+                        ).ignore();
+                      }
+
                       // If student had pending balance, restore it
                       final newDue = (s.pendingDueBalance ?? 0.0) + payment.amount;
                       await FirebaseFirestore.instance
@@ -8113,11 +9773,19 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           .update({'pendingDueBalance': newDue, 'updatedAt': FieldValue.serverTimestamp()});
 
                       AuditLogger().log(
-                        action: AuditAction.deleted,
+                        action: AuditAction.voided,
                         entityType: AuditEntity.payment,
                         libraryId: libraryId,
                         entityId: payment.id,
-                        details: {'voidedAmount': payment.amount, 'studentId': s.id},
+                        entityName: s.name,
+                        summary: 'Voided ₹${payment.amount.toStringAsFixed(0)} payment for ${s.name}',
+                        details: {
+                          'event': 'payment_voided',
+                          'studentName': s.name,
+                          'studentId': s.id,
+                          'voidedAmount': payment.amount,
+                          'method': payment.method,
+                        },
                       ).ignore();
 
                       if (context.mounted) {
@@ -8137,19 +9805,50 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 subtitle: const Text('Removes payment and stores in Recycle Bin for 30 days'),
                 onTap: () async {
                   Navigator.pop(ctx);
+                  bool revertValidity = s.planEndDate != null;
                   final confirm = await showDialog<bool>(
                     context: context,
-                    builder: (c) => AlertDialog(
-                      title: const Text('Move Payment to Recycle Bin?'),
-                      content: Text('Are you sure you want to delete this ₹${payment.amount.toStringAsFixed(0)} payment? It will be stored in the Recycle Bin and can be restored anytime within 30 days.'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                        FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                          onPressed: () => Navigator.pop(c, true),
-                          child: const Text('Move to Bin'),
+                    builder: (c) => StatefulBuilder(
+                      builder: (c, setDlg) => AlertDialog(
+                        title: const Text('Move Payment to Recycle Bin?'),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Are you sure you want to delete this ₹${payment.amount.toStringAsFixed(0)} payment? It will be stored in the Recycle Bin and can be restored anytime within 30 days.'),
+                            if (s.planEndDate != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.amber.shade600),
+                                ),
+                                child: Text(
+                                  'Warning: Student validity is currently till ${DateFormat('dd MMM yyyy').format(s.planEndDate!)}.',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                                ),
+                              ),
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: revertValidity,
+                                onChanged: (v) => setDlg(() => revertValidity = v ?? false),
+                                title: const Text('Revert validity to previous active receipt', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                subtitle: const Text('Clears unpaid extension if no active receipts remain', style: TextStyle(fontSize: 11)),
+                              ),
+                            ],
+                          ],
                         ),
-                      ],
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('Move to Bin'),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                   if (confirm == true) {
@@ -8186,7 +9885,39 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         .doc(payment.id);
                     batch.delete(payRef);
 
-                    // If active payment is deleted, restore due balance on student
+                    // Sync: also soft-delete & void any linked receipts for this payment (by paymentId or payment.receiptId)
+                    final receiptsCol = FirebaseFirestore.instance
+                        .collection('libraries')
+                        .doc(libraryId)
+                        .collection('receipts');
+                    final linkedReceipts = await receiptsCol.where('paymentId', isEqualTo: payment.id).get();
+                    final deletedRecIds = <String>{};
+                    for (final rDoc in linkedReceipts.docs) {
+                      deletedRecIds.add(rDoc.id);
+                      batch.update(rDoc.reference, {
+                        'status': 'voided',
+                        'isDeleted': true,
+                        'deletedAt': FieldValue.serverTimestamp(),
+                        'voidReason': 'Payment moved to recycle bin',
+                        'updatedAt': FieldValue.serverTimestamp(),
+                      });
+                    }
+                    if (payment.receiptId != null &&
+                        payment.receiptId!.isNotEmpty &&
+                        !deletedRecIds.contains(payment.receiptId)) {
+                      final rSnap = await receiptsCol.doc(payment.receiptId!).get();
+                      if (rSnap.exists) {
+                        batch.update(rSnap.reference, {
+                          'status': 'voided',
+                          'isDeleted': true,
+                          'deletedAt': FieldValue.serverTimestamp(),
+                          'voidReason': 'Payment moved to recycle bin',
+                          'updatedAt': FieldValue.serverTimestamp(),
+                        });
+                      }
+                    }
+
+                    // If active payment is deleted, restore due balance on student & decrement revenue aggregate
                     if (payment.status != PaymentStatus.voided &&
                         payment.status != PaymentStatus.refunded &&
                         payment.status != PaymentStatus.cancelled) {
@@ -8200,16 +9931,72 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         'pendingDueBalance': newDue,
                         'updatedAt': FieldValue.serverTimestamp(),
                       });
+                      if (payment.amount > 0) {
+                        ReceiptRepository.addRevenueAggregateToBatch(
+                          batch,
+                          FirebaseFirestore.instance,
+                          libraryId,
+                          amountDelta: -payment.amount,
+                          paymentsDelta: -1,
+                          referenceDate: payment.date,
+                        );
+                      }
                     }
 
                     await batch.commit();
+
+                    if (revertValidity) {
+                      try {
+                        final remSnap = await FirebaseFirestore.instance
+                            .collection('libraries')
+                            .doc(libraryId)
+                            .collection('receipts')
+                            .where('studentId', isEqualTo: s.id)
+                            .get();
+                        final activeReceipts = remSnap.docs
+                            .map((d) => ReceiptModel.fromJson({...d.data(), 'id': d.id}))
+                            .where((r) =>
+                                r.deletedAt == null &&
+                                r.status != ReceiptStatus.voided &&
+                                r.customFields['isRefund'] != true)
+                            .toList()
+                          ..sort((a, b) => b.validTo.compareTo(a.validTo));
+                        final stuRef = FirebaseFirestore.instance
+                            .collection('libraries')
+                            .doc(libraryId)
+                            .collection('students')
+                            .doc(s.id);
+                        if (activeReceipts.isNotEmpty) {
+                          final latest = activeReceipts.first;
+                          await stuRef.update({
+                            'planStartDate': Timestamp.fromDate(latest.validFrom),
+                            'planEndDate': Timestamp.fromDate(latest.validTo),
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          });
+                        } else {
+                          await stuRef.update({
+                            'planStartDate': FieldValue.delete(),
+                            'planEndDate': FieldValue.delete(),
+                            'membershipStatus': MembershipStatus.inactive.name,
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          });
+                        }
+                      } catch (_) {}
+                    }
 
                     AuditLogger().log(
                       action: AuditAction.deleted,
                       entityType: AuditEntity.payment,
                       libraryId: libraryId,
                       entityId: payment.id,
-                      details: {'amount': payment.amount, 'studentId': s.id},
+                      entityName: s.name,
+                      summary: 'Deleted ₹${payment.amount.toStringAsFixed(0)} payment record for ${s.name}',
+                      details: {
+                        'studentName': s.name,
+                        'studentId': s.id,
+                        'amount': payment.amount,
+                        'method': payment.method,
+                      },
                     ).ignore();
 
                     if (context.mounted) {
@@ -8223,10 +10010,15 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   }
                 },
               ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ),
+    ),
     );
   }
 }

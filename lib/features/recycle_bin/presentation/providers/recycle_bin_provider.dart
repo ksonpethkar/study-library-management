@@ -11,7 +11,7 @@ final recycleBinRepositoryProvider = Provider<RecycleBinRepository>((ref) {
 final recycleBinStreamProvider = StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream<List<Map<String, dynamic>>>.value([]).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance

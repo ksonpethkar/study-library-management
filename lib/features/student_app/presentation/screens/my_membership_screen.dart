@@ -21,6 +21,9 @@ import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/features/student_app/presentation/widgets/silent_reception_help_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
+import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/l10n/app_localizations.dart';
+import 'package:study_library/core/widgets/wallet_passbook_card.dart';
 
 class MyMembershipScreen extends ConsumerWidget {
   const MyMembershipScreen({super.key});
@@ -40,7 +43,7 @@ class MyMembershipScreen extends ConsumerWidget {
           tooltip: 'Back to Home',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('My Membership'),
+        title: Text(AppLocalizations.of(context)?.myMembership ?? 'My Membership'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -55,7 +58,7 @@ class MyMembershipScreen extends ConsumerWidget {
                     Icon(Icons.badge_outlined, size: 72, color: theme.colorScheme.outline),
                     const SizedBox(height: 16),
                     Text(
-                      'No Active Membership Found',
+                      AppLocalizations.of(context)?.noActiveMembershipFound ?? 'No Active Membership Found',
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
@@ -80,19 +83,19 @@ class MyMembershipScreen extends ConsumerWidget {
                           return Card(
                             child: Padding(
                               padding: const EdgeInsets.all(16),
-                              child: Column(children: const [
-                                Icon(Icons.hourglass_top_rounded, color: Colors.orange, size: 48),
-                                SizedBox(height: 8),
-                                Text('Request Pending', style: TextStyle(fontWeight: FontWeight.bold)),
-                                SizedBox(height: 4),
-                                Text('Your seat request is waiting for admin approval.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                              child: Column(children: [
+                                const Icon(Icons.hourglass_top_rounded, color: Colors.orange, size: 48),
+                                const SizedBox(height: 8),
+                                Text(AppLocalizations.of(context)?.requestPending ?? 'Request Pending', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 4),
+                                Text(AppLocalizations.of(context)?.seatRequestWaitingApproval ?? 'Your seat request is waiting for admin approval.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
                               ]),
                             ),
                           );
                         }
                         return FilledButton.icon(
                           icon: const Icon(Icons.app_registration_rounded),
-                          label: const Text('Register for Seat'),
+                          label: Text(AppLocalizations.of(context)?.registerForSeat ?? 'Register for Seat'),
                           onPressed: () => context.push(Routes.studentRegister),
                         );
                       },
@@ -105,9 +108,15 @@ class MyMembershipScreen extends ConsumerWidget {
 
           // Match plan
           final plans = plansAsync.value ?? [];
-          final currentPlan = plans.where((p) => p.id == student.planId).firstOrNull;
-          final planName = currentPlan?.displayName ?? (student.planId != null ? 'Study Plan' : 'No Plan Assigned');
-          final planPrice = currentPlan != null ? '₹${currentPlan.price.toStringAsFixed(0)}' : '';
+          final isCustomPlan = student.planId == 'custom';
+          final currentPlan = isCustomPlan ? null : plans.where((p) => p.id == student.planId).firstOrNull;
+          final planName = isCustomPlan
+              ? (student.customPlanName?.isNotEmpty == true ? student.customPlanName! : 'Custom Plan')
+              : (currentPlan?.displayName ?? (student.planId != null ? 'Study Plan' : 'No Plan Assigned'));
+          final resolvedFee = isCustomPlan ? student.customPlanFee : currentPlan?.price;
+          final planPrice = resolvedFee != null && resolvedFee > 0
+              ? '₹${resolvedFee.toStringAsFixed(0)}'
+              : '';
           final baseMonthly = PlanCalculatorService.getBaseMonthlyPrice(plans);
           final origPrice = currentPlan?.getEffectiveOriginalPrice(baseMonthlyPrice: baseMonthly);
           final discPercent = currentPlan?.getDiscountPercent(baseMonthlyPrice: baseMonthly);
@@ -135,11 +144,12 @@ class MyMembershipScreen extends ConsumerWidget {
               ? (daysRemaining / totalDays).clamp(0.0, 1.0)
               : 0.0;
 
-          final isPaymentPending = student.planEndDate == null ||
+          final isBlocked = student.effectiveMembershipStatus == MembershipStatus.blocked;
+          final isPaymentPending = !isBlocked && (student.planEndDate == null ||
               student.effectiveMembershipStatus == MembershipStatus.inactive ||
-              student.effectiveMembershipStatus == MembershipStatus.pending;
-          final isExpired = !isPaymentPending && student.isExpired;
-          final isExpiringSoon = !isPaymentPending && !isExpired && daysRemaining <= 5;
+              student.effectiveMembershipStatus == MembershipStatus.pending);
+          final isExpired = !isBlocked && !isPaymentPending && student.isExpired;
+          final isExpiringSoon = !isBlocked && !isPaymentPending && !isExpired && daysRemaining <= 5;
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -329,14 +339,14 @@ class MyMembershipScreen extends ConsumerWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: isExpired
+                                    color: (isBlocked || isExpired)
                                         ? const Color(0xFFEF4444).withValues(alpha: 0.2)
                                         : (isPaymentPending || isExpiringSoon
                                             ? const Color(0xFFF59E0B).withValues(alpha: 0.2)
                                             : const Color(0xFF10B981).withValues(alpha: 0.2)),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: isExpired
+                                      color: (isBlocked || isExpired)
                                           ? const Color(0xFFEF4444).withValues(alpha: 0.4)
                                           : (isPaymentPending || isExpiringSoon
                                               ? const Color(0xFFF59E0B).withValues(alpha: 0.4)
@@ -349,21 +359,31 @@ class MyMembershipScreen extends ConsumerWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          isExpired
-                                              ? Icons.cancel_rounded
-                                              : (isPaymentPending ? Icons.schedule_rounded : Icons.hourglass_bottom_rounded),
+                                          isBlocked
+                                              ? Icons.block_rounded
+                                              : (isExpired
+                                                  ? Icons.cancel_rounded
+                                                  : (isPaymentPending ? Icons.schedule_rounded : Icons.hourglass_bottom_rounded)),
                                           size: 13,
-                                          color: isExpired
+                                          color: (isBlocked || isExpired)
                                               ? const Color(0xFFFCA5A5)
                                               : (isPaymentPending || isExpiringSoon ? const Color(0xFFFCD34D) : const Color(0xFF6EE7B7)),
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          isExpired
-                                              ? 'Expired'
-                                              : (isPaymentPending ? 'Payment Pending' : (daysRemaining == 1 ? '1 Day Left' : '$daysRemaining Days Left')),
+                                          isBlocked
+                                              ? 'Blocked'
+                                              : (isExpired
+                                                  ? 'Expired'
+                                                  : (isPaymentPending
+                                                      ? 'Payment Pending'
+                                                      : (daysRemaining < 0
+                                                          ? 'Grace (${daysRemaining.abs()}d Past)'
+                                                          : (daysRemaining == 0
+                                                              ? 'Expires Today'
+                                                              : (daysRemaining == 1 ? '1 Day Left' : '$daysRemaining Days Left'))))),
                                           style: TextStyle(
-                                            color: isExpired
+                                            color: (isBlocked || isExpired)
                                                 ? const Color(0xFFFCA5A5)
                                                 : (isPaymentPending || isExpiringSoon ? const Color(0xFFFCD34D) : const Color(0xFF6EE7B7)),
                                             fontWeight: FontWeight.w800,
@@ -390,6 +410,46 @@ class MyMembershipScreen extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 18),
+
+                      if ((student.walletBalance ?? 0) > 0) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.account_balance_wallet_rounded, size: 16, color: Color(0xFF34D399)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Wallet Credit Balance: ₹${student.walletBalance!.toStringAsFixed(0)}',
+                                  style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 12, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              const Text(
+                                'For next renewal',
+                                style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        WalletPassbookCard(
+                          libraryId: ref.read(currentLibraryIdProvider) ?? '',
+                          studentId: student.id,
+                          currentBalance: student.walletBalance ?? 0.0,
+                        ),
+                        const SizedBox(height: 14),
+                      ] else ...[
+                        WalletPassbookCard(
+                          libraryId: ref.read(currentLibraryIdProvider) ?? '',
+                          studentId: student.id,
+                          currentBalance: 0.0,
+                        ),
+                      ],
 
                       // Progress Bar with Gradient & Labels
                       Row(
@@ -441,19 +501,25 @@ class MyMembershipScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Assigned Desk', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+                                Text(AppLocalizations.of(context)?.assignedDesk ?? 'Assigned Desk', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
                                     const Icon(Icons.chair_rounded, size: 12, color: Color(0xFF10B981)),
                                     const SizedBox(width: 4),
                                     Expanded(
-                                      child: Text(
-                                        (student.seatId != null && student.seatId!.isNotEmpty)
-                                            ? SeatHelper.formatSeatLabel(seatId: student.seatId)
-                                            : 'Auto Allocated',
-                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                                        overflow: TextOverflow.ellipsis,
+                                      child: Builder(
+                                        builder: (context) {
+                                          final sections = ref.watch(sectionsProvider).value ?? [];
+                                          final section = sections.where((s) => s.id == student.sectionId).firstOrNull;
+                                          return Text(
+                                            (student.seatId != null && student.seatId!.isNotEmpty)
+                                                ? SeatHelper.formatSeatLabel(seatId: student.seatId, cols: section?.cols)
+                                                : 'Auto Allocated',
+                                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                            overflow: TextOverflow.ellipsis,
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],
@@ -469,12 +535,12 @@ class MyMembershipScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: const Color(0xFF334155)),
                             ),
-                            child: const Column(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Study Access', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
-                                SizedBox(height: 2),
-                                Row(
+                                Text(AppLocalizations.of(context)?.studyAccess ?? 'Study Access', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+                                const SizedBox(height: 2),
+                                const Row(
                                   children: [
                                     Icon(Icons.all_inclusive_rounded, size: 12, color: Color(0xFF818CF8)),
                                     SizedBox(width: 4),
@@ -509,7 +575,7 @@ class MyMembershipScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Environment', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
+                                Text(AppLocalizations.of(context)?.environmentLabel ?? 'Environment', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10)),
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
@@ -806,10 +872,10 @@ class MyMembershipScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Payment History', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(AppLocalizations.of(context)?.paymentHistory ?? 'Payment History', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                     TextButton(
                       onPressed: () => context.push(Routes.studentReceipts),
-                      child: const Text('View All Receipts'),
+                      child: Text(AppLocalizations.of(context)?.viewAllReceipts ?? 'View All Receipts'),
                     ),
                   ],
                 ),
@@ -942,8 +1008,8 @@ class MyMembershipScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                   onTap: isWifi
                       ? () {
-                          final ssid = library?.effectiveWifiSsid ?? 'Cozy Corner 5G';
-                          final pass = library?.effectiveWifiPassword ?? 'Study@Cozy2026';
+                          final ssid = library?.effectiveWifiSsid ?? 'Library Wi-Fi';
+                          final pass = library?.effectiveWifiPassword ?? 'Library@2026';
                           HapticFeedback.mediumImpact();
                           Clipboard.setData(ClipboardData(text: pass));
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -1492,6 +1558,7 @@ class _StudentTransactionsSection extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

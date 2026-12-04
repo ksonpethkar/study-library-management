@@ -13,6 +13,7 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BiometricLockScreen extends ConsumerStatefulWidget {
@@ -107,6 +108,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
     if (!isAdmin && authUser != null) {
       try {
         final prefs = await SharedPreferences.getInstance();
+        if (!mounted) return;
         final currentStudent = ref.read(currentStudentProvider).value;
         String? targetDocId = currentStudent?.id;
         targetDocId ??= prefs.getString('cached_student_doc_id_${libraryId}_${authUser.uid}');
@@ -118,9 +120,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
               .collection('students')
               .doc(targetDocId)
               .get();
-          if (doc.exists && doc.data() != null) {
+          final docData = doc.data();
+          if (doc.exists && docData != null) {
             _resolvedStudentDocId = doc.id;
-            final name = doc.data()!['name'] as String?;
+            final name = docData['name']?.toString();
             if (name != null && name.isNotEmpty && mounted) {
               setState(() => _loadedStudentName = name);
             }
@@ -181,6 +184,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
       } catch (_) {}
     }
 
+    if (!mounted) return;
     final activeStudentDocId = _resolvedStudentDocId ?? ref.read(currentStudentProvider).value?.id;
     if (!isAdmin && activeStudentDocId != null && activeStudentDocId.isNotEmpty) {
       _subscribeToLiveSecurityUpdates(libraryId, activeStudentDocId);
@@ -220,7 +224,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
           }
         });
       }
-    });
+    }, onError: (_) {});
   }
 
   Future<void> _handleAdminResetDetected() async {
@@ -1559,38 +1563,65 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: _isAdminLock
-                              ? Colors.amber.shade100
-                              : theme.colorScheme.primaryContainer,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _isAdminLock ? Icons.admin_panel_settings_rounded : Icons.lock_person_rounded,
-                          size: 38,
-                          color: _isAdminLock ? Colors.amber.shade900 : theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        _isAdminLock ? 'Admin Console Locked' : 'Student Pass Locked',
-                        style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _isAdminLock
-                            ? 'Master PIN required for library administration'
-                            : 'Personal security pass lock for $_studentName',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline),
-                      ),
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Builder(
+                    builder: (context) {
+                      final isWide = MediaQuery.of(context).size.width >= 600;
+                      final l10n = AppLocalizations.of(context);
+                      return Container(
+                        padding: isWide
+                            ? const EdgeInsets.symmetric(horizontal: 32, vertical: 32)
+                            : EdgeInsets.zero,
+                        decoration: isWide
+                            ? BoxDecoration(
+                                color: theme.colorScheme.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              )
+                            : null,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                color: _isAdminLock
+                                    ? Colors.amber.shade100
+                                    : theme.colorScheme.primaryContainer,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                _isAdminLock ? Icons.admin_panel_settings_rounded : Icons.lock_person_rounded,
+                                size: 38,
+                                color: _isAdminLock ? Colors.amber.shade900 : theme.colorScheme.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Text(
+                              _isAdminLock
+                                  ? (l10n?.adminConsoleLocked ?? 'Admin Console Locked')
+                                  : (l10n?.studentPassLocked ?? 'Student Pass Locked'),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _isAdminLock
+                                  ? (l10n?.masterPinRequiredSub ?? 'Master PIN required for library administration')
+                                  : 'Personal security pass lock for $_studentName',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline),
+                            ),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -1752,13 +1783,23 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                           side: BorderSide(color: theme.colorScheme.outline.withValues(alpha: 0.4)),
                         ),
                         icon: const Icon(Icons.logout_rounded, size: 17),
-                        label: const Text(
-                          'Sign Out / Switch Account',
-                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        label: Text(
+                          AppLocalizations.of(context)?.signOutSwitchAccount ?? 'Sign Out / Switch Account',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         onPressed: () async {
                           await ref.read(authRepositoryProvider).signOut();
                           BiometricService.markUnlocked();
+                          InactivityLockService.setLocked(false);
+                          try {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.remove('cached_current_user_role');
+                            await prefs.remove('persisted_role');
+                            await prefs.remove('persisted_uid');
+                            await prefs.remove('last_active_route');
+                          } catch (_) {}
+                          if (!mounted) return;
+                          ref.invalidate(userRoleProvider);
                           if (context.mounted) {
                             context.go(Routes.login);
                           }
@@ -1772,14 +1813,21 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.verified_user_outlined, size: 16),
                           label: Text(
-                            _isVerifying ? 'Verifying with Google...' : 'Forgot PIN? Verify via Google Account',
+                            _isVerifying
+                                ? (AppLocalizations.of(context)?.verifyingWithGoogle ?? 'Verifying with Google...')
+                                : (AppLocalizations.of(context)?.forgotPinGoogle ?? 'Forgot PIN? Verify via Google'),
+                            textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                           ),
                           onPressed: _isVerifying ? null : _handleStudentGoogleReAuth,
                         ),
                         TextButton.icon(
                           icon: const Icon(Icons.support_agent_rounded, size: 15),
-                          label: const Text('Or Ask Reception / Admin to Reset', style: TextStyle(fontSize: 11.5)),
+                          label: Text(
+                            AppLocalizations.of(context)?.askReceptionResetPin ?? 'Or Ask Reception / Admin to Reset',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
                           onPressed: () => _showForgotPinDialog(context),
                         ),
                       ] else ...[
@@ -1789,7 +1837,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                               ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.lock_reset_rounded, size: 16),
                           label: Text(
-                            _isVerifying ? 'Verifying with Google...' : 'Forgot Master PIN? Verify via Google Account',
+                            _isVerifying
+                                ? (AppLocalizations.of(context)?.verifyingWithGoogle ?? 'Verifying with Google...')
+                                : (AppLocalizations.of(context)?.forgotMasterPinGoogle ?? 'Forgot Master PIN? Verify via Google'),
+                            textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                           ),
                           onPressed: _isVerifying ? null : _handleAdminGoogleReAuth,
@@ -1797,13 +1848,16 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                       ],
                     ],
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
       ),
-    );
+    ),
+  ),
+),
+);
   }
 
   void _showForgotPinDialog(BuildContext context) {

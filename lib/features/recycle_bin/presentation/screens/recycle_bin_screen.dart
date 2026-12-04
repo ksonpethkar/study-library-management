@@ -7,6 +7,7 @@ import 'package:study_library/core/widgets/empty_state_widget.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 
@@ -180,11 +181,11 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
         }
       }
 
-      // If restoring an active payment, reduce student pending dues & sync revenue aggregate
+      // If restoring an active payment, reduce student pending dues, sync revenue aggregate & restore linked receipt
       if (type == 'payment') {
-        final amt = (data['amount'] as num?)?.toDouble() ?? 0.0;
-        final studentId = data['studentId'] as String?;
-        final payStatus = (data['status'] as String? ?? '').toLowerCase();
+        final amt = (restoreData['amount'] as num?)?.toDouble() ?? (data['amount'] as num?)?.toDouble() ?? 0.0;
+        final studentId = (restoreData['studentId'] ?? data['studentId']) as String?;
+        final payStatus = (restoreData['status'] ?? data['status'] ?? '').toString().toLowerCase();
         if (amt > 0 && payStatus != 'voided' && payStatus != 'cancelled' && payStatus != 'refunded') {
           restoreData['aggregateSyncedByClient'] = true;
           batch.set(targetRef, restoreData, SetOptions(merge: true));
@@ -197,6 +198,36 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
             referenceDate: restoreData['date'] ?? restoreData['createdAt'],
           );
         }
+        // Unvoid/restore linked receipt(s)
+        try {
+          final receiptsCol = FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('receipts');
+          final linkedByPay = await receiptsCol.where('paymentId', isEqualTo: docId).get();
+          for (final rDoc in linkedByPay.docs) {
+            batch.update(rDoc.reference, {
+              'status': 'active',
+              'isDeleted': false,
+              'deletedAt': FieldValue.delete(),
+              'voidReason': FieldValue.delete(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+          }
+          final directRecId = (restoreData['receiptId'] ?? '').toString();
+          if (directRecId.isNotEmpty) {
+            final rSnap = await receiptsCol.doc(directRecId).get();
+            if (rSnap.exists) {
+              batch.update(rSnap.reference, {
+                'status': 'active',
+                'isDeleted': false,
+                'deletedAt': FieldValue.delete(),
+                'voidReason': FieldValue.delete(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        } catch (_) {}
         if (amt > 0 && studentId != null && studentId.isNotEmpty && payStatus != 'voided' && payStatus != 'refunded') {
           try {
             final sDoc = await FirebaseFirestore.instance
@@ -428,9 +459,9 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
               tooltip: 'Back',
               onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
             ),
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('Recycle Bin'),
+              child: Text(AppLocalizations.of(context)?.recycleBinTitle ?? 'Recycle Bin'),
             ),
           ),
           body: const Center(child: Text('Library not loaded')),
@@ -477,9 +508,9 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
               tooltip: 'Back',
               onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
             ),
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('Recycle Bin'),
+              child: Text(AppLocalizations.of(context)?.recycleBinTitle ?? 'Recycle Bin'),
             ),
           actions: [
             TextButton.icon(

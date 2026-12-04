@@ -1,7 +1,7 @@
 import 'dart:typed_data';
-import 'pdf_helper_stub.dart' show PdfRasterResult;
+import 'pdf_raster_result.dart';
 import 'pdf_helper_stub.dart' if (dart.library.js_interop) 'pdf_helper_web.dart';
-export 'pdf_helper_stub.dart' show PdfRasterResult;
+export 'pdf_raster_result.dart' show PdfRasterResult;
 
 /// Cross-platform PDF unlocker, text extractor, and page-to-JPEG rasterizer.
 class PdfHelper {

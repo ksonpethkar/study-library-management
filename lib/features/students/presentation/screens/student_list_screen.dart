@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -22,7 +23,13 @@ import 'package:study_library/features/requests/presentation/screens/request_det
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
+import 'package:study_library/services/message_template_service.dart';
+import 'package:study_library/services/app_notification_service.dart';
+import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/core/providers/library_provider.dart';
 
 enum StudentSortOrder {
   recent,
@@ -42,6 +49,9 @@ class StudentListScreen extends ConsumerStatefulWidget {
 
 class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   String _searchQuery = '';
+  Map<String, dynamic>? _graceSettings;
+  int _graceDaysFor(StudentModel s) =>
+      AppDateUtils.resolveGraceDays(_graceSettings, planId: s.planId);
   final _searchController = TextEditingController();
   List<StudentModel>? _searchResults;
   bool _isSearching = false;
@@ -49,6 +59,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   String _selectedFilter = 'All';
   StudentSortOrder _selectedSortOrder = StudentSortOrder.recent;
   Set<String> _selectedStudentIds = {};
+  List<StudentModel> _lastFilteredStudents = [];
+  final ValueNotifier<int> _edgeFabCollapseNotifier = ValueNotifier<int>(0);
   final Set<String> _swipeThresholdReached = {};
   bool _isSelectionMode = false;
   String? _desktopSelectedStudentId;
@@ -97,8 +109,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return true;
       case 'Due Soon':
         // Students in grace period are immediately due for renewal
-        if (s.membershipStatus == MembershipStatus.grace) return true;
-        if (s.membershipStatus != MembershipStatus.active) return false;
+        final effStatus = s.effectiveStatusWithGrace(_graceDaysFor(s));
+        if (effStatus == MembershipStatus.grace) return true;
+        if (effStatus != MembershipStatus.active) return false;
         final e = s.planEndDate;
         if (e == null) return false;
         // Include active students expiring within next 14 days
@@ -109,17 +122,20 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       case 'At Risk':
         return s.isAtChurnRisk;
       case 'Active':
-        return s.membershipStatus == MembershipStatus.active;
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.active;
       case 'Expired':
-        return s.membershipStatus == MembershipStatus.expired;
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.expired;
       case 'Grace':
-        return s.membershipStatus == MembershipStatus.grace;
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.grace;
       case 'Pending':
-        return s.membershipStatus == MembershipStatus.pending;
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.pending;
       case 'Archived':
-        return s.membershipStatus == MembershipStatus.archived || s.membershipStatus == MembershipStatus.blocked;
+        final eff = s.effectiveStatusWithGrace(_graceDaysFor(s));
+        return eff == MembershipStatus.archived ||
+            eff == MembershipStatus.blocked ||
+            eff == MembershipStatus.inactive;
       default:
-        return s.membershipStatus.name.toLowerCase() == filter.toLowerCase();
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)).name.toLowerCase() == filter.toLowerCase();
     }
   }
 
@@ -166,6 +182,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    _edgeFabCollapseNotifier.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -399,21 +416,34 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: _isSelectionMode 
-            ? Text('${_selectedStudentIds.length} Selected') 
-            : const Text('Students'),
+        title: _isSelectionMode
+            ? Text('${_selectedStudentIds.length} Selected')
+            : Text(AppLocalizations.of(context)?.navStudents ?? 'Students'),
         actions: [
           if (!_isSelectionMode) ...[
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.sizeOf(context).width < 430 ? 10 : 12,
+                  vertical: 6,
+                ),
               ),
               icon: const Icon(Icons.person_add_rounded, size: 17),
-              label: const Text('Add Student', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              label: Text(
+                MediaQuery.sizeOf(context).width < 430
+                    ? 'Add'
+                    : (AppLocalizations.of(context)?.addStudent ?? 'Add Student'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
               onPressed: () => _navigateToAddStudent(context),
             ),
             const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.checklist_rounded),
+              tooltip: 'Select Students (Bulk Actions)',
+              onPressed: () => setState(() => _isSelectionMode = true),
+            ),
             IconButton(
               icon: const Icon(Icons.refresh_rounded),
               tooltip: 'Refresh',
@@ -427,44 +457,36 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             const SizedBox(width: 8),
           ],
           if (_isSelectionMode) ...[
-            IconButton(
-              icon: const Icon(Icons.person_off_outlined),
-              tooltip: 'Deactivate selected',
-              onPressed: _bulkDeactivate,
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit_calendar_rounded),
-              tooltip: 'Adjust Admission Date',
-              onPressed: _bulkAdjustAdmissionDate,
-            ),
-            IconButton(
-              icon: const Icon(Icons.download_outlined),
-              tooltip: 'Export selected as CSV',
-              onPressed: _bulkExportCsv,
-            ),
-            IconButton(
-              icon: const Icon(Icons.campaign_outlined),
-              tooltip: 'Send announcement',
-              onPressed: _bulkAnnounce,
-            ),
-            IconButton(
-              icon: const Icon(Icons.select_all_rounded),
-              tooltip: 'Select All',
+            TextButton.icon(
+              icon: Icon(
+                _lastFilteredStudents.isNotEmpty &&
+                        _lastFilteredStudents.every((s) => _selectedStudentIds.contains(s.id))
+                    ? Icons.deselect_rounded
+                    : Icons.select_all_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _lastFilteredStudents.isNotEmpty &&
+                        _lastFilteredStudents.every((s) => _selectedStudentIds.contains(s.id))
+                    ? 'Deselect All'
+                    : 'Select All (${_lastFilteredStudents.length})',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+              ),
               onPressed: () {
-                final allStudents = studentState.students;
                 setState(() {
-                  _selectedStudentIds = allStudents.map((s) => s.id).toSet();
+                  final allVisibleSelected = _lastFilteredStudents.isNotEmpty &&
+                      _lastFilteredStudents.every((s) => _selectedStudentIds.contains(s.id));
+                  if (allVisibleSelected) {
+                    _selectedStudentIds.clear();
+                  } else {
+                    _selectedStudentIds = _lastFilteredStudents.map((s) => s.id).toSet();
+                  }
                 });
               },
             ),
             IconButton(
-              icon: const Icon(Icons.delete, color: Colors.red),
-              tooltip: 'Delete Selected',
-              onPressed: _bulkDelete,
-            ),
-            IconButton(
-              icon: const Icon(Icons.clear),
-              tooltip: 'Cancel',
+              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Cancel Selection',
               onPressed: () => setState(() {
                 _isSelectionMode = false;
                 _selectedStudentIds.clear();
@@ -473,6 +495,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           ]
         ],
       ),
+      bottomNavigationBar: _isSelectionMode ? _buildBulkActionBar(context) : null,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isSplitDesktop = constraints.maxWidth >= 1024;
@@ -509,8 +532,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           } else {
             searchResults = _filteredStudents(students);
           }
+          _graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+
           var filtered = searchResults.where((s) => _matchesFilter(s, _selectedFilter)).toList();
           _applySort(filtered);
+          _lastFilteredStudents = filtered;
 
           final allRequests = ref.watch(requestsStreamProvider).value ?? [];
           final pendingAdmissions = allRequests.where((r) =>
@@ -664,7 +690,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           }
 
           // Otherwise: Mobile (<720) or Tablet Grid (720-1023)
-          return Column(
+          return Stack(
+            children: [
+              NotificationListener<UserScrollNotification>(
+                onNotification: (_) {
+                  _edgeFabCollapseNotifier.value++;
+                  return false;
+                },
+                child: Column(
             children: [
               if (!_isSelectionMode) ...[
                 _buildSearchBar(theme),
@@ -723,14 +756,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           children: [
                             Icon(Icons.people_outline, size: 64, color: theme.colorScheme.outline),
                             const SizedBox(height: 16),
-                            Text('No students yet', style: theme.textTheme.titleLarge),
+                            Text(AppLocalizations.of(context)?.noStudentsYet ?? 'No students yet', style: theme.textTheme.titleLarge),
                             const SizedBox(height: 8),
-                            Text('Add your first student to get started', style: theme.textTheme.bodyMedium),
+                            Text(AppLocalizations.of(context)?.addFirstStudentHint ?? 'Add your first student to get started', style: theme.textTheme.bodyMedium),
                             const SizedBox(height: 24),
                             ElevatedButton.icon(
                               onPressed: () => _navigateToAddStudent(context),
                               icon: const Icon(Icons.person_add),
-                              label: const Text('Add Student'),
+                              label: Text(AppLocalizations.of(context)?.addStudent ?? 'Add Student'),
                             ),
                           ],
                         ),
@@ -755,7 +788,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                           ? 'No students expiring in the next 14 days'
                                           : (_selectedFilter == 'Has Dues'
                                               ? 'No students with pending dues'
-                                              : 'No matching students')),
+                                              : (AppLocalizations.of(context)?.noMatchingStudents ?? 'No matching students'))),
                                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                                   textAlign: TextAlign.center,
                                 ),
@@ -763,7 +796,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 Text(
                                   _selectedFilter == 'Pending'
                                       ? 'All student registrations and online admission requests have been reviewed.'
-                                      : 'Try changing your search or filter',
+                                      : (AppLocalizations.of(context)?.tryChangingSearchFilter ?? 'Try changing your search or filter'),
                                   style: theme.textTheme.bodyMedium,
                                   textAlign: TextAlign.center,
                                 ),
@@ -772,7 +805,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   FilledButton.tonalIcon(
                                     onPressed: () => setState(() => _selectedFilter = 'All'),
                                     icon: const Icon(Icons.people_alt_rounded),
-                                    label: const Text('Show All Students'),
+                                    label: Text(AppLocalizations.of(context)?.showAllStudents ?? 'Show All Students'),
                                   ),
                                 ],
                               ],
@@ -788,7 +821,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    childAspectRatio: 2.85,
+                                    mainAxisExtent: 204,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 8,
                                   ),
@@ -990,20 +1023,21 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     ),
               ),
             ],
+          ),
+              ),
+              if (!_isSelectionMode)
+                Positioned(
+                  right: 0,
+                  bottom: 84,
+                  child: _SmartEdgeAddButton(
+                    collapseTrigger: _edgeFabCollapseNotifier,
+                    onAddPressed: () => _navigateToAddStudent(context),
+                  ),
+                ),
+            ],
           );
         },
       ),
-    floatingActionButton: !_isSelectionMode
-          ? Container(
-              margin: const EdgeInsets.only(bottom: 72),
-              child: FloatingActionButton.extended(
-                heroTag: 'student_list_add_fab',
-                onPressed: () => _navigateToAddStudent(context),
-                icon: const Icon(Icons.person_add_rounded),
-                label: const Text('Add Student', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            )
-          : null,
     );
   }
 
@@ -1251,47 +1285,453 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
   }
 
-  Future<void> _bulkDeactivate() async {
+  List<StudentModel> _getSelectedStudents() {
+    final map = <String, StudentModel>{};
+    for (final s in ref.read(studentPageProvider).students) {
+      map[s.id] = s;
+    }
+    for (final s in (ref.read(studentsStreamProvider).value ?? <StudentModel>[])) {
+      map[s.id] = s;
+    }
+    for (final s in _lastFilteredStudents) {
+      map[s.id] = s;
+    }
+    return map.values.where((s) => _selectedStudentIds.contains(s.id)).toList();
+  }
+
+  Widget _buildBulkActionBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasSelection = _selectedStudentIds.isNotEmpty;
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6))),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _buildBulkPill(
+                icon: Icons.campaign_rounded,
+                label: 'Message',
+                color: const Color(0xFF25D366),
+                enabled: hasSelection,
+                onTap: _bulkAnnounce,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.manage_accounts_rounded,
+                label: 'Change Status',
+                color: const Color(0xFF2563EB),
+                enabled: hasSelection,
+                onTap: _bulkChangeStatus,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.card_membership_rounded,
+                label: 'Change Plan',
+                color: const Color(0xFF7C3AED),
+                enabled: hasSelection,
+                onTap: _bulkChangePlan,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.more_time_rounded,
+                label: 'Extend Expiry',
+                color: const Color(0xFF0D9488),
+                enabled: hasSelection,
+                onTap: _bulkExtendValidity,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.event_seat_outlined,
+                label: 'Release Seats',
+                color: const Color(0xFFD97706),
+                enabled: hasSelection,
+                onTap: _bulkReleaseSeats,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.edit_calendar_rounded,
+                label: 'Admission Date',
+                color: const Color(0xFF4F46E5),
+                enabled: hasSelection,
+                onTap: _bulkAdjustAdmissionDate,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.download_rounded,
+                label: 'Export CSV',
+                color: const Color(0xFF059669),
+                enabled: hasSelection,
+                onTap: _bulkExportCsv,
+              ),
+              const SizedBox(width: 8),
+              _buildBulkPill(
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete',
+                color: Colors.red.shade700,
+                enabled: hasSelection,
+                onTap: _bulkDelete,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBulkPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return FilledButton.tonalIcon(
+      onPressed: enabled ? onTap : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: enabled ? color.withValues(alpha: 0.12) : null,
+        foregroundColor: enabled ? color : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: Icon(icon, size: 17),
+      label: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Future<void> _bulkChangeStatus() async {
+    if (_selectedStudentIds.isEmpty) return;
+    MembershipStatus chosenStatus = MembershipStatus.active;
+    bool releaseSeats = false;
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Deactivate Students'),
-        content: Text('Deactivate ${_selectedStudentIds.length} selected student(s)?'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Change Status (${_selectedStudentIds.length} Selected)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<MembershipStatus>(
+                initialValue: chosenStatus,
+                decoration: const InputDecoration(
+                  labelText: 'New Membership Status',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                items: MembershipStatus.values.map((status) {
+                  final String label;
+                  final Color dotColor;
+                  switch (status) {
+                    case MembershipStatus.active:
+                      label = 'Active (Reactivate)';
+                      dotColor = Colors.green;
+                      break;
+                    case MembershipStatus.grace:
+                      label = 'Grace Period';
+                      dotColor = Colors.orange;
+                      break;
+                    case MembershipStatus.expired:
+                      label = 'Expired';
+                      dotColor = Colors.red;
+                      break;
+                    case MembershipStatus.pending:
+                      label = 'Pending';
+                      dotColor = Colors.blue;
+                      break;
+                    case MembershipStatus.inactive:
+                      label = 'Inactive (Deactivate)';
+                      dotColor = Colors.grey;
+                      break;
+                    case MembershipStatus.archived:
+                      label = 'Archived';
+                      dotColor = Colors.blueGrey;
+                      break;
+                    case MembershipStatus.blocked:
+                      label = 'Blocked';
+                      dotColor = Colors.red.shade900;
+                      break;
+                  }
+                  return DropdownMenuItem<MembershipStatus>(
+                    value: status,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(label),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    setDlgState(() {
+                      chosenStatus = v;
+                      releaseSeats = v == MembershipStatus.inactive ||
+                          v == MembershipStatus.archived ||
+                          v == MembershipStatus.expired ||
+                          v == MembershipStatus.blocked;
+                    });
+                  }
+                },
+              ),
+              if (chosenStatus != MembershipStatus.active) ...[
+                const SizedBox(height: 12),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Also release occupied seats', style: TextStyle(fontSize: 13.5)),
+                  subtitle: const Text('Frees desks for new admissions', style: TextStyle(fontSize: 11.5)),
+                  value: releaseSeats,
+                  onChanged: (v) => setDlgState(() => releaseSeats = v),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Apply Status')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    final repo = ref.read(studentRepositoryProvider);
+    final count = _selectedStudentIds.length;
+    try {
+      await repo.bulkChangeStatus(
+        libraryId,
+        _selectedStudentIds.toList(),
+        chosenStatus,
+        releaseSeats: chosenStatus != MembershipStatus.active && releaseSeats,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isSelectionMode = false;
+        _selectedStudentIds.clear();
+      });
+      ref.read(studentPageProvider.notifier).refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Updated status to ${chosenStatus.name} for $count student(s).')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Status update failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _bulkChangePlan() async {
+    if (_selectedStudentIds.isEmpty) return;
+    final plans = (ref.read(plansStreamProvider).value ?? []).where((p) => p.isActive).toList();
+    if (plans.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No active plans available.')),
+      );
+      return;
+    }
+    String selectedPlanId = plans.first.id;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Change Plan (${_selectedStudentIds.length} Selected)'),
+          content: DropdownButtonFormField<String>(
+            initialValue: selectedPlanId,
+            decoration: const InputDecoration(
+              labelText: 'Select Plan',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: plans
+                .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.displayName} (₹${p.price.toInt()})')))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setDlgState(() => selectedPlanId = v);
+            },
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Update Plan')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    final count = _selectedStudentIds.length;
+    try {
+      await ref.read(studentRepositoryProvider).bulkChangePlan(libraryId, _selectedStudentIds.toList(), selectedPlanId);
+      if (!mounted) return;
+      setState(() {
+        _isSelectionMode = false;
+        _selectedStudentIds.clear();
+      });
+      ref.read(studentPageProvider.notifier).refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Updated plan for $count student(s).')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Plan update failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _bulkExtendValidity() async {
+    if (_selectedStudentIds.isEmpty) return;
+    int selectedDays = 7;
+    final customCtrl = TextEditingController(text: '7');
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Extend Expiry (${_selectedStudentIds.length} Selected)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Add bonus/extension days to plan end date (useful for holidays or maintenance closures):',
+                style: TextStyle(fontSize: 12.5),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [3, 7, 15, 30].map((d) {
+                  return ChoiceChip(
+                    label: Text('+$d Days'),
+                    selected: selectedDays == d,
+                    onSelected: (_) => setDlgState(() {
+                      selectedDays = d;
+                      customCtrl.text = '$d';
+                    }),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: customCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Days to Add',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) {
+                  final parsed = int.tryParse(v.trim());
+                  if (parsed != null && parsed > 0) setDlgState(() => selectedDays = parsed);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Extend +$selectedDays Days')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final days = int.tryParse(customCtrl.text.trim()) ?? selectedDays;
+    if (days <= 0) return;
+
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    final count = _selectedStudentIds.length;
+    try {
+      await ref.read(studentRepositoryProvider).bulkExtendValidity(libraryId, _selectedStudentIds.toList(), days);
+      if (!mounted) return;
+      setState(() {
+        _isSelectionMode = false;
+        _selectedStudentIds.clear();
+      });
+      ref.read(studentPageProvider.notifier).refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Extended validity by +$days days for $count student(s).')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Extension failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _bulkReleaseSeats() async {
+    if (_selectedStudentIds.isEmpty) return;
+    final count = _selectedStudentIds.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Release Occupied Seats'),
+        content: Text('Release desks for $count selected student(s)? Their profiles remain intact.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Deactivate')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Release Seats')),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    
+
     final libraryId = ref.read(currentLibraryIdProvider) ?? '';
-    final repo = ref.read(studentRepositoryProvider);
-    int success = 0;
-    for (final id in _selectedStudentIds) {
-      try {
-        await repo.deactivateStudent(libraryId, id);
-        success++;
-      } catch (_) {}
+    try {
+      await ref.read(studentRepositoryProvider).bulkReleaseSeats(libraryId, _selectedStudentIds.toList());
+      if (!mounted) return;
+      setState(() {
+        _isSelectionMode = false;
+        _selectedStudentIds.clear();
+      });
+      ref.read(studentPageProvider.notifier).refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Released desks for $count student(s).')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to release seats: $e')));
+      }
     }
-    if (!mounted) return;
-    setState(() { _isSelectionMode = false; _selectedStudentIds.clear(); });
-    ref.read(studentPageProvider.notifier).refresh();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$success student(s) deactivated'), backgroundColor: Colors.orange),
-    );
   }
 
   Future<void> _bulkExportCsv() async {
-    final pageState = ref.read(studentPageProvider);
-    final selected = pageState.students.where((s) => _selectedStudentIds.contains(s.id)).toList();
+    final selected = _getSelectedStudents();
     if (selected.isEmpty) return;
+
+    final plans = ref.read(plansStreamProvider).value ?? [];
+    final planNameById = {for (final p in plans) p.id: p.displayName};
 
     final buf = StringBuffer();
     buf.writeln('Name,Phone,Email,Membership ID,Plan,Status,Seat,Joined');
     for (final s in selected) {
-      final seatStr = SeatHelper.formatSeatLabel(seatId: s.seatId, includePrefix: false);
-      buf.writeln('"${s.name}","${s.phone}","${s.email}","${s.membershipNumber ?? ''}","${s.planId ?? ''}","${s.membershipStatus.name}","$seatStr","${s.createdAt?.toIso8601String() ?? ''}"');
+      final seatId = _resolveStudentSeatId(s);
+      final seatStr = seatId != null ? SeatHelper.formatDeskLabel(seatId: seatId) : 'Unassigned';
+      final planStr = s.customPlanName?.isNotEmpty == true
+          ? s.customPlanName!
+          : (planNameById[s.planId] ?? s.planId ?? '');
+      buf.writeln('"${s.name}","${s.phone}","${s.email}","${s.membershipNumber ?? ''}","$planStr","${s.membershipStatus.name}","$seatStr","${s.createdAt?.toIso8601String() ?? ''}"');
     }
 
     try {
@@ -1317,75 +1757,204 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Future<void> _bulkAnnounce() async {
-    final pageState = ref.read(studentPageProvider);
-    final selected = pageState.students.where((s) => _selectedStudentIds.contains(s.id)).toList();
+    final selected = _getSelectedStudents();
     if (selected.isEmpty) return;
 
-    final ctrl = TextEditingController();
+    final lib = ref.read(currentLibraryProvider).value;
+    final libName = (lib?.name.isNotEmpty == true) ? lib!.name : 'The Cozy Corner Study Centre';
+    final helpline = lib?.phone ?? '';
+    final upiId = lib?.upiId ?? '';
+
+    String selectedCategory = 'due_reminder';
+    String selectedLang = 'mr';
+    bool sendInAppNotice = true;
+    final ctrl = TextEditingController(
+      text: MessageTemplateService.getTemplate(type: selectedCategory, language: selectedLang),
+    );
+
     await showDialog(
       context: context,
       builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              const Icon(Icons.campaign_rounded, color: Color(0xFF25D366)),
-              const SizedBox(width: 10),
-              Text('Message ${selected.length} Students'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Send a notice or payment reminder to the selected students.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: ctrl,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Dear students, please note that...',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        return StatefulBuilder(
+          builder: (dlgCtx, setDlgState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.campaign_rounded, color: Color(0xFF25D366)),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Smart Bulk Message (${selected.length})')),
+              ],
+            ),
+            content: SizedBox(
+              width: 480,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedCategory,
+                      decoration: const InputDecoration(
+                        labelText: 'Message Template',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'due_reminder', child: Text('Due / Fee Reminder')),
+                        DropdownMenuItem(value: 'expiry_reminder', child: Text('Renewal Reminder')),
+                        DropdownMenuItem(value: 'rejoin_offer', child: Text('Re-Join & Desk Waiting Offer')),
+                        DropdownMenuItem(value: 'custom', child: Text('Custom Notice / Holiday')),
+                      ],
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setDlgState(() {
+                          selectedCategory = v;
+                          ctrl.text = v == 'custom'
+                              ? 'Dear {studentName},\n\nImportant update from {libraryName}: '
+                              : MessageTemplateService.getTemplate(type: v, language: selectedLang);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final entry in const [
+                          ('en', 'English'),
+                          ('mr', 'मराठी'),
+                          ('hi', 'हिंदी'),
+                        ])
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              child: ChoiceChip(
+                                label: Center(child: Text(entry.$2, style: const TextStyle(fontSize: 12))),
+                                selected: selectedLang == entry.$1,
+                                onSelected: (_) {
+                                  setDlgState(() {
+                                    selectedLang = entry.$1;
+                                    if (selectedCategory != 'custom') {
+                                      ctrl.text = MessageTemplateService.getTemplate(
+                                        type: selectedCategory,
+                                        language: selectedLang,
+                                      );
+                                    }
+                                  });
+                                },
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      controller: ctrl,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        hintText: 'Use {studentName}, {seatLabel}, {planName}, {amount}...',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Tags like {studentName}, {seatLabel}, {planName}, {amount} auto-fill per student.',
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Also send In-App Portal Notification', style: TextStyle(fontSize: 13)),
+                      value: sendInAppNotice,
+                      onChanged: (v) => setDlgState(() => sendInAppNotice = v),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366)),
-              icon: const Icon(Icons.send_rounded, size: 16),
-              label: const Text('Send via WhatsApp'),
-              onPressed: () {
-                final message = ctrl.text.trim();
-                if (message.isNotEmpty) {
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366)),
+                icon: const Icon(Icons.send_rounded, size: 16),
+                label: const Text('Prepare & Send'),
+                onPressed: () async {
+                  final template = ctrl.text.trim();
+                  if (template.isEmpty) return;
                   Navigator.pop(ctx);
+
+                  final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+                  final plans = ref.read(plansStreamProvider).value ?? [];
+                  final planById = {for (final p in plans) p.id: p};
+
+                  String resolveForStudent(StudentModel s) {
+                    final seatId = _resolveStudentSeatId(s);
+                    final seatStr = seatId != null ? SeatHelper.formatDeskLabel(seatId: seatId) : 'Assigned Desk';
+                    final plan = planById[s.planId];
+                    final planName = s.customPlanName?.isNotEmpty == true
+                        ? s.customPlanName!
+                        : (plan?.displayName ?? 'Monthly');
+                    final amt = (s.pendingDueBalance ?? 0) > 0
+                        ? s.pendingDueBalance!.toStringAsFixed(0)
+                        : (s.customPlanFee ?? plan?.price ?? 0).toStringAsFixed(0);
+                    return MessageTemplateService.substitute(
+                      template,
+                      studentName: s.name,
+                      seatLabel: seatStr,
+                      planName: planName,
+                      amount: amt,
+                      dueAmount: (s.pendingDueBalance ?? 0).toStringAsFixed(0),
+                      membershipId: s.membershipNumber ?? s.id,
+                      libraryName: libName,
+                      libraryUpiId: upiId,
+                      libraryHelpline: helpline,
+                    );
+                  }
+
+                  if (sendInAppNotice && libraryId.isNotEmpty) {
+                    for (final s in selected) {
+                      final targetUid = (s.userId != null && s.userId!.isNotEmpty) ? s.userId! : s.id;
+                      AppNotificationService.sendNotification(
+                        libraryId: libraryId,
+                        targetUserId: targetUid,
+                        targetRole: 'student',
+                        title: 'Notice from $libName',
+                        body: resolveForStudent(s),
+                        type: 'general',
+                      ).ignore();
+                    }
+                  }
+
                   if (selected.length == 1) {
                     final cleanPhone = selected.first.phone.replaceAll(RegExp(r'[^0-9]'), '');
-                    final encoded = Uri.encodeComponent(message);
+                    final encoded = Uri.encodeComponent(resolveForStudent(selected.first));
                     launchUrl(Uri.parse('https://wa.me/$cleanPhone?text=$encoded'), mode: LaunchMode.externalApplication);
                     setState(() {
                       _isSelectionMode = false;
                       _selectedStudentIds.clear();
                     });
                   } else {
-                    _showWhatsAppBroadcastQueue(context, selected, message);
+                    _showWhatsAppBroadcastQueue(
+                      context,
+                      selected,
+                      template,
+                      perStudentResolver: resolveForStudent,
+                    );
                   }
-                }
-              },
-            ),
-          ],
+                },
+              ),
+            ],
+          ),
         );
       },
     );
   }
 
-  void _showWhatsAppBroadcastQueue(BuildContext context, List<StudentModel> students, String message) {
+  void _showWhatsAppBroadcastQueue(
+    BuildContext context,
+    List<StudentModel> students,
+    String message, {
+    String Function(StudentModel)? perStudentResolver,
+  }) {
     final sentIds = <String>{};
-    final encoded = Uri.encodeComponent(message);
 
     showModalBottomSheet(
       context: context,
@@ -1508,7 +2077,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                       label: const Text('Send', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                       onPressed: () async {
                                         setSheetState(() => sentIds.add(s.id));
-                                        final url = Uri.parse('https://wa.me/$cleanPhone?text=$encoded');
+                                        final personalized = perStudentResolver != null ? perStudentResolver(s) : message;
+                                        final url = Uri.parse('https://wa.me/$cleanPhone?text=${Uri.encodeComponent(personalized)}');
                                         await launchUrl(url, mode: LaunchMode.externalApplication);
                                       },
                                     ),
@@ -1547,6 +2117,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   void _showQuickContactSheet(StudentModel student) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1651,12 +2222,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   void _showFastActionsSheet(StudentModel student) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + MediaQuery.of(ctx).padding.bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1676,7 +2248,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(student.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text('Status: ${student.membershipStatus.name.toUpperCase()}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                        Text('Status: ${student.effectiveStatusWithGrace(_graceDaysFor(student)).name.toUpperCase()}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -1719,8 +2291,62 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     );
   }
 
+  Widget? _buildStatusContextPill(
+    StudentModel student,
+    MembershipStatus effStatus, {
+    bool compact = false,
+  }) {
+    String? text;
+    Color? color;
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    final end = student.planEndDate;
+    final daysLeft = end != null
+        ? DateTime(end.year, end.month, end.day).difference(todayMid).inDays
+        : null;
+
+    if (effStatus == MembershipStatus.active && daysLeft != null && daysLeft >= 0 && daysLeft <= 14) {
+      text = daysLeft == 0 ? 'Due Today' : 'Expiring in ${daysLeft}d';
+      color = const Color(0xFFEA580C);
+    } else if (effStatus == MembershipStatus.grace) {
+      if (student.planEndDate == null && student.graceEndDate == null) {
+        text = 'Grace • Expiry not set';
+      } else {
+        final graceLeft = student.graceDaysRemainingWith(_graceDaysFor(student));
+        text = graceLeft == 0 ? 'Grace ends today' : '${graceLeft}d grace left';
+      }
+      color = const Color(0xFFF59E0B);
+    } else if (effStatus == MembershipStatus.expired && daysLeft != null && daysLeft < 0) {
+      text = 'Expired ${daysLeft.abs()}d ago';
+      color = const Color(0xFFEF4444);
+    } else if (effStatus == MembershipStatus.pending) {
+      text = 'Awaiting Payment';
+      color = const Color(0xFF0284C7);
+    }
+
+    if (text == null || color == null) return null;
+    return Container(
+      margin: EdgeInsets.only(top: compact ? 2 : 4),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7, vertical: compact ? 1.5 : 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(compact ? 4 : 6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: compact ? 8.5 : 10,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _buildStudentCardContent(StudentModel student, bool isSelected, ThemeData theme) {
-    final statusColor = _getStatusColor(student.membershipStatus);
+    final effStatus = student.effectiveStatusWithGrace(_graceDaysFor(student));
+    final statusColor = _getStatusColor(effStatus);
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
@@ -1757,220 +2383,242 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               child: ColoredBox(color: statusColor),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(17, 10, 12, 10),
+              padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
               child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Row 1: Avatar + Full-width Name/ID/Phone + Status Badge
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                      Stack(
                         children: [
-                          Stack(
-                            children: [
-                              CircleAvatar(
-                                key: ValueKey('avatar_${student.id}_${student.photoUrl.hashCode}'),
-                                radius: 22,
-                                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                                backgroundImage: ImageService.getAvatarProvider(student.photoUrl),
-                                child: ImageService.getAvatarProvider(student.photoUrl) == null
-                                    ? Text(
-                                        student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      )
-                                    : null,
+                          CircleAvatar(
+                            key: ValueKey('avatar_${student.id}_${student.photoUrl.hashCode}'),
+                            radius: 21,
+                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                            backgroundImage: ImageService.getAvatarProvider(student.photoUrl),
+                            child: ImageService.getAvatarProvider(student.photoUrl) == null
+                                ? Text(
+                                    student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  )
+                                : null,
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 11,
+                              height: 11,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: theme.cardColor,
+                                  width: 2,
+                                ),
                               ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  width: 11,
-                                  height: 11,
-                                  decoration: BoxDecoration(
-                                    color: statusColor,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: theme.cardColor,
-                                      width: 2,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Material(
+                              type: MaterialType.transparency,
+                              child: Text(
+                                student.name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  letterSpacing: -0.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 6,
+                              runSpacing: 2,
+                              children: [
+                                if (student.membershipNumber != null && student.membershipNumber!.isNotEmpty)
+                                  Text(
+                                    '#${student.membershipNumber} •',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
+                                  ),
+                                Text(
+                                  student.phone,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (_isSelectionMode)
+                        Icon(
+                          isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                          color: isSelected ? theme.colorScheme.primary : theme.colorScheme.outline,
+                          size: 24,
+                        )
+                      else
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: statusColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                effStatus.name.toUpperCase(),
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ),
+                            if ((student.pendingDueBalance ?? 0) > 0) ...[
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withValues(alpha: 0.12),
+                                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Due ₹${student.pendingDueBalance!.toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: [FontFeature.tabularFigures()],
                                   ),
                                 ),
                               ),
                             ],
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Material(
-                                  type: MaterialType.transparency,
-                                  child: Text(
-                                    student.name,
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -0.2,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  // Row 2: Desk + Context Pill on Left, Call + WhatsApp on Right
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (_resolveStudentSeatId(student) != null && _resolveStudentSeatId(student)!.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: isDark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFCBD5E1), width: 0.8),
                                 ),
-                                const SizedBox(height: 3),
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    if (student.membershipNumber != null && student.membershipNumber!.isNotEmpty)
-                                      Text(
-                                        '#${student.membershipNumber}',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: theme.colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    Text(
-                                      student.phone,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    if (_resolveStudentSeatId(student) != null && _resolveStudentSeatId(student)!.isNotEmpty)
-                                      Container(
-                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                         decoration: BoxDecoration(
-                                           color: isDark ? theme.colorScheme.surfaceContainerHighest : const Color(0xFFF1F5F9),
-                                           borderRadius: BorderRadius.circular(5),
-                                           border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFCBD5E1), width: 0.8),
-                                         ),
-                                         child: Row(
-                                           mainAxisSize: MainAxisSize.min,
-                                           children: [
-                                             Icon(Icons.chair_rounded, size: 11, color: isDark ? theme.colorScheme.primary : const Color(0xFF0284C7)),
-                                             const SizedBox(width: 3),
-                                             Text(
-                                               _formatDeskWithSection(student),
-                                               style: TextStyle(
-                                                 fontSize: 10.5,
-                                                 fontWeight: FontWeight.bold,
-                                                 color: theme.colorScheme.onSurface,
-                                               ),
-                                             ),
-                                           ],
-                                         ),
-                                       )
-                                    else
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(5),
-                                          border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.chair_outlined, size: 11, color: Colors.grey.shade600),
-                                            const SizedBox(width: 3),
-                                            Text(
-                                              'No Desk',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w600,
-                                                color: Colors.grey.shade600,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (_isSelectionMode)
-                            Icon(
-                              isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                              color: isSelected ? theme.colorScheme.primary : theme.colorScheme.outline,
-                              size: 24,
-                            )
-                          else
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF2563EB)),
-                                  tooltip: 'Call ${student.name}',
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                                  onPressed: () async {
-                                    HapticFeedback.selectionClick();
-                                    final uri = Uri.parse('tel:${student.phone}');
-                                    if (await canLaunchUrl(uri)) await launchUrl(uri);
-                                  },
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Color(0xFF25D366)),
-                                  tooltip: 'WhatsApp ${student.name}',
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                                  onPressed: () {
-                                    HapticFeedback.selectionClick();
-                                    _sendWhatsAppNudge(student);
-                                  },
-                                ),
-                                const SizedBox(width: 4),
-                                Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: statusColor.withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        student.membershipStatus.name.toUpperCase(),
-                                        style: TextStyle(
-                                          color: statusColor,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 0.3,
-                                        ),
+                                    Icon(Icons.chair_rounded, size: 11, color: isDark ? theme.colorScheme.primary : const Color(0xFF0284C7)),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _formatDeskWithSection(student),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: theme.colorScheme.onSurface,
                                       ),
                                     ),
-                                    if ((student.pendingDueBalance ?? 0) > 0) ...[
-                                      const SizedBox(height: 4),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: Colors.red.withValues(alpha: 0.12),
-                                          border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          'Due ₹${student.pendingDueBalance!.toStringAsFixed(0)}',
-                                          style: const TextStyle(
-                                            color: Colors.red,
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.bold,
-                                            fontFeatures: [FontFeature.tabularFigures()],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
                                   ],
                                 ),
-                              ],
-                            ),
-                        ],
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.chair_outlined, size: 11, color: Colors.grey.shade600),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'No Desk',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ?_buildStatusContextPill(student, effStatus),
+                          ],
+                        ),
                       ),
-                      if (student.isAtChurnRisk) ...[
+                      if (!_isSelectionMode) ...[
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.phone_outlined, size: 18, color: Color(0xFF2563EB)),
+                              tooltip: 'Call ${student.name}',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              onPressed: () async {
+                                HapticFeedback.selectionClick();
+                                final uri = Uri.parse('tel:${student.phone}');
+                                if (await canLaunchUrl(uri)) await launchUrl(uri);
+                              },
+                            ),
+                            const SizedBox(width: 2),
+                            IconButton(
+                              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: Color(0xFF25D366)),
+                              tooltip: 'WhatsApp ${student.name}',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                _sendWhatsAppNudge(student);
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                      if (student.isAtChurnRisk || effStatus == MembershipStatus.grace) ...[
                         const SizedBox(height: 8),
                         Container(
                           width: double.infinity,
@@ -1986,7 +2634,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               const SizedBox(width: 5),
                               Expanded(
                                 child: Text(
-                                  student.churnRiskReason ?? 'Churn Risk',
+                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Churn Risk',
                                   style: const TextStyle(
                                     color: Color(0xFFB45309),
                                     fontSize: 10.5,
@@ -2190,46 +2838,89 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     );
   }
 
+  Color _getFilterChipColor(String filter, ThemeData theme) {
+    switch (filter) {
+      case 'Active':
+        return const Color(0xFF10B981);
+      case 'Due Soon':
+        return const Color(0xFFEA580C);
+      case 'Has Dues':
+        return const Color(0xFFE11D48);
+      case 'At Risk':
+        return const Color(0xFF9333EA);
+      case 'Expired':
+        return const Color(0xFFEF4444);
+      case 'Grace':
+        return const Color(0xFFF59E0B);
+      case 'Pending':
+        return const Color(0xFF0284C7);
+      case 'Archived':
+        return const Color(0xFF64748B);
+      default:
+        return theme.colorScheme.primary;
+    }
+  }
+
   Widget _buildFilterChips({int pendingAdmissionsCount = 0}) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final allStudents = ref.watch(studentsStreamProvider).value ??
+        ref.watch(studentPageProvider).students;
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-      child: Row(
-        children: _filters.map((f) {
-          final isPendingChip = f == 'Pending';
-          final showBadge = isPendingChip && pendingAdmissionsCount > 0;
-          final label = showBadge ? 'Pending ($pendingAdmissionsCount)' : f;
-          final isSelected = _selectedFilter == f;
+    final chips = _filters.map((f) {
+      final isPendingChip = f == 'Pending';
+      final showBadge = isPendingChip && pendingAdmissionsCount > 0;
+      final count = allStudents.where((s) => _matchesFilter(s, f)).length;
+      final displayCount = isPendingChip && pendingAdmissionsCount > count
+          ? pendingAdmissionsCount
+          : count;
+      final label = '$f ($displayCount)';
+      final isSelected = _selectedFilter == f;
+      final chipColor = _getFilterChipColor(f, theme);
 
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: ChoiceChip(
+      return Padding(
+        padding: EdgeInsets.only(right: isWide ? 0 : 8.0),
+        child: ChoiceChip(
               materialTapTargetSize: MaterialTapTargetSize.padded,
               label: Text(label),
               avatar: showBadge
-                  ? const Icon(Icons.mark_email_unread_rounded, size: 16, color: Color(0xFF0284C7))
-                  : null,
+                  ? Icon(
+                      Icons.mark_email_unread_rounded,
+                      size: 16,
+                      color: isSelected ? Colors.white : chipColor,
+                    )
+                  : (f == 'All'
+                      ? null
+                      : Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: isSelected ? Colors.white : chipColor,
+                            shape: BoxShape.circle,
+                          ),
+                        )),
               selected: isSelected,
+              checkmarkColor: Colors.white,
               labelStyle: TextStyle(
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                 fontSize: 12.5,
                 color: isSelected
-                    ? (isDark ? theme.colorScheme.onPrimaryContainer : (theme.colorScheme.primary.computeLuminance() < 0.2 ? Colors.white : theme.colorScheme.onPrimary))
-                    : (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B)),
+                    ? Colors.white
+                    : (f == 'All'
+                        ? (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B))
+                        : (isDark ? chipColor.withValues(alpha: 0.95) : chipColor)),
               ),
-              selectedColor: isDark
-                  ? theme.colorScheme.primaryContainer
-                  : (theme.colorScheme.primary.computeLuminance() < 0.2
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.primaryContainer),
-              backgroundColor: isDark ? theme.colorScheme.surfaceContainer : Colors.white,
+              selectedColor: chipColor,
+              backgroundColor: f == 'All'
+                  ? (isDark ? theme.colorScheme.surfaceContainer : Colors.white)
+                  : chipColor.withValues(alpha: isDark ? 0.16 : 0.08),
               side: BorderSide(
                 color: isSelected
-                    ? (isDark ? theme.colorScheme.primary : theme.colorScheme.primary)
-                    : (isDark ? Colors.white12 : const Color(0xFFCBD5E1)),
+                    ? chipColor
+                    : (f == 'All'
+                        ? (isDark ? Colors.white12 : const Color(0xFFCBD5E1))
+                        : chipColor.withValues(alpha: isDark ? 0.45 : 0.35)),
                 width: isSelected ? 1.5 : 1.0,
               ),
               onSelected: (s) {
@@ -2237,8 +2928,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               },
             ),
           );
-        }).toList(),
-      ),
+    }).toList();
+
+    if (isWide) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+        child: Wrap(
+          spacing: 8.0,
+          runSpacing: 6.0,
+          children: chips,
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+      child: Row(children: chips),
     );
   }
 
@@ -2686,12 +3392,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   void _showSortBottomSheet(BuildContext context, ThemeData theme) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 20, 16, 20 + MediaQuery.of(ctx).padding.bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2744,7 +3451,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     required bool isMultiSelected,
     required ThemeData theme,
   }) {
-    final statusColor = _getStatusColor(student.membershipStatus);
+    final effStatus = student.effectiveStatusWithGrace(_graceDaysFor(student));
+    final statusColor = _getStatusColor(effStatus);
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
@@ -2883,7 +3591,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            if (student.isAtChurnRisk) ...[
+                            if (student.isAtChurnRisk || effStatus == MembershipStatus.grace) ...[
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                 decoration: BoxDecoration(
@@ -2892,7 +3600,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  student.churnRiskReason ?? 'Churn Risk',
+                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Churn Risk',
                                   style: const TextStyle(
                                     color: Color(0xFFB45309),
                                     fontSize: 8.5,
@@ -2930,7 +3638,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                student.membershipStatus.name.toUpperCase(),
+                                effStatus.name.toUpperCase(),
                                 style: TextStyle(
                                   color: statusColor,
                                   fontSize: 8.5,
@@ -2939,6 +3647,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 ),
                               ),
                             ),
+                            ?_buildStatusContextPill(student, effStatus, compact: true),
                           ],
                         ),
                         if (isFocused) ...[
@@ -3134,6 +3843,142 @@ class _AddStudentQuickFormState extends ConsumerState<_AddStudentQuickForm> {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Smart edge-docked "Add Student" shortcut:
+/// Shows expanded on initial visit, then shrinks and docks flush to the right
+/// edge so student cards remain unobstructed. Tap once to expand, tap again to add.
+class _SmartEdgeAddButton extends StatefulWidget {
+  final VoidCallback onAddPressed;
+  final ValueNotifier<int> collapseTrigger;
+
+  const _SmartEdgeAddButton({
+    required this.onAddPressed,
+    required this.collapseTrigger,
+  });
+
+  @override
+  State<_SmartEdgeAddButton> createState() => _SmartEdgeAddButtonState();
+}
+
+class _SmartEdgeAddButtonState extends State<_SmartEdgeAddButton> {
+  static bool _hasShownIntroThisSession = false;
+  late bool _isExpanded;
+  Timer? _autoCollapseTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.collapseTrigger.addListener(_onExternalCollapse);
+    if (!_hasShownIntroThisSession) {
+      _hasShownIntroThisSession = true;
+      _isExpanded = true;
+      _scheduleAutoCollapse(const Duration(milliseconds: 2200));
+    } else {
+      _isExpanded = false;
+    }
+  }
+
+  void _onExternalCollapse() {
+    if (_isExpanded && mounted) {
+      _autoCollapseTimer?.cancel();
+      setState(() => _isExpanded = false);
+    }
+  }
+
+  void _scheduleAutoCollapse(Duration delay) {
+    _autoCollapseTimer?.cancel();
+    _autoCollapseTimer = Timer(delay, () {
+      if (mounted && _isExpanded) {
+        setState(() => _isExpanded = false);
+      }
+    });
+  }
+
+  void _handleTap() {
+    HapticFeedback.selectionClick();
+    if (!_isExpanded) {
+      setState(() => _isExpanded = true);
+      _scheduleAutoCollapse(const Duration(seconds: 4));
+    } else {
+      _autoCollapseTimer?.cancel();
+      widget.onAddPressed();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.collapseTrigger.removeListener(_onExternalCollapse);
+    _autoCollapseTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bgColor = theme.colorScheme.primaryContainer;
+    final fgColor = theme.colorScheme.onPrimaryContainer;
+
+    return Tooltip(
+      message: _isExpanded ? 'Add Student' : 'Tap to expand Add Student shortcut',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: _handleTap,
+          borderRadius: _isExpanded
+              ? BorderRadius.circular(18)
+              : const BorderRadius.horizontal(left: Radius.circular(22)),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            margin: EdgeInsets.only(right: _isExpanded ? 16 : 0),
+            padding: _isExpanded
+                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
+                : const EdgeInsets.fromLTRB(8, 11, 7, 11),
+            decoration: BoxDecoration(
+              color: _isExpanded ? bgColor : bgColor.withValues(alpha: 0.92),
+              borderRadius: _isExpanded
+                  ? BorderRadius.circular(18)
+                  : const BorderRadius.horizontal(left: Radius.circular(22)),
+              border: Border.all(
+                color: theme.colorScheme.primary.withValues(alpha: _isExpanded ? 0.25 : 0.35),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!_isExpanded)
+                    Icon(Icons.chevron_left_rounded, size: 15, color: fgColor.withValues(alpha: 0.85)),
+                  Icon(Icons.person_add_rounded, size: _isExpanded ? 20 : 19, color: fgColor),
+                  if (_isExpanded) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      'Add Student',
+                      style: TextStyle(
+                        color: fgColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

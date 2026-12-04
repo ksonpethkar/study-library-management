@@ -22,6 +22,8 @@ import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/force_update_service.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/badge_service.dart';
+import 'package:study_library/services/quick_actions_service.dart';
+import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
@@ -30,6 +32,10 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
+import 'package:study_library/models/staff_model.dart';
+import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String _getSafePlatformName() {
@@ -56,15 +62,44 @@ final _packageInfoProvider = FutureProvider<PackageInfo>((ref) async {
 
 
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matchesQuery(String title, String subtitle) {
+    if (_searchQuery.isEmpty) return true;
+    final q = _searchQuery.toLowerCase();
+    return title.toLowerCase().contains(q) || subtitle.toLowerCase().contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final pkgInfo = ref.watch(_packageInfoProvider).value;
     final ver = pkgInfo?.version ?? '1.5.0';
     final build = pkgInfo?.buildNumber ?? '6';
     final requestCounts = ref.watch(requestModuleCountsProvider);
+    final l10n = AppLocalizations.of(context);
+    final canViewRevenue = ref.watch(canViewRevenueProvider);
+    final canManageStudents = ref.watch(canManageStudentsProvider);
+    final canDeleteStudents = ref.watch(canDeleteStudentsProvider);
+    final canManageSettings = ref.watch(canManageSettingsProvider);
+    final canExportData = ref.watch(canExportDataProvider);
+    final staff = ref.watch(currentUserStaffProvider).value;
+    final canViewAudit = staff?.canViewAuditLog ?? true;
+    final isOwner = staff == null || staff.role == StaffRole.owner;
 
     return PopScope(
       canPop: false,
@@ -83,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const Text('Settings'),
+        title: Text(l10n?.settingsTitle ?? 'Settings'),
       ),
       body: ListView(
         children: [
@@ -159,26 +194,57 @@ class SettingsScreen extends ConsumerWidget {
           if (requestCounts.hasAnyActionable)
             _buildPendingActionsHeroCard(context, requestCounts),
 
-          // ── High-Frequency Quick Launch Tiles ──
+          // ── Instant Settings Search Bar ──
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search settings, policies, backup, expenses, staff…',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        onPressed: () => setState(() {
+                          _searchQuery = '';
+                          _searchController.clear();
+                        }),
+                      )
+                    : null,
+                isDense: true,
+                filled: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (val) => setState(() => _searchQuery = val.trim()),
+            ),
+          ),
+
+          // ── High-Frequency Quick Launch Tiles ──
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
-                Expanded(
-                  child: _QuickLaunchCard(
-                    icon: Icons.bar_chart_rounded,
-                    title: 'Revenue',
-                    subtitle: 'Profit & Trends',
-                    color: const Color(0xFF059669),
-                    onTap: () => context.push(Routes.adminRevenue),
+                if (canViewRevenue) ...[
+                  Expanded(
+                    child: _QuickLaunchCard(
+                      icon: Icons.bar_chart_rounded,
+                      title: l10n?.revenueShort ?? 'Revenue',
+                      subtitle: l10n?.profitAndTrends ?? 'Profit & Trends',
+                      color: const Color(0xFF059669),
+                      onTap: () => context.push(Routes.adminRevenue),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: _QuickLaunchCard(
                     icon: Icons.assignment_rounded,
-                    title: 'Plans',
-                    subtitle: 'Tiers & Pricing',
+                    title: l10n?.plansShort ?? 'Plans',
+                    subtitle: l10n?.tiersAndPricing ?? 'Tiers & Pricing',
                     color: const Color(0xFF2563EB),
                     onTap: () => context.push(Routes.adminPlans),
                   ),
@@ -187,22 +253,24 @@ class SettingsScreen extends ConsumerWidget {
                 Expanded(
                   child: _QuickLaunchCard(
                     icon: Icons.campaign_rounded,
-                    title: 'Broadcast',
-                    subtitle: 'Notices & Alerts',
+                    title: l10n?.broadcastShort ?? 'Broadcast',
+                    subtitle: l10n?.noticesAndAlerts ?? 'Notices & Alerts',
                     color: const Color(0xFFD97706),
                     onTap: () => context.push(Routes.adminAnnouncements),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _QuickLaunchCard(
-                    icon: Icons.cloud_sync_rounded,
-                    title: 'Backup',
-                    subtitle: 'Database Backup',
-                    color: const Color(0xFF7C3AED),
-                    onTap: () => context.push(Routes.adminBackup),
+                if (canManageSettings) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickLaunchCard(
+                      icon: Icons.cloud_sync_rounded,
+                      title: l10n?.backupShort ?? 'Backup',
+                      subtitle: l10n?.databaseBackup ?? 'Database Backup',
+                      color: const Color(0xFF7C3AED),
+                      onTap: () => context.push(Routes.adminBackup),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -210,60 +278,76 @@ class SettingsScreen extends ConsumerWidget {
           // ── Group 1: Operations & Management ──
           _buildGroupedSection(
             context,
-            title: 'OPERATIONS & MANAGEMENT',
+            title: l10n?.operationsAndManagement ?? 'OPERATIONS & MANAGEMENT',
             children: [
               _buildSettingsTile(
                 icon: Icons.assignment_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'Membership Plans',
-                subtitle: 'Pricing tiers, validity durations & discounts',
+                title: l10n?.membershipPlans ?? 'Membership Plans',
+                subtitle: l10n?.membershipPlansSub ?? 'Pricing tiers, validity durations & discounts',
                 onTap: () => context.push(Routes.adminPlans),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.receipt_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Receipts & Invoices',
-                subtitle: 'View, download, and share fee receipts',
+                title: l10n?.receiptsAndInvoices ?? 'Receipts & Invoices',
+                subtitle: l10n?.receiptsAndInvoicesSub ?? 'View, download, and share fee receipts',
                 onTap: () => context.push(Routes.adminReceipts),
               ),
-              if (RemoteConfigService.enableRevenueDashboard) ...[
+              if (RemoteConfigService.enableRevenueDashboard && canViewRevenue) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.bar_chart_rounded,
                   iconColor: const Color(0xFF10B981),
-                  title: 'Revenue & Analytics',
-                  subtitle: 'Track revenue, expenses, net profit & trends',
+                  title: l10n?.revenueAndAnalytics ?? 'Revenue & Analytics',
+                  subtitle: l10n?.revenueAndAnalyticsSub ?? 'Track revenue, expenses, net profit & trends',
                   onTap: () => context.push(Routes.adminRevenue),
+                ),
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.receipt_long_rounded,
+                  iconColor: const Color(0xFFEA580C),
+                  title: 'Expenses Ledger',
+                  subtitle: 'Record rent, electricity, Wi-Fi & facility expenses',
+                  onTap: () => context.push(Routes.adminExpenses),
                 ),
               ],
               const CozySettingsDivider(),
               _buildSettingsTile(
+                icon: Icons.qr_code_scanner_rounded,
+                iconColor: const Color(0xFF0D9488),
+                title: 'Scan Student QR Pass',
+                subtitle: 'Verify digital student pass & desk allocation at counter',
+                onTap: () => context.push(Routes.adminQrScanner),
+              ),
+              const CozySettingsDivider(),
+              _buildSettingsTile(
                 icon: Icons.campaign_rounded,
                 iconColor: const Color(0xFFD97706),
-                title: 'Announcements & Notices',
-                subtitle: 'Publish notice board alerts and banners to students',
+                title: l10n?.announcementsAndNotices ?? 'Announcements & Notices',
+                subtitle: l10n?.announcementsAndNoticesSub ?? 'Publish notice board alerts and banners to students',
                 onTap: () => context.push(Routes.adminAnnouncements),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.calendar_month_rounded,
                 iconColor: const Color(0xFFDC2626),
-                title: 'Holidays & Closures',
-                subtitle: 'Manage library holidays and closed dates',
+                title: l10n?.holidaysAndClosures ?? 'Holidays & Closures',
+                subtitle: l10n?.holidaysAndClosuresSub ?? 'Manage library holidays and closed dates',
                 onTap: () => context.push(Routes.adminHolidays),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.feedback_rounded,
                 iconColor: const Color(0xFF7C3AED),
-                title: 'Student Feedback & Complaints',
-                subtitle: 'Review student suggestions, queries & issues',
+                title: l10n?.studentFeedbackComplaints ?? 'Student Feedback & Complaints',
+                subtitle: l10n?.studentFeedbackComplaintsSub ?? 'Review student suggestions, queries & issues',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (requestCounts.openFeedbackCount > 0)
-                      _buildCountBadge(requestCounts.openFeedbackCount, color: const Color(0xFF7C3AED), suffix: 'Open'),
+                      _buildCountBadge(requestCounts.openFeedbackCount, color: const Color(0xFF7C3AED), suffix: l10n?.openSuffix ?? 'Open'),
                     const SizedBox(width: 4),
                     const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                   ],
@@ -274,13 +358,13 @@ class SettingsScreen extends ConsumerWidget {
               _buildSettingsTile(
                 icon: Icons.move_to_inbox_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'Admissions & Seat Requests',
-                subtitle: 'Approve or reject new registrations & seat changes',
+                title: l10n?.admissionsAndSeatRequests ?? 'Admissions & Seat Requests',
+                subtitle: l10n?.admissionsAndSeatRequestsSub ?? 'Approve or reject new registrations & seat changes',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (requestCounts.totalPending > 0)
-                      _buildCountBadge(requestCounts.totalPending, color: Colors.red.shade600, suffix: 'Pending'),
+                      _buildCountBadge(requestCounts.totalPending, color: Colors.red.shade600, suffix: l10n?.pendingSuffix ?? 'Pending'),
                     const SizedBox(width: 4),
                     const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                   ],
@@ -291,18 +375,18 @@ class SettingsScreen extends ConsumerWidget {
               _buildSettingsTile(
                 icon: Icons.hourglass_top_rounded,
                 iconColor: const Color(0xFF6366F1),
-                title: 'Waiting List Queue',
-                subtitle: 'Track students in line for seats & notify availability',
+                title: l10n?.waitingListQueue ?? 'Waiting List Queue',
+                subtitle: l10n?.waitingListQueueSub ?? 'Track students in line for seats & notify availability',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (requestCounts.waitingListCount > 0)
-                      _buildCountBadge(requestCounts.waitingListCount, color: const Color(0xFF6366F1), suffix: 'Waiting'),
+                      _buildCountBadge(requestCounts.waitingListCount, color: const Color(0xFF6366F1), suffix: l10n?.waitingSuffix ?? 'Waiting'),
                     const SizedBox(width: 4),
                     const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                   ],
                 ),
-                onTap: () => context.push(Routes.adminWaitingList),
+                onTap: () => context.push(Routes.adminWaitingQueue),
               ),
             ],
           ),
@@ -310,61 +394,61 @@ class SettingsScreen extends ConsumerWidget {
           // ── Group 2: Library Profile & Templates ──
           _buildGroupedSection(
             context,
-            title: 'FACILITY PROFILE & TEMPLATES',
+            title: l10n?.facilityProfileTemplates ?? 'FACILITY PROFILE & TEMPLATES',
             children: [
               _buildSettingsTile(
                 icon: Icons.business_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'Library Profile & Facilities',
-                subtitle: 'Name, logo, contact, operating hours & amenities',
+                title: l10n?.libraryProfileFacilities ?? 'Library Profile & Facilities',
+                subtitle: l10n?.libraryProfileFacilitiesSub ?? 'Name, logo, contact, operating hours & amenities',
                 onTap: () => context.push(Routes.adminLibraryProfile),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.qr_code_2_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Entrance QR Poster & Portal',
-                subtitle: 'Print A4 entrance poster and share live portal link',
+                title: l10n?.entranceQrPoster ?? 'Entrance QR Poster & Portal',
+                subtitle: l10n?.entranceQrPosterSub ?? 'Print A4 entrance poster and share live portal link',
                 onTap: () => context.push(Routes.adminQrShare),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.badge_rounded,
                 iconColor: const Color(0xFF7C3AED),
-                title: 'Student ID Card Template',
-                subtitle: 'Customize card layout, visible fields & back-side rules',
+                title: l10n?.studentIdCardTemplate ?? 'Student ID Card Template',
+                subtitle: l10n?.studentIdCardTemplateSub ?? 'Customize card layout, visible fields & back-side rules',
                 onTap: () => context.push(Routes.adminIdCardTemplate),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.receipt_long_rounded,
                 iconColor: const Color(0xFFD97706),
-                title: 'Receipt Template & Branding',
-                subtitle: 'Customize layout, digital stamp, watermark & terms',
+                title: l10n?.receiptTemplateBranding ?? 'Receipt Template & Branding',
+                subtitle: l10n?.receiptTemplateBrandingSub ?? 'Customize layout, digital stamp, watermark & terms',
                 onTap: () => context.push(Routes.adminReceiptTemplate),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.mark_chat_unread_rounded,
                 iconColor: const Color(0xFF25D366),
-                title: 'WhatsApp & Message Template Studio',
-                subtitle: 'Personalize welcome, receipt, due and renewal messages with real-time WhatsApp preview',
+                title: l10n?.whatsappTemplateStudio ?? 'WhatsApp & Message Template Studio',
+                subtitle: l10n?.whatsappTemplateStudioSub ?? 'Personalize welcome, receipt, due and renewal messages with real-time WhatsApp preview',
                 onTap: () => context.push(Routes.adminMessageTemplates),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.app_registration_rounded,
                 iconColor: const Color(0xFF0284C7),
-                title: 'Admission Form Builder',
-                subtitle: 'Configure required fields and student signup preview',
+                title: l10n?.admissionFormBuilder ?? 'Admission Form Builder',
+                subtitle: l10n?.admissionFormBuilderSub ?? 'Configure required fields and student signup preview',
                 onTap: () => context.push(Routes.adminFormCustomizer),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.payment_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Payment Methods & UPI',
-                subtitle: 'Configure UPI QR, bank account details & cash desk',
+                title: l10n?.paymentMethodsUpi ?? 'Payment Methods & UPI',
+                subtitle: l10n?.paymentMethodsUpiSub ?? 'Configure UPI QR, bank account details & cash desk',
                 onTap: () => context.push(Routes.adminPaymentMethods),
               ),
             ],
@@ -373,53 +457,53 @@ class SettingsScreen extends ConsumerWidget {
           // ── Group 3: Preferences & Automation ──
           _buildGroupedSection(
             context,
-            title: 'PREFERENCES & AUTOMATION',
+            title: l10n?.preferencesAndAutomation ?? 'PREFERENCES & AUTOMATION',
             children: [
               _buildSettingsTile(
                 icon: Icons.hub_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'Communications & Automation',
-                subtitle: 'WhatsApp, SMS, Telegram channels & automated alerts',
-                onTap: () => context.go(Routes.adminCommunications),
+                title: l10n?.communicationsAutomation ?? 'Communications & Automation',
+                subtitle: l10n?.communicationsAutomationSub ?? 'WhatsApp, SMS, Telegram channels & automated alerts',
+                onTap: () => context.push(Routes.adminCommunications),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.hourglass_top_rounded,
                 iconColor: const Color(0xFFD97706),
-                title: 'Grace Period & Renewal Buffer',
-                subtitle: 'Buffer days allowed before releasing expired seats',
+                title: l10n?.gracePeriodRenewalBuffer ?? 'Grace Period & Renewal Buffer',
+                subtitle: l10n?.gracePeriodRenewalBufferSub ?? 'Buffer days allowed before releasing expired seats',
                 onTap: () => context.push(Routes.adminGracePeriod),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.assignment_return_rounded,
                 iconColor: const Color(0xFFEF4444),
-                title: 'Cancellation & Study Freeze Policy',
-                subtitle: 'Early exit processing fee, refund policy & 10+ days freeze',
+                title: l10n?.cancellationFreezePolicy ?? 'Cancellation & Study Freeze Policy',
+                subtitle: l10n?.cancellationFreezePolicySub ?? 'Early exit processing fee, refund policy & 10+ days freeze',
                 onTap: () => _showCancellationPolicyDialog(context, ref),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.people_outline_rounded,
                 iconColor: const Color(0xFF7C3AED),
-                title: 'Waiting List & Capacity',
-                subtitle: 'Live queue, seat holding window & waitlist policies',
+                title: l10n?.waitingListCapacity ?? 'Waiting List & Capacity',
+                subtitle: l10n?.waitingListCapacitySub ?? 'Live queue, seat holding window & waitlist policies',
                 onTap: () => context.push(Routes.adminWaitingList),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.gavel_rounded,
                 iconColor: const Color(0xFFDC2626),
-                title: 'Library Rules & Guidelines',
-                subtitle: 'Code of conduct displayed inside student apps',
+                title: l10n?.libraryRulesGuidelines ?? 'Library Rules & Guidelines',
+                subtitle: l10n?.libraryRulesGuidelinesSub ?? 'Code of conduct displayed inside student apps',
                 onTap: () => context.push(Routes.adminRules),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.speaker_phone_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Soundbox Counter Alerts',
-                subtitle: 'Paytm/PhonePe style voice announcement & chime on payment',
+                title: l10n?.soundboxCounterAlerts ?? 'Soundbox Counter Alerts',
+                subtitle: l10n?.soundboxCounterAlertsSub ?? 'Paytm/PhonePe style voice announcement & chime on payment',
                 onTap: () => _showSoundboxSettingsDialog(context, ref),
               ),
             ],
@@ -428,13 +512,13 @@ class SettingsScreen extends ConsumerWidget {
           // ── Group 4: Security & Access Control ──
           _buildGroupedSection(
             context,
-            title: 'SECURITY & ACCESS CONTROL',
+            title: l10n?.securityAndAccessControl ?? 'SECURITY & ACCESS CONTROL',
             children: [
               _buildSettingsTile(
                 icon: Icons.fingerprint_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'App Lock & Biometrics',
-                subtitle: 'Fingerprint, PIN lock, auto-lock & screen privacy',
+                title: l10n?.appLockBiometrics ?? 'App Lock & Biometrics',
+                subtitle: l10n?.appLockBiometricsSub ?? 'Fingerprint, PIN lock, auto-lock & screen privacy',
                 onTap: () {
                   final user = FirebaseAuth.instance.currentUser;
                   SecuritySettingsDialog.show(
@@ -448,8 +532,8 @@ class SettingsScreen extends ConsumerWidget {
               _buildSettingsTile(
                 icon: Icons.lock_outline_rounded,
                 iconColor: const Color(0xFFEF4444),
-                title: 'Instant Lock Counter Screen',
-                subtitle: 'Immediately shield Aadhaar, fees & desk data right now',
+                title: l10n?.instantLockCounterScreen ?? 'Instant Lock Counter Screen',
+                subtitle: l10n?.instantLockCounterScreenSub ?? 'Immediately shield Aadhaar, fees & desk data right now',
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                 onTap: () {
                   QuickControlCenterSheet.triggerInstantLock(
@@ -459,94 +543,118 @@ class SettingsScreen extends ConsumerWidget {
                   );
                 },
               ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.admin_panel_settings_rounded,
-                iconColor: const Color(0xFF059669),
-                title: 'Staff & Permissions',
-                subtitle: 'Invite team members and configure role-based access',
-                onTap: () => context.push(Routes.adminStaff),
-              ),
+              if (isOwner) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.admin_panel_settings_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.staffAndPermissions ?? 'Staff & Permissions',
+                  subtitle: l10n?.staffAndPermissionsSub ?? 'Invite team members and configure role-based access',
+                  onTap: () => context.push(Routes.adminStaff),
+                ),
+              ],
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.devices_rounded,
                 iconColor: const Color(0xFF7C3AED),
-                title: 'Device & Session Security',
-                subtitle: 'Review active logins, device details & revoke sessions',
+                title: l10n?.deviceSessionSecurity ?? 'Device & Session Security',
+                subtitle: l10n?.deviceSessionSecuritySub ?? 'Review active logins, device details & revoke sessions',
                 onTap: () => _showDeviceSessionSecurityDialog(context, ref),
               ),
             ],
           ),
 
           // ── Group 5: Data & Maintenance ──
+          if (canManageSettings || canExportData || canViewAudit || canDeleteStudents || canManageStudents)
           _buildGroupedSection(
             context,
-            title: 'DATA & MAINTENANCE',
+            title: l10n?.dataAndMaintenance ?? 'DATA & MAINTENANCE',
             children: [
-              _buildSettingsTile(
-                icon: Icons.monitor_heart_rounded,
-                iconColor: const Color(0xFF059669),
-                title: 'System Diagnostics & Health',
-                subtitle: 'Firebase Spark quota monitor, integrity auto-healer & cleanup',
-                onTap: () => context.push(Routes.adminMaintenance),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.cloud_sync_rounded,
-                iconColor: const Color(0xFF2563EB),
-                title: 'Database Backup & Restore',
-                subtitle: 'Safely backup or restore your complete library records',
-                onTap: () => context.push(Routes.adminBackup),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.file_download_outlined,
-                iconColor: const Color(0xFF059669),
-                title: 'Data Export & Reports',
-                subtitle: 'Download Excel/CSV reports for students, dues & finances',
-                onTap: () => context.push(Routes.adminDataExport),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.history_rounded,
-                iconColor: const Color(0xFFD97706),
-                title: 'Audit Trail & Activity Log',
-                subtitle: 'Track staff actions, financial changes & system events',
-                onTap: () => context.push(Routes.adminAuditLog),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.delete_outline_rounded,
-                iconColor: const Color(0xFFDC2626),
-                title: 'Recycle Bin',
-                subtitle: 'Restore soft-deleted students, payments, plans & sections',
-                onTap: () => context.push(Routes.adminRecycleBin),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.health_and_safety_rounded,
-                iconColor: const Color(0xFF059669),
-                title: 'Cozy Sentinel AI Guardian',
-                subtitle: 'Real-time reflection monitor, anomaly detector & 1-tap self-healing',
-                onTap: () => context.push(Routes.sentinelDiagnostics),
-              ),
+              if (canManageStudents) ...[
+                _buildSettingsTile(
+                  icon: Icons.upload_file_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: 'Bulk Import Students (CSV)',
+                  subtitle: 'Import student roster & desk assignments from CSV',
+                  onTap: () => context.push(Routes.adminStudentImport),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (canManageSettings) ...[
+                _buildSettingsTile(
+                  icon: Icons.monitor_heart_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.systemDiagnosticsHealth ?? 'System Diagnostics & Health',
+                  subtitle: l10n?.systemDiagnosticsHealthSub ?? 'Firebase Spark quota monitor, integrity auto-healer & cleanup',
+                  onTap: () => context.push(Routes.adminMaintenance),
+                ),
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.cloud_sync_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: l10n?.databaseBackupRestore ?? 'Database Backup & Restore',
+                  subtitle: l10n?.databaseBackupRestoreSub ?? 'Safely backup or restore your complete library records',
+                  onTap: () => context.push(Routes.adminBackup),
+                ),
+              ],
+              if (canExportData) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.file_download_outlined,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.dataExportReports ?? 'Data Export & Reports',
+                  subtitle: l10n?.dataExportReportsSub ?? 'Download Excel/CSV reports for students, dues & finances',
+                  onTap: () => context.push(Routes.adminDataExport),
+                ),
+              ],
+              if (canViewAudit) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.history_rounded,
+                  iconColor: const Color(0xFFD97706),
+                  title: l10n?.auditTrailLog ?? 'Audit Trail & Activity Log',
+                  subtitle: l10n?.auditTrailLogSub ?? 'Track staff actions, financial changes & system events',
+                  onTap: () => context.push(Routes.adminAuditLog),
+                ),
+              ],
+              if (canDeleteStudents) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.delete_outline_rounded,
+                  iconColor: const Color(0xFFDC2626),
+                  title: l10n?.recycleBinTitle ?? 'Recycle Bin',
+                  subtitle: l10n?.recycleBinSub ?? 'Restore soft-deleted students, payments, plans & sections',
+                  onTap: () => context.push(Routes.adminRecycleBin),
+                ),
+              ],
+              if (canManageSettings) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.health_and_safety_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.cozySentinelTitle ?? 'AI System Guardian',
+                  subtitle: l10n?.cozySentinelSub ?? 'Real-time monitor, anomaly detector & 1-tap self-healing',
+                  onTap: () => context.push(Routes.sentinelDiagnostics),
+                ),
+              ],
             ],
           ),
 
           // ── Group 6: System & About ──
           _buildGroupedSection(
             context,
-            title: 'SYSTEM PREFERENCES & ABOUT',
+            title: l10n?.systemPreferencesAbout ?? 'SYSTEM PREFERENCES & ABOUT',
             children: [
               Consumer(
                 builder: (context, ref, _) {
                   final themeMode = ref.watch(themeNotifierProvider);
                   final isDark = themeMode == ThemeMode.dark;
+                  if (!_matchesQuery('Dark Theme', 'Light Dark Theme')) return const SizedBox.shrink();
                   return CozySettingsTile(
                     icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     iconColor: Colors.amber.shade700,
-                    title: 'Dark Theme',
-                    subtitle: isDark ? 'Dark theme enabled' : 'Light theme enabled',
+                    title: l10n?.darkTheme ?? 'Dark Theme',
+                    subtitle: isDark ? (l10n?.darkThemeEnabled ?? 'Dark theme enabled') : (l10n?.lightThemeEnabled ?? 'Light theme enabled'),
                     trailing: Switch(
                       value: isDark,
                       onChanged: (_) => ref.read(themeNotifierProvider.notifier).toggleTheme(),
@@ -559,10 +667,11 @@ class SettingsScreen extends ConsumerWidget {
               Consumer(
                 builder: (context, ref, _) {
                   final fontSettings = ref.watch(fontSettingsProvider);
+                  if (!_matchesQuery('Typography & Font Size', 'Text scale font')) return const SizedBox.shrink();
                   return CozySettingsTile(
                     icon: Icons.format_size_rounded,
                     iconColor: const Color(0xFF8B5CF6),
-                    title: 'Typography & Text Size',
+                    title: l10n?.typographyAndText ?? 'Typography & Text Size',
                     subtitle: '${fontSettings.scale.label} (${fontSettings.scale.percentage}) · ${fontSettings.family.name}',
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -587,12 +696,12 @@ class SettingsScreen extends ConsumerWidget {
               Consumer(
                 builder: (context, ref, _) {
                   final currentCode = ref.watch(localeProvider).languageCode;
-                  final l10n = AppLocalizations.of(context);
+                  final innerL10n = AppLocalizations.of(context);
                   return _buildSettingsTile(
                     icon: Icons.translate_rounded,
                     iconColor: const Color(0xFF0284C7),
-                    title: l10n?.appLanguage ?? 'App Language',
-                    subtitle: l10n?.languageSubtitle ?? 'Choose your personal display language',
+                    title: innerL10n?.appLanguage ?? 'App Language',
+                    subtitle: innerL10n?.languageSubtitle ?? 'Choose your personal display language',
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -617,47 +726,47 @@ class SettingsScreen extends ConsumerWidget {
                 icon: Icons.info_outline_rounded,
                 iconColor: const Color(0xFF2563EB),
                 title: 'About ${ref.watch(currentLibraryProvider).value?.name.isNotEmpty == true ? ref.watch(currentLibraryProvider).value!.name : 'Study Library'}',
-                subtitle: 'App version, build details & system info',
+                subtitle: l10n?.appVersionBuildInfo ?? 'App version, build details & system info',
                 onTap: () => _showAboutAppDialog(context, ref, ver, build),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.system_update_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Check for Updates',
-                subtitle: 'Check for the latest version and features',
+                title: l10n?.checkForUpdates ?? 'Check for Updates',
+                subtitle: l10n?.checkUpdatesSub ?? 'Check for the latest version and features',
                 onTap: () => _onCheckForUpdates(context, ref),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.auto_awesome_rounded,
                 iconColor: const Color(0xFF7C3AED),
-                title: "What's New",
-                subtitle: 'View recent updates and release notes',
+                title: l10n?.whatsNew ?? "What's New",
+                subtitle: l10n?.whatsNewViewNotes ?? 'View recent updates and release notes',
                 onTap: () => WhatsNewService.showChangelog(context, isStudent: false),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.description_outlined,
                 iconColor: const Color(0xFF64748B),
-                title: 'Terms of Service',
-                subtitle: 'Usage terms and conditions',
+                title: l10n?.termsOfService ?? 'Terms of Service',
+                subtitle: l10n?.termsSubtitle ?? 'Usage terms and conditions',
                 onTap: () => context.push(Routes.terms),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.shield_outlined,
                 iconColor: const Color(0xFF64748B),
-                title: 'Privacy Policy',
-                subtitle: 'Data protection and privacy guidelines',
+                title: l10n?.privacyPolicy ?? 'Privacy Policy',
+                subtitle: l10n?.privacySubtitle ?? 'Data protection and privacy guidelines',
                 onTap: () => context.push(Routes.privacyPolicy),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.headset_mic_rounded,
                 iconColor: const Color(0xFF059669),
-                title: 'Support & Help Desk',
-                subtitle: 'Contact support via WhatsApp, phone, or email',
+                title: l10n?.supportHelpDesk ?? 'Support & Help Desk',
+                subtitle: l10n?.supportHelpDeskSub ?? 'Contact support via WhatsApp, phone, or email',
                 onTap: () => _showSupportDialog(context, ref, ver, build),
               ),
             ],
@@ -667,20 +776,19 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: OutlinedButton.icon(
               onPressed: () async {
-                final lib = ref.read(currentLibraryProvider).value;
-                final libName = lib?.name.isNotEmpty == true ? ' from ${lib!.name}' : '';
                 final confirm = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Sign Out'),
-                    content: Text('Are you sure you want to sign out$libName?'),
+                    title: Text(l10n?.signOut ?? 'Sign Out'),
+                    content: Text(l10n?.signOutConfirm ?? 'Are you sure you want to sign out?'),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign Out')),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n?.cancel ?? 'Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n?.signOut ?? 'Sign Out')),
                     ],
                   ),
                 );
                 if (confirm == true) {
+                  if (!context.mounted) return;
                   final currentLibId = ref.read(currentLibraryIdProvider);
                   // 1. Sign out of auth repository first
                   try {
@@ -688,8 +796,11 @@ class SettingsScreen extends ConsumerWidget {
                   } catch (_) {
                     await FirebaseAuth.instance.signOut();
                   }
-                  // 2. Clear role so router redirect guard resets
+                  // 2. Clear role, shortcuts & home widget so router redirect guard resets
                   await BadgeService.clearBadge();
+                  QuickActionsService.clearShortcuts();
+                  await SeatWidgetService.clearWidget();
+                  if (!context.mounted) return;
                   ref.read(userRoleProvider.notifier).clear();
                   ref.read(currentLibraryIdProvider.notifier).clear();
                   final prefs = await SharedPreferences.getInstance();
@@ -704,7 +815,7 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
               icon: const Icon(Icons.logout_rounded, color: Colors.red),
-              label: const Text('Sign Out', style: TextStyle(color: Colors.red)),
+              label: Text(l10n?.signOut ?? 'Sign Out', style: const TextStyle(color: Colors.red)),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Colors.red),
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -864,7 +975,7 @@ class SettingsScreen extends ConsumerWidget {
                     label: '${counts.waitingListCount} in Waiting List',
                     icon: Icons.hourglass_top_rounded,
                     color: const Color(0xFF6366F1),
-                    onTap: () => context.push(Routes.adminWaitingList),
+                    onTap: () => context.push(Routes.adminWaitingQueue),
                   ),
               ],
             ),
@@ -953,6 +1064,7 @@ class SettingsScreen extends ConsumerWidget {
     Color? iconColor,
     Widget? trailing,
   }) {
+    if (!_matchesQuery(title, subtitle)) return const SizedBox.shrink();
     return CozySettingsTile(
       icon: icon,
       title: title,
@@ -1949,10 +2061,11 @@ class SettingsScreen extends ConsumerWidget {
                               .collection('settings')
                               .doc('support')
                               .snapshots()
-                          : const Stream.empty(),
+                              .handleError((_) {})
+                          : const Stream<DocumentSnapshot<Map<String, dynamic>>>.empty().asBroadcastStream(),
                       builder: (context, supportSnap) {
                         final devEmail = supportSnap.data?.data()?['developerEmail'] as String? ??
-                            (lib?.email.isNotEmpty == true ? lib!.email : 'thecozycornersc@gmail.com');
+                            (lib?.email.isNotEmpty == true ? lib!.email : 'support@studylibrary.app');
 
                         return Container(
                           padding: const EdgeInsets.all(16),
@@ -2196,6 +2309,21 @@ class SettingsScreen extends ConsumerWidget {
                       'updatedBy': user?.email ?? 'admin',
                     }, SetOptions(merge: true));
 
+                    AuditLogger().log(
+                      action: AuditAction.updated,
+                      entityType: AuditEntity.settings,
+                      libraryId: libraryId,
+                      entityId: 'cancellation_policy',
+                      entityName: 'Cancellation & Study Freeze Policy',
+                      summary:
+                          'Updated Cancellation Policy (Fee: ₹${newFee.toStringAsFixed(0)}, Min Freeze: ${newMinFreeze}d, Auto-release: $autoRelease)',
+                      details: {
+                        'cancellationFee': newFee,
+                        'minFreezeDays': newMinFreeze,
+                        'autoReleaseSeat': autoRelease,
+                      },
+                    ).ignore();
+
                     if (context.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -2221,17 +2349,18 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showSoundboxSettingsDialog(BuildContext context, WidgetRef ref) {
+  Future<void> _showSoundboxSettingsDialog(BuildContext context, WidgetRef ref) async {
     final soundbox = ref.read(soundboxServiceProvider);
     final libId = ref.read(currentLibraryIdProvider) ?? '';
     final libName = ref.read(currentLibraryProvider).value?.name ?? 'Cozy Corner';
+    if (libId.isNotEmpty) {
+      await soundbox.syncFromLibrary(libId);
+    }
+    if (!context.mounted) return;
     bool enabled = soundbox.isEnabled;
     String activeLang = soundbox.language;
     bool privacyMode = soundbox.isPrivacyMode;
     bool chimeOnly = soundbox.isChimeOnly;
-    if (libId.isNotEmpty) {
-      soundbox.syncFromLibrary(libId);
-    }
 
     showDialog(
       context: context,
@@ -2467,10 +2596,11 @@ class _QuickLaunchCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: color.withValues(alpha: isDark ? 0.3 : 0.15),
-              child: Icon(icon, size: 18, color: color),
+            Cozy3DIconBadge(
+              icon: icon,
+              color: color,
+              size: 36,
+              iconSize: 18,
             ),
             const SizedBox(height: 6),
             Text(

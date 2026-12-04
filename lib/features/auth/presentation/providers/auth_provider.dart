@@ -155,7 +155,7 @@ final currentLibraryIdProvider =
 /// Streams the current library data and automatically caches branding for instant splash loading
 final currentLibraryProvider = StreamProvider<LibraryModel?>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-  if (libraryId.isEmpty) return Stream.value(null);
+  if (libraryId.isEmpty) return Stream.value(null).asBroadcastStream();
   return ref.watch(libraryRepositoryProvider).streamLibrary(libraryId).map((lib) {
     if (lib != null) {
       try {
@@ -307,7 +307,7 @@ Future<Map<String, dynamic>?> readPersistedUserRole(String uid) async {
 final currentStaffProvider = StreamProvider<StaffModel?>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   final user = ref.watch(currentUserProvider);
-  if (libraryId == null || user == null) return Stream.value(null);
+  if (libraryId == null || user == null) return Stream.value(null).asBroadcastStream();
 
   return FirebaseFirestore.instance
       .collection('libraries')

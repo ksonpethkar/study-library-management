@@ -12,11 +12,13 @@ import 'package:study_library/features/settings/presentation/providers/settings_
 import 'package:study_library/models/app_notification_model.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/services/in_app_notification_toast.dart';
+import 'package:study_library/services/notification_service.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/services/biometric_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_router.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 
 /// Student shell with PopScope exit-app dialog so back never closes the app silently,
@@ -53,6 +55,12 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
         case 'my_id_card':
           context.push(Routes.studentIdCard);
           break;
+        case 'my_receipts':
+          context.go(Routes.studentReceipts);
+          break;
+        case 'renew_plan':
+          context.push(Routes.studentRenew);
+          break;
       }
     });
     InactivityLockService.initialize(
@@ -67,7 +75,21 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
         } catch (_) {}
         if (mounted) context.push(Routes.biometricLock);
       },
-      checkLockEnabled: () => BiometricService.isLockEnabled(isAdmin: false),
+      checkLockEnabled: () {
+        final authUid = FirebaseAuth.instance.currentUser?.uid;
+        final studentId = ref.read(currentStudentProvider).value?.id;
+        final libraryId = ref.read(currentLibraryIdProvider);
+        return BiometricService.isLockEnabled(
+          isAdmin: false,
+          authUid: authUid,
+          userId: studentId,
+          libraryId: libraryId,
+          candidateIds: [
+            if (studentId != null && studentId.isNotEmpty) studentId,
+            if (authUid != null && authUid.isNotEmpty) authUid,
+          ],
+        );
+      },
     );
   }
 
@@ -80,7 +102,6 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
   void dispose() {
     applyNativeSecureFlag(false);
     WidgetsBinding.instance.removeObserver(this);
-    InactivityLockService.dispose();
     super.dispose();
   }
 
@@ -150,6 +171,11 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
                     notification: notif,
                     libraryId: libraryId,
                   );
+                  NotificationService.showNotification(
+                    title: notif.title,
+                    body: notif.body,
+                    payload: notif.actionRoute,
+                  );
                 }
                 break;
               }
@@ -163,6 +189,14 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+        if (!isMainTab) {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(Routes.studentHome);
+          }
+          return;
+        }
         final currentIndex = _getSelectedIndex(context);
         if (currentIndex != 0) {
           // Layer 2: On secondary tabs (Membership, Receipts, Profile), return to Home tab
@@ -218,23 +252,63 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
                     },
                     destinations: [
                       NavigationDestination(
-                        icon: const Icon(Icons.home_outlined),
-                        selectedIcon: const Icon(Icons.home_rounded),
+                        icon: Cozy3DIconBadge(
+                          icon: Icons.home_rounded,
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
+                          size: 28,
+                          iconSize: 15,
+                        ),
+                        selectedIcon: Cozy3DIconBadge(
+                          icon: Icons.home_rounded,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 32,
+                          iconSize: 18,
+                        ),
                         label: AppLocalizations.of(context)?.navHome ?? 'Home',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.card_membership_outlined),
-                        selectedIcon: const Icon(Icons.card_membership_rounded),
+                        icon: Cozy3DIconBadge(
+                          icon: Icons.card_membership_rounded,
+                          color: const Color(0xFF7C3AED).withValues(alpha: 0.55),
+                          size: 28,
+                          iconSize: 15,
+                        ),
+                        selectedIcon: const Cozy3DIconBadge(
+                          icon: Icons.card_membership_rounded,
+                          color: Color(0xFF7C3AED),
+                          size: 32,
+                          iconSize: 18,
+                        ),
                         label: AppLocalizations.of(context)?.navMembership ?? 'Membership',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.receipt_long_outlined),
-                        selectedIcon: const Icon(Icons.receipt_long_rounded),
+                        icon: Cozy3DIconBadge(
+                          icon: Icons.receipt_long_rounded,
+                          color: const Color(0xFF059669).withValues(alpha: 0.55),
+                          size: 28,
+                          iconSize: 15,
+                        ),
+                        selectedIcon: const Cozy3DIconBadge(
+                          icon: Icons.receipt_long_rounded,
+                          color: Color(0xFF059669),
+                          size: 32,
+                          iconSize: 18,
+                        ),
                         label: AppLocalizations.of(context)?.navReceipts ?? 'Receipts',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.person_outline_rounded),
-                        selectedIcon: const Icon(Icons.person_rounded),
+                        icon: Cozy3DIconBadge(
+                          icon: Icons.person_rounded,
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.55),
+                          size: 28,
+                          iconSize: 15,
+                        ),
+                        selectedIcon: const Cozy3DIconBadge(
+                          icon: Icons.person_rounded,
+                          color: Color(0xFF2563EB),
+                          size: 32,
+                          iconSize: 18,
+                        ),
                         label: AppLocalizations.of(context)?.navProfile ?? 'Profile',
                       ),
                     ],

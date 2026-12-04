@@ -79,6 +79,23 @@ class AppUpdateBanner extends ConsumerWidget {
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             softWrap: true,
                           ),
+                          if (info.releaseNotes.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            ...info.releaseNotes.take(3).map(
+                              (note) => Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: Text(
+                                  '• $note',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 11.5,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -2,8 +2,8 @@
   static const String appName = 'The Cozy Corner Study Centre';
   // Note: Use PackageInfo.fromPlatform() for runtime version display.
   // This constant is kept as a compile-time fallback only.
-  static const String appVersion = '1.5.63';
-  static const int buildNumber = 4080;
+  static const String appVersion = '1.5.72';
+  static const int buildNumber = 4089;
 
   // Default values
   static const int minAge = 14;

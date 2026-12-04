@@ -6,6 +6,7 @@ import 'package:study_library/features/plans/presentation/providers/plan_provide
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/core/error/error_handler.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class PlanSelectionScreen extends ConsumerWidget {
   const PlanSelectionScreen({super.key});
@@ -18,7 +19,8 @@ class PlanSelectionScreen extends ConsumerWidget {
 
     final formConfigAsync = ref.watch(formConfigStreamProvider);
     final isGovIdVisible = FormConfigService.isFieldVisible(formConfigAsync.value ?? [], 'govId');
-    final stepTitle = isGovIdVisible ? 'Step 4 of 6: Select Plan' : 'Step 3 of 5: Select Plan';
+    final planTitle = AppLocalizations.of(context)?.choosePlanTitle ?? 'Select Plan';
+    final stepTitle = isGovIdVisible ? 'Step 4 of 6: $planTitle' : 'Step 3 of 5: $planTitle';
     final progressValue = isGovIdVisible ? 4 / 6 : 3 / 5;
 
     return Scaffold(
@@ -51,11 +53,15 @@ class PlanSelectionScreen extends ConsumerWidget {
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
-                          const Text('You can continue and the admin will assign a plan later.'),
+                          const Text(
+                            'A study plan is required to submit an admission request. Please contact library reception.',
+                            textAlign: TextAlign.center,
+                          ),
                           const SizedBox(height: 24),
-                          FilledButton(
-                            onPressed: () => ref.read(registrationStepProvider.notifier).goTo(5),
-                            child: const Text('Continue without Plan'),
+                          OutlinedButton.icon(
+                            onPressed: () => ref.read(registrationStepProvider.notifier).goTo(3),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            label: const Text('Go Back'),
                           ),
                         ],
                       ),
@@ -71,6 +77,14 @@ class PlanSelectionScreen extends ConsumerWidget {
                 final isProratedSeason = now.day > 1;
 
                 final selectedPlan = activePlans.where((p) => p.id == selectedPlanId).firstOrNull;
+                if (selectedPlan == null && (selectedPlanId == null || selectedPlanId.isEmpty)) {
+                  final defaultPlan = activePlans.where((p) => p.duration == 1 || p.duration == 30).firstOrNull ?? activePlans.first;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted && ref.read(selectedPlanProvider) == null) {
+                      ref.read(selectedPlanProvider.notifier).select(defaultPlan.id);
+                    }
+                  });
+                }
                 final selectedSmartCalc = selectedPlan != null
                     ? PlanCalculatorService.calculateSmartPlan(plan: selectedPlan)
                     : null;
@@ -297,7 +311,7 @@ class PlanSelectionScreen extends ConsumerWidget {
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
                                               child: Text(
-                                                '${plan.duration} ${plan.durationUnit.name}',
+                                                '${plan.duration} ${plan.duration == 1 ? plan.durationUnit.name.replaceFirst(RegExp(r's\$'), '') : plan.durationUnit.name}',
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
@@ -639,7 +653,20 @@ class PlanSelectionScreen extends ConsumerWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
-                              onPressed: () => ref.read(registrationStepProvider.notifier).goTo(5),
+                              onPressed: () {
+                                if (selectedPlan == null) {
+                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: const Text('Please select a study plan to continue.'),
+                                      backgroundColor: Colors.orange.shade800,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                  return;
+                                }
+                                ref.read(registrationStepProvider.notifier).goTo(5);
+                              },
                               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14)),
                               child: const FittedBox(
                                 fit: BoxFit.scaleDown,

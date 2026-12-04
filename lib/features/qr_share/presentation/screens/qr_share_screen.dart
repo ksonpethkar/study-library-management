@@ -11,6 +11,7 @@ import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/poster_config_service.dart';
 import 'package:study_library/services/a4_entrance_poster_pdf_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class QrShareScreen extends ConsumerStatefulWidget {
   const QrShareScreen({super.key});
@@ -146,7 +147,7 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Share Library QR'),
+        title: Text(AppLocalizations.of(context)?.shareLibraryQrTitle ?? 'Share Library QR'),
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),

@@ -18,6 +18,7 @@ import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MyReceiptsScreen extends ConsumerStatefulWidget {
@@ -49,7 +50,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
       final uniqueSuffix = student.membershipNumber?.isNotEmpty == true
           ? student.membershipNumber!
           : (student.id.length >= 6 ? student.id.substring(0, 6).toUpperCase() : student.id.toUpperCase());
-      final receiptNumber = 'REC-${DateTime.now().year}-$uniqueSuffix';
+      final receiptNumber = 'PASS-${DateTime.now().year}-$uniqueSuffix';
 
       final newReceipt = ReceiptModel(
         id: 'rec_${DateTime.now().millisecondsSinceEpoch}',
@@ -125,7 +126,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
           tooltip: 'Back to Home',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('My Receipts & Invoices'),
+        title: Text(AppLocalizations.of(context)?.myReceipts ?? 'My Receipts & Invoices'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -140,7 +141,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                     Icon(Icons.receipt_long_outlined, size: 72, color: theme.colorScheme.outline),
                     const SizedBox(height: 16),
                     Text(
-                      'No Receipts Found',
+                      AppLocalizations.of(context)?.noReceiptsFound ?? 'No Receipts Found',
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
@@ -162,11 +163,17 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
           final authUid = FirebaseAuth.instance.currentUser?.uid ?? '';
           final effectiveUid = student.userId?.isNotEmpty == true ? student.userId! : authUid;
 
-          // Zero-Index Single-Field Receipts Query (Zero composite indexes needed)
+          // Zero-Index Single-Field Receipts & Payments Queries (Zero composite indexes needed)
           final receiptQuery = FirebaseFirestore.instance
               .collection('libraries')
               .doc(libraryId)
               .collection('receipts')
+              .where('studentId', isEqualTo: student.id);
+
+          final paymentQuery = FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('payments')
               .where('studentId', isEqualTo: student.id);
 
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -176,15 +183,58 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                 return const Center(child: CircularProgressIndicator());
               }
 
-              // Safely extract docs, even if query had permission warning
-              final allReceiptDocs = (!receiptSnapshot.hasError && receiptSnapshot.hasData)
-                  ? receiptSnapshot.data!.docs
-                  : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: paymentQuery.snapshots(),
+                builder: (context, paymentSnapshot) {
+                  final hasPaymentsTruth =
+                      paymentSnapshot.hasData && !paymentSnapshot.hasError;
+                  final activePaymentDocs = hasPaymentsTruth
+                      ? paymentSnapshot.data!.docs.where((d) {
+                          final pData = d.data();
+                          final status = (pData['status'] as String? ?? 'paid').toLowerCase();
+                          return pData['deletedAt'] == null &&
+                              status != 'voided' &&
+                              status != 'cancelled' &&
+                              status != 'refunded';
+                        }).toList()
+                      : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+                  final activePaymentIds = activePaymentDocs.map((d) => d.id).toSet();
+                  final activeLinkedReceiptIds = activePaymentDocs
+                      .map((d) => (d.data()['receiptId'] as String?) ?? '')
+                      .where((id) => id.isNotEmpty)
+                      .toSet();
+                  final activePaymentAmounts = activePaymentDocs
+                      .map((d) => (d.data()['amount'] as num?)?.toDouble() ?? 0.0)
+                      .toList();
 
-              final allReceipts = allReceiptDocs
-                  .map((d) => ReceiptModel.fromJson({...d.data(), 'id': d.id}))
-                  .where((r) => r.deletedAt == null)
-                  .toList();
+                  // Safely extract docs, even if query had permission warning
+                  final allReceiptDocs = (!receiptSnapshot.hasError && receiptSnapshot.hasData)
+                      ? receiptSnapshot.data!.docs
+                      : <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+
+                  final allReceipts = allReceiptDocs
+                      .where((d) {
+                        if (!hasPaymentsTruth) return true;
+                        final dData = d.data();
+                        final linkedPayId = (dData['paymentId'] as String?) ??
+                            (dData['customFields'] is Map
+                                ? (dData['customFields'] as Map)['paymentId']?.toString()
+                                : null);
+                        if (linkedPayId != null && linkedPayId.isNotEmpty) {
+                          return activePaymentIds.contains(linkedPayId);
+                        }
+                        if (activeLinkedReceiptIds.contains(d.id)) return true;
+                        if (activePaymentDocs.isNotEmpty) {
+                          final rAmt = (dData['amount'] as num?)?.toDouble() ?? 0.0;
+                          return activePaymentAmounts.any((amt) => (amt - rAmt).abs() < 1.0);
+                        }
+                        return false;
+                      })
+                      .map((d) => ReceiptModel.fromJson({...d.data(), 'id': d.id}))
+                      .where((r) =>
+                          r.deletedAt == null &&
+                          r.status != ReceiptStatus.voided)
+                      .toList();
 
               // Resilient match: studentId, userId, phone, membershipNumber
               final List<ReceiptModel> receipts = allReceipts.where((r) {
@@ -193,8 +243,60 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                 if (effectiveUid.isNotEmpty && r.studentId == effectiveUid) return true;
                 if (student.membershipNumber != null && r.studentId == student.membershipNumber) return true;
                 return false;
-              }).toList()
-                ..sort((a, b) => (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
+              }).toList();
+
+              // Backfill synthesized receipt cards for any active PAID payment missing a Firestore receipt doc
+              if (hasPaymentsTruth && activePaymentDocs.isNotEmpty) {
+                final existingIds = receipts.map((r) => r.id).toSet();
+                final existingPayIds = receipts
+                    .map((r) => r.customFields['paymentId']?.toString() ?? '')
+                    .where((id) => id.isNotEmpty)
+                    .toSet();
+                for (final pDoc in activePaymentDocs) {
+                  final pData = pDoc.data();
+                  final pAmt = (pData['amount'] as num?)?.toDouble() ?? 0.0;
+                  if (pAmt <= 0) continue;
+                  final pReceiptId = (pData['receiptId'] as String?) ?? '';
+                  final alreadyMatched = existingPayIds.contains(pDoc.id) ||
+                      (pReceiptId.isNotEmpty && existingIds.contains(pReceiptId)) ||
+                      receipts.any((r) => (r.amount - pAmt).abs() < 1.0 && r.receiptNumber == pData['receiptNumber']);
+                  if (alreadyMatched) continue;
+
+                  final rawMethod = (pData['method'] ?? 'Payment').toString();
+                  final cleanMethod = rawMethod == 'desk_cash'
+                      ? 'Pay at Desk (Cash)'
+                      : (rawMethod == 'bank' ? 'Bank Transfer' : rawMethod);
+                  final pDate = StudentModel.parseDateStatic(pData['date']) ??
+                      StudentModel.parseDateStatic(pData['createdAt']) ??
+                      DateTime.now();
+                  final rNum = (pData['receiptNumber'] as String?)?.trim();
+                  receipts.add(
+                    ReceiptModel(
+                      id: pReceiptId.isNotEmpty ? pReceiptId : 'pay_${pDoc.id}',
+                      libraryId: libraryId,
+                      receiptNumber: (rNum != null && rNum.isNotEmpty)
+                          ? rNum
+                          : 'PAY-${pDoc.id.substring(0, pDoc.id.length < 6 ? pDoc.id.length : 6).toUpperCase()}',
+                      studentId: student.id,
+                      studentUserId: student.userId ?? effectiveUid,
+                      planId: (pData['planId'] as String?) ?? student.planId ?? 'standard',
+                      amount: pAmt,
+                      paidAmount: pAmt,
+                      paymentMethod: cleanMethod,
+                      validFrom: student.planStartDate ?? pDate,
+                      validTo: student.planEndDate ?? pDate.add(const Duration(days: 30)),
+                      status: ReceiptStatus.active,
+                      customFields: {
+                        'paymentId': pDoc.id,
+                        'synthesizedFromPayment': true,
+                      },
+                      createdAt: pDate,
+                    ),
+                  );
+                }
+              }
+
+              receipts.sort((a, b) => (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000)));
 
               // Synthesize fallback enrollment receipt ONLY for verified active paid members via shared helper
               if (receipts.isEmpty) {
@@ -213,7 +315,10 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
               if (receipts.isNotEmpty) {
                 final totalInvestment = receipts.fold<double>(
                   0.0,
-                  (acc, r) => StudentLedgerHelper.isConfirmedPaidStatus(r.status.name) ? acc + r.amount : acc,
+                  (acc, r) => (StudentLedgerHelper.isConfirmedPaidStatus(r.status.name) &&
+                          r.customFields['isRefund'] != true)
+                      ? acc + (r.paidAmount ?? r.amount)
+                      : acc,
                 );
                 return RefreshIndicator(
                   onRefresh: () async {
@@ -243,9 +348,9 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'TOTAL INVESTMENT',
-                                  style: TextStyle(
+                                Text(
+                                  AppLocalizations.of(context)?.totalInvestmentLabel ?? 'TOTAL INVESTMENT',
+                                  style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.8,
@@ -262,9 +367,17 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
-                                  '100% Settled • 0 Pending Dues',
-                                  style: TextStyle(fontSize: 11, color: Color(0xFF059669), fontWeight: FontWeight.w500),
+                                Text(
+                                  (student.pendingDueBalance ?? 0) > 0
+                                      ? 'Pending Due: ₹${(student.pendingDueBalance ?? 0).toStringAsFixed(0)}'
+                                      : (AppLocalizations.of(context)?.allSettledZeroDues ?? '100% Settled • 0 Pending Dues'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: (student.pendingDueBalance ?? 0) > 0
+                                        ? const Color(0xFFD97706)
+                                        : const Color(0xFF059669),
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ],
                             ),
@@ -297,7 +410,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                             FilterChip(
                               selected: _activePaymentFilter == 'cash',
                               avatar: const Icon(Icons.payments_outlined, size: 14),
-                              label: const Text('Cash', style: TextStyle(fontSize: 12)),
+                              label: Text(AppLocalizations.of(context)?.cashLabel ?? 'Cash', style: const TextStyle(fontSize: 12)),
                               selectedColor: theme.colorScheme.primary.withValues(alpha: 0.18),
                               checkmarkColor: theme.colorScheme.primary,
                               onSelected: (_) => setState(() => _activePaymentFilter = 'cash'),
@@ -306,7 +419,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                             FilterChip(
                               selected: _activePaymentFilter == 'upi',
                               avatar: const Icon(Icons.qr_code_2_rounded, size: 14),
-                              label: const Text('UPI / Online', style: TextStyle(fontSize: 12)),
+                              label: Text(AppLocalizations.of(context)?.upiOnlineLabel ?? 'UPI / Online', style: const TextStyle(fontSize: 12)),
                               selectedColor: theme.colorScheme.primary.withValues(alpha: 0.18),
                               checkmarkColor: theme.colorScheme.primary,
                               onSelected: (_) => setState(() => _activePaymentFilter = 'upi'),
@@ -315,7 +428,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                             FilterChip(
                               selected: _activePaymentFilter == 'active',
                               avatar: const Icon(Icons.verified_outlined, size: 14),
-                              label: const Text('Active Passes', style: TextStyle(fontSize: 12)),
+                              label: Text(AppLocalizations.of(context)?.activePassesLabel ?? 'Active Passes', style: const TextStyle(fontSize: 12)),
                               selectedColor: theme.colorScheme.primary.withValues(alpha: 0.18),
                               checkmarkColor: theme.colorScheme.primary,
                               onSelected: (_) => setState(() => _activePaymentFilter = 'active'),
@@ -404,7 +517,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                                         color: Colors.green.withValues(alpha: 0.15),
                                                         borderRadius: BorderRadius.circular(6),
                                                       ),
-                                                      child: const Text('PAID', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
+                                                      child: Text(AppLocalizations.of(context)?.paidBadge ?? 'PAID', style: const TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                                                     ),
                                                   ],
                                                 ),
@@ -436,7 +549,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text('Plan / Service:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                                              Text(AppLocalizations.of(context)?.planServiceLabel ?? 'Plan / Service:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                                               Builder(builder: (context) {
                                                 String displayPlanName = (receipt.customFields['planName'] as String?)?.trim() ?? '';
                                                 if (displayPlanName.isEmpty && matchingPlan != null) {
@@ -467,15 +580,22 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text('Payment Mode:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
-                                              Text(receipt.paymentMethod, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                              Text(AppLocalizations.of(context)?.paymentModeLabel ?? 'Payment Mode:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                                              Text(
+                                                receipt.paymentMethod == 'desk_cash'
+                                                    ? 'Pay at Desk (Cash)'
+                                                    : (receipt.paymentMethod == 'bank'
+                                                        ? 'Bank Transfer'
+                                                        : receipt.paymentMethod),
+                                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                              ),
                                             ],
                                           ),
                                           const SizedBox(height: 4),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text('Validity Period:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                                              Text(AppLocalizations.of(context)?.validityPeriodLabel ?? 'Validity Period:', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
                                               Builder(builder: (context) {
                                                 final latestActiveReceiptId = receipts
                                                     .where((r) => r.status != ReceiptStatus.voided)
@@ -935,7 +1055,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                         children: [
                           Icon(Icons.receipt_long_outlined, size: 64, color: theme.colorScheme.outline),
                           const SizedBox(height: 16),
-                          Text('No Receipts Available', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(AppLocalizations.of(context)?.noReceiptsYet ?? 'No Receipts Available', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 8),
                           Text(
                             'Once your admission is confirmed and fee payment is recorded, your official tax receipt with validity dates will appear here.',
@@ -946,6 +1066,8 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                       ),
                     ),
                   );
+                },
+              );
                 },
               );
             },

@@ -14,9 +14,9 @@ class AnnouncementsRepository {
       _firestore.collection('libraries').doc(libraryId).collection('announcements');
 
   Stream<List<AnnouncementModel>> watchAnnouncements(String libraryId) {
-    if (libraryId.isEmpty) return Stream.value([]);
+    if (libraryId.isEmpty) return Stream.value(<AnnouncementModel>[]).asBroadcastStream();
 
-    return _announcementsRef(libraryId).snapshots().map((snapshot) {
+    return _announcementsRef(libraryId).snapshots().handleError((_) {}).map((snapshot) {
       final items = snapshot.docs.map((doc) {
         return AnnouncementModel.fromJson({
           ...doc.data(),
@@ -51,6 +51,7 @@ class AnnouncementsRepository {
         entityType: AuditEntity.announcement,
         libraryId: libraryId,
         entityId: docRef.id,
+        entityName: announcement.title,
         details: {'title': announcement.title, 'priority': announcement.priority.name},
       );
     } catch (_) {}
@@ -78,6 +79,7 @@ class AnnouncementsRepository {
         entityType: AuditEntity.announcement,
         libraryId: libraryId,
         entityId: announcement.id,
+        entityName: announcement.title,
         details: {'title': announcement.title, 'priority': announcement.priority.name},
       );
     } catch (_) {}
@@ -99,12 +101,26 @@ class AnnouncementsRepository {
 
     await _announcementsRef(libraryId).doc(announcement.id).delete();
 
+    // Clean up any orphaned broadcast notification docs for this announcement
+    try {
+      final notifSnap = await _firestore
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('notifications')
+          .where('metadata.announcementId', isEqualTo: announcement.id)
+          .get();
+      for (final nDoc in notifSnap.docs) {
+        await nDoc.reference.delete();
+      }
+    } catch (_) {}
+
     try {
       await AuditLogger().log(
         action: AuditAction.deleted,
         entityType: AuditEntity.announcement,
         libraryId: libraryId,
         entityId: announcement.id,
+        entityName: announcement.title,
         details: {'title': announcement.title, 'movedToRecycleBin': true},
       );
     } catch (_) {}

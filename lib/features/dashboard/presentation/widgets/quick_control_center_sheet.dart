@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/theme_provider.dart';
 import 'package:study_library/core/providers/locale_provider.dart';
@@ -20,6 +19,8 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/services/badge_service.dart';
+import 'package:study_library/services/quick_actions_service.dart';
+import 'package:study_library/services/seat_widget_service.dart';
 
 /// Modern, unified Quick Control Center bottom sheet.
 /// Consolidates all header actions (Instant Lock, Theme, Sync, Search/Pass,
@@ -274,6 +275,7 @@ class QuickControlCenterSheet extends ConsumerWidget {
     final themeMode = ref.watch(themeNotifierProvider);
     final isDark = themeMode == ThemeMode.dark;
     final totalUnread = totalBadgeCount ?? (unreadNotificationsCount + pendingRequestsCount + renewalsDueCount);
+    final l10n = AppLocalizations.of(context);
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -337,9 +339,9 @@ class QuickControlCenterSheet extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Quick Control Center',
-                                style: TextStyle(
+                              Text(
+                                l10n?.quickControls ?? 'Quick Control Center',
+                                style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   letterSpacing: -0.3,
@@ -347,8 +349,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                               ),
                               Text(
                                 isStudent
-                                    ? 'Student Privacy & Screen Shortcuts'
-                                    : 'Front-Desk & Terminal Security Shortcuts',
+                                    ? (l10n?.personalPrivacyShortcuts ?? 'Student Privacy & Screen Shortcuts')
+                                    : (l10n?.frontDeskSecurityShortcuts ?? 'Front-Desk & Terminal Security Shortcuts'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: theme.colorScheme.onSurfaceVariant,
@@ -359,7 +361,7 @@ class QuickControlCenterSheet extends ConsumerWidget {
                         ),
                         IconButton(
                           icon: const Icon(Icons.close_rounded),
-                          tooltip: 'Close',
+                          tooltip: l10n?.close ?? 'Close',
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                       ],
@@ -376,8 +378,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                             icon: Icons.lock_rounded,
                             iconColor: const Color(0xFFEF4444),
                             bgColor: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                            title: 'Instant Lock',
-                            subtitle: 'Shield screen immediately',
+                            title: l10n?.instantLock ?? 'Instant Lock',
+                            subtitle: l10n?.shieldScreenImmediately ?? 'Shield screen immediately',
                             onTap: () => _handleInstantLock(context, ref),
                           ),
                         ),
@@ -388,8 +390,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                             icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
                             iconColor: isDark ? const Color(0xFFF59E0B) : const Color(0xFF6366F1),
                             bgColor: (isDark ? const Color(0xFFF59E0B) : const Color(0xFF6366F1)).withValues(alpha: 0.12),
-                            title: isDark ? 'Light Theme' : 'Dark Theme',
-                            subtitle: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+                            title: isDark ? (l10n?.lightTheme ?? 'Light Theme') : (l10n?.darkTheme ?? 'Dark Theme'),
+                            subtitle: isDark ? (l10n?.switchToLightMode ?? 'Switch to light mode') : (l10n?.switchToDarkMode ?? 'Switch to dark mode'),
                             onTap: () {
                               HapticFeedback.selectionClick();
                               ref.read(themeNotifierProvider.notifier).toggleTheme();
@@ -409,8 +411,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                             icon: Icons.sync_rounded,
                             iconColor: const Color(0xFF10B981),
                             bgColor: const Color(0xFF10B981).withValues(alpha: 0.12),
-                            title: 'Sync Live Data',
-                            subtitle: 'Refresh cloud data',
+                            title: l10n?.syncLiveData ?? 'Sync Live Data',
+                            subtitle: l10n?.refreshCloudData ?? 'Refresh cloud data',
                             onTap: () => _handleDataSync(context, ref),
                           ),
                         ),
@@ -421,8 +423,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                             icon: Icons.format_size_rounded,
                             iconColor: const Color(0xFF8B5CF6),
                             bgColor: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                            title: 'Typography',
-                            subtitle: 'Text size & font styles',
+                            title: l10n?.typography ?? 'Typography',
+                            subtitle: l10n?.textSizeFontStyles ?? 'Text size & font styles',
                             onTap: () {
                               Navigator.of(context).pop();
                               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -448,8 +450,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                                   icon: Icons.search_rounded,
                                   iconColor: const Color(0xFF0284C7),
                                   bgColor: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                                  title: 'Global Search',
-                                  subtitle: 'Students, desks & plans',
+                                  title: l10n?.globalSearch ?? 'Global Search',
+                                  subtitle: l10n?.searchStudentsSeats ?? 'Students, desks & plans',
                                   onTap: () {
                                     Navigator.of(context).pop();
                                     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -467,8 +469,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                                   icon: Icons.badge_outlined,
                                   iconColor: const Color(0xFF0284C7),
                                   bgColor: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                                  title: 'My ID Card',
-                                  subtitle: 'Digital pass & barcode',
+                                  title: l10n?.digitalIdCard ?? 'My ID Card',
+                                  subtitle: l10n?.viewYourPass ?? 'Digital pass & barcode',
                                   onTap: () {
                                     Navigator.of(context).pop();
                                     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -488,8 +490,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                             iconColor: totalUnread > 0 ? const Color(0xFFF97316) : const Color(0xFF64748B),
                             bgColor: (totalUnread > 0 ? const Color(0xFFF97316) : const Color(0xFF64748B)).withValues(alpha: 0.12),
                             badgeText: totalUnread > 0 ? '$totalUnread' : null,
-                            title: 'Notifications',
-                            subtitle: totalUnread > 0 ? '$totalUnread actionable items' : 'View history & updates',
+                            title: l10n?.notifications ?? 'Notifications',
+                            subtitle: totalUnread > 0 ? '$totalUnread ${l10n?.actionableItemsSuffix ?? 'actionable items'}' : (l10n?.noticesAndAlerts ?? 'View history & updates'),
                             onTap: () {
                               Navigator.of(context).pop();
                               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -522,8 +524,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                               icon: Icons.health_and_safety_rounded,
                               iconColor: const Color(0xFF059669),
                               bgColor: const Color(0xFF059669).withValues(alpha: 0.12),
-                              title: 'Sentinel AI Guardian',
-                              subtitle: 'Health & integrity audit',
+                              title: l10n?.cozySentinelTitle ?? 'AI System Guardian',
+                              subtitle: l10n?.systemDiagnosticsHealth ?? 'Health & integrity audit',
                               onTap: () {
                                 Navigator.of(context).pop();
                                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -542,8 +544,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
                               icon: Icons.history_rounded,
                               iconColor: const Color(0xFF0D9488),
                               bgColor: const Color(0xFF0D9488).withValues(alpha: 0.12),
-                              title: 'Audit Log',
-                              subtitle: 'Staff activity & events',
+                              title: l10n?.auditTrailLog ?? 'Audit Log',
+                              subtitle: l10n?.staffAndPermissions ?? 'Staff activity & events',
                               onTap: () {
                                 Navigator.of(context).pop();
                                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -581,38 +583,46 @@ class QuickControlCenterSheet extends ConsumerWidget {
                     // Sign Out Action (Both Admin & Student Portals)
                     OutlinedButton.icon(
                       onPressed: () async {
+                        // Read Riverpod providers BEFORE popping this sheet, otherwise
+                        // unmounting disposes `ref` and `ref.read` throws StateError.
                         final rootCtx = rootNavigatorKey.currentContext ?? context;
+                        final authRepo = ref.read(authRepositoryProvider);
+                        final roleNotifier = ref.read(userRoleProvider.notifier);
+                        final libNotifier = ref.read(currentLibraryIdProvider.notifier);
+                        final currentLibId = ref.read(currentLibraryIdProvider) ?? libraryId;
+
                         Navigator.of(context).pop();
                         final confirm = await showDialog<bool>(
                           context: rootCtx,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('Sign Out'),
-                            content: const Text('Are you sure you want to sign out of this session?'),
+                            title: Text(l10n?.signOut ?? 'Sign Out'),
+                            content: Text(l10n?.signOutConfirm ?? 'Are you sure you want to sign out of this session?'),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Cancel'),
+                                child: Text(l10n?.cancel ?? 'Cancel'),
                               ),
                               FilledButton(
                                 style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
                                 onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text('Sign Out'),
+                                child: Text(l10n?.signOut ?? 'Sign Out'),
                               ),
                             ],
                           ),
                         );
                         if (confirm == true) {
-                          final currentLibId = ref.read(currentLibraryIdProvider) ?? libraryId;
                           try {
-                            await ref.read(authRepositoryProvider).signOut(
+                            await authRepo.signOut(
                                   libraryId: currentLibId.isNotEmpty ? currentLibId : null,
                                 );
                           } catch (_) {
                             await FirebaseAuth.instance.signOut();
                           }
                           await BadgeService.clearBadge();
-                          ref.read(userRoleProvider.notifier).clear();
-                          ref.read(currentLibraryIdProvider.notifier).clear();
+                          QuickActionsService.clearShortcuts();
+                          await SeatWidgetService.clearWidget();
+                          roleNotifier.clear();
+                          libNotifier.clear();
                           final prefs = await SharedPreferences.getInstance();
                           await prefs.remove('cached_current_user_role');
                           await prefs.remove('persisted_role');
@@ -625,9 +635,9 @@ class QuickControlCenterSheet extends ConsumerWidget {
                         }
                       },
                       icon: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
-                      label: const Text(
-                        'Sign Out',
-                        style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                      label: Text(
+                        l10n?.signOut ?? 'Sign Out',
+                        style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
                       ),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: Colors.red.withValues(alpha: 0.45)),

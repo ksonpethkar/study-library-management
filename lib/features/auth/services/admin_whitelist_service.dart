@@ -21,8 +21,9 @@ class AdminWhitelistService {
     if (_cachedMasterEmails != null) return _cachedMasterEmails!;
     try {
       final doc = await _firestore.collection('app_config').doc('default').get();
-      if (doc.exists && doc.data()?['masterAdminEmails'] != null) {
-        final list = (doc.data()!['masterAdminEmails'] as List)
+      final rawEmails = doc.data()?['masterAdminEmails'];
+      if (doc.exists && rawEmails is List) {
+        final list = rawEmails
             .map((e) => e.toString().trim().toLowerCase())
             .toSet();
         if (list.isNotEmpty) {

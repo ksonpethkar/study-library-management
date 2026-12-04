@@ -26,26 +26,58 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   configureAppUrlStrategy();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  final results = await Future.wait<dynamic>([
+    Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    ),
+    SharedPreferences.getInstance(),
+  ]);
+  final prefs = results[1] as SharedPreferences;
 
-  // Enable Firestore offline persistence synchronously before first query
+  // Enable Firestore offline persistence with a smart bounded cache (40 MB Web / 100 MB Mobile)
+  // to prevent IndexedDB/SQLite bloat while preserving fast offline hydration.
   try {
-    FirebaseFirestore.instance.settings = const Settings(
+    FirebaseFirestore.instance.settings = Settings(
       persistenceEnabled: true,
-      cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+      cacheSizeBytes: kIsWeb ? 40 * 1024 * 1024 : 100 * 1024 * 1024,
     );
   } catch (e) {
     if (kDebugMode) debugPrint('[Firestore] Persistence config note: $e');
   }
 
-  final prefs = await SharedPreferences.getInstance();
-
   // Schedule non-blocking post-frame initialization so Frame #1 renders immediately
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_initializeDeferredServices());
   });
+
+  // Prevent raw grey ErrorWidget boxes in release builds
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    debugPrint('[ErrorWidget] ${details.exceptionAsString()}');
+    if (kDebugMode) {
+      return ErrorWidget(details.exception);
+    }
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8F6),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2D5CF)),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.info_outline_rounded, color: Color(0xFF795548), size: 22),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Unable to display this section right now. Pull down to refresh.',
+              style: TextStyle(fontSize: 13, color: Color(0xFF4E342E), fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  };
 
   runApp(
     ProviderScope(

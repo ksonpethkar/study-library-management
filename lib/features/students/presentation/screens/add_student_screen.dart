@@ -15,6 +15,7 @@ import 'package:study_library/features/seats/presentation/providers/seat_provide
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/models/student_model.dart';
+import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/models/receipt_model.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -69,6 +70,12 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
   DateTime? _customPlanEndDate;
   int _customDurationDays = 0; // 0 = Till Month End, 1 = Today only, -1 = Pick date
   bool _isStickyCustomPrice = false;
+  DateTime? _planStartDateOverride;
+  DateTime? _planEndDateOverride;
+  String _billingMode = 'prorata'; // 'prorata' | 'bundle' | 'rolling'
+  int _bundleThresholdDays = 15; // 20 | 15 | 10 | 5
+  double _discountPercent = 0; // 0 | 10 | 20
+  final _customDiscountAmountController = TextEditingController();
   String? _selectedSectionId;
   String? _selectedSeatId;
   String? _selectedSeatLabel;
@@ -127,6 +134,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
     _customPlanNameController.dispose();
     _customPlanFeeController.dispose();
     _customDiscountReasonController.dispose();
+    _customDiscountAmountController.dispose();
     _paidAmountController.dispose();
     _securityDepositController.dispose();
     _rollNumberController.dispose();
@@ -190,7 +198,97 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
       helpText: 'Select Admission Date',
     );
     if (picked != null && mounted) {
-      setState(() => _admissionDate = picked);
+      setState(() {
+        _admissionDate = picked;
+        _syncPaidAmountFromSelectedPlan();
+      });
+    }
+  }
+
+  ({
+    double baseFee,
+    double finalFee,
+    DateTime startDate,
+    DateTime endDate,
+    double dailyRate,
+    String cycleLabel,
+    bool isProrated,
+    bool hasBridgeOption,
+    String? bridgeCycleLabel,
+    double? bridgePrice,
+  }) _resolvePlanQuote(PlanModel p) {
+    final effectiveStart = _planStartDateOverride ?? _admissionDate;
+    final startDay = DateTime(effectiveStart.year, effectiveStart.month, effectiveStart.day);
+
+    double baseFee;
+    DateTime endDate;
+    double dailyRate = PlanCalculatorService.getDailyRate(p);
+    String cycleLabel;
+    bool isProrated = false;
+    bool hasBridgeOption = false;
+    String? bridgeCycleLabel;
+    double? bridgePrice;
+
+    if (_planEndDateOverride != null) {
+      final calc = PlanCalculatorService.calculateCustomRangePlan(
+        plan: p,
+        startDate: startDay,
+        endDate: _planEndDateOverride!,
+      );
+      baseFee = calc.proratedPrice;
+      endDate = calc.endDate;
+      dailyRate = calc.dailyRate;
+      cycleLabel = calc.cycleLabel;
+      isProrated = calc.isProrated;
+    } else if (_billingMode == 'rolling') {
+      endDate = PlanCalculatorService.calculatePlanEndDate(startDay, p.duration, p.durationUnit);
+      baseFee = p.price;
+      final unitStr = p.duration == 1
+          ? p.durationUnit.name.replaceFirst(RegExp(r's$'), '')
+          : p.durationUnit.name;
+      cycleLabel = 'Rolling ${p.duration} $unitStr';
+    } else {
+      final smart = PlanCalculatorService.calculateSmartPlan(
+        plan: p,
+        fromDate: startDay,
+        isBridgeBundle: _billingMode == 'bundle',
+        bundleThresholdDays: _bundleThresholdDays,
+      );
+      baseFee = smart.proratedPrice;
+      endDate = smart.endDate;
+      dailyRate = smart.dailyRate;
+      cycleLabel = smart.cycleLabel;
+      isProrated = smart.isProrated;
+      hasBridgeOption = smart.hasBridgeOption;
+      bridgeCycleLabel = smart.bridgeCycleLabel;
+      bridgePrice = smart.bridgePrice;
+    }
+
+    final customDisc = double.tryParse(_customDiscountAmountController.text.trim()) ?? 0.0;
+    final percentDisc = _discountPercent > 0 ? (baseFee * _discountPercent / 100.0) : 0.0;
+    final finalFee = (baseFee - percentDisc - customDisc).clamp(0.0, 999999.0).roundToDouble();
+
+    return (
+      baseFee: baseFee,
+      finalFee: finalFee,
+      startDate: startDay,
+      endDate: endDate,
+      dailyRate: dailyRate,
+      cycleLabel: cycleLabel,
+      isProrated: isProrated,
+      hasBridgeOption: hasBridgeOption,
+      bridgeCycleLabel: bridgeCycleLabel,
+      bridgePrice: bridgePrice,
+    );
+  }
+
+  void _syncPaidAmountFromSelectedPlan() {
+    if (_selectedPlanId == null || _selectedPlanId == 'custom') return;
+    final plans = ref.read(plansStreamProvider).value ?? [];
+    final plan = plans.where((p) => p.id == _selectedPlanId).firstOrNull;
+    if (plan != null) {
+      final quote = _resolvePlanQuote(plan);
+      _paidAmountController.text = quote.finalFee.toStringAsFixed(0);
     }
   }
 
@@ -305,8 +403,9 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
   void _scheduleDuplicateScan() {
     _duplicateDebounce?.cancel();
     _duplicateDebounce = Timer(const Duration(milliseconds: 400), () async {
+      if (!mounted) return;
       final libraryId = ref.read(currentLibraryIdProvider) ?? '';
-      if (libraryId.isEmpty || !mounted) return;
+      if (libraryId.isEmpty) return;
       setState(() => _isScanningDuplicates = true);
       final matches = await DuplicateDetectionService.scanAdminDuplicates(
         libraryId: libraryId,
@@ -499,12 +598,9 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
           final plan = plans.where((p) => p.id == _selectedPlanId).firstOrNull;
 
           if (plan != null) {
-            planStartDate = _admissionDate;
-            final smartCalc = PlanCalculatorService.calculateSmartPlan(
-              plan: plan,
-              fromDate: planStartDate,
-            );
-            planEndDate = smartCalc.endDate;
+            final quote = _resolvePlanQuote(plan);
+            planStartDate = quote.startDate;
+            planEndDate = quote.endDate;
             status = MembershipStatus.active;
           }
         }
@@ -521,7 +617,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
       final plan = plans.where((p) => p.id == _selectedPlanId).firstOrNull;
       final effectiveFee = _selectedPlanId == 'custom'
           ? (double.tryParse(_customPlanFeeController.text.trim()) ?? 0.0)
-          : (_selectedPlanId != null ? (plan?.price ?? 0.0) : 0.0);
+          : (plan != null ? _resolvePlanQuote(plan).finalFee : 0.0);
       final paidAmount = _selectedPlanId != null
           ? (double.tryParse(_paidAmountController.text.trim()) ?? effectiveFee)
           : 0.0;
@@ -631,6 +727,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
 
       // Send WhatsApp welcome if selected
       if (_sendWhatsAppWelcome && newStudent.phone.isNotEmpty) {
+        if (!mounted) return;
         try {
           final lib = ref.read(currentLibraryProvider).value;
           final libName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner';
@@ -737,6 +834,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
           : Form(
               key: _formKey,
               child: ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Section 0: Quick OCR Scan Card
@@ -931,13 +1029,17 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             TextButton(
-                              onPressed: () => setState(() => _admissionDate = DateTime.now()),
+                              onPressed: () => setState(() {
+                                _admissionDate = DateTime.now();
+                                _syncPaidAmountFromSelectedPlan();
+                              }),
                               child: const Text('Today', style: TextStyle(fontSize: 11)),
                             ),
                             TextButton(
                               onPressed: () => setState(() {
                                 final now = DateTime.now();
                                 _admissionDate = DateTime(now.year, now.month, 1);
+                                _syncPaidAmountFromSelectedPlan();
                               }),
                               child: const Text('1st of Month', style: TextStyle(fontSize: 11)),
                             ),
@@ -1466,15 +1568,214 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                           ),
                           const SizedBox(height: 8),
 
-                          // Option 2: Active Library Plans with exact discount and duration visuals
+                          // Dynamic Billing, Bundle & Date Customization Controls
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.auto_awesome_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
+                                    const SizedBox(width: 6),
+                                    const Expanded(
+                                      child: Text(
+                                        'Dynamic Billing, Bundle & Date Controls',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                      ),
+                                    ),
+                                    if (_planStartDateOverride != null || _planEndDateOverride != null)
+                                      TextButton(
+                                        onPressed: () => setState(() {
+                                          _planStartDateOverride = null;
+                                          _planEndDateOverride = null;
+                                          _syncPaidAmountFromSelectedPlan();
+                                        }),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                        ),
+                                        child: const Text('Reset Dates', style: TextStyle(fontSize: 11)),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          final picked = await showDatePicker(
+                                            context: context,
+                                            initialDate: _planStartDateOverride ?? _admissionDate,
+                                            firstDate: DateTime(2020),
+                                            lastDate: DateTime.now().add(const Duration(days: 365)),
+                                            helpText: 'Plan Start Date',
+                                          );
+                                          if (picked != null && mounted) {
+                                            setState(() {
+                                              _planStartDateOverride = picked;
+                                              _syncPaidAmountFromSelectedPlan();
+                                            });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                                        label: Text(
+                                          'Start: ${DateFormat('dd MMM').format(_planStartDateOverride ?? _admissionDate)}',
+                                          style: const TextStyle(fontSize: 11.5),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          final baseStart = _planStartDateOverride ?? _admissionDate;
+                                          final picked = await showDatePicker(
+                                            context: context,
+                                            initialDate: _planEndDateOverride ??
+                                                DateTime(baseStart.year, baseStart.month + 1, 0),
+                                            firstDate: baseStart,
+                                            lastDate: baseStart.add(const Duration(days: 730)),
+                                            helpText: 'Plan End Date (Pro-Rata)',
+                                          );
+                                          if (picked != null && mounted) {
+                                            setState(() {
+                                              _planEndDateOverride = picked;
+                                              _syncPaidAmountFromSelectedPlan();
+                                            });
+                                          }
+                                        },
+                                        icon: const Icon(Icons.event_rounded, size: 15),
+                                        label: Text(
+                                          _planEndDateOverride != null
+                                              ? 'End: ${DateFormat('dd MMM').format(_planEndDateOverride!)}'
+                                              : 'End: Auto',
+                                          style: const TextStyle(fontSize: 11.5),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (_planEndDateOverride == null) ...[
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      ChoiceChip(
+                                        label: const Text('Pro-Rata (Month End)', style: TextStyle(fontSize: 11)),
+                                        selected: _billingMode == 'prorata',
+                                        onSelected: (_) => setState(() {
+                                          _billingMode = 'prorata';
+                                          _syncPaidAmountFromSelectedPlan();
+                                        }),
+                                      ),
+                                      ChoiceChip(
+                                        label: const Text('Bundle (Rest + Next Mo)', style: TextStyle(fontSize: 11)),
+                                        selected: _billingMode == 'bundle',
+                                        onSelected: (_) => setState(() {
+                                          _billingMode = 'bundle';
+                                          _syncPaidAmountFromSelectedPlan();
+                                        }),
+                                      ),
+                                      ChoiceChip(
+                                        label: const Text('Full Rolling Cycle', style: TextStyle(fontSize: 11)),
+                                        selected: _billingMode == 'rolling',
+                                        onSelected: (_) => setState(() {
+                                          _billingMode = 'rolling';
+                                          _syncPaidAmountFromSelectedPlan();
+                                        }),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_billingMode == 'bundle') ...[
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        const Text('Bundle if ≤', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                        for (final d in [20, 15, 10, 5])
+                                          ChoiceChip(
+                                            label: Text('${d}d left', style: const TextStyle(fontSize: 10.5)),
+                                            selected: _bundleThresholdDays == d,
+                                            visualDensity: VisualDensity.compact,
+                                            onSelected: (_) => setState(() {
+                                              _bundleThresholdDays = d;
+                                              _syncPaidAmountFromSelectedPlan();
+                                            }),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    const Text('Concession:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                    for (final pct in [0.0, 10.0, 20.0])
+                                      ChoiceChip(
+                                        label: Text(pct == 0 ? 'None' : '${pct.toInt()}% OFF', style: const TextStyle(fontSize: 10.5)),
+                                        selected: _discountPercent == pct,
+                                        visualDensity: VisualDensity.compact,
+                                        onSelected: (_) => setState(() {
+                                          _discountPercent = pct;
+                                          _syncPaidAmountFromSelectedPlan();
+                                        }),
+                                      ),
+                                    SizedBox(
+                                      width: 96,
+                                      child: TextField(
+                                        controller: _customDiscountAmountController,
+                                        keyboardType: TextInputType.number,
+                                        style: const TextStyle(fontSize: 11.5),
+                                        decoration: const InputDecoration(
+                                          isDense: true,
+                                          prefixText: '-₹',
+                                          hintText: 'Disc',
+                                          contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                                          border: OutlineInputBorder(),
+                                        ),
+                                        onChanged: (_) => setState(() => _syncPaidAmountFromSelectedPlan()),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Option 2: Active Library Plans with live dynamic pricing & validity
                           ...active.map((p) {
                             final isSelected = _selectedPlanId == p.id;
-                            final disc = p.getDiscountPercent();
-                            final discText = disc != null ? '$disc% OFF' : null;
-                            final origPrice = p.getEffectiveOriginalPrice();
-                            final origText = (origPrice != null && origPrice > p.price)
-                                ? '₹${origPrice.toStringAsFixed(0)}'
-                                : null;
+                            final quote = _resolvePlanQuote(p);
+                            final unitLabel = p.duration == 1
+                                ? p.durationUnit.name.replaceFirst(RegExp(r's$'), '')
+                                : p.durationUnit.name;
+                            final showStrike = quote.finalFee < p.price;
+                            final dateWindow =
+                                '${DateFormat('dd MMM').format(quote.startDate)} – ${DateFormat('dd MMM').format(quote.endDate)}';
 
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 8),
@@ -1482,15 +1783,20 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                                 context: context,
                                 isSelected: isSelected,
                                 title: p.name,
-                                subtitle: 'Duration: ${p.duration} ${p.durationUnit.name} • Full Access',
+                                subtitle:
+                                    '${p.duration} $unitLabel • $dateWindow (₹${quote.dailyRate.toStringAsFixed(0)}/day)',
                                 icon: Icons.card_membership_rounded,
-                                priceText: '₹${p.price.toStringAsFixed(0)}',
-                                originalPriceText: origText,
-                                badge: discText ?? (p.isFeatured ? 'POPULAR' : null),
+                                priceText: '₹${quote.finalFee.toStringAsFixed(0)}',
+                                originalPriceText: showStrike ? '₹${p.price.toStringAsFixed(0)}' : null,
+                                badge: quote.isProrated
+                                    ? (_billingMode == 'bundle' && quote.hasBridgeOption ? 'BUNDLE' : 'PRO-RATA')
+                                    : (p.getDiscountPercent() != null
+                                        ? '${p.getDiscountPercent()}% OFF'
+                                        : (p.isFeatured ? 'POPULAR' : null)),
                                 onTap: () {
                                   setState(() {
                                     _selectedPlanId = p.id;
-                                    _paidAmountController.text = p.price.toStringAsFixed(0);
+                                    _paidAmountController.text = quote.finalFee.toStringAsFixed(0);
                                   });
                                 },
                               ),
@@ -1504,7 +1810,9 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                             title: 'Custom Plan (Ad-Hoc / Special Concession)',
                             subtitle: 'Tailored fee, special scholarship, or sprint duration capped at month end',
                             icon: Icons.tune_rounded,
-                            priceText: '₹${_customPlanFeeController.text.isNotEmpty ? _customPlanFeeController.text : "500"}',
+                            priceText: _selectedPlanId == 'custom'
+                                ? '₹${_customPlanFeeController.text.isNotEmpty ? _customPlanFeeController.text : "500"}'
+                                : 'Set Fee',
                             badge: 'CUSTOM',
                             onTap: () {
                               setState(() {
@@ -1645,7 +1953,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                                                 lastDate: monthEnd,
                                                 helpText: 'Select Custom Expiry (Capped to Month End)',
                                               );
-                                              if (picked != null) {
+                                              if (picked != null && mounted) {
                                                 setState(() {
                                                   _customDurationDays = -1;
                                                   _customPlanEndDate = DateTime(picked.year, picked.month, picked.day, 23, 59, 59);
@@ -1715,7 +2023,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                         final plan = plans.where((p) => p.id == _selectedPlanId).firstOrNull;
                         final effectiveFee = _selectedPlanId == 'custom'
                             ? (double.tryParse(_customPlanFeeController.text.trim()) ?? 0.0)
-                            : (plan?.price ?? 0.0);
+                            : (plan != null ? _resolvePlanQuote(plan).finalFee : 0.0);
                         return _buildPaymentCollectionCard(context, effectiveFee);
                       },
                     ),

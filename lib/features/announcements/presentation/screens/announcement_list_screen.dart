@@ -12,6 +12,7 @@ import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/features/recycle_bin/data/repositories/recycle_bin_repository.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 export 'package:study_library/features/announcements/presentation/providers/announcements_provider.dart';
 import 'package:study_library/features/announcements/presentation/providers/announcements_provider.dart';
@@ -124,7 +125,7 @@ class _AnnouncementListScreenState extends ConsumerState<AnnouncementListScreen>
               tooltip: 'Back',
               onPressed: handleBack,
             ),
-            title: const Text('Announcements'),
+            title: Text(AppLocalizations.of(context)?.announcementsTitle ?? 'Announcements'),
           ),
           body: const Center(child: CircularProgressIndicator()),
         ),
@@ -146,7 +147,7 @@ class _AnnouncementListScreenState extends ConsumerState<AnnouncementListScreen>
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const Text('Announcements'),
+        title: Text(AppLocalizations.of(context)?.announcementsTitle ?? 'Announcements'),
       ),
       body: Column(
         children: [
@@ -178,7 +179,7 @@ class _AnnouncementListScreenState extends ConsumerState<AnnouncementListScreen>
                 if (announcements.isEmpty) {
                   return EmptyStateWidget(
                     icon: Icons.campaign_outlined,
-                    title: 'No announcements yet',
+                    title: AppLocalizations.of(context)?.noAnnouncementsYet ?? 'No announcements yet',
                     message:
                         'Keep your students informed by posting library announcements and banners.',
                     actionLabel: 'Add Announcement',

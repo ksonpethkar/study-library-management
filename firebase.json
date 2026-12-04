@@ -232,7 +232,7 @@
         ]
       },
       {
-        "source": "update.json",
+        "source": "**/update.json",
         "headers": [
           {
             "key": "Cache-Control",

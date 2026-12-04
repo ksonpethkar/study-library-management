@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/id_card_template_model.dart';
@@ -21,6 +22,7 @@ import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/core/widgets/holographic_card_3d.dart';
 import 'package:study_library/core/widgets/organisational_seal_stamp.dart';
@@ -214,7 +216,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: const Text('My Digital ID Card'),
+        title: Text(AppLocalizations.of(context)?.myDigitalIdCard ?? 'My Digital ID Card'),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -261,9 +263,10 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
           final secText = (hasActiveSeat && _sectionName != null && _sectionName!.isNotEmpty) ? ' ($_sectionName)' : '';
 
           final hasPhoto = student.photoUrl.isNotEmpty;
+          final prefix = (library != null && library.membershipPrefix.isNotEmpty) ? library.membershipPrefix : 'CC';
           final dynamicId = student.membershipNumber?.isNotEmpty == true
               ? student.membershipNumber!
-              : 'CC${student.id.length > 6 ? student.id.substring(0, 6).toUpperCase() : student.id.toUpperCase()}';
+              : '$prefix${student.id.length > 6 ? student.id.substring(0, 6).toUpperCase() : student.id.toUpperCase()}';
 
           final effectiveAccentInt = (library != null && library.accentColor != 0) ? library.accentColor : 0xFF1E3A8A;
           final gradientColors = _getThemeGradient(activeTheme, Color(effectiveAccentInt));
@@ -367,11 +370,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                       dynamicId: dynamicId,
                       validTillText: student.planEndDate != null
                           ? dateFormat.format(student.planEndDate!)
-                          : ((student.effectiveMembershipStatus == MembershipStatus.inactive ||
-                                  student.effectiveMembershipStatus == MembershipStatus.pending ||
-                                  student.planEndDate == null)
-                              ? 'Awaiting Payment'
-                              : 'Active'),
+                          : 'Awaiting Payment',
                       theme: theme,
                     ),
                   ],
@@ -406,7 +405,11 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
     required String validTillText,
     required ThemeData theme,
   }) {
-    final effectiveStatus = student.effectiveMembershipStatus;
+    final graceDays = AppDateUtils.resolveGraceDays(
+      ref.watch(gracePeriodSettingsStreamProvider).value,
+      planId: student.planId,
+    );
+    final effectiveStatus = student.effectiveStatusWithGrace(graceDays);
 
     if (effectiveStatus == MembershipStatus.expired) {
       final isDark = theme.brightness == Brightness.dark;
@@ -527,7 +530,9 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Your study plan expired on $validTillText. Your allocated seat is temporarily reserved. Please renew immediately to prevent seat deallocation.',
+                        (student.seatId != null && student.seatId!.isNotEmpty)
+                            ? 'Your study plan ended on $validTillText. Your allocated desk ($seatText) is temporarily held during the grace period. Please renew to keep it reserved.'
+                            : 'Your study plan ended on $validTillText. Your previous desk has been released. Please renew anytime to select a desk.',
                         style: TextStyle(
                           color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
                           fontSize: 12,
@@ -829,7 +834,11 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
     List<Map<String, dynamic>> formFields = FormConfigService.defaultBuiltinFields,
     bool isFlipping = false,
   }) {
-    final effectiveStatus = student.effectiveMembershipStatus;
+    final graceDays = AppDateUtils.resolveGraceDays(
+      ref.watch(gracePeriodSettingsStreamProvider).value,
+      planId: student.planId,
+    );
+    final effectiveStatus = student.effectiveStatusWithGrace(graceDays);
     final isInactive = effectiveStatus == MembershipStatus.inactive ||
         effectiveStatus == MembershipStatus.archived;
     final isExpired = effectiveStatus == MembershipStatus.expired;
@@ -840,7 +849,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
         !isBlocked &&
         (effectiveStatus == MembershipStatus.pending ||
             (student.planEndDate == null && effectiveStatus != MembershipStatus.active));
-    final isPassActive = !isInactive && !isExpired && !isBlocked;
+    final isPassActive = !isInactive && !isExpired && !isBlocked && !isGrace && !isPaymentPending;
 
     final validTillText = isInactive
         ? 'Inactive'
@@ -1295,7 +1304,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                           text: isExpired
                                               ? 'Expired: '
                                               : (isGrace
-                                                  ? 'Grace: '
+                                                  ? 'Grace Until: '
                                                   : (isPaymentPending ? 'Status: ' : 'Valid: ')),
                                           style: TextStyle(
                                             color: isExpired
@@ -1308,7 +1317,9 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                           ),
                                           children: [
                                             TextSpan(
-                                              text: validTillText,
+                                              text: isGrace && student.graceEndDate != null
+                                                  ? dateFormat.format(student.graceEndDate!)
+                                                  : validTillText,
                                               style: TextStyle(
                                                 color: isExpired
                                                     ? const Color(0xFFFCA5A5)
@@ -1345,7 +1356,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                             Builder(
                               builder: (_) {
                                 final showBlood = settings.showBloodGroup &&
-                                    FormConfigService.isFieldVisible(formFields, 'bloodGroup') &&
+                                    FormConfigService.isFieldVisibleOnSurface(formFields, 'bloodGroup', idCard: true) &&
                                     student.bloodGroup != null &&
                                     student.bloodGroup!.isNotEmpty;
                                 final extraCardTags = FormConfigService.getSurfaceFields(formFields, onIdCard: true)
@@ -1366,9 +1377,11 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                     .where((s) => s.isNotEmpty)
                                     .take(2)
                                     .join(' • ');
-                                final fallbackEdu = student.course.isNotEmpty
+                                final showCourseOnCard = FormConfigService.isFieldVisibleOnSurface(formFields, 'course', idCard: true);
+                                final showCollegeOnCard = FormConfigService.isFieldVisibleOnSurface(formFields, 'college', idCard: true);
+                                final fallbackEdu = (showCourseOnCard && student.course.isNotEmpty)
                                     ? student.course
-                                    : student.college;
+                                    : (showCollegeOnCard ? student.college : '');
                                 final displayLine = extraCardTags.isNotEmpty ? extraCardTags : fallbackEdu;
 
                                 if (displayLine.isEmpty && !showBlood) {
@@ -1431,57 +1444,94 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                           letterSpacing: 0.4,
                         ),
                       ),
-                      // Anti-Screenshot Live Clock Ticker
-                      StreamBuilder(
-                        stream: Stream.periodic(const Duration(seconds: 1)),
-                        builder: (context, _) {
-                          final now = DateTime.now();
-                          final timeStr = DateFormat('HH:mm:ss').format(now);
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: (isInactive || isExpired || isBlocked)
-                                    ? const Color(0xFFEF4444).withValues(alpha: 0.5)
-                                    : (isPaymentPending ? const Color(0xFFF59E0B) : const Color(0xFF10B981)).withValues(alpha: 0.4),
-                                width: 0.6,
+                      // Anti-Screenshot Live Clock Ticker (strictly active passes only)
+                      if (isPassActive)
+                        StreamBuilder(
+                          stream: Stream.periodic(const Duration(seconds: 1)),
+                          builder: (context, _) {
+                            final now = DateTime.now();
+                            final timeStr = DateFormat('HH:mm:ss').format(now);
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                                  width: 0.6,
+                                ),
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 4.5,
-                                  height: 4.5,
-                                  decoration: BoxDecoration(
-                                    color: (isInactive || isExpired || isBlocked)
-                                        ? const Color(0xFFEF4444)
-                                        : (isPaymentPending ? const Color(0xFFF59E0B) : const Color(0xFF10B981)),
-                                    shape: BoxShape.circle,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 4.5,
+                                    height: 4.5,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF10B981),
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 3.5),
-                                Text(
-                                  (isInactive || isExpired || isBlocked)
-                                      ? '● PASS INACTIVE'
-                                      : (isPaymentPending ? 'PENDING $timeStr' : 'LIVE $timeStr'),
-                                  style: TextStyle(
-                                    color: (isInactive || isExpired || isBlocked)
-                                        ? const Color(0xFFFCA5A5)
-                                        : (isPaymentPending ? const Color(0xFFFDE68A) : const Color(0xFF6EE7B7)),
-                                    fontSize: 8,
-                                    fontFamily: 'monospace',
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.3,
+                                  const SizedBox(width: 3.5),
+                                  Text(
+                                    'LIVE $timeStr',
+                                    style: const TextStyle(
+                                      color: Color(0xFF6EE7B7),
+                                      fontSize: 8,
+                                      fontFamily: 'monospace',
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.3,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
+                            );
+                          },
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: (isGrace || isPaymentPending)
+                                  ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                                  : const Color(0xFFEF4444).withValues(alpha: 0.5),
+                              width: 0.6,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 4.5,
+                                height: 4.5,
+                                decoration: BoxDecoration(
+                                  color: (isGrace || isPaymentPending)
+                                      ? const Color(0xFFF59E0B)
+                                      : const Color(0xFFEF4444),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 3.5),
+                              Text(
+                                isGrace
+                                    ? 'GRACE PERIOD'
+                                    : (isPaymentPending ? 'PAYMENT PENDING' : '● PASS INACTIVE'),
+                                style: TextStyle(
+                                  color: (isGrace || isPaymentPending)
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFFFCA5A5),
+                                  fontSize: 8,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       Text(
                         student.membershipNumber != null && student.membershipNumber!.isNotEmpty
                             ? 'PASS ID: ${student.membershipNumber}'
@@ -1528,7 +1578,11 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
     List<Map<String, dynamic>> formFields = FormConfigService.defaultBuiltinFields,
     bool isFlipping = false,
   }) {
-    final effectiveStatus = student.effectiveMembershipStatus;
+    final graceDays = AppDateUtils.resolveGraceDays(
+      ref.watch(gracePeriodSettingsStreamProvider).value,
+      planId: student.planId,
+    );
+    final effectiveStatus = student.effectiveStatusWithGrace(graceDays);
     final isInactive = effectiveStatus == MembershipStatus.inactive ||
         effectiveStatus == MembershipStatus.archived;
     final isExpired = effectiveStatus == MembershipStatus.expired;
@@ -1539,7 +1593,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
         !isBlocked &&
         (effectiveStatus == MembershipStatus.pending ||
             (student.planEndDate == null && effectiveStatus != MembershipStatus.active));
-    final isPassActive = !isInactive && !isExpired && !isBlocked;
+    final isPassActive = !isInactive && !isExpired && !isBlocked && !isGrace && !isPaymentPending;
 
     final addressParts = (library?.address ?? '').split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
     final localityName = addressParts.length >= 3
@@ -1783,75 +1837,73 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
                                   ),
                                 ),
                               ),
-                              if (settings.showBarcode) ...[
-                                const SizedBox(height: 3),
-                                GestureDetector(
-                                  onTap: () => _showEnlargedQrDialog(
-                                    context,
-                                    student: student,
-                                    membershipId: student.membershipNumber ?? '',
-                                    seatLabel: _seatLabel ?? student.seatId ?? 'Unassigned',
-                                    libraryName: library?.name ?? 'Study Centre',
-                                    library: library,
-                                  ),
-                                  child: MouseRegion(
-                                    cursor: SystemMouseCursors.click,
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.circular(8),
-                                            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                                          ),
-                                          child: QrImageView(
-                                            data: jsonEncode({
-                                              'type': 'STUDENT_PASS',
-                                              'id': student.id,
-                                              'lib': library?.id ?? '',
-                                              'name': student.name,
-                                              'memNo': student.membershipNumber ?? '',
-                                              'phone': student.phone,
-                                              'bloodGroup': student.bloodGroup ?? '',
-                                              'emergency': student.emergencyContact,
-                                              'seat': _seatLabel ?? student.seatId ?? 'Unassigned',
-                                              'status': effectiveStatus.name.toUpperCase(),
-                                              'expiry': student.planEndDate != null ? DateFormat('dd/MM/yyyy').format(student.planEndDate!) : 'Active',
-                                            }),
-                                            version: QrVersions.auto,
-                                            size: 54,
-                                            eyeStyle: QrEyeStyle(
-                                              eyeShape: QrEyeShape.square,
-                                              color: gradientColors.last,
-                                            ),
+                              const SizedBox(height: 3),
+                              GestureDetector(
+                                onTap: () => _showEnlargedQrDialog(
+                                  context,
+                                  student: student,
+                                  membershipId: student.membershipNumber ?? '',
+                                  seatLabel: _seatLabel ?? student.seatId ?? 'Unassigned',
+                                  libraryName: library?.name ?? 'Study Centre',
+                                  library: library,
+                                ),
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(8),
+                                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                                        ),
+                                        child: QrImageView(
+                                          data: jsonEncode({
+                                            'type': 'STUDENT_PASS',
+                                            'id': student.id,
+                                            'lib': library?.id ?? '',
+                                            'name': student.name,
+                                            'memNo': student.membershipNumber ?? '',
+                                            'phone': student.phone,
+                                            'bloodGroup': student.bloodGroup ?? '',
+                                            'emergency': student.emergencyContact,
+                                            'seat': _seatLabel ?? student.seatId ?? 'Unassigned',
+                                            'status': effectiveStatus.name.toUpperCase(),
+                                            'expiry': student.planEndDate != null ? DateFormat('dd/MM/yyyy').format(student.planEndDate!) : 'Active',
+                                          }),
+                                          version: QrVersions.auto,
+                                          size: 54,
+                                          eyeStyle: QrEyeStyle(
+                                            eyeShape: QrEyeShape.square,
+                                            color: gradientColors.last,
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '🔍 Tap to Zoom',
-                                          style: TextStyle(
-                                            fontSize: 7,
-                                            color: accentColor,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '🔍 Tap to Zoom',
+                                        style: TextStyle(
+                                          fontSize: 7,
+                                          color: accentColor,
+                                          fontWeight: FontWeight.bold,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'SCAN TO VERIFY',
-                                  style: TextStyle(
-                                    fontSize: 7,
-                                    color: Color(0xFF94A3B8),
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.8,
-                                  ),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'SCAN TO VERIFY',
+                                style: TextStyle(
+                                  fontSize: 7,
+                                  color: Color(0xFF94A3B8),
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
                                 ),
-                              ],
+                              ),
                               const SizedBox(height: 2),
                               // Official Seal Stamp graphic
                               Container(
@@ -2010,7 +2062,15 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
       'bloodGroup': student.bloodGroup ?? '',
       'emergency': student.emergencyContact,
       'seat': seatLabel.isNotEmpty ? seatLabel : (student.seatId ?? 'Unassigned'),
-      'status': student.effectiveMembershipStatus.name.toUpperCase(),
+      'status': student
+          .effectiveStatusWithGrace(
+            AppDateUtils.resolveGraceDays(
+              ref.read(gracePeriodSettingsStreamProvider).value,
+              planId: student.planId,
+            ),
+          )
+          .name
+          .toUpperCase(),
       'expiry': student.planEndDate != null
           ? DateFormat('dd/MM/yyyy').format(student.planEndDate!)
           : 'Active',

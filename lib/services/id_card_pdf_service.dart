@@ -977,17 +977,20 @@ class IdCardPdfService {
                               ),
                               pw.SizedBox(height: 1.5),
 
-                              // Info list (respects form_config visibility + extra showOnIdCard fields)
+                              // Info list (respects form_config visibility + template settings + extra showOnIdCard fields)
                               pw.Column(
                                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                                 children: [
-                                  if (student.fatherName.isNotEmpty)
+                                  if (settings.showFatherName && student.fatherName.isNotEmpty)
                                     _buildCleanInfoRow('Guardian:', student.fatherName),
-                                  if (student.phone.isNotEmpty)
+                                  if (student.phone.isNotEmpty &&
+                                      (customFields.isEmpty || customFields.any((f) => f['id'] == 'phone')))
                                     _buildCleanInfoRow('Phone:', student.phone),
-                                  if (student.college.isNotEmpty)
+                                  if (student.college.isNotEmpty &&
+                                      customFields.any((f) => f['id'] == 'college'))
                                     _buildCleanInfoRow('College:', student.college),
-                                  if (student.course.isNotEmpty)
+                                  if (student.course.isNotEmpty &&
+                                      customFields.any((f) => f['id'] == 'course'))
                                     _buildCleanInfoRow('Course:', student.course),
                                   for (final cf in customFields.where((f) {
                                     final fid = (f['id'] ?? '').toString();
@@ -1006,50 +1009,55 @@ class IdCardPdfService {
                               ),
                               pw.SizedBox(height: 2),
 
-                              // Bottom badges (Seat & Validity)
-                              pw.Row(
-                                children: [
-                                  pw.Container(
-                                    padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 0.8),
-                                    decoration: pw.BoxDecoration(
-                                      color: PdfColors.white,
-                                      borderRadius: pw.BorderRadius.circular(2),
-                                      border: pw.Border.all(color: const PdfColor.fromInt(0xFF2563EB), width: 0.4),
-                                    ),
-                                    child: pw.Text(
-                                      'SEAT: $seatText$secText | Monthly',
-                                      style: pw.TextStyle(
-                                        color: const PdfColor.fromInt(0xFF1D4ED8),
-                                        fontSize: 4.2,
-                                        fontWeight: pw.FontWeight.bold,
+                              // Bottom badges (Seat & Validity gated by template settings)
+                              if (settings.showSeat || settings.showValidTill)
+                                pw.Row(
+                                  children: [
+                                    if (settings.showSeat) ...[
+                                      pw.Container(
+                                        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 0.8),
+                                        decoration: pw.BoxDecoration(
+                                          color: PdfColors.white,
+                                          borderRadius: pw.BorderRadius.circular(2),
+                                          border: pw.Border.all(color: const PdfColor.fromInt(0xFF2563EB), width: 0.4),
+                                        ),
+                                        child: pw.Text(
+                                          'SEAT: ${SeatHelper.formatSeatNumberOnly(seatId: student.seatId, rawLabel: seatText).isNotEmpty ? "#${SeatHelper.formatSeatNumberOnly(seatId: student.seatId, rawLabel: seatText)}" : seatText}$secText${settings.showPlan && planName != null && planName.isNotEmpty ? " | $planName" : ""}',
+                                          style: pw.TextStyle(
+                                            color: const PdfColor.fromInt(0xFF1D4ED8),
+                                            fontSize: 4.2,
+                                            fontWeight: pw.FontWeight.bold,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  pw.SizedBox(width: 3),
-                                  pw.Container(
-                                    padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 0.8),
-                                    decoration: pw.BoxDecoration(
-                                      color: PdfColors.white,
-                                      borderRadius: pw.BorderRadius.circular(2),
-                                      border: pw.Border.all(color: const PdfColor.fromInt(0xFFD97706), width: 0.4),
-                                    ),
-                                    child: pw.Text(
-                                      'VALID TILL: $validTo',
-                                      style: pw.TextStyle(
-                                        color: const PdfColor.fromInt(0xFFB45309),
-                                        fontSize: 4.2,
-                                        fontWeight: pw.FontWeight.bold,
+                                      pw.SizedBox(width: 3),
+                                    ],
+                                    if (settings.showValidTill)
+                                      pw.Container(
+                                        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 0.8),
+                                        decoration: pw.BoxDecoration(
+                                          color: PdfColors.white,
+                                          borderRadius: pw.BorderRadius.circular(2),
+                                          border: pw.Border.all(color: const PdfColor.fromInt(0xFFD97706), width: 0.4),
+                                        ),
+                                        child: pw.Text(
+                                          'VALID TILL: $validTo',
+                                          style: pw.TextStyle(
+                                            color: const PdfColor.fromInt(0xFFB45309),
+                                            fontSize: 4.2,
+                                            fontWeight: pw.FontWeight.bold,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),
                         pw.SizedBox(width: 4),
 
                         // Right: QR Code + Scan to Verify
+                        if (settings.showQrCode)
                         pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.center,
                           children: [
@@ -1198,40 +1206,49 @@ class IdCardPdfService {
                   ),
 
                   // Bullet Rules
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      _buildCleanRuleLine('• Card is non-transferable; must be produced upon entry.'),
-                      _buildCleanRuleLine('• Maintain complete silence inside study zones at all times.'),
-                      _buildCleanRuleLine('• Loss of ID card must be reported immediately to reception.'),
-                      if (student.fatherName.isNotEmpty)
-                        _buildCleanRuleLine('• Guardian: ${student.fatherName}'),
-                      if (student.bloodGroup != null && student.bloodGroup!.isNotEmpty)
-                        _buildCleanRuleLine('• Blood Group: ${student.bloodGroup}'),
-                    ],
-                  ),
-
-                  // Emergency Bar (Light Rose container with red border)
-                  pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(horizontal: 4.5, vertical: 2),
-                    decoration: pw.BoxDecoration(
-                      color: const PdfColor.fromInt(0xFFFFF1F2),
-                      borderRadius: pw.BorderRadius.circular(2),
-                      border: pw.Border.all(color: const PdfColor.fromInt(0xFFFCA5A5), width: 0.4),
-                    ),
-                    child: pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  if (settings.showRules)
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
-                        pw.Row(
-                          children: [
-                            pw.Text('EMERGENCY: ', style: pw.TextStyle(fontSize: 4.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFDC2626))),
-                            pw.Text(student.emergencyContact.isNotEmpty ? student.emergencyContact : student.phone, style: pw.TextStyle(fontSize: 4.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF991B1B))),
-                          ],
-                        ),
-                        pw.Text('Reception: $effectiveReception', style: const pw.TextStyle(fontSize: 4.2, color: PdfColors.grey700)),
+                        for (final ruleLine in IdCardTemplateSettings.resolveSummaryRules(
+                          customRulesText: settings.customRulesText,
+                          libraryRulesText: library.rulesText,
+                          maxRules: 3,
+                        ))
+                          _buildCleanRuleLine('• ${sanitizeText(ruleLine)}'),
+                        if (settings.showFatherName && student.fatherName.isNotEmpty)
+                          _buildCleanRuleLine('• Guardian: ${sanitizeText(student.fatherName)}'),
+                        if (settings.showBloodGroup && student.bloodGroup != null && student.bloodGroup!.isNotEmpty)
+                          _buildCleanRuleLine('• Blood Group: ${sanitizeText(student.bloodGroup!)}'),
                       ],
                     ),
-                  ),
+
+                  // Emergency Bar (Light Rose container with red border)
+                  if (settings.showEmergencyContact || settings.showHelpline)
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 4.5, vertical: 2),
+                      decoration: pw.BoxDecoration(
+                        color: const PdfColor.fromInt(0xFFFFF1F2),
+                        borderRadius: pw.BorderRadius.circular(2),
+                        border: pw.Border.all(color: const PdfColor.fromInt(0xFFFCA5A5), width: 0.4),
+                      ),
+                      child: pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (settings.showEmergencyContact)
+                            pw.Row(
+                              children: [
+                                pw.Text('EMERGENCY: ', style: pw.TextStyle(fontSize: 4.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFFDC2626))),
+                                pw.Text(student.emergencyContact.isNotEmpty ? student.emergencyContact : student.phone, style: pw.TextStyle(fontSize: 4.5, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF991B1B))),
+                              ],
+                            )
+                          else
+                            pw.SizedBox.shrink(),
+                          if (settings.showHelpline)
+                            pw.Text('Reception: $effectiveReception', style: const pw.TextStyle(fontSize: 4.2, color: PdfColors.grey700)),
+                        ],
+                      ),
+                    ),
 
                   // Bottom Notice & Stamp Box
                   pw.Row(
@@ -1247,39 +1264,46 @@ class IdCardPdfService {
                       ),
 
                       // Dotted Signature & Rubber Stamp Container
-                      pw.Container(
-                        width: 72,
-                        padding: const pw.EdgeInsets.all(2),
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border.all(color: PdfColors.grey400, width: 0.5, style: pw.BorderStyle.dashed),
-                          borderRadius: pw.BorderRadius.circular(2),
-                        ),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.center,
-                          children: [
-                            if (stampImage != null)
-                              pw.Container(
-                                width: 18,
-                                height: 18,
-                                child: pw.Image(stampImage, fit: pw.BoxFit.contain),
-                              )
-                            else
-                              pw.Container(
-                                width: 16,
-                                height: 16,
-                                decoration: pw.BoxDecoration(
-                                  shape: pw.BoxShape.circle,
-                                  border: pw.Border.all(color: effectivePrimary, width: 0.5),
+                      if (settings.showStamp || settings.showSignature)
+                        pw.Container(
+                          width: 72,
+                          padding: const pw.EdgeInsets.all(2),
+                          decoration: pw.BoxDecoration(
+                            border: pw.Border.all(color: PdfColors.grey400, width: 0.5, style: pw.BorderStyle.dashed),
+                            borderRadius: pw.BorderRadius.circular(2),
+                          ),
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.center,
+                            children: [
+                              if (settings.showStamp) ...[
+                                if (stampImage != null)
+                                  pw.Container(
+                                    width: 18,
+                                    height: 18,
+                                    child: pw.Image(stampImage, fit: pw.BoxFit.contain),
+                                  )
+                                else
+                                  pw.Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: pw.BoxDecoration(
+                                      shape: pw.BoxShape.circle,
+                                      border: pw.Border.all(color: effectivePrimary, width: 0.5),
+                                    ),
+                                    child: pw.Center(
+                                      child: pw.Text('SEAL', style: pw.TextStyle(fontSize: 3, fontWeight: pw.FontWeight.bold, color: effectivePrimary)),
+                                    ),
+                                  ),
+                                pw.SizedBox(height: 1),
+                              ],
+                              if (settings.showSignature)
+                                pw.Text(
+                                  sanitizeText(settings.signatureTitle.isNotEmpty ? settings.signatureTitle : 'Authorized Signatory / Seal'),
+                                  style: const pw.TextStyle(fontSize: 3.5, color: PdfColors.grey600),
                                 ),
-                                child: pw.Center(
-                                  child: pw.Text('SEAL', style: pw.TextStyle(fontSize: 3, fontWeight: pw.FontWeight.bold, color: effectivePrimary)),
-                                ),
-                              ),
-                            pw.SizedBox(height: 1),
-                            pw.Text('Authorized Signatory / Seal', style: const pw.TextStyle(fontSize: 3.5, color: PdfColors.grey600)),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],

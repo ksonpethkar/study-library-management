@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/services/remote_config_service.dart';
 
@@ -22,6 +23,22 @@ class PaymentRepository {
       createdAt: DateTime.now(),
     );
     await doc.set(newPayment.toJson());
+    AuditLogger().log(
+      action: AuditAction.created,
+      entityType: AuditEntity.payment,
+      libraryId: libraryId,
+      entityId: doc.id,
+      entityName: payment.notes?.isNotEmpty == true ? payment.notes : null,
+      summary:
+          'Recorded ₹${payment.amount.toStringAsFixed(0)} payment via ${payment.method.toUpperCase()}',
+      details: {
+        'studentId': studentId,
+        'amount': payment.amount,
+        'method': payment.method,
+        if (payment.referenceNumber != null && payment.referenceNumber!.isNotEmpty)
+          'referenceNumber': payment.referenceNumber,
+      },
+    ).ignore();
     return doc.id;
   }
 

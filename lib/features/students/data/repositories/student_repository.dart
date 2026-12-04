@@ -5,9 +5,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/constants/firestore_paths.dart';
 import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
+import 'package:study_library/services/waiting_list_promotion_service.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/core/utils/sequence_counter.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/models/student_model.dart';
 
 class StudentRepository {
@@ -122,7 +124,13 @@ class StudentRepository {
         try {
           membershipNumber = await getNextMembershipNumber(libraryId);
         } catch (e) {
-          membershipNumber = 'CC${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(9)}';
+          var fallbackPrefix = 'CC';
+          try {
+            final libDoc = await _firestore.collection(FirestorePaths.libraries).doc(libraryId).get();
+            final p = (libDoc.data()?['membershipPrefix'] as String?)?.trim().toUpperCase();
+            if (p != null && p.isNotEmpty) fallbackPrefix = p;
+          } catch (_) {}
+          membershipNumber = '$fallbackPrefix${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(9)}';
         }
       }
 
@@ -144,7 +152,18 @@ class StudentRepository {
         entityType: AuditEntity.student,
         libraryId: libraryId,
         entityId: docRef.id,
-        details: {'name': student.name, 'libraryId': libraryId},
+        entityName: student.name,
+        summary: 'Enrolled student ${student.name}'
+            '${student.membershipNumber != null && student.membershipNumber!.isNotEmpty ? " (${student.membershipNumber})" : ""}'
+            '${student.seatId != null && student.seatId!.isNotEmpty ? " on Desk #${student.seatId}" : ""}',
+        details: {
+          'studentName': student.name,
+          if (student.phone.isNotEmpty) 'phone': student.phone,
+          if (student.membershipNumber != null && student.membershipNumber!.isNotEmpty)
+            'membershipNumber': student.membershipNumber,
+          if (student.seatId != null && student.seatId!.isNotEmpty) 'seatId': student.seatId,
+          if (student.planId != null && student.planId!.isNotEmpty) 'planId': student.planId,
+        },
       ).ignore();
       return docRef.id;
     } on Exception {
@@ -227,18 +246,59 @@ class StudentRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
+      Map<String, Map<String, dynamic>>? changes;
+      try {
+        final beforeSnap = await _firestore
+            .collection(FirestorePaths.libraries)
+            .doc(libraryId)
+            .collection(FirestorePaths.students)
+            .doc(student.id)
+            .get();
+        if (beforeSnap.exists && beforeSnap.data() != null) {
+          changes = AuditLogger.computeChanges(
+            beforeSnap.data()!,
+            dataToUpdate,
+            fields: const [
+              'name',
+              'phone',
+              'email',
+              'seatId',
+              'planId',
+              'planName',
+              'planStartDate',
+              'planEndDate',
+              'membershipStatus',
+              'pendingDueBalance',
+              'walletBalance',
+              'address',
+            ],
+          );
+        }
+      } catch (_) {}
+
       await _firestore
           .collection(FirestorePaths.libraries)
           .doc(libraryId)
           .collection(FirestorePaths.students)
           .doc(student.id)
           .update(dataToUpdate);
+      final changedFieldsLabel = (changes != null && changes.isNotEmpty)
+          ? ' (${changes.keys.join(", ")})'
+          : '';
       AuditLogger().log(
         action: AuditAction.updated,
         entityType: AuditEntity.student,
         libraryId: libraryId,
         entityId: student.id,
-        details: {'name': student.name, 'libraryId': libraryId},
+        entityName: student.name,
+        summary: 'Updated student ${student.name}$changedFieldsLabel',
+        changes: changes,
+        details: {
+          'studentName': student.name,
+          if (student.phone.isNotEmpty) 'phone': student.phone,
+          if (student.membershipNumber != null && student.membershipNumber!.isNotEmpty)
+            'membershipNumber': student.membershipNumber,
+        },
       ).ignore();
     } on Exception {
       rethrow;
@@ -321,19 +381,43 @@ class StudentRepository {
           await seatCleanup.commit();
         }
 
-        // L10 FIX: Seat was vacated on student delete — notify next student in waiting queue
+        // Seat was vacated on student delete — trigger 2-hour waitlist hold & promotion cascade
         if (seatId != null && seatId.isNotEmpty) {
           try {
-            WaitingListRepository().notifyNextInLine(libraryId);
-          } catch (_) { /* intentionally silent */ }
+            WaitingListPromotionService()
+                .handleSeatReleaseCascade(
+                  libraryId: libraryId,
+                  seatId: seatId,
+                  sectionId: sectionId ?? '',
+                  seatLabel: seatId,
+                )
+                .ignore();
+          } catch (_) {
+            try {
+              WaitingListRepository().notifyNextInLine(libraryId);
+            } catch (_) {}
+          }
         }
       } catch (_) { /* intentionally silent */ }
+      final deletedName = (studentData['name'] ?? 'Student').toString();
+      final deletedPhone = (studentData['phone'] ?? '').toString();
+      final deletedMemberNo = (studentData['membershipNumber'] ?? '').toString();
       AuditLogger().log(
         action: AuditAction.deleted,
         entityType: AuditEntity.student,
         libraryId: libraryId,
         entityId: studentId,
-        details: {'libraryId': libraryId},
+        entityName: deletedName,
+        summary: 'Moved $deletedName'
+            '${deletedMemberNo.isNotEmpty ? " ($deletedMemberNo)" : ""}'
+            '${seatId != null && seatId.isNotEmpty ? ", Desk #$seatId" : ""} to Recycle Bin',
+        details: {
+          'studentName': deletedName,
+          if (deletedPhone.isNotEmpty) 'phone': deletedPhone,
+          if (deletedMemberNo.isNotEmpty) 'membershipNumber': deletedMemberNo,
+          if (seatId != null && seatId.isNotEmpty) 'releasedSeat': seatId,
+          'movedToRecycleBin': true,
+        },
       ).ignore();
     } catch (e) {
       throw Exception('Failed to delete student.');
@@ -369,12 +453,31 @@ class StudentRepository {
             .doc(sectionId)
             .collection(FirestorePaths.seats)
             .doc(seatId);
-        batch.update(seatRef, {'status': 'available', 'studentId': null});
+        batch.update(seatRef, {
+          'status': 'available',
+          'isOccupied': false,
+          'studentId': null,
+          'studentName': null,
+          'assignedAt': null,
+          'vacatedAt': FieldValue.serverTimestamp(),
+        });
         // Also clear seatId from student doc
         batch.update(studentRef, {'seatId': null, 'sectionId': null});
       }
 
       await batch.commit();
+      if (seatId != null && seatId.isNotEmpty) {
+        try {
+          WaitingListPromotionService()
+              .handleSeatReleaseCascade(
+                libraryId: libraryId,
+                seatId: seatId,
+                sectionId: sectionId ?? '',
+                seatLabel: seatId,
+              )
+              .ignore();
+        } catch (_) {}
+      }
     } catch (e) {
       throw Exception('Failed to deactivate student: $e');
     }
@@ -431,27 +534,48 @@ class StudentRepository {
 
   Future<void> restoreStudent(String libraryId, String studentId) async {
     try {
-      final recycleDoc = await _firestore.collection(FirestorePaths.recycleBin).doc(studentId).get();
+      final scopedRecycleRef = _firestore
+          .collection(FirestorePaths.libraries)
+          .doc(libraryId)
+          .collection(FirestorePaths.recycleBin)
+          .doc(studentId);
+      var recycleDoc = await scopedRecycleRef.get();
+      if (!recycleDoc.exists) {
+        // Fallback for legacy root-level recycle_bin records
+        recycleDoc = await _firestore.collection(FirestorePaths.recycleBin).doc(studentId).get();
+      }
       if (!recycleDoc.exists) throw Exception('Student not found in recycle bin.');
-      
-      final data = recycleDoc.data()!;
+
+      final data = Map<String, dynamic>.from(recycleDoc.data()!);
       data.remove('deletedAt');
       data.remove('type');
 
-      // Double-allocation guard: verify target seat occupancy before restoring seat assignment
       final targetSeatId = data['seatId'] as String?;
       final targetSectionId = data['sectionId'] as String?;
-      if (targetSeatId != null && targetSeatId.isNotEmpty && targetSectionId != null && targetSectionId.isNotEmpty) {
-        try {
-          final seatDoc = await _firestore
+      final hasTargetSeat = targetSeatId != null &&
+          targetSeatId.isNotEmpty &&
+          targetSectionId != null &&
+          targetSectionId.isNotEmpty;
+
+      final seatRef = hasTargetSeat
+          ? _firestore
               .collection(FirestorePaths.libraries)
               .doc(libraryId)
               .collection(FirestorePaths.sections)
               .doc(targetSectionId)
               .collection(FirestorePaths.seats)
               .doc(targetSeatId)
-              .get();
+          : null;
 
+      final studentRef = _firestore
+          .collection(FirestorePaths.libraries)
+          .doc(libraryId)
+          .collection(FirestorePaths.students)
+          .doc(studentId);
+
+      await _firestore.runTransaction((tx) async {
+        if (seatRef != null) {
+          final seatDoc = await tx.get(seatRef);
           if (!seatDoc.exists) {
             data['seatId'] = null;
             data['sectionId'] = null;
@@ -466,33 +590,18 @@ class StudentRepository {
               data['sectionId'] = null;
               data['seatLabel'] = null;
             } else {
-              // Seat is still free; re-mark it occupied for this restored student
-              await seatDoc.reference.update({
+              tx.update(seatRef, {
                 'status': 'occupied',
                 'studentId': studentId,
                 'updatedAt': FieldValue.serverTimestamp(),
               });
             }
           }
-        } catch (_) {
-          data['seatId'] = null;
-          data['sectionId'] = null;
-          data['seatLabel'] = null;
         }
-      }
-      
-      final batch = _firestore.batch();
-      
-      final studentRef = _firestore
-          .collection(FirestorePaths.libraries)
-          .doc(libraryId)
-          .collection(FirestorePaths.students)
-          .doc(studentId);
-          
-      batch.set(studentRef, data);
-      batch.delete(recycleDoc.reference);
-      
-      await batch.commit();
+
+        tx.set(studentRef, data);
+        tx.delete(recycleDoc.reference);
+      });
     } catch (e) {
       throw Exception('Failed to restore student.');
     }
@@ -701,41 +810,189 @@ class StudentRepository {
 
   Future<void> bulkDelete(String libraryId, List<String> studentIds) async {
     try {
-      final batch = _firestore.batch();
+      const chunkSize = 150; // Each student uses up to 3 writes (recycle_bin + seat + delete)
       final now = DateTime.now();
       final currentUser = FirebaseAuth.instance.currentUser;
 
-      for (final id in studentIds) {
-        final ref = _firestore
-            .collection(FirestorePaths.libraries)
-            .doc(libraryId)
-            .collection(FirestorePaths.students)
-            .doc(id);
+      for (int i = 0; i < studentIds.length; i += chunkSize) {
+        final end = (i + chunkSize < studentIds.length) ? i + chunkSize : studentIds.length;
+        final chunk = studentIds.sublist(i, end);
+        final batch = _firestore.batch();
 
-        final docSnap = await ref.get();
-        if (docSnap.exists) {
-          final studentData = docSnap.data() ?? {};
-          final binPayload = {
-            ...studentData,
-            'id': id,
-            'deletedAt': FieldValue.serverTimestamp(),
-            'expiresAt': Timestamp.fromDate(now.add(const Duration(days: 30))),
-            'type': 'student',
-            'libraryId': libraryId,
-            'deletedBy': currentUser?.email ?? currentUser?.uid ?? 'system',
-            'displayName': studentData['name'] ?? 'Student',
-          };
-
-          final libBinRef = _firestore
+        for (final id in chunk) {
+          final ref = _firestore
               .collection(FirestorePaths.libraries)
               .doc(libraryId)
-              .collection('recycle_bin')
+              .collection(FirestorePaths.students)
               .doc(id);
-          batch.set(libBinRef, binPayload);
 
-          // Free seat if occupied
-          final seatId = studentData['seatId'] as String?;
-          final sectionId = studentData['sectionId'] as String?;
+          final docSnap = await ref.get();
+          if (docSnap.exists) {
+            final studentData = docSnap.data() ?? {};
+            final binPayload = {
+              ...studentData,
+              'id': id,
+              'deletedAt': FieldValue.serverTimestamp(),
+              'expiresAt': Timestamp.fromDate(now.add(const Duration(days: 30))),
+              'type': 'student',
+              'libraryId': libraryId,
+              'deletedBy': currentUser?.email ?? currentUser?.uid ?? 'system',
+              'displayName': studentData['name'] ?? 'Student',
+            };
+
+            final libBinRef = _firestore
+                .collection(FirestorePaths.libraries)
+                .doc(libraryId)
+                .collection('recycle_bin')
+                .doc(id);
+            batch.set(libBinRef, binPayload);
+
+            // Free seat if occupied
+            final seatId = studentData['seatId'] as String?;
+            final sectionId = studentData['sectionId'] as String?;
+            if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
+              final seatRef = _firestore
+                  .collection(FirestorePaths.libraries)
+                  .doc(libraryId)
+                  .collection(FirestorePaths.sections)
+                  .doc(sectionId)
+                  .collection(FirestorePaths.seats)
+                  .doc(seatId);
+              batch.update(seatRef, {
+                'status': 'available',
+                'isOccupied': false,
+                'studentId': null,
+                'studentName': null,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+          batch.delete(ref);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      throw Exception('Failed to delete students in bulk: $e');
+    }
+  }
+
+  /// Bulk changes membership status (active, inactive, archived) and optionally releases occupied seats.
+  Future<void> bulkChangeStatus(
+    String libraryId,
+    List<String> studentIds,
+    MembershipStatus newStatus, {
+    bool releaseSeats = false,
+  }) async {
+    try {
+      const chunkSize = 200;
+      for (int i = 0; i < studentIds.length; i += chunkSize) {
+        final end = (i + chunkSize < studentIds.length) ? i + chunkSize : studentIds.length;
+        final chunk = studentIds.sublist(i, end);
+        final batch = _firestore.batch();
+
+        for (final id in chunk) {
+          final ref = _firestore
+              .collection(FirestorePaths.libraries)
+              .doc(libraryId)
+              .collection(FirestorePaths.students)
+              .doc(id);
+
+          final updates = <String, dynamic>{
+            'membershipStatus': newStatus.name,
+            'updatedAt': FieldValue.serverTimestamp(),
+          };
+
+          if (releaseSeats) {
+            final snap = await ref.get();
+            final data = snap.data();
+            final seatId = data?['seatId'] as String?;
+            final sectionId = data?['sectionId'] as String?;
+            if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
+              final seatRef = _firestore
+                  .collection(FirestorePaths.libraries)
+                  .doc(libraryId)
+                  .collection(FirestorePaths.sections)
+                  .doc(sectionId)
+                  .collection(FirestorePaths.seats)
+                  .doc(seatId);
+              batch.update(seatRef, {
+                'status': 'available',
+                'isOccupied': false,
+                'studentId': null,
+                'studentName': null,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            updates['seatId'] = null;
+            updates['seatLabel'] = null;
+            updates['sectionId'] = null;
+          }
+
+          batch.update(ref, updates);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      throw Exception('Failed to update status in bulk: $e');
+    }
+  }
+
+  /// Bulk extends planEndDate by [extraDays] for selected students.
+  Future<void> bulkExtendValidity(
+    String libraryId,
+    List<String> studentIds,
+    int extraDays,
+  ) async {
+    try {
+      const chunkSize = 200;
+      final now = DateTime.now();
+      for (int i = 0; i < studentIds.length; i += chunkSize) {
+        final end = (i + chunkSize < studentIds.length) ? i + chunkSize : studentIds.length;
+        final chunk = studentIds.sublist(i, end);
+        final batch = _firestore.batch();
+
+        for (final id in chunk) {
+          final ref = _firestore
+              .collection(FirestorePaths.libraries)
+              .doc(libraryId)
+              .collection(FirestorePaths.students)
+              .doc(id);
+          final snap = await ref.get();
+          final data = snap.data() ?? {};
+          final currentEnd = StudentModel.parseDateStatic(data['planEndDate']) ?? now;
+          final baseDate = currentEnd.isBefore(now) ? now : currentEnd;
+          final newEnd = baseDate.add(Duration(days: extraDays));
+          batch.update(ref, {
+            'planEndDate': Timestamp.fromDate(newEnd),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      throw Exception('Failed to extend validity in bulk: $e');
+    }
+  }
+
+  /// Bulk releases occupied seats for selected students without deleting their profiles.
+  Future<void> bulkReleaseSeats(String libraryId, List<String> studentIds) async {
+    try {
+      const chunkSize = 200;
+      for (int i = 0; i < studentIds.length; i += chunkSize) {
+        final end = (i + chunkSize < studentIds.length) ? i + chunkSize : studentIds.length;
+        final chunk = studentIds.sublist(i, end);
+        final batch = _firestore.batch();
+
+        for (final id in chunk) {
+          final ref = _firestore
+              .collection(FirestorePaths.libraries)
+              .doc(libraryId)
+              .collection(FirestorePaths.students)
+              .doc(id);
+          final snap = await ref.get();
+          final data = snap.data() ?? {};
+          final seatId = data['seatId'] as String?;
+          final sectionId = data['sectionId'] as String?;
           if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
             final seatRef = _firestore
                 .collection(FirestorePaths.libraries)
@@ -752,12 +1009,17 @@ class StudentRepository {
               'updatedAt': FieldValue.serverTimestamp(),
             });
           }
+          batch.update(ref, {
+            'seatId': null,
+            'seatLabel': null,
+            'sectionId': null,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
         }
-        batch.delete(ref);
+        await batch.commit();
       }
-      await batch.commit();
     } catch (e) {
-      throw Exception('Failed to delete students in bulk: $e');
+      throw Exception('Failed to release seats in bulk: $e');
     }
   }
 
@@ -817,6 +1079,18 @@ class StudentRepository {
   /// Evaluates active & grace memberships, transitions expired plans, and releases seats.
   Future<void> checkAndExpireMemberships(String libraryId) async {
     try {
+      // Load live grace_period settings from Firestore (never hardcode 3 days)
+      Map<String, dynamic>? graceSettings;
+      try {
+        final graceSnap = await _firestore
+            .collection(FirestorePaths.libraries)
+            .doc(libraryId)
+            .collection('settings')
+            .doc('grace_period')
+            .get();
+        graceSettings = graceSnap.data();
+      } catch (_) {}
+
       // Direct call to client-side automation engine
       final snapshot = await _firestore
           .collection(FirestorePaths.libraries)
@@ -843,14 +1117,20 @@ class StudentRepository {
 
         if (planEnd == null) continue;
 
-        DateTime? graceEnd;
-        final graceEndRaw = data['graceEndDate'];
-        if (graceEndRaw is Timestamp) {
-          graceEnd = graceEndRaw.toDate();
-        } else if (graceEndRaw is String) {
-          graceEnd = DateTime.tryParse(graceEndRaw);
-        }
-        graceEnd ??= planEnd.add(const Duration(days: 3));
+        final effectiveGraceDays = AppDateUtils.resolveGraceDays(
+          graceSettings,
+          planId: data['planId'] as String?,
+        );
+        final DateTime graceEnd = effectiveGraceDays > 0
+            ? planEnd.add(Duration(days: effectiveGraceDays))
+            : (() {
+                final graceEndRaw = data['graceEndDate'];
+                if (graceEndRaw is Timestamp) return graceEndRaw.toDate();
+                if (graceEndRaw is String) {
+                  return DateTime.tryParse(graceEndRaw) ?? planEnd!;
+                }
+                return planEnd!;
+              })();
 
         final currentStatus = data['membershipStatus'] as String? ?? 'active';
 
@@ -911,21 +1191,37 @@ class StudentRepository {
       'blockedAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    String studentName = 'Student';
+    try {
+      final snap = await studentRef.get();
+      studentName = (snap.data()?['name'] ?? 'Student').toString();
+    } catch (_) {}
     await batch.commit();
     AuditLogger().log(
       action: AuditAction.updated,
       entityType: AuditEntity.student,
-        libraryId: libraryId,
+      libraryId: libraryId,
       entityId: studentId,
-      details: {'blocked': true, 'reason': reason},
+      entityName: studentName,
+      reason: reason,
+      summary: 'Blocked student $studentName',
+      changes: const {
+        'membershipStatus': {'from': 'active', 'to': 'blocked'},
+      },
+      details: {'studentName': studentName, 'blocked': true, 'reason': reason},
     ).ignore();
   }
 
   Future<void> unblockStudent(String libraryId, String studentId) async {
-    await _firestore
+    final studentRef = _firestore
         .collection('libraries').doc(libraryId)
-        .collection('students').doc(studentId)
-        .update({
+        .collection('students').doc(studentId);
+    String studentName = 'Student';
+    try {
+      final snap = await studentRef.get();
+      studentName = (snap.data()?['name'] ?? 'Student').toString();
+    } catch (_) {}
+    await studentRef.update({
       'membershipStatus': 'active',
       'blockedReason': FieldValue.delete(),
       'blockedAt': FieldValue.delete(),
@@ -934,9 +1230,14 @@ class StudentRepository {
     AuditLogger().log(
       action: AuditAction.updated,
       entityType: AuditEntity.student,
-        libraryId: libraryId,
+      libraryId: libraryId,
       entityId: studentId,
-      details: {'unblocked': true},
+      entityName: studentName,
+      summary: 'Unblocked student $studentName',
+      changes: const {
+        'membershipStatus': {'from': 'blocked', 'to': 'active'},
+      },
+      details: {'studentName': studentName, 'unblocked': true},
     ).ignore();
   }
 }

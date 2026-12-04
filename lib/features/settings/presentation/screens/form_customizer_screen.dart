@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/widgets/dynamic_form_field_renderer.dart';
 import 'package:study_library/services/form_config_service.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class FormCustomizerScreen extends ConsumerStatefulWidget {
   const FormCustomizerScreen({super.key});
@@ -19,6 +20,16 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _hasUnsavedChanges = false;
+  String _searchQuery = '';
+  String _activeFilter = 'All';
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   static IconData _getCategoryIcon(String category) {
     switch (category) {
@@ -109,6 +120,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
       }, SetOptions(merge: true));
 
       if (mounted) {
+        setState(() => _hasUnsavedChanges = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Registration form layout saved!'),
@@ -119,6 +131,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _hasUnsavedChanges = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to save layout: $e'),
@@ -153,14 +166,74 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
       final temp = _fields[fieldIndex];
       _fields[fieldIndex] = _fields[targetIdx];
       _fields[targetIdx] = temp;
-      setState(() {});
+      setState(() => _hasUnsavedChanges = true);
     } else if (!moveUp && pos < catIndices.length - 1) {
       final targetIdx = catIndices[pos + 1];
       final temp = _fields[fieldIndex];
       _fields[fieldIndex] = _fields[targetIdx];
       _fields[targetIdx] = temp;
-      setState(() {});
+      setState(() => _hasUnsavedChanges = true);
     }
+  }
+
+  Future<void> _confirmResetToDefaults() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset to Default Fields?'),
+        content: const Text(
+          'This restores all standard fields to factory defaults and removes custom fields. Tap Save afterward to apply.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _fields = List<Map<String, dynamic>>.from(
+        FormConfigService.defaultBuiltinFields.map((f) => Map<String, dynamic>.from(f)),
+      );
+      _hasUnsavedChanges = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Fields reset to defaults. Tap Save to apply.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteCustomField(int index) async {
+    if (index < 0 || index >= _fields.length) return;
+    final field = _fields[index];
+    if (field['builtin'] == true) return;
+    final label = (field['label'] ?? 'this custom field').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Custom Field?'),
+        content: Text('Remove "$label" from the form?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _fields.removeAt(index);
+      _hasUnsavedChanges = true;
+    });
   }
 
   void _showAddEditFieldDialog({int? index}) {
@@ -172,6 +245,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
     String selectedCategory = (current?['category'] as String?) ?? FormFieldCategory.custom;
 
     final labelController = TextEditingController(text: current?['label'] ?? '');
+    final labelMrController = TextEditingController(text: current?['labelMr'] ?? '');
     final hintController = TextEditingController(text: current?['hintText'] ?? '');
     final helperController = TextEditingController(text: current?['helperText'] ?? '');
     final defaultValueController = TextEditingController(text: current?['defaultValue'] ?? '');
@@ -250,6 +324,15 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Field Label *',
                       hintText: 'e.g. Library Locker No, Exam Batch',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: labelMrController,
+                    decoration: const InputDecoration(
+                      labelText: 'Marathi Label (मराठी नाव - Optional)',
+                      hintText: 'उदा. लॉकर क्रमांक / परीक्षा बॅच',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -541,7 +624,10 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
               TextButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  setState(() => _fields.removeAt(index));
+                  setState(() {
+                    _fields.removeAt(index);
+                    _hasUnsavedChanges = true;
+                  });
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('Delete'),
@@ -591,6 +677,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                 final item = {
                   'id': isEditing ? current!['id'] : 'custom_${DateTime.now().millisecondsSinceEpoch}',
                   'label': label,
+                  if (labelMrController.text.trim().isNotEmpty) 'labelMr': labelMrController.text.trim(),
                   'type': fieldType,
                   'required': (fieldType == 'SectionHeader') ? false : (isCoreLocked ? true : isRequired),
                   'visible': isCoreLocked ? true : isVisible,
@@ -604,10 +691,10 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                   if (hintController.text.trim().isNotEmpty) 'hintText': hintController.text.trim(),
                   if (helperController.text.trim().isNotEmpty) 'helperText': helperController.text.trim(),
                   if (defaultValueController.text.trim().isNotEmpty) 'defaultValue': defaultValueController.text.trim(),
-                  if (minLen != null) 'minLength': minLen,
-                  if (maxLen != null) 'maxLength': maxLen,
-                  if (minNum != null) 'minNumber': minNum,
-                  if (maxNum != null) 'maxNumber': maxNum,
+                  'minLength': ?minLen,
+                  'maxLength': ?maxLen,
+                  'minNumber': ?minNum,
+                  'maxNumber': ?maxNum,
                   if (dependsOnFieldId.isNotEmpty) 'dependsOnFieldId': dependsOnFieldId,
                   if (dependsOnFieldId.isNotEmpty && dependsOnValueController.text.trim().isNotEmpty)
                     'dependsOnValue': dependsOnValueController.text.trim(),
@@ -622,6 +709,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                   } else {
                     _fields.add(item);
                   }
+                  _hasUnsavedChanges = true;
                 });
 
                 Navigator.pop(ctx);
@@ -661,96 +749,162 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
 
           final grouped = FormConfigService.groupFieldsByCategory(visibleFields);
 
-          return DraggableScrollableSheet(
-            initialChildSize: 0.85,
-            minChildSize: 0.5,
-            maxChildSize: 0.95,
-            expand: false,
-            builder: (context, scrollController) => Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: ListView(
-                controller: scrollController,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+          return SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                      ),
                     ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Live Form Preview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 0, label: Text('Registration')),
-                      ButtonSegment(value: 1, label: Text('Profile')),
-                      ButtonSegment(value: 2, label: Text('ID & Receipt')),
-                    ],
-                    selected: {surfaceIndex},
-                    onSelectionChanged: (sel) => setPreviewState(() => surfaceIndex = sel.first),
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 16),
-                  if (visibleFields.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Center(
-                        child: Text(
-                          'No fields currently enabled for this view.',
-                          style: TextStyle(color: Colors.grey),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Live Form Preview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<int>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 0, label: Text('Registration')),
+                        ButtonSegment(value: 1, label: Text('Profile')),
+                        ButtonSegment(value: 2, label: Text('ID & Receipt')),
+                      ],
+                      selected: {surfaceIndex},
+                      onSelectionChanged: (sel) => setPreviewState(() => surfaceIndex = sel.first),
+                    ),
+                    const SizedBox(height: 10),
+                    const Divider(height: 12),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (visibleFields.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      surfaceIndex == 2 ? Icons.badge_outlined : Icons.visibility_off_outlined,
+                                      size: 36,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      surfaceIndex == 2
+                                          ? 'No fields are enabled for ID Card or Receipt yet.\nTap ✏️ on any field to toggle Show on ID Card / Show on Receipt.'
+                                          : 'No fields currently enabled for this view.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.grey.shade700, fontSize: 13, height: 1.4),
+                                    ),
+                                    if (surfaceIndex == 2) ...[
+                                      const SizedBox(height: 14),
+                                      OutlinedButton.icon(
+                                        icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                                        label: const Text('Enable Default ID & Receipt Fields'),
+                                        onPressed: () {
+                                          setState(() {
+                                            for (final f in _fields) {
+                                              final fid = (f['id'] ?? '').toString();
+                                              if (fid == 'name' || fid == 'phone') {
+                                                f['showOnIdCard'] = true;
+                                                f['showOnReceipt'] = true;
+                                              } else if (fid == 'bloodGroup' || fid == 'emergencyContact') {
+                                                f['showOnIdCard'] = true;
+                                              }
+                                            }
+                                          });
+                                          setPreviewState(() {});
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              )
+                            else
+                              for (final catKey in FormFieldCategory.orderedCategories)
+                                if ((grouped[catKey] ?? []).isNotEmpty) ...[
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10, bottom: 10),
+                                    child: Text(
+                                      FormFieldCategory.getCategoryTitle(catKey).toUpperCase(),
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.7,
+                                        color: Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  ...grouped[catKey]!.map((field) {
+                                    final fid = (field['id'] ?? '').toString();
+                                    final ctrl = previewCtrls[fid] ??= TextEditingController();
+                                    final previewField = Map<String, dynamic>.from(field);
+                                    if (fid == 'gender' && (previewField['options'] is! List || (previewField['options'] as List).isEmpty)) {
+                                      previewField['options'] = const ['Male', 'Female', 'Other'];
+                                    }
+                                    if (fid == 'bloodGroup' && (previewField['options'] is! List || (previewField['options'] as List).isEmpty)) {
+                                      previewField['options'] = const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+                                    }
+                                    final onId = field['showOnIdCard'] == true;
+                                    final onRec = field['showOnReceipt'] == true;
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (surfaceIndex == 2)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 4),
+                                            child: Wrap(
+                                              spacing: 6,
+                                              children: [
+                                                if (onId) _buildPreviewSurfaceTag('ID Card', Colors.indigo),
+                                                if (onRec) _buildPreviewSurfaceTag('Receipt', Colors.teal),
+                                              ],
+                                            ),
+                                          ),
+                                        DynamicFormFieldRenderer(
+                                          field: previewField,
+                                          controller: ctrl,
+                                          forceReadOnly: surfaceIndex == 1 && (field['readOnlyForStudent'] == true),
+                                          onChanged: () => setPreviewState(() {}),
+                                        ),
+                                      ],
+                                    );
+                                  }),
+                                ],
+                          ],
                         ),
                       ),
-                    )
-                  else
-                    for (final catKey in FormFieldCategory.orderedCategories)
-                      if ((grouped[catKey] ?? []).isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10, bottom: 10),
-                          child: Text(
-                            FormFieldCategory.getCategoryTitle(catKey).toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.7,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        ...grouped[catKey]!.map((field) {
-                          final fid = (field['id'] ?? '').toString();
-                          final ctrl = previewCtrls[fid] ??= TextEditingController();
-                          final previewField = Map<String, dynamic>.from(field);
-                          if (fid == 'gender' && (previewField['options'] is! List || (previewField['options'] as List).isEmpty)) {
-                            previewField['options'] = const ['Male', 'Female', 'Other'];
-                          }
-                          if (fid == 'bloodGroup' && (previewField['options'] is! List || (previewField['options'] as List).isEmpty)) {
-                            previewField['options'] = const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-                          }
-                          return DynamicFormFieldRenderer(
-                            field: previewField,
-                            controller: ctrl,
-                            forceReadOnly: surfaceIndex == 1 && (field['readOnlyForStudent'] == true),
-                            onChanged: () => setPreviewState(() {}),
-                          );
-                        }),
-                      ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    child: const Text('Looks Good'),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text('Looks Good'),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -763,14 +917,64 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
     });
   }
 
+  Widget _buildPreviewSurfaceTag(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || !_hasUnsavedChanges) return;
+        final action = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Unsaved Changes'),
+            content: const Text('You have unsaved form field changes. Save before leaving?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, 'stay'), child: const Text('Keep Editing')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'discard'),
+                child: const Text('Discard', style: TextStyle(color: Colors.red)),
+              ),
+              FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('Save & Exit')),
+            ],
+          ),
+        );
+        if (!context.mounted) return;
+        if (action == 'discard') {
+          setState(() => _hasUnsavedChanges = false);
+          Navigator.of(context).pop();
+        } else if (action == 'save') {
+          await _saveConfig();
+          if (context.mounted && !_hasUnsavedChanges) {
+            Navigator.of(context).pop();
+          }
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: const Text('Form Fields'),
+        title: Text(AppLocalizations.of(context)?.formFieldsTitle ?? 'Form Fields'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.restart_alt_rounded),
+            tooltip: 'Reset to Defaults',
+            onPressed: _isLoading || _isSaving ? null : _confirmResetToDefaults,
+          ),
           IconButton(
             icon: const Icon(Icons.visibility_outlined),
             tooltip: 'Interactive Live Preview',
@@ -785,7 +989,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+                  : Text(_hasUnsavedChanges ? 'Save *' : 'Save'),
             ),
           ),
         ],
@@ -793,8 +997,45 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 96 + MediaQuery.of(context).padding.bottom),
               children: [
+                TextField(
+                  controller: _searchCtrl,
+                  decoration: InputDecoration(
+                    hintText: 'Search fields by name or Marathi label...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final chip in const ['All', 'Required', 'ID Card', 'Receipt', 'Custom']) ...[
+                        FilterChip(
+                          label: Text(chip, style: const TextStyle(fontSize: 12)),
+                          selected: _activeFilter == chip,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => setState(() => _activeFilter = chip),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                    ],
+                  ),
+                ),
                 for (final categoryKey in FormFieldCategory.orderedCategories) ...[
                   Builder(builder: (context) {
                     final catFields = _fields
@@ -803,11 +1044,33 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                         .where((e) {
                           final f = e.value;
                           final cat = f['category']?.toString() ?? FormFieldCategory.custom;
-                          return cat == categoryKey;
+                          if (cat != categoryKey) return false;
+                          if (_searchQuery.isNotEmpty) {
+                            final lbl = (f['label'] ?? '').toString().toLowerCase();
+                            final lblMr = (f['labelMr'] ?? '').toString().toLowerCase();
+                            if (!lbl.contains(_searchQuery) && !lblMr.contains(_searchQuery)) {
+                              return false;
+                            }
+                          }
+                          switch (_activeFilter) {
+                            case 'Required':
+                              return f['required'] == true;
+                            case 'ID Card':
+                              return f['showOnIdCard'] == true;
+                            case 'Receipt':
+                              return f['showOnReceipt'] == true;
+                            case 'Custom':
+                              return f['builtin'] != true;
+                            default:
+                              return true;
+                          }
                         })
                         .toList();
 
-                    if (catFields.isEmpty && categoryKey == FormFieldCategory.custom) {
+                    if (catFields.isEmpty &&
+                        (categoryKey == FormFieldCategory.custom ||
+                            _searchQuery.isNotEmpty ||
+                            _activeFilter != 'All')) {
                       return const SizedBox.shrink();
                     }
 
@@ -900,6 +1163,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
         onPressed: () => _showAddEditFieldDialog(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Custom Field'),
+      ),
       ),
     );
   }
@@ -1080,10 +1344,13 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                   value: (field['id'] == 'name' || field['id'] == 'phone') ? true : isVisible,
                   onChanged: (field['id'] == 'name' || field['id'] == 'phone')
                       ? null
-                      : (v) => setState(() => field['visible'] = v),
+                      : (v) => setState(() {
+                          field['visible'] = v;
+                          _hasUnsavedChanges = true;
+                        }),
                 ),
               ),
-              if (!isBuiltin)
+              if (!isBuiltin) ...[
                 IconButton(
                   icon: const Icon(Icons.copy_rounded, size: 17),
                   visualDensity: VisualDensity.compact,
@@ -1092,9 +1359,19 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                     final copy = Map<String, dynamic>.from(field);
                     copy['id'] = 'custom_${DateTime.now().millisecondsSinceEpoch}';
                     copy['label'] = '${field['label'] ?? 'Field'} (Copy)';
-                    setState(() => _fields.insert(index + 1, copy));
+                    setState(() {
+                      _fields.insert(index + 1, copy);
+                      _hasUnsavedChanges = true;
+                    });
                   },
                 ),
+                IconButton(
+                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red.shade600),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Delete custom field',
+                  onPressed: () => _confirmDeleteCustomField(index),
+                ),
+              ],
               IconButton(
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 visualDensity: VisualDensity.compact,

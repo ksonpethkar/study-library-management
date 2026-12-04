@@ -31,6 +31,18 @@ Write-Host "`n[1/5] Building single lean 64-bit APK (arm64-v8a)..." -ForegroundC
 & flutter build apk --release --target-platform android-arm64 --split-debug-info=build/debug-info --obfuscate
 if ($LASTEXITCODE -ne 0) { throw "arm64-v8a APK build failed!" }
 
+# Upload Dart obfuscation debug symbols to Firebase Crashlytics for readable stack traces
+try {
+    Write-Host "  Uploading Crashlytics debug symbols..." -ForegroundColor Yellow
+    if (Get-Command firebase -ErrorAction SilentlyContinue) {
+        firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
+    } else {
+        npx firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
+    }
+} catch {
+    Write-Host "  Note: Crashlytics symbol upload skipped ($($_.Exception.Message))" -ForegroundColor DarkGray
+}
+
 # ── Step 2: Clean old staging & stage canonical asset name ────────────────────
 $releaseDir = "build\release_assets"
 if (Test-Path $releaseDir) { Remove-Item "$releaseDir\*" -Recurse -Force }
@@ -90,7 +102,7 @@ foreach ($jsonPath in @("public\update.json", "update.json", "..\public\update.j
         $j.arm64ApkSize = $arm64MB
         $j.android.apkSize = $arm64MB
         $j.android.arm64ApkSize = $arm64MB
-        Set-Content -Path $jsonPath -Value ($j | ConvertTo-Json -Depth 12) -Encoding UTF8
+        [System.IO.File]::WriteAllText((Resolve-Path $jsonPath).Path, ($j | ConvertTo-Json -Depth 12), [System.Text.UTF8Encoding]::new($false))
     }
 }
 

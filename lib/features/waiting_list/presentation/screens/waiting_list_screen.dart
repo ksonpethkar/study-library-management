@@ -67,39 +67,62 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
     _policyMode = library.waitingListMode.name;
     _holdingHours = library.waitingListHoldingHours;
     _autoNotify = library.waitingListAutoNotify;
-    _notificationTemplateController.text = library.waitingListNotificationTemplate.isNotEmpty
-        ? library.waitingListNotificationTemplate
-        : 'Hello {studentName}, exciting news! Seat {seatLabel} has just become available for you at {libraryName}. Your position on the waiting list has arrived! Please visit or contact us to confirm your admission.';
+    final saved = library.waitingListNotificationTemplate;
+    _notificationTemplateController.text = saved.isNotEmpty
+        ? _sanitizeTemplateHours(saved, _holdingHours)
+        : MessageTemplateService.defaultWaitlistOfferTemplate;
     _policyInitialized = true;
   }
 
-  void _updateTemplateHours(int newHours) {
-    var cur = _notificationTemplateController.text;
-    if (cur.trim().isEmpty) {
-      _notificationTemplateController.text = MessageTemplateService.waitlistOfferMarathi
-          .replaceAll('{holdingHours}', '$newHours');
-      return;
+  String _sanitizeTemplateHours(String input, int newHours) {
+    var cur = input;
+    // Heal any previously corrupted literal ${1}/$2/$3 artifacts
+    cur = cur.replaceAllMapped(
+      RegExp(r'\$\{?1\}?[^\s]*\$\{?[23]\}?(\s*(?:तासांत|hours|hrs|घंटों|घंटे))', caseSensitive: false),
+      (m) => '{holdingHours}${m[1]}',
+    );
+    if (cur.contains('{holdingHours}') || cur.contains('{holdHours}')) {
+      return cur;
     }
 
-    final marathiDigits = {
-      12: '१२',
-      24: '२४',
-      48: '४८',
-    }[newHours] ?? '$newHours';
+    // Normalize hardcoded Marathi/English/Hindi hour phrases to {holdingHours} using replaceAllMapped
+    cur = cur.replaceAllMapped(
+      RegExp(r'(पुढील\s*)([०-९]+|\d+)(\s*तासांत)'),
+      (m) => '${m[1]}{holdingHours}${m[3]}',
+    );
+    cur = cur.replaceAllMapped(
+      RegExp(r'([०-९]+|\d+)(\s*तासांत)'),
+      (m) => '{holdingHours}${m[2]}',
+    );
+    cur = cur.replaceAllMapped(
+      RegExp(r'(within|next|for)\s*(\d+)\s*(hours|hrs)', caseSensitive: false),
+      (m) => '${m[1]} {holdingHours} ${m[3]}',
+    );
+    cur = cur.replaceAllMapped(
+      RegExp(r'(\d+)\s*(hours|hrs)', caseSensitive: false),
+      (m) => '{holdingHours} ${m[2]}',
+    );
+    cur = cur.replaceAllMapped(
+      RegExp(r'(अगले\s*)([०-९]+|\d+)(\s*घंटों|\s*घंटे)'),
+      (m) => '${m[1]}{holdingHours}${m[3]}',
+    );
+    cur = cur.replaceAllMapped(
+      RegExp(r'([०-९]+|\d+)(\s*घंटों|\s*घंटे)'),
+      (m) => '{holdingHours}${m[2]}',
+    );
+    return cur;
+  }
 
-    // Replace Marathi patterns
-    cur = cur.replaceAll(RegExp(r'(पुढील\s*)([०-९]+|\d+)(\s*तासांत)'), '\${1}$marathiDigits\$3');
-    cur = cur.replaceAll(RegExp(r'([०-९]+|\d+)(\s*तासांत)'), '$marathiDigits\$2');
-
-    // Replace English patterns
-    cur = cur.replaceAll(RegExp(r'(within|next|for)\s*(\d+)\s*(hours|hrs)', caseSensitive: false), '\$1 $newHours \$3');
-    cur = cur.replaceAll(RegExp(r'(\d+)\s*(hours|hrs)', caseSensitive: false), '$newHours \$2');
-
-    // Replace Hindi patterns
-    cur = cur.replaceAll(RegExp(r'(अगले\s*)([०-९]+|\d+)(\s*घंटों|\s*घंटे)'), '\${1}$newHours\$3');
-    cur = cur.replaceAll(RegExp(r'([०-९]+|\d+)(\s*घंटों)'), '$newHours\$2');
-
-    _notificationTemplateController.text = cur;
+  void _updateTemplateHours(int newHours) {
+    final cur = _notificationTemplateController.text;
+    if (cur.trim().isEmpty) {
+      _notificationTemplateController.text = MessageTemplateService.waitlistOfferMarathi;
+      return;
+    }
+    final sanitized = _sanitizeTemplateHours(cur, newHours);
+    if (sanitized != cur) {
+      _notificationTemplateController.text = sanitized;
+    }
   }
 
   Future<void> _savePolicySettings() async {
@@ -322,7 +345,42 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
     final libraryId = ref.read(currentLibraryIdProvider);
     final library = ref.read(currentLibraryProvider).value;
     final libraryName = library?.name.isNotEmpty == true ? library!.name : 'Study Library';
-    final seatLabel = entry.suggestedSeatLabel ?? 'Available Desk';
+
+    // Resolve human-readable section name (e.g. "Cozy Hall") instead of raw Firestore ID
+    final sections = ref.read(sectionsProvider).value ?? const <SectionModel>[];
+    String resolvedSectionName = 'Main Hall';
+    if (entry.preferredSectionId != null && entry.preferredSectionId!.isNotEmpty) {
+      final matchedSection = sections.where((sec) => sec.id == entry.preferredSectionId).firstOrNull;
+      if (matchedSection != null && matchedSection.name.isNotEmpty) {
+        resolvedSectionName = matchedSection.name;
+      } else if (!RegExp(r'^\d{10,}$').hasMatch(entry.preferredSectionId!)) {
+        resolvedSectionName = entry.preferredSectionId!;
+      }
+    }
+
+    // Resolve an actual available desk label if suggestedSeatLabel is not set
+    String seatLabel = entry.suggestedSeatLabel ?? '';
+    if (seatLabel.isEmpty) {
+      final allSeats = ref.read(allSeatsProvider);
+      final candidateSeat = allSeats.where((seat) {
+        final isAvail = !seat.isOccupied && seat.status == SeatStatus.available;
+        if (!isAvail) return false;
+        if (entry.preferredSectionId != null && entry.preferredSectionId!.isNotEmpty) {
+          return seat.sectionId == entry.preferredSectionId;
+        }
+        return true;
+      }).firstOrNull;
+      if (candidateSeat != null) {
+        final matchedSection = sections.where((sec) => sec.id == candidateSeat.sectionId).firstOrNull;
+        seatLabel = SeatHelper.formatDeskLabel(
+          seatId: candidateSeat.id,
+          rawLabel: candidateSeat.label,
+          cols: matchedSection?.cols,
+        );
+      } else {
+        seatLabel = 'Available Desk';
+      }
+    }
     final adminTemplate = library?.waitingListNotificationTemplate;
 
     final sent = await ref.read(whatsappServiceProvider).sendWaitingListPromotion(
@@ -330,7 +388,7 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
       studentName: entry.studentName,
       libraryName: libraryName,
       seatLabel: seatLabel,
-      sectionName: entry.preferredSectionId ?? 'Main Hall',
+      sectionName: resolvedSectionName,
       planName: null,
       libraryHelpline: library?.phone,
       libraryAddress: library?.address,
@@ -926,14 +984,19 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                 ),
 
                 const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Text(
                       'WhatsApp Message Template',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
-                    Row(
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
                       children: [
                         ActionChip(
                           avatar: const Text('🇮🇳', style: TextStyle(fontSize: 11)),
@@ -941,32 +1004,27 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                           onPressed: () {
                             setState(() {
-                              _notificationTemplateController.text = MessageTemplateService.waitlistOfferMarathi
-                                  .replaceAll('{holdingHours}', '$_holdingHours');
+                              _notificationTemplateController.text = MessageTemplateService.waitlistOfferMarathi;
                             });
                           },
                         ),
-                        const SizedBox(width: 4),
                         ActionChip(
                           avatar: const Text('🇬🇧', style: TextStyle(fontSize: 11)),
                           label: const Text('English', style: TextStyle(fontSize: 11)),
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                           onPressed: () {
                             setState(() {
-                              _notificationTemplateController.text = MessageTemplateService.defaultWaitlistOfferTemplate
-                                  .replaceAll('{holdingHours}', '$_holdingHours');
+                              _notificationTemplateController.text = MessageTemplateService.defaultWaitlistOfferTemplate;
                             });
                           },
                         ),
-                        const SizedBox(width: 4),
                         ActionChip(
                           avatar: const Text('🇮🇳', style: TextStyle(fontSize: 11)),
                           label: const Text('हिन्दी', style: TextStyle(fontSize: 11)),
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                           onPressed: () {
                             setState(() {
-                              _notificationTemplateController.text = MessageTemplateService.waitlistOfferHindi
-                                  .replaceAll('{holdingHours}', '$_holdingHours');
+                              _notificationTemplateController.text = MessageTemplateService.waitlistOfferHindi;
                             });
                           },
                         ),
@@ -1243,9 +1301,9 @@ class _WaitingListSeatAssignSheetState
     setState(() => _isSaving = true);
     try {
       final firestore = FirebaseFirestore.instance;
-      final batch = firestore.batch();
 
       String studentId = widget.entry.studentId;
+      bool isNewStudent = false;
 
       if (studentId.isEmpty) {
         final existingStudentQuery = await firestore
@@ -1258,12 +1316,6 @@ class _WaitingListSeatAssignSheetState
 
         if (existingStudentQuery.docs.isNotEmpty) {
           studentId = existingStudentQuery.docs.first.id;
-          batch.update(existingStudentQuery.docs.first.reference, {
-            'seatId': seat.id,
-            'sectionId': section.id,
-            'status': 'active',
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
         } else {
           final newStudentRef = firestore
               .collection(FirestorePaths.libraries)
@@ -1271,51 +1323,27 @@ class _WaitingListSeatAssignSheetState
               .collection(FirestorePaths.students)
               .doc();
           studentId = newStudentRef.id;
-
-          batch.set(newStudentRef, {
-            'id': studentId,
-            'name': widget.entry.studentName,
-            'phone': widget.entry.studentPhone,
-            'seatId': seat.id,
-            'sectionId': section.id,
-            'status': 'active',
-            'createdAt': FieldValue.serverTimestamp(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
+          isNewStudent = true;
         }
-      } else {
-        final studentRef = firestore
-            .collection(FirestorePaths.libraries)
-            .doc(libraryId)
-            .collection(FirestorePaths.students)
-            .doc(studentId);
-        batch.update(studentRef, {
-          'seatId': seat.id,
-          'sectionId': section.id,
-          'status': 'active',
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
       }
 
-      final sectionsSnap = await firestore
-          .collection(FirestorePaths.libraries)
-          .doc(libraryId)
-          .collection(FirestorePaths.sections)
-          .get();
-
-      for (final sec in sectionsSnap.docs) {
-        final occupiedSeats = await sec.reference
-            .collection(FirestorePaths.seats)
-            .where('studentId', isEqualTo: studentId)
+      final oldSeatRefs = <DocumentReference>[];
+      if (!isNewStudent) {
+        final sectionsSnap = await firestore
+            .collection(FirestorePaths.libraries)
+            .doc(libraryId)
+            .collection(FirestorePaths.sections)
             .get();
 
-        for (final oldSeat in occupiedSeats.docs) {
-          if (oldSeat.id != seat.id) {
-            batch.update(oldSeat.reference, {
-              'status': SeatStatus.available.name,
-              'studentId': null,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
+        for (final sec in sectionsSnap.docs) {
+          final occupiedSeats = await sec.reference
+              .collection(FirestorePaths.seats)
+              .where('studentId', isEqualTo: studentId)
+              .get();
+          for (final oldSeat in occupiedSeats.docs) {
+            if (oldSeat.id != seat.id) {
+              oldSeatRefs.add(oldSeat.reference);
+            }
           }
         }
       }
@@ -1328,20 +1356,66 @@ class _WaitingListSeatAssignSheetState
           .collection(FirestorePaths.seats)
           .doc(seat.id);
 
-      batch.update(seatRef, {
-        'status': SeatStatus.occupied.name,
-        'studentId': studentId,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      final studentRef = firestore
+          .collection(FirestorePaths.libraries)
+          .doc(libraryId)
+          .collection(FirestorePaths.students)
+          .doc(studentId);
 
       final waitRef = firestore
           .collection(FirestorePaths.libraries)
           .doc(libraryId)
           .collection(FirestorePaths.waitingList)
           .doc(widget.entry.id);
-      batch.delete(waitRef);
 
-      await batch.commit();
+      await firestore.runTransaction((tx) async {
+        final seatSnap = await tx.get(seatRef);
+        final seatData = seatSnap.data() ?? {};
+        final currentStatus = seatData['status'] as String? ?? 'available';
+        final currentOccupant = seatData['studentId'] as String?;
+        if (currentStatus == SeatStatus.occupied.name &&
+            currentOccupant != null &&
+            currentOccupant.isNotEmpty &&
+            currentOccupant != studentId) {
+          throw Exception('This desk was just assigned to another student. Please choose another desk.');
+        }
+
+        for (final oldRef in oldSeatRefs) {
+          tx.update(oldRef, {
+            'status': SeatStatus.available.name,
+            'studentId': null,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+
+        if (isNewStudent) {
+          tx.set(studentRef, {
+            'id': studentId,
+            'name': widget.entry.studentName,
+            'phone': widget.entry.studentPhone,
+            'seatId': seat.id,
+            'sectionId': section.id,
+            'status': 'active',
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          tx.update(studentRef, {
+            'seatId': seat.id,
+            'sectionId': section.id,
+            'status': 'active',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+
+        tx.update(seatRef, {
+          'status': SeatStatus.occupied.name,
+          'studentId': studentId,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+
+        tx.delete(waitRef);
+      });
 
       if (mounted) {
         Navigator.pop(context);

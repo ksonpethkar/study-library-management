@@ -24,18 +24,20 @@ class PlanRepository {
     );
     await doc.set(newPlan.toJson());
 
-    // Synchronize settings/grace_period planOverrides in real-time
-    try {
-      await _firestore
-          .collection('libraries')
-          .doc(libraryId)
-          .collection('settings')
-          .doc('grace_period')
-          .set({
-            'planOverrides': {doc.id: plan.gracePeriodDays},
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
-    } catch (_) {}
+    // Synchronize settings/grace_period planOverrides only when an explicit (> 0) override is set
+    if (plan.gracePeriodDays > 0) {
+      try {
+        await _firestore
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('settings')
+            .doc('grace_period')
+            .set({
+              'planOverrides': {doc.id: plan.gracePeriodDays},
+              'updatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+      } catch (_) {}
+    }
 
     return doc.id;
   }
@@ -44,17 +46,24 @@ class PlanRepository {
     final updatedPlan = plan.copyWith(updatedAt: DateTime.now());
     await _plansRef(libraryId).doc(plan.id).update(updatedPlan.toJson());
 
-    // Synchronize settings/grace_period planOverrides in real-time
+    // Synchronize settings/grace_period planOverrides in real-time (delete override if 0 so global default applies)
     try {
-      await _firestore
+      final graceRef = _firestore
           .collection('libraries')
           .doc(libraryId)
           .collection('settings')
-          .doc('grace_period')
-          .set({
-            'planOverrides': {plan.id: plan.gracePeriodDays},
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+          .doc('grace_period');
+      if (plan.gracePeriodDays > 0) {
+        await graceRef.set({
+          'planOverrides': {plan.id: plan.gracePeriodDays},
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } else {
+        await graceRef.update({
+          'planOverrides.${plan.id}': FieldValue.delete(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
     } catch (_) {}
   }
 

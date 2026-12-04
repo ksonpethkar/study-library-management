@@ -7,7 +7,7 @@ import 'package:study_library/models/holiday_model.dart';
 final holidaysStreamProvider = StreamProvider.autoDispose<List<HolidayModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream.value(<HolidayModel>[]).asBroadcastStream();
   }
 
   return FirebaseFirestore.instance
@@ -15,6 +15,7 @@ final holidaysStreamProvider = StreamProvider.autoDispose<List<HolidayModel>>((r
       .doc(libraryId)
       .collection('holidays')
       .snapshots()
+      .handleError((_) {})
       .map((snapshot) {
     final holidays = snapshot.docs.map((doc) {
       return HolidayModel.fromJson({

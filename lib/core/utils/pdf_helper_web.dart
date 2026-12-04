@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
-import 'package:study_library/core/utils/pdf_helper_stub.dart' show PdfRasterResult;
+import 'package:study_library/core/utils/pdf_raster_result.dart';
 
 @JS('renderPdfPageAsJpeg')
 external JSPromise<JSString?>? _renderPdfPageAsJpeg(JSString base64Pdf, JSString? password);

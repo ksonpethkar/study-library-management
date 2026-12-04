@@ -323,6 +323,7 @@ service cloud.firestore {
       match /requests/{id} {
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canManageStudents') ||
+                       staffCan(libraryId, 'canManageRequests') ||
                        (isAuth() && (
                          resource.data.get('studentId', '') == uid() ||
                          resource.data.get('studentUserId', '') == uid() ||
@@ -330,6 +331,7 @@ service cloud.firestore {
                        ));
         allow create: if isOwner(libraryId) ||
                          staffCan(libraryId, 'canManageStudents') ||
+                         staffCan(libraryId, 'canManageRequests') ||
                          (isAuth() &&
                           request.resource.data.get('status', '') in ['pending', 'desk_payment_pending'] &&
                           (
@@ -339,30 +341,36 @@ service cloud.firestore {
                           ));
         allow update, delete: if isOwner(libraryId) ||
                                  staffCan(libraryId, 'canManageStudents') ||
+                                 staffCan(libraryId, 'canManageRequests') ||
                                  (isAuth() && (
                                    resource.data.get('studentId', '') == uid() ||
                                    resource.data.get('studentUserId', '') == uid() ||
                                    resource.data.get('userId', '') == uid()
-                                 ) && resource.data.get('status', 'pending') == 'pending');
+                                 ) && resource.data.get('status', 'pending') in ['pending', 'desk_payment_pending']);
       }
 
       // ── Student & In-App Notifications ─────────────────────────────────────
       match /notifications/{id} {
+        function isNotificationOwner() {
+          let targetId = resource.data.get('targetUserId', '');
+          return isAuth() && (
+            targetId == uid() ||
+            targetId == ('student_' + uid()) ||
+            resource.data.get('studentUserId', '') == uid() ||
+            resource.data.get('userId', '') == uid() ||
+            (targetId is string &&
+             targetId.size() > 0 &&
+             exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)) &&
+             (
+               get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)).data.get('userId', '') == uid() ||
+               get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)).data.get('studentUserId', '') == uid()
+             ))
+          );
+        }
+
         allow read: if isOwnerOrStaff(libraryId) ||
-                       (isAuth() && (
-                         resource.data.get('type', '') == 'announcement' ||
-                         resource.data.get('targetUserId', '') == uid() ||
-                         resource.data.get('targetUserId', '') == ('student_' + uid()) ||
-                         resource.data.get('studentUserId', '') == uid() ||
-                         resource.data.get('userId', '') == uid() ||
-                         (resource.data.get('targetUserId', '') is string &&
-                          resource.data.get('targetUserId', '').size() > 0 &&
-                          exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))) &&
-                          (
-                            get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))).data.get('userId', '') == uid() ||
-                            get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))).data.get('studentUserId', '') == uid()
-                          ))
-                       ));
+                       (isAuth() && resource.data.get('type', '') == 'announcement') ||
+                       isNotificationOwner();
 
         // Students can create notifications for themselves or targeted to admin (e.g. renewal triggers, feedback, seat change)
         // Owner/staff can create for anyone
@@ -374,25 +382,71 @@ service cloud.firestore {
                            request.resource.data.get('targetRole', '') == 'admin'
                          ));
 
-        // Students can mark their own notifications read; staff/owner can update any
+        // Students can mark their own (or role-targeted) notifications read, and can update
+        // reply summary fields on their own personal notifications; staff/owner can update any.
         allow update: if ownerOrStaffCan(libraryId, 'canManageStudents') ||
                          (isAuth() && (
-                           resource.data.get('targetUserId', '') == uid() ||
-                           resource.data.get('studentUserId', '') == uid() ||
-                           resource.data.get('userId', '') == uid() ||
-                           resource.data.get('targetRole', '') == 'all' ||
-                           resource.data.get('targetRole', '') == 'student'
-                         ) &&
-                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'isRead', 'readAt']));
+                           (
+                             (resource.data.get('targetRole', '') in ['all', 'student'] || isNotificationOwner()) &&
+                             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'isRead', 'readAt'])
+                           ) ||
+                           (
+                             isNotificationOwner() &&
+                             resource.data.get('targetRole', '') != 'all' &&
+                             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReplyText', 'lastReplyBy', 'lastReplyAt']) &&
+                             request.resource.data.get('lastReplyBy', '') == 'student' &&
+                             request.resource.data.lastReplyText is string &&
+                             request.resource.data.lastReplyText.size() > 0 &&
+                             request.resource.data.lastReplyText.size() <= 2000 &&
+                             (!('lastReplyAt' in request.resource.data) || request.resource.data.lastReplyAt is timestamp)
+                           )
+                         ));
 
         allow delete: if isOwner(libraryId) ||
                          staffCan(libraryId, 'canManageStudents') ||
                          (isAuth() && (
                            resource.data.get('targetUserId', '') == uid() ||
+                           resource.data.get('targetUserId', '') == ('student_' + uid()) ||
                            resource.data.get('studentUserId', '') == uid() ||
                            resource.data.get('userId', '') == uid() ||
-                           resource.data.get('targetRole', '') == 'student'
+                           (resource.data.get('targetUserId', '') is string &&
+                            resource.data.get('targetUserId', '').size() > 0 &&
+                            exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))) &&
+                            (
+                              get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))).data.get('userId', '') == uid() ||
+                              get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.get('targetUserId', ''))).data.get('studentUserId', '') == uid()
+                            ))
                          ));
+
+        match /replies/{replyId} {
+          function isParentNotificationOwner() {
+            let notifPath = /databases/$(database)/documents/libraries/$(libraryId)/notifications/$(id);
+            let notif = get(notifPath).data;
+            let targetId = notif.get('targetUserId', '');
+            return isAuth() &&
+              exists(notifPath) && (
+                targetId == uid() ||
+                targetId == ('student_' + uid()) ||
+                notif.get('studentUserId', '') == uid() ||
+                notif.get('userId', '') == uid() ||
+                (targetId is string &&
+                 targetId.size() > 0 &&
+                 exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)) &&
+                 (
+                   get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)).data.get('userId', '') == uid() ||
+                   get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(targetId)).data.get('studentUserId', '') == uid()
+                 ))
+              );
+          }
+
+          allow read: if isOwnerOrStaff(libraryId) || isParentNotificationOwner();
+
+          allow create: if isOwnerOrStaff(libraryId) ||
+                           (isParentNotificationOwner() &&
+                            request.resource.data.get('senderRole', '') == 'student');
+
+          allow update, delete: if isOwnerOrStaff(libraryId);
+        }
       }
 
       // ── Admin Notifications ───────────────────────────────────────────────
@@ -547,6 +601,76 @@ service cloud.firestore {
       allow read, write: if isMasterAdmin() ||
         (isAuth() && resource != null && isOwner(resource.data.get('libraryId', 'NONE'))) ||
         (isAuth() && request.resource != null && isOwner(request.resource.data.get('libraryId', 'NONE')));
+    }
+
+    // ── System crashes (TelemetryService crash mirror) ──────────────────────
+    // Non-admin users can only write/increment crash reports for their own uid
+    // with status == 'open'; they cannot read or delete crash logs (PII safety).
+    // Master admins can read, triage/resolve, and delete crash reports.
+    match /system_crashes/{crashId} {
+      function isValidSystemCrash(data) {
+        return data.keys().hasAll([
+                 'errorMessage', 'stackTrace', 'platform', 'status', 'occurrences', 'lastSeenAt'
+               ]) &&
+               data.errorMessage is string &&
+               data.errorMessage.size() > 0 &&
+               data.errorMessage.size() <= 1000 &&
+               data.stackTrace is string &&
+               data.stackTrace.size() <= 4000 &&
+               data.platform is string &&
+               data.platform.size() > 0 &&
+               data.platform.size() <= 32 &&
+               (!('source' in data) || (data.source is string && data.source.size() <= 128)) &&
+               (!('appVersion' in data) || (data.appVersion is string && data.appVersion.size() <= 64)) &&
+               (!('buildNumber' in data) || (data.buildNumber is string && data.buildNumber.size() <= 32)) &&
+               (!('libraryId' in data) || (data.libraryId is string && data.libraryId.size() <= 128)) &&
+               (!('userRole' in data) || (data.userRole is string && data.userRole.size() <= 32)) &&
+               (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
+               data.status in ['open', 'triaged', 'resolved'] &&
+               data.occurrences is int &&
+               data.occurrences >= 1 &&
+               data.lastSeenAt is timestamp &&
+               (!('firstSeenAt' in data) || data.firstSeenAt is timestamp) &&
+               (!('notifiedAt' in data) || data.notifiedAt is timestamp);
+      }
+
+      allow read: if isMasterAdmin();
+
+      allow create: if isAuth() &&
+                       request.resource.data.keys().hasOnly([
+                         'errorMessage', 'stackTrace', 'source', 'platform',
+                         'appVersion', 'buildNumber', 'libraryId', 'userRole',
+                         'uid', 'status', 'occurrences', 'lastSeenAt', 'firstSeenAt'
+                       ]) &&
+                       isValidSystemCrash(request.resource.data) &&
+                       request.resource.data.status == 'open' &&
+                       (!('uid' in request.resource.data) || request.resource.data.uid == uid());
+
+      allow update: if (isMasterAdmin() &&
+                        request.resource.data.keys().hasOnly([
+                          'errorMessage', 'stackTrace', 'source', 'platform',
+                          'appVersion', 'buildNumber', 'libraryId', 'userRole',
+                          'uid', 'status', 'occurrences', 'lastSeenAt', 'firstSeenAt',
+                          'notifiedAt'
+                        ]) &&
+                        isValidSystemCrash(request.resource.data)) ||
+                       (isAuth() &&
+                        request.resource.data.keys().hasOnly([
+                          'errorMessage', 'stackTrace', 'source', 'platform',
+                          'appVersion', 'buildNumber', 'libraryId', 'userRole',
+                          'uid', 'status', 'occurrences', 'lastSeenAt', 'firstSeenAt',
+                          'notifiedAt'
+                        ]) &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                          'errorMessage', 'stackTrace', 'source', 'platform',
+                          'appVersion', 'buildNumber', 'libraryId', 'userRole',
+                          'uid', 'status', 'occurrences', 'lastSeenAt', 'firstSeenAt'
+                        ]) &&
+                        isValidSystemCrash(request.resource.data) &&
+                        request.resource.data.status == 'open' &&
+                        (!('uid' in request.resource.data) || request.resource.data.uid == uid()));
+
+      allow delete: if isMasterAdmin();
     }
 
     // ── Collection Group queries ─────────────────────────────────────────────

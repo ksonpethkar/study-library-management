@@ -657,7 +657,7 @@ class MessageTemplateService {
       '🆔 *Member ID:* {membershipId}\n'
       '💺 *Allocated Desk:* {seatLabel}\n'
       '📅 *Valid Till:* {expiryDate}\n\n'
-      '📱 *How to access:* Open the Cozy Corner App ➔ Tap **My ID Card** to view, download, or show at reception.\n\n'
+      '📱 *How to access:* Open the {libraryName} App ➔ Tap **My ID Card** to view, download, or show at reception.\n\n'
       '📞 *Helpline:* {libraryHelpline}\n'
       '— *Team {libraryName}*';
 
@@ -678,13 +678,273 @@ class MessageTemplateService {
       '🆔 *नोंदणी क्रमांक (ID):* {membershipId}\n'
       '💺 *नेमून दिलेली डेस्क:* {seatLabel}\n'
       '📅 *वैधता:* {expiryDate}\n\n'
-      '📱 Cozy Corner अ‍ॅप उघडून **My ID Card** पर्यायावर क्लिक करून आपले कार्ड डाऊनलोड करा.\n\n'
+      '📱 {libraryName} अ‍ॅप उघडून **My ID Card** पर्यायावर क्लिक करून आपले कार्ड डाऊनलोड करा.\n\n'
       '📞 *हेल्पलाईन:* {libraryHelpline}\n'
       '— *{libraryName} व्यवस्थापन*';
 
   /// Default receipt footer template
   static const defaultReceiptFooter =
       'Thank you for choosing {libraryName}. We wish you great success!';
+
+  // ── Re-Join & Reactivation Offer (Personal & Dedicated) ──
+  static const defaultRejoinOfferTemplate =
+      '✨ *Your Study Desk is Waiting for You!*\n\n'
+      'Dear *{studentName}*,\n'
+      'We miss having you at *{libraryName}*! Your dedicated study space is ready for reactivation.\n\n'
+      '📋 *Selected Plan:* {planName}\n'
+      '💰 *Amount to Activate:* ₹{amount}\n'
+      '🪑 *Desk / ID:* {seatLabel} (ID: {membershipId})\n\n'
+      '💳 *UPI ID:* {libraryUpiId}\n'
+      '📞 *Reception:* {libraryHelpline}\n\n'
+      'Reply here or share your payment screenshot to unlock your *Digital ID Pass* immediately!\n\n'
+      'Warm regards,\n*{libraryName}*';
+
+  static const rejoinOfferMarathi =
+      '✨ *तुमची अभ्यासाची जागा तुमची वाट पाहत आहे!*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      '*{libraryName}* मध्ये तुमचे पुन्हा स्वागत करण्यासाठी आम्ही उत्सुक आहोत! तुमचा शांत आणि समर्पित अभ्यास डेस्क सक्रिय होण्यासाठी सज्ज आहे.\n\n'
+      '📋 *निवडलेला प्लॅन:* {planName}\n'
+      '💰 *सक्रिय करण्यासाठी शुल्क:* ₹{amount}\n'
+      '🪑 *डेस्क / आयडी:* {seatLabel} (ID: {membershipId})\n\n'
+      '💳 *UPI आयडी:* {libraryUpiId}\n'
+      '📞 *संपर्क (Reception):* {libraryHelpline}\n\n'
+      'पेमेंट पूर्ण झाल्यावर कृपया येथे स्क्रीनशॉट पाठवा — तुमचा *डिजिटल आयडी पास* आणि डेस्क लगेच सुरू केला जाईल!\n\n'
+      'धन्यवाद,\n*{libraryName}*';
+
+  static const rejoinOfferHindi =
+      '✨ *आपका स्टडी डेस्क आपका इंतज़ार कर रहा है!*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      '*{libraryName}* में आपका फिर से स्वागत करने के लिए हम उत्साहित हैं! आपका शांत और समर्पित स्टडी डेस्क एक्टिवेशन के लिए तैयार है।\n\n'
+      '📋 *चुना गया प्लान:* {planName}\n'
+      '💰 *एक्टिवेशन शुल्क:* ₹{amount}\n'
+      '🪑 *डेस्क / आईडी:* {seatLabel} (ID: {membershipId})\n\n'
+      '💳 *UPI आईडी:* {libraryUpiId}\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}\n\n'
+      'भुगतान करने के बाद कृपया यहीं स्क्रीनशॉट भेजें — आपका *डिजिटल आईडी पास* और डेस्क तुरंत सक्रिय कर दिया जाएगा!\n\n'
+      'सादर धन्यवाद,\n*{libraryName}*';
+
+  // ── Pending Admission Payment & Activation ──
+  static const defaultPendingAdmissionPaymentTemplate =
+      '🎓 *Complete Payment to Activate Your Study Desk*\n\n'
+      'Dear *{studentName}*,\n'
+      'Your admission request ({membershipId}) at *{libraryName}* is ready for final activation!\n\n'
+      '📋 *Selected Plan:* {planName}\n'
+      '💰 *Payable Amount:* ₹{amount}\n'
+      '🪑 *Desk:* {seatLabel} — waiting for you\n\n'
+      '💳 *UPI ID:* {libraryUpiId}\n'
+      '📞 *Reception:* {libraryHelpline}\n\n'
+      'Please pay at reception or via UPI and share the screenshot here to unlock your *Digital ID Pass*.\n\n'
+      'Warm regards,\n*{libraryName}*';
+
+  static const pendingAdmissionPaymentMarathi =
+      '🎓 *तुमचा अभ्यास डेस्क सुरू करण्यासाठी शुल्क पूर्ण करा*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      '*{libraryName}* मधील तुमचा प्रवेश अर्ज ({membershipId}) अंतिम मंजुरीसाठी सज्ज आहे!\n\n'
+      '📋 *निवडलेला प्लॅन:* {planName}\n'
+      '💰 *भरावयाचे शुल्क:* ₹{amount}\n'
+      '🪑 *डेस्क:* {seatLabel} — तुमची वाट पाहत आहे\n\n'
+      '💳 *UPI आयडी:* {libraryUpiId}\n'
+      '📞 *संपर्क (Reception):* {libraryHelpline}\n\n'
+      'कृपया रिसेप्शनवर किंवा UPI द्वारे शुल्क भरून स्क्रीनशॉट येथे पाठवा, जेणेकरून तुमचा *डिजिटल आयडी पास* लगेच सुरू होईल.\n\n'
+      'धन्यवाद,\n*{libraryName}*';
+
+  static const pendingAdmissionPaymentHindi =
+      '🎓 *अपना स्टडी डेस्क सक्रिय करने के लिए भुगतान पूरा करें*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      '*{libraryName}* में आपका प्रवेश आवेदन ({membershipId}) अंतिम एक्टिवेशन के लिए तैयार है!\n\n'
+      '📋 *चुना गया प्लान:* {planName}\n'
+      '💰 *देय शुल्क:* ₹{amount}\n'
+      '🪑 *डेस्क:* {seatLabel} — आपका इंतज़ार कर रहा है\n\n'
+      '💳 *UPI आईडी:* {libraryUpiId}\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}\n\n'
+      'कृपया रिसेप्शन पर या UPI द्वारा शुल्क जमा कर स्क्रीनशॉट यहीं साझा करें ताकि आपका *डिजिटल आईडी पास* तुरंत सक्रिय हो सके।\n\n'
+      'सादर धन्यवाद,\n*{libraryName}*';
+
+  // ── Communications Hub Stage Renewal Reminders (T-3 / T-0 / Grace) ──
+  static const defaultStageRenewalT3Template =
+      '📅 *Upcoming Renewal in 3 Days — {libraryName}*\n\n'
+      'Dear *{studentName}*,\n'
+      'Your study desk subscription for *{seatLabel}* completes in *3 days* (Valid till: *{expiryDate}*).\n\n'
+      'To enjoy uninterrupted study hours and retain your dedicated desk:\n'
+      '💰 *Renewal Amount:* ₹{amount}\n'
+      '💳 *UPI ID:* {libraryUpiId}\n'
+      '📞 *Reception:* {libraryHelpline}\n\n'
+      'Thank you for studying with us! 🙏';
+
+  static const stageRenewalT3Marathi =
+      '📅 *३ दिवसांत सदस्यता नूतनीकरण — {libraryName}*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      'तुमची *{seatLabel}* डेस्कची सदस्यता *३ दिवसांत* पूर्ण होत आहे (अंतिम तारीख: *{expiryDate}*).\n\n'
+      'तुमचा राखीव डेस्क आणि अखंड अभ्यास सुरू ठेवण्यासाठी कृपया वेळेत नूतनीकरण करा:\n'
+      '💰 *नूतनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आयडी:* {libraryUpiId}\n'
+      '📞 *संपर्क:* {libraryHelpline}\n\n'
+      'अभ्यासासाठी मनःपूर्वक शुभेच्छा! 🙏';
+
+  static const stageRenewalT3Hindi =
+      '📅 *3 दिनों में नवीनीकरण अनुस्मारक — {libraryName}*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      'आपके *{seatLabel}* डेस्क की सदस्यता *3 दिनों* में समाप्त हो रही है (वैधता: *{expiryDate}*)।\n\n'
+      'अपनी आरक्षित सीट बनाए रखने और निरंतर अध्ययन के लिए कृपया समय पर नवीनीकरण करें:\n'
+      '💰 *नवीनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आईडी:* {libraryUpiId}\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}\n\n'
+      'हमारे साथ अध्ययन करने के लिए धन्यवाद! 🙏';
+
+  static const defaultStageRenewalT0Template =
+      '⚠️ *Membership Expires Today — {libraryName}*\n\n'
+      'Dear *{studentName}*,\n'
+      'Today is the *final day* of your active pass for *{seatLabel}* (Valid till: *{expiryDate}*).\n\n'
+      'Kindly settle your renewal today to keep your dedicated desk:\n'
+      '💰 *Renewal Amount:* ₹{amount}\n'
+      '💳 *UPI ID:* {libraryUpiId}\n'
+      '📞 *Reception:* {libraryHelpline}\n\n'
+      'Thank you! 🙏';
+
+  static const stageRenewalT0Marathi =
+      '⚠️ *सदस्यतेची मुदत आज समाप्त होत आहे — {libraryName}*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      'तुमच्या *{seatLabel}* डेस्कच्या सक्रिय पासचा आज *शेवटचा दिवस* आहे (अंतिम तारीख: *{expiryDate}*).\n\n'
+      'तुमचा राखीव डेस्क कायम ठेवण्यासाठी कृपया आजच नूतनीकरण पूर्ण करा:\n'
+      '💰 *नूतनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आयडी:* {libraryUpiId}\n'
+      '📞 *संपर्क:* {libraryHelpline}\n\n'
+      'धन्यवाद! 🙏';
+
+  static const stageRenewalT0Hindi =
+      '⚠️ *सदस्यता की वैधता आज समाप्त हो रही है — {libraryName}*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      'आपके *{seatLabel}* डेस्क के सक्रिय पास का आज *अंतिम दिन* है (वैधता: *{expiryDate}*)।\n\n'
+      'अपना डेस्क सुरक्षित रखने के लिए कृपया आज ही नवीनीकरण पूरा करें:\n'
+      '💰 *नवीनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आईडी:* {libraryUpiId}\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}\n\n'
+      'धन्यवाद! 🙏';
+
+  static const defaultStageRenewalGraceTemplate =
+      '🚨 *Final Grace Notice — {libraryName}*\n\n'
+      'Dear *{studentName}*,\n'
+      'Your grace period for *{seatLabel}* ends *tomorrow*. Unrenewed desks are automatically released to the waiting list.\n\n'
+      'Settle today to retain your desk:\n'
+      '💰 *Renewal Amount:* ₹{amount}\n'
+      '💳 *UPI ID:* {libraryUpiId}\n'
+      '📞 *Reception:* {libraryHelpline}\n\n'
+      'Thank you! 🙏';
+
+  static const stageRenewalGraceMarathi =
+      '🚨 *अंतिम सवलत (Grace) सूचना — {libraryName}*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      'तुमच्या *{seatLabel}* डेस्कची सवलत मुदत *उद्या* संपत आहे. नूतनीकरण न केल्यास डेस्क प्रतीक्षा यादीतील विद्यार्थ्याला दिला जाईल.\n\n'
+      'तुमचा डेस्क सुरक्षित ठेवण्यासाठी कृपया आजच शुल्क जमा करा:\n'
+      '💰 *नूतनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आयडी:* {libraryUpiId}\n'
+      '📞 *संपर्क:* {libraryHelpline}\n\n'
+      'धन्यवाद! 🙏';
+
+  static const stageRenewalGraceHindi =
+      '🚨 *अंतिम ग्रेस अवधि सूचना — {libraryName}*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      'आपके *{seatLabel}* डेस्क की ग्रेस अवधि *कल* समाप्त हो रही है। नवीनीकरण न होने पर डेस्क प्रतीक्षा सूची में दे दिया जाएगा।\n\n'
+      'अपना डेस्क बनाए रखने के लिए कृपया आज ही शुल्क जमा करें:\n'
+      '💰 *नवीनीकरण शुल्क:* ₹{amount}\n'
+      '💳 *UPI आईडी:* {libraryUpiId}\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}\n\n'
+      'धन्यवाद! 🙏';
+
+  // ── Membership Freeze / Unfreeze ──
+  static const defaultMembershipFreezeTemplate =
+      '❄️ *Membership Frozen — {libraryName}*\n\n'
+      'Dear *{studentName}*,\n'
+      'Your membership ({membershipId}) has been temporarily frozen as requested.\n'
+      '📞 *Reception:* {libraryHelpline}';
+
+  static const membershipFreezeMarathi =
+      '❄️ *सदस्यता तात्पुरती थांबवली (Frozen) — {libraryName}*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      'तुमच्या विनंतीनुसार तुमची सदस्यता ({membershipId}) तात्पुरती फ्रीझ करण्यात आली आहे.\n'
+      '📞 *संपर्क:* {libraryHelpline}';
+
+  static const membershipFreezeHindi =
+      '❄️ *सदस्यता अस्थायी रूप से रोकी गई (Frozen) — {libraryName}*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      'आपके अनुरोध के अनुसार आपकी सदस्यता ({membershipId}) अस्थायी रूप से फ्रीज़ कर दी गई है।\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}';
+
+  static const defaultMembershipUnfreezeTemplate =
+      '☀️ *Welcome Back! Membership Resumed — {libraryName}*\n\n'
+      'Dear *{studentName}*,\n'
+      'Your membership ({membershipId}) is now *ACTIVE* again! Your *{seatLabel}* is ready for you (Valid till: *{expiryDate}*).\n'
+      '📞 *Reception:* {libraryHelpline}';
+
+  static const membershipUnfreezeMarathi =
+      '☀️ *पुन्हा स्वागत आहे! सदस्यता पुन्हा सुरू — {libraryName}*\n\n'
+      'सस्नेह नमस्कार *{studentName}*,\n'
+      'तुमची सदस्यता ({membershipId}) पुन्हा *सक्रिय (ACTIVE)* झाली आहे! तुमचा *{seatLabel}* डेस्क अभ्यासासाठी सज्ज आहे (मुदत: *{expiryDate}*).\n'
+      '📞 *संपर्क:* {libraryHelpline}';
+
+  static const membershipUnfreezeHindi =
+      '☀️ *फिर से स्वागत है! सदस्यता पुनः सक्रिय — {libraryName}*\n\n'
+      'नमस्ते *{studentName}*,\n'
+      'आपकी सदस्यता ({membershipId}) फिर से *सक्रिय (ACTIVE)* हो गई है! आपका *{seatLabel}* डेस्क तैयार है (वैधता: *{expiryDate}*)।\n'
+      '📞 *रिसेप्शन:* {libraryHelpline}';
+
+  /// Builds a complete trilingual (`en`, `mr`, `hi`) map for any template category.
+  static Map<String, String> buildMultilingualMessages({
+    required String type,
+    String? studentName,
+    String? planName,
+    String? expiryDate,
+    String? validFromDate,
+    String? membershipId,
+    String? seatLabel,
+    String? libraryName,
+    String? amount,
+    String? paymentMethod,
+    String? phone,
+    String? libraryAddress,
+    String? libraryHelpline,
+    String? receiptNumber,
+    String? receiptUrl,
+    String? dueAmount,
+    String? dueDate,
+    String? shiftName,
+    String? shiftTiming,
+    String? libraryUpiId,
+    String? paymentDate,
+    String? daysRemaining,
+    String? holdingHours,
+  }) {
+    final result = <String, String>{};
+    for (final lang in const ['en', 'mr', 'hi']) {
+      final raw = getTemplate(type: type, language: lang);
+      result[lang] = substitute(
+        raw,
+        studentName: studentName,
+        planName: planName,
+        expiryDate: expiryDate,
+        validFromDate: validFromDate,
+        membershipId: membershipId,
+        seatLabel: seatLabel,
+        libraryName: libraryName,
+        amount: amount,
+        paymentMethod: paymentMethod,
+        phone: phone,
+        libraryAddress: libraryAddress,
+        libraryHelpline: libraryHelpline,
+        receiptNumber: receiptNumber,
+        receiptUrl: receiptUrl,
+        dueAmount: dueAmount,
+        dueDate: dueDate,
+        shiftName: shiftName,
+        shiftTiming: shiftTiming,
+        libraryUpiId: libraryUpiId,
+        paymentDate: paymentDate,
+        daysRemaining: daysRemaining,
+        holdingHours: holdingHours,
+      );
+    }
+    return result;
+  }
 
   /// Resolves the default template for a given category and language code
   static String getTemplate({
@@ -753,8 +1013,70 @@ class MessageTemplateService {
         if (lang == 'mr') return idCardReadyMarathi;
         return defaultIdCardReadyTemplate;
 
+      case 'rejoin_offer':
+      case 'rejoinOffer':
+        if (lang == 'hi') return rejoinOfferHindi;
+        if (lang == 'mr') return rejoinOfferMarathi;
+        return defaultRejoinOfferTemplate;
+
+      case 'pending_admission_payment':
+      case 'pendingAdmissionPayment':
+        if (lang == 'hi') return pendingAdmissionPaymentHindi;
+        if (lang == 'mr') return pendingAdmissionPaymentMarathi;
+        return defaultPendingAdmissionPaymentTemplate;
+
+      case 'stage_renewal_t3':
+        if (lang == 'hi') return stageRenewalT3Hindi;
+        if (lang == 'mr') return stageRenewalT3Marathi;
+        return defaultStageRenewalT3Template;
+
+      case 'stage_renewal_t0':
+        if (lang == 'hi') return stageRenewalT0Hindi;
+        if (lang == 'mr') return stageRenewalT0Marathi;
+        return defaultStageRenewalT0Template;
+
+      case 'stage_renewal_grace':
+        if (lang == 'hi') return stageRenewalGraceHindi;
+        if (lang == 'mr') return stageRenewalGraceMarathi;
+        return defaultStageRenewalGraceTemplate;
+
+      case 'membership_freeze':
+        if (lang == 'hi') return membershipFreezeHindi;
+        if (lang == 'mr') return membershipFreezeMarathi;
+        return defaultMembershipFreezeTemplate;
+
+      case 'membership_unfreeze':
+        if (lang == 'hi') return membershipUnfreezeHindi;
+        if (lang == 'mr') return membershipUnfreezeMarathi;
+        return defaultMembershipUnfreezeTemplate;
+
+      case 'birthday_wish':
+      case 'birthdayWish':
+      case 'birthday':
+        if (lang == 'hi') return birthdayWishHindi;
+        if (lang == 'mr') return birthdayWishMarathi;
+        return defaultBirthdayWishTemplate;
+
       default:
         return defaultWelcomeTemplate;
     }
   }
+
+  static const String defaultBirthdayWishTemplate =
+      '🎂 *Happy Birthday, {studentName}!* 🎉\n\n'
+      'Wishing you a joyful birthday filled with good health, focus, and glorious success in your studies!\n\n'
+      '✨ May this new year bring you closer to all your academic & career goals.\n\n'
+      'Warm regards,\n*{libraryName}* 📚';
+
+  static const String birthdayWishMarathi =
+      '🎂 *वाढदिवसाच्या हार्दिक शुभेच्छा, {studentName}!* 🎉\n\n'
+      'तुम्हाला उत्तम आरोग्य, आनंद आणि तुमच्या अभ्यासात व करिअरमध्ये घवघवीत यश मिळो हीच सदिच्छा!\n\n'
+      '✨ हे नवीन वर्ष तुमच्या सर्व स्वप्नांना पूर्ण करणारे ठरो.\n\n'
+      'सस्नेह,\n*{libraryName}* 📚';
+
+  static const String birthdayWishHindi =
+      '🎂 *जन्मदिन की हार्दिक शुभकामनाएँ, {studentName}!* 🎉\n\n'
+      'आपको उत्तम स्वास्थ्य, खुशियाँ और आपकी पढ़ाई व करियर में शानदार सफलता की शुभकामनाएँ!\n\n'
+      '✨ यह नया साल आपको अपने सभी लक्ष्यों के और करीब ले जाए।\n\n'
+      'सादर,\n*{libraryName}* 📚';
 }

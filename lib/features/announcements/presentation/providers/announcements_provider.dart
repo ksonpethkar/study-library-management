@@ -10,7 +10,7 @@ final announcementsRepositoryProvider = Provider<AnnouncementsRepository>((ref) 
 final announcementsStreamProvider = StreamProvider<List<AnnouncementModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) {
-    return Stream.value([]);
+    return Stream.value(<AnnouncementModel>[]).asBroadcastStream();
   }
   return ref.watch(announcementsRepositoryProvider).watchAnnouncements(libraryId);
 });

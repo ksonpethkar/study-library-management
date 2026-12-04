@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 final revenueDataProvider = FutureProvider<List<_MonthlyRevenue>>((ref) async {
   final ledger = await ref.watch(unifiedFinancialLedgerProvider.future);
@@ -52,14 +53,14 @@ class RevenueChart extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Revenue', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(AppLocalizations.of(context)?.revenueShort ?? 'Revenue', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                     Text('₹${_formatAmount(total)}', style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: Colors.green,
                     )),
                   ],
                 ),
-                Text('Last 6 months', style: theme.textTheme.bodySmall),
+                Text(AppLocalizations.of(context)?.last6Months ?? 'Last 6 months', style: theme.textTheme.bodySmall),
                 const SizedBox(height: 16),
                 SizedBox(
                   height: 160,
@@ -132,7 +133,7 @@ class RevenueChart extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Net Profit: ₹${_formatAmount(np.netProfit)} (${np.profitMargin.toStringAsFixed(1)}%)',
+                            '${AppLocalizations.of(context)?.netProfitLabel ?? 'Net Profit'}: ₹${_formatAmount(np.netProfit)} (${np.profitMargin.toStringAsFixed(1)}%)',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -144,7 +145,7 @@ class RevenueChart extends ConsumerWidget {
                       InkWell(
                         onTap: () => context.push(Routes.adminExpenses),
                         child: Text(
-                          'Expenses →',
+                          '${AppLocalizations.of(context)?.expensesLabel ?? 'Expenses'} →',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

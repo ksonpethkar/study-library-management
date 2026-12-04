@@ -162,10 +162,13 @@ class _SilentReceptionHelpSheetState extends State<SilentReceptionHelpSheet> {
       });
 
       // 2. Dispatch real-time alert to Reception / Admin
+      final formattedDesk = finalDesk.isNotEmpty
+          ? SeatHelper.formatDeskLabel(rawLabel: finalDesk)
+          : 'General Zone';
       AppNotificationService.sendNotification(
         libraryId: widget.libraryId,
         title: '🚨 Quiet Help: ${selectedOption.title}',
-        body: 'Desk $finalDesk: $finalMessage',
+        body: '$formattedDesk: $finalMessage',
         type: 'silent_alert',
         targetRole: 'admin',
         actionRoute: Routes.adminFeedback,

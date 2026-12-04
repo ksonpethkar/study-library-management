@@ -56,6 +56,16 @@ class QuickActionsService {
         localizedTitle: 'My ID Card',
         icon: 'ic_shortcut_id',
       ),
+      const ShortcutItem(
+        type: 'my_receipts',
+        localizedTitle: 'My Receipts',
+        icon: 'ic_shortcut_payment',
+      ),
+      const ShortcutItem(
+        type: 'renew_plan',
+        localizedTitle: 'Renew Plan',
+        icon: 'ic_shortcut_announce',
+      ),
     ]);
   }
 

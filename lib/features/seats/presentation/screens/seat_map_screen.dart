@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/services/seat_allocation_pdf_service.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/widgets/staggered_list_item.dart';
+import 'package:study_library/core/widgets/edge_docked_action_button.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
 import '../providers/seat_providers.dart';
@@ -14,8 +15,9 @@ import 'section_detail_screen.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
-class SeatMapScreen extends ConsumerWidget {
+class SeatMapScreen extends ConsumerStatefulWidget {
   /// When true, shows admin actions (add/edit/delete sections, bulk select).
   /// When false (student view), shows read-only seat availability.
   final bool isAdminView;
@@ -23,11 +25,28 @@ class SeatMapScreen extends ConsumerWidget {
   const SeatMapScreen({super.key, this.isAdminView = true});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SeatMapScreen> createState() => _SeatMapScreenState();
+}
+
+class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
+  final ValueNotifier<int> _collapseEdgeShortcut = ValueNotifier<int>(0);
+
+  bool get isAdminView => widget.isAdminView;
+
+  @override
+  void dispose() {
+    _collapseEdgeShortcut.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sectionsAsync = ref.watch(sectionsProvider);
     final selectedSeats = ref.watch(selectedSeatsProvider);
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
     final isSelecting = selectedSeats.isNotEmpty;
+    final isWide = MediaQuery.sizeOf(context).width >= 700;
+    final addSectionLabel = AppLocalizations.of(context)?.addSection ?? 'Add Section';
 
     return Scaffold(
       appBar: AppBar(
@@ -41,15 +60,30 @@ class SeatMapScreen extends ConsumerWidget {
               )
             : null,
         title: Text(
-          isSelecting ? '${selectedSeats.length} Selected' : 'Seat Map',
+          isSelecting
+              ? '${selectedSeats.length} Selected'
+              : (AppLocalizations.of(context)?.navSeats ?? 'Seat Map'),
         ),
         actions: [
           if (!isSelecting && isAdminView)
-            IconButton(
-              icon: const Icon(Icons.add_rounded),
-              tooltip: 'Add Section',
-              onPressed: () => _navigateToAddSection(context, libraryId),
-            ),
+            isWide
+                ? Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: FilledButton.icon(
+                      onPressed: () => _navigateToAddSection(context, libraryId),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: Text(addSectionLabel),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    icon: const Icon(Icons.add_rounded),
+                    tooltip: addSectionLabel,
+                    onPressed: () => _navigateToAddSection(context, libraryId),
+                  ),
           IconButton(
             icon: const Icon(Icons.print_rounded),
             tooltip: 'Print Seating Chart',
@@ -72,7 +106,7 @@ class SeatMapScreen extends ConsumerWidget {
               onPressed: () {
                 ref.read(selectedSeatsProvider.notifier).clearSelection();
               },
-              child: const Text('Clear', style: TextStyle(color: Colors.white)),
+              child: Text(AppLocalizations.of(context)?.clear ?? 'Clear', style: const TextStyle(color: Colors.white)),
             )
           else if (sectionsAsync.value != null && sectionsAsync.value!.length > 1)
             IconButton(
@@ -116,7 +150,7 @@ class SeatMapScreen extends ConsumerWidget {
                     ElevatedButton.icon(
                       onPressed: () => _navigateToAddSection(context, libraryId),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add Section'),
+                      label: Text(AppLocalizations.of(context)?.addSection ?? 'Add Section'),
                     ),
                   ],
                 ],
@@ -124,10 +158,17 @@ class SeatMapScreen extends ConsumerWidget {
             );
           }
 
-          return Column(
+          return Stack(
             children: [
-              _buildSeatMapLegend(context),
-              Expanded(
+              NotificationListener<UserScrollNotification>(
+                onNotification: (_) {
+                  _collapseEdgeShortcut.value++;
+                  return false;
+                },
+                child: Column(
+                  children: [
+                    _buildSeatMapLegend(context),
+                    Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
                     // ignore: unused_result
@@ -273,7 +314,22 @@ class SeatMapScreen extends ConsumerWidget {
           ),
         ),
       ],
-    );
+    ),
+              ),
+              if (isAdminView && !isSelecting)
+                Positioned(
+                  right: 0,
+                  bottom: 16,
+                  child: EdgeDockedActionButton(
+                    collapseTrigger: _collapseEdgeShortcut,
+                    label: addSectionLabel,
+                    collapsedTooltip: 'Tap to expand $addSectionLabel shortcut',
+                    icon: Icons.add_business_rounded,
+                    onPressed: () => _navigateToAddSection(context, libraryId),
+                  ),
+                ),
+            ],
+          );
         },
         loading: () => const SeatGridSkeleton(count: 12),
         error: (err, stack) => Center(
@@ -292,22 +348,13 @@ class SeatMapScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: () => ref.invalidate(sectionsProvider),
-                  child: const Text('Retry'),
+                  child: Text(AppLocalizations.of(context)?.retry ?? 'Retry'),
                 ),
               ],
             ),
           ),
         ),
       ),
-      floatingActionButton: (isAdminView && !isSelecting && MediaQuery.of(context).size.width >= 700)
-          ? FloatingActionButton.extended(
-              heroTag: 'add_section_fab',
-              onPressed: () => _navigateToAddSection(context, libraryId),
-              tooltip: 'Add Section',
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add Section'),
-            )
-          : null,
       bottomNavigationBar: isSelecting
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -352,7 +399,7 @@ class SeatMapScreen extends ConsumerWidget {
                                 .read(selectedSeatsProvider.notifier)
                                 .clearSelection();
                           },
-                          child: const Text('Deselect All'),
+                          child: Text(AppLocalizations.of(context)?.deselectAll ?? 'Deselect All'),
                         ),
                       ],
                     ),
@@ -364,7 +411,7 @@ class SeatMapScreen extends ConsumerWidget {
                         selectedSeats,
                       ),
                       icon: const Icon(Icons.tune_rounded, size: 18),
-                      label: const Text('Bulk Actions'),
+                      label: Text(AppLocalizations.of(context)?.bulkActions ?? 'Bulk Actions'),
                     ),
                   ],
                 ),
@@ -558,9 +605,11 @@ class SeatMapScreen extends ConsumerWidget {
                 Navigator.pop(sheetCtx);
                 if (hasSelectedInSection) {
                   final seats = await seatRepo.getSeatsOnce(libraryId, section.id);
+                  if (!mounted) return;
                   ref.read(selectedSeatsProvider.notifier).deselectMultiple(seats.map((s) => s.id));
                 } else {
                   final seats = await seatRepo.getSeatsOnce(libraryId, section.id);
+                  if (!mounted) return;
                   final map = {
                     for (final s in seats)
                       if (!s.id.startsWith('missing_')) s.id: section.id,

@@ -8,6 +8,7 @@ import 'package:study_library/models/app_notification_model.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart';
 
 class NotificationCenterSheet extends ConsumerStatefulWidget {
   final String libraryId;
@@ -70,7 +71,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
       case NotificationCategory.unread:
         return !isRead;
       case NotificationCategory.receipts:
-        return type == 'payment' || type == 'receipt';
+        return type == 'payment' || type == 'receipt' || type == 'due_clearance';
       case NotificationCategory.passSeats:
         return type == 'admission' ||
             type == 'new_registration' ||
@@ -85,6 +86,10 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
             type == 'feedback' ||
             type == 'feedback_reply' ||
             type == 'profile_update_request' ||
+            type == 'silent_alert' ||
+            type == 'silent_alert_resolved' ||
+            type == 'system_health' ||
+            type == 'direct_message' ||
             type == 'digest' ||
             type == 'general';
     }
@@ -277,6 +282,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                           targetUserId: widget.studentId,
                           notificationIds: ids,
                         );
+                        if (!mounted) return;
                         ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
                         ref.invalidate(adminNotificationsStreamProvider);
                         if (widget.role == 'admin' && widget.libraryId.isNotEmpty) {
@@ -285,6 +291,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                             renewalsCount: widget.renewalsDueCount,
                           );
                         }
+                        if (!mounted) return;
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -295,15 +302,18 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                                 label: 'Clear All Read',
                                 textColor: Colors.amberAccent,
                                 onPressed: () async {
-                                  setState(() {
-                                    _locallyDismissedIds.addAll(_locallyReadIds);
-                                  });
+                                  if (mounted) {
+                                    setState(() {
+                                      _locallyDismissedIds.addAll(_locallyReadIds);
+                                    });
+                                  }
                                   await AppNotificationService.clearAllRead(
                                     libraryId: widget.libraryId,
                                     targetRole: widget.role,
                                     targetUserId: widget.studentId,
                                     readNotificationIds: _locallyReadIds.toList(),
                                   );
+                                  if (!mounted) return;
                                   ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
                                   ref.invalidate(adminNotificationsStreamProvider);
                                 },
@@ -336,6 +346,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                           targetUserId: widget.studentId,
                           readNotificationIds: readIds,
                         );
+                        if (!mounted) return;
                         ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
                         ref.invalidate(adminNotificationsStreamProvider);
                         if (widget.role == 'admin' && widget.libraryId.isNotEmpty) {
@@ -344,6 +355,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                             renewalsCount: widget.renewalsDueCount,
                           );
                         }
+                        if (!mounted) return;
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -572,6 +584,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                                 targetUserId: widget.studentId,
                                 readNotificationIds: readIds,
                               );
+                              if (!mounted) return;
                               ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
                               ref.invalidate(adminNotificationsStreamProvider);
                               if (context.mounted) {
@@ -647,6 +660,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
           notificationId: notif.id,
           targetUserId: widget.studentId,
         );
+        if (!mounted) return;
         ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
         ref.invalidate(adminNotificationsStreamProvider);
       },
@@ -679,8 +693,26 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
               notificationId: notif.id,
               targetUserId: widget.studentId,
             );
+            if (!mounted) return;
             ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
             ref.invalidate(adminNotificationsStreamProvider);
+          }
+          if (notif.type == 'direct_message' ||
+              (notif.type == 'direct_message_reply' && notif.metadata['alertId'] != null)) {
+            if (context.mounted) {
+              final alertId = notif.type == 'direct_message'
+                  ? notif.id
+                  : notif.metadata['alertId'].toString();
+              await InAppAlertThreadSheet.show(
+                context,
+                libraryId: widget.libraryId,
+                alertId: alertId,
+                isAdmin: widget.role == 'admin',
+                studentId: widget.studentId ?? notif.metadata['studentId']?.toString(),
+                studentName: notif.metadata['studentName']?.toString(),
+              );
+            }
+            return;
           }
           if (notif.actionRoute != null && notif.actionRoute!.isNotEmpty && context.mounted) {
             Navigator.pop(context);
@@ -814,6 +846,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                       notificationId: notif.id,
                       targetUserId: widget.studentId,
                     );
+                    if (!mounted) return;
                     ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
                     ref.invalidate(adminNotificationsStreamProvider);
                   },
@@ -903,6 +936,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
             notificationId: notif.id,
             targetUserId: widget.studentId,
           );
+          if (!mounted) return;
           ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
           ref.invalidate(adminNotificationsStreamProvider);
         }

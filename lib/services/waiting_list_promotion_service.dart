@@ -33,6 +33,8 @@ class WaitingListPromotionService {
           .toList();
 
       for (final entry in entries) {
+        if (entry.status != 'waiting') continue;
+
         // Section preference check: matches if null, empty, or equals sectionId
         final sectionMatches = entry.preferredSectionId == null ||
             entry.preferredSectionId!.isEmpty ||

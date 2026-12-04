@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/services/data_export_service.dart';
@@ -204,9 +205,9 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
               tooltip: 'Back',
               onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
             ),
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text('Export Data & Reports'),
+              child: Text(AppLocalizations.of(context)?.exportDataReportsTitle ?? 'Export Data & Reports'),
             ),
           ),
           body: Center(

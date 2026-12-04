@@ -78,10 +78,10 @@ class OrganisationalSealStamp extends StatelessWidget {
 
     final shortName = libraryName.trim().isNotEmpty
         ? libraryName.trim().toUpperCase()
-        : 'COZY CORNER';
+        : 'STUDY LIBRARY';
     final loc = (locality != null && locality!.trim().isNotEmpty)
         ? locality!.trim().toUpperCase()
-        : 'PARLI VAIJNATH';
+        : 'VERIFIED';
 
     return Container(
       width: size,
