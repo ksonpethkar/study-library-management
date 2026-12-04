@@ -275,9 +275,16 @@ class DatabaseDiagnosticsService {
 
     // 2. Fetch Sections & Seats
     final seatsList = <Map<String, dynamic>>[];
+    final seatByDocId = <String, Map<String, dynamic>>{};
+    final sectionColsById = <String, int>{};
     final sectionsSnap = await libRef.collection(FirestorePaths.sections).get();
 
     for (final sec in sectionsSnap.docs) {
+      final secData = sec.data();
+      final cols = (secData['cols'] as num?)?.toInt();
+      if (cols != null && cols > 0) {
+        sectionColsById[sec.id] = cols;
+      }
       final secSeats = await sec.reference.collection(FirestorePaths.seats).get();
       for (final sDoc in secSeats.docs) {
         final d = sDoc.data();
@@ -285,6 +292,7 @@ class DatabaseDiagnosticsService {
         d['_docId'] = sDoc.id;
         d['_sectionId'] = sec.id;
         seatsList.add(d);
+        seatByDocId[sDoc.id] = d;
       }
     }
 
@@ -296,6 +304,21 @@ class DatabaseDiagnosticsService {
       d['_docId'] = sDoc.id;
       d['_sectionId'] = d['sectionId'] ?? '';
       seatsList.add(d);
+      seatByDocId.putIfAbsent(sDoc.id, () => d);
+    }
+
+    String formatFriendlySeatNum(String rawSeatId, {String? fallbackLabel, String? sectionId}) {
+      final seatDoc = seatByDocId[rawSeatId];
+      final resolvedLabel = (fallbackLabel != null && fallbackLabel.trim().isNotEmpty)
+          ? fallbackLabel
+          : (seatDoc?['label'] ?? seatDoc?['number'])?.toString();
+      final resolvedSecId = sectionId ?? seatDoc?['_sectionId']?.toString();
+      final cols = resolvedSecId != null ? sectionColsById[resolvedSecId] : null;
+      return SeatHelper.formatSeatNumberOnly(
+        seatId: rawSeatId,
+        rawLabel: resolvedLabel,
+        cols: cols,
+      );
     }
 
     // Invariant Check A: Orphaned Seats
@@ -336,12 +359,18 @@ class DatabaseDiagnosticsService {
               },
             ));
           } else if (sSeatId.isNotEmpty && sSeatId != seat['_docId'] && sSeatId != seat['id'] && sSeatId != seatLabel.toString()) {
+            final movedSeatNum = formatFriendlySeatNum(sSeatId);
+            final oldSeatNum = SeatHelper.formatSeatNumberOnly(
+              seatId: seat['_docId']?.toString(),
+              rawLabel: seatLabel.toString(),
+              cols: sectionColsById[seat['_sectionId']?.toString()],
+            );
             issues.add(IntegrityIssue(
               id: 'stale_seat_pointer_${seat['_docId']}',
               type: 'stale_seat_pointer',
               severity: IssueSeverity.error,
-              title: 'Stale Occupancy on Desk #$seatLabel',
-              description: '${sData['name'] ?? "Student"} has moved to Desk #$sSeatId, but Desk #$seatLabel still retains an orphaned occupant pointer.',
+              title: 'Stale Occupancy on Desk #$oldSeatNum',
+              description: '${sData['name'] ?? "Student"} has moved to Desk #$movedSeatNum, but Desk #$oldSeatNum still retains an orphaned occupant pointer.',
               entityId: seat['_docId'] as String?,
               details: {'seat': seat, 'student': sData},
             ));
@@ -407,12 +436,17 @@ class DatabaseDiagnosticsService {
         );
         final actualOccupantId = physicalSeat['studentId'] as String?;
 
+        final friendlyDupNum = formatFriendlySeatNum(
+          seatId,
+          fallbackLabel: physicalSeat['label']?.toString(),
+          sectionId: physicalSeat['_sectionId']?.toString(),
+        );
         issues.add(IntegrityIssue(
           id: 'duplicate_seat_$seatId',
           type: 'duplicate_seat_allocation',
           severity: IssueSeverity.error,
-          title: 'Duplicate Allocation on Desk #${SeatHelper.formatSeatNumberOnly(seatId: seatId)}',
-          description: '${conflictingStudents.length} students ($studentNames) are linked to Desk #$seatId simultaneously.',
+          title: 'Duplicate Allocation on Desk #$friendlyDupNum',
+          description: '${conflictingStudents.length} students ($studentNames) are linked to Desk #$friendlyDupNum simultaneously.',
           entityId: seatId,
           details: {
             'seatId': seatId,
@@ -433,7 +467,11 @@ class DatabaseDiagnosticsService {
       final seatId = (s['seatId'] as String?)?.trim() ?? '';
       final sectionId = (s['sectionId'] as String?)?.trim();
       if ((status == 'expired' || status == 'inactive' || status == 'archived') && seatId.isNotEmpty) {
-        final formattedSeat = SeatHelper.formatSeatNumberOnly(seatId: seatId);
+        final formattedSeat = formatFriendlySeatNum(
+          seatId,
+          fallbackLabel: (s['seatLabel'] ?? s['seatNumber'])?.toString(),
+          sectionId: sectionId,
+        );
         issues.add(IntegrityIssue(
           id: 'inactive_student_seat_${entry.key}',
           type: 'inactive_student_seat_ref',

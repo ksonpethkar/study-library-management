@@ -1,3 +1,5 @@
+import 'package:study_library/core/config/tenant_config.dart';
+
 /// Service for substituting template variables and providing multilingual presets (EN, HI, MR)
 /// for admin-customizable WhatsApp and SMS messages.
 class TemplateVariable {
@@ -31,7 +33,7 @@ class MessageTemplateService {
     TemplateVariable(tag: '{libraryName}', label: 'Library Name', example: 'The Cozy Corner', description: 'Institution name (alias: {library})'),
     TemplateVariable(tag: '{libraryHelpline}', label: 'Helpline', example: '+91 91569 44773', description: 'Library phone / contact (alias: {helpline})'),
     TemplateVariable(tag: '{libraryUpiId}', label: 'UPI ID / VPA', example: '7276959070@upi', description: 'Library UPI ID for online fees (alias: {upi})'),
-    TemplateVariable(tag: '{receiptUrl}', label: 'Receipt Link', example: 'https://study-lib-mgmt-2026.web.app/receipts/REC-01', description: 'Direct link to online receipt'),
+    TemplateVariable(tag: '{receiptUrl}', label: 'Receipt Link', example: '${TenantConfig.webBaseUrl}/receipts/REC-01', description: 'Direct link to online receipt'),
     TemplateVariable(tag: '{libraryAddress}', label: 'Address', example: 'Someshwar Nagar, Parli', description: 'Physical branch address (alias: {address})'),
     TemplateVariable(tag: '{shiftName}', label: 'Shift', example: 'Full Day', description: 'Enrolled study shift name'),
     TemplateVariable(tag: '{shiftTiming}', label: 'Shift Timing', example: '07:00 AM – 11:00 PM', description: 'Study shift operating hours'),
@@ -269,7 +271,7 @@ class MessageTemplateService {
       libraryAddress: (address != null && address.isNotEmpty) ? address : 'Someshwar Nagar, Parli Vaijanath',
       libraryHelpline: (helpline != null && helpline.isNotEmpty) ? helpline : '+91 91569 44773',
       receiptNumber: 'REC-2026-0842',
-      receiptUrl: 'https://study-lib-mgmt-2026.web.app/receipts/REC-2026-0842',
+      receiptUrl: '${TenantConfig.webBaseUrl}/receipts/REC-2026-0842',
       dueAmount: simulatePartialPayment ? '300' : '0',
       dueDate: '05 Nov 2026',
       shiftName: 'Dedicated Desk',

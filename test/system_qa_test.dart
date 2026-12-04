@@ -44,6 +44,7 @@ import 'package:study_library/features/payments/presentation/screens/record_paym
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
+import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/features/legal/presentation/screens/terms_screen.dart';
 import 'package:study_library/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:study_library/core/widgets/whatsapp_preview_sheet.dart';
@@ -14301,6 +14302,206 @@ Gender: Female
       final diagSrc = readProjFile('lib/features/maintenance/data/services/database_diagnostics_service.dart');
       expect(diagSrc.contains("'seatLabel': FieldValue.delete()"), isTrue);
       expect(diagSrc.contains("'sectionName': FieldValue.delete()"), isTrue);
+    });
+  });
+
+  group('72. Biometric-First + Instant App PIN Lock Screen', () {
+    test('BiometricService.authenticate accepts biometricOnly and BiometricLockScreen settles before prompting', () {
+      final bioSvcSrc = File('lib/services/biometric_service.dart').readAsStringSync();
+      expect(bioSvcSrc.contains('bool biometricOnly = false'), isTrue);
+
+      final lockSrc = File('lib/features/auth/presentation/screens/biometric_lock_screen.dart').readAsStringSync();
+      expect(lockSrc.contains('with WidgetsBindingObserver'), isTrue);
+      expect(lockSrc.contains('_scheduleBiometricPrompt()'), isTrue);
+      expect(lockSrc.contains('biometricOnly: _hasPin'), isTrue);
+      expect(lockSrc.contains('Unlock with Fingerprint / Face ID'), isTrue);
+    });
+  });
+
+  group('73. Poster QR High Error Correction & Live Link Actions', () {
+    test('EntrancePosterCard and A4EntrancePosterPdfService use High QR error correction', () {
+      final posterSrc = File('lib/features/qr_share/presentation/widgets/entrance_poster_card.dart').readAsStringSync();
+      expect(posterSrc.contains('errorCorrectionLevel: QrErrorCorrectLevel.H'), isTrue);
+      expect(posterSrc.contains('gapless: true'), isTrue);
+
+      final pdfSrc = File('lib/services/a4_entrance_poster_pdf_service.dart').readAsStringSync();
+      expect(pdfSrc.contains('pw.BarcodeQRCorrectionLevel.high'), isTrue);
+
+      final dlgSrc = File('lib/features/seats/presentation/widgets/share_qr_dialog.dart').readAsStringSync();
+      expect(dlgSrc.contains('Copy Live Link'), isTrue);
+      expect(dlgSrc.contains('Test Live Map'), isTrue);
+    });
+
+    test('Test 215: Freeze Guard/Auto-Resume & Queued Plan (scheduledPlanId) Auto-Activation in Cloud Cron & Client Automation', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final fnSrc = readProjFile('functions/index.js');
+      expect(fnSrc.contains('STAGE 0: Freeze Guard & Auto-Resume'), isTrue);
+      expect(fnSrc.contains('STAGE 0.5: Queued Plan Auto-Activation (scheduledPlanId)'), isTrue);
+      expect(fnSrc.contains("action: 'auto_unfreeze'"), isTrue);
+      expect(fnSrc.contains("action: 'scheduled_plan_activated'"), isTrue);
+
+      final clientAutoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(clientAutoSrc.contains('Stage 0: Freeze Guard & Auto-Resume'), isTrue);
+      expect(clientAutoSrc.contains('Stage 0.5: Queued Plan Auto-Activation (scheduledPlanId)'), isTrue);
+      expect(clientAutoSrc.contains("'auto_unfreeze'"), isTrue);
+      expect(clientAutoSrc.contains("'scheduled_plan_activated'"), isTrue);
+    });
+
+    test('Test 216: Event-driven onSeatAvailable waitlist trigger & D+3/D+7/D+14 pending due reminders', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final fnSrc = readProjFile('functions/index.js');
+      expect(fnSrc.contains('exports.onSeatAvailable = onDocumentUpdated('), isTrue);
+      expect(fnSrc.contains('STAGE 1.5: Pending Fee Due Reminders (D+3, D+7, D+14)'), isTrue);
+      expect(fnSrc.contains('for (const milestone of [3, 7, 14])'), isTrue);
+    });
+
+    test('Test 217: Nightly scheduledCloudBackup (30d retention), Pending Request SLA & E+7/E+30 Win-Back', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final fnSrc = readProjFile('functions/index.js');
+      expect(fnSrc.contains('exports.scheduledCloudBackup = onSchedule('), isTrue);
+      expect(fnSrc.contains('STAGE 6: Post-Expiry Win-Back Nudges (E+7, E+30)'), isTrue);
+      expect(fnSrc.contains("type: 'request_sla_nudge'"), isTrue);
+      expect(fnSrc.contains("action: 'request_sla_expired'"), isTrue);
+    });
+
+    test('Test 218: Spark-tier MembershipAutomationService mirrors D+3/D+7/D+14 dues, E+7/E+30 win-back & Request SLA', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final clientAutoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(clientAutoSrc.contains('Stage 1.5: Pending Fee Due Reminders (D+3, D+7, D+14)'), isTrue);
+      expect(clientAutoSrc.contains('Stage 6 (Spark-Tier Mirror): Post-Expiry Win-Back Nudges (E+7, E+30)'), isTrue);
+      expect(clientAutoSrc.contains('Request SLA Check (Spark-Tier Mirror)'), isTrue);
+    });
+
+    test('Test 219: Bulk WhatsApp phone normalization, automated Meta/Bridge dispatch & queue fallback', () {
+      expect(WhatsAppService.formatWhatsAppPhone('9876543210'), equals('919876543210'));
+      expect(WhatsAppService.formatWhatsAppPhone('09876543210'), equals('919876543210'));
+      expect(WhatsAppService.formatWhatsAppPhone('+91 98765 43210'), equals('919876543210'));
+      expect(WhatsAppService.formatWhatsAppPhone(''), equals(''));
+
+      const noAuto = MessagingConfig();
+      expect(noAuto.hasAutomatedWhatsApp, isFalse);
+
+      const metaAuto = MessagingConfig(
+        metaWhatsAppEnabled: true,
+        metaPhoneNumberId: '123456',
+        metaAccessToken: 'token-abc',
+      );
+      expect(metaAuto.hasAutomatedWhatsApp, isTrue);
+
+      const bridgeAuto = MessagingConfig(
+        localBridgeEnabled: true,
+        localBridgeUrl: 'http://localhost:3000/send',
+      );
+      expect(bridgeAuto.hasAutomatedWhatsApp, isTrue);
+
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final studentListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(studentListSrc.contains('msgConfig.hasAutomatedWhatsApp'), isTrue);
+      expect(studentListSrc.contains('messagingHub.sendDirectWhatsAppMessage'), isTrue);
+      expect(studentListSrc.contains('WhatsAppService.formatWhatsAppPhone'), isTrue);
+    });
+
+    test('Test 220: Real-Time Bidirectional Admin <-> Student Data Flow & Diagnostics Formatting Invariants', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Deleted student cache eviction & email fallback live stream
+      final studentProvSrc = readProjFile('lib/features/students/presentation/providers/student_providers.dart');
+      expect(studentProvSrc.contains('await prefs.remove(cacheKey)'), isTrue);
+      expect(studentProvSrc.contains('await prefs.remove(docIdKey)'), isTrue);
+      expect(studentProvSrc.contains('doc.reference.snapshots().handleError((_) {})'), isTrue);
+
+      // 2. Direct ID card template stream alias (no nested StreamProvider wrapper)
+      final settingsProvSrc = readProjFile('lib/features/settings/presentation/providers/settings_provider.dart');
+      expect(settingsProvSrc.contains('final idCardTemplateStreamProvider = idCardTemplateProvider;'), isTrue);
+
+      // 3. Student archived/deleted fence in shell & home
+      final studentShellSrc = readProjFile('lib/core/router/student_shell.dart');
+      expect(studentShellSrc.contains('MembershipStatus.archived'), isTrue);
+      expect(studentShellSrc.contains('student.deletedAt != null'), isTrue);
+
+      final studentHomeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(studentHomeSrc.contains('student.membershipStatus == MembershipStatus.archived'), isTrue);
+      expect(studentHomeSrc.contains("actionRoute: '\${Routes.adminRequests}/\${reqDoc.id}'"), isTrue);
+
+      // 4. Reactive seat label on ID Card & grace-period parity on My Membership
+      final myIdCardSrc = readProjFile('lib/features/student_app/presentation/screens/my_id_card_screen.dart');
+      expect(myIdCardSrc.contains('ref.watch(sectionsProvider)'), isTrue);
+
+      final myMembershipSrc = readProjFile('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(myMembershipSrc.contains('gracePeriodSettingsStreamProvider'), isTrue);
+      expect(myMembershipSrc.contains('effectiveStatusWithGrace'), isTrue);
+
+      // 5. Request deep-link metadata & pre-generated IDs on student submissions
+      final myProfileSrc = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(myProfileSrc.contains('ref.read(formConfigStreamProvider).value'), isTrue);
+      expect(myProfileSrc.contains("actionRoute: '\${Routes.adminRequests}/\${requestRef.id}'"), isTrue);
+
+      final renewPlanSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewPlanSrc.contains("actionRoute: '\${Routes.adminRequests}/\${reqRef.id}'"), isTrue);
+
+      final seatMapStudentSrc = readProjFile('lib/features/student_app/presentation/screens/student_seat_map_screen.dart');
+      expect(seatMapStudentSrc.contains("actionRoute: '\${Routes.adminRequests}/\${seatChangeReqRef.id}'"), isTrue);
+
+      // 6. Admin notifications stream queries targetRole == admin directly
+      final notifSvcSrc = readProjFile('lib/services/app_notification_service.dart');
+      expect(notifSvcSrc.contains(".where('targetRole', isEqualTo: 'admin')"), isTrue);
+
+      // 7. RequestModuleCounts due_payment parity, inline auto-read, & financial ledger invalidation
+      const counts = RequestModuleCounts(
+        totalPending: 2,
+        admissionsPending: 1,
+        duePaymentsPending: 1,
+      );
+      expect(counts.duePaymentsPending, equals(1));
+      expect(counts.summaryText, contains('1 Dues'));
+      expect(counts.detailedSummary, contains('1 Fee Due'));
+
+      final reqListSrc = readProjFile('lib/features/requests/presentation/screens/request_list_screen.dart');
+      expect(reqListSrc.contains('AppNotificationService.markRequestNotificationsAsRead('), isTrue);
+
+      final reqDetailSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetailSrc.contains('ref.invalidate(unifiedFinancialLedgerProvider);'), isTrue);
+
+      // 8. Reactive dashboard today stats, soft-lock expiry timer & friendly diagnostics seat labels
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('final hasLiveStudents = studentsAsync.hasValue;'), isTrue);
+
+      final adminSeatMapSrc = readProjFile('lib/features/seats/presentation/screens/seat_map_screen.dart');
+      expect(adminSeatMapSrc.contains('_softLockExpiryTimer'), isTrue);
+
+      final diagSrc = readProjFile('lib/features/maintenance/data/services/database_diagnostics_service.dart');
+      expect(diagSrc.contains('formatFriendlySeatNum('), isTrue);
+      expect(diagSrc.contains(r'Desk #$sSeatId'), isFalse);
+      expect(diagSrc.contains(r'Desk #$seatId simultaneously'), isFalse);
     });
   });
 }

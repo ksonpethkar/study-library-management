@@ -14,6 +14,10 @@ class TenantConfig {
     defaultValue: 'https://study-lib-mgmt-2026.web.app',
   );
 
+  static String get webHost => webBaseUrl
+      .replaceFirst(RegExp(r'^https?://'), '')
+      .replaceAll(RegExp(r'/$'), '');
+
   static const String defaultLibraryId = String.fromEnvironment(
     'DEFAULT_LIBRARY_ID',
     defaultValue: 'aPSMq8xSAjuZQh2fTtuY',

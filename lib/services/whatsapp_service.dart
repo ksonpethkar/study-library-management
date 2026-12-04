@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +13,18 @@ import 'package:study_library/services/plan_calculator_service.dart';
 /// When [context] is provided, an interactive preview sheet is displayed first,
 /// allowing the user to review, edit, or cancel before launching WhatsApp.
 class WhatsAppService {
+  /// Normalizes a phone number for WhatsApp (`wa.me`) links, defaulting 10-digit
+  /// Indian numbers to `91` and stripping leading `0` on 11-digit numbers.
+  static String formatWhatsAppPhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '';
+    if (digits.length == 10) return '91$digits';
+    if (digits.length == 11 && digits.startsWith('0')) {
+      return '91${digits.substring(1)}';
+    }
+    return digits;
+  }
+
   /// Opens WhatsApp with the given phone number and message.
   /// If [context] is passed and mounted, displays a preview dialog first.
   Future<bool> sendMessage(
@@ -38,12 +51,8 @@ class WhatsAppService {
       finalMessage = confirmed;
     }
 
-    final sanitizedPhone = phone.replaceAll(RegExp(r'\D'), '');
-    if (sanitizedPhone.isEmpty) return false;
-    // Prefix with country code if not present
-    final withCode = sanitizedPhone.startsWith('91') || sanitizedPhone.length > 10
-        ? sanitizedPhone
-        : '91$sanitizedPhone';
+    final withCode = formatWhatsAppPhone(phone);
+    if (withCode.isEmpty) return false;
     
     // Construct clean URI with Uri.https to ensure 100% accurate RFC-3986 UTF-8 encoding for emojis
     final uri = Uri.https('wa.me', '/$withCode', {'text': finalMessage});
@@ -415,7 +424,7 @@ class WhatsAppService {
     double? renewalAmount,
     BuildContext? context,
   }) async {
-    final libName = libraryName.isNotEmpty ? libraryName : 'The Cozy Corner Study Centre';
+    final libName = libraryName.isNotEmpty ? libraryName : TenantConfig.appName;
     final seatText = seatLabel.trim().isNotEmpty
         ? SeatHelper.formatDeskLabel(seatId: seatLabel, rawLabel: seatLabel)
         : 'your allocated desk';
@@ -528,7 +537,7 @@ class WhatsAppService {
     String? adminTemplate,
     BuildContext? context,
   }) async {
-    final libName = libraryName.isNotEmpty ? libraryName : 'The Cozy Corner Study Centre';
+    final libName = libraryName.isNotEmpty ? libraryName : TenantConfig.appName;
     String finalMessage;
     if (adminTemplate != null && adminTemplate.trim().isNotEmpty) {
       finalMessage = MessageTemplateService.substitute(

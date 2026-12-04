@@ -631,7 +631,10 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
           if (student.membershipStatus == MembershipStatus.pending) {
             return _buildPendingApprovalView(context, theme, student);
           }
-          if (student.membershipStatus == MembershipStatus.blocked) {
+          if (student.membershipStatus == MembershipStatus.blocked ||
+              student.membershipStatus == MembershipStatus.archived ||
+              student.deletedAt != null) {
+            final isBlocked = student.membershipStatus == MembershipStatus.blocked;
             final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
     _gracePeriodDays = (graceSettings?['gracePeriodDays'] as num?)?.toInt() ?? 3;
 
@@ -642,12 +645,23 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.block_rounded, size: 64, color: Colors.red),
+                      Icon(
+                        isBlocked ? Icons.block_rounded : Icons.archive_outlined,
+                        size: 64,
+                        color: isBlocked ? Colors.red : Colors.orange,
+                      ),
                       const SizedBox(height: 16),
-                      Text(AppLocalizations.of(context)?.accountBlocked ?? 'Account Blocked', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      Text(
+                        isBlocked
+                            ? (AppLocalizations.of(context)?.accountBlocked ?? 'Account Blocked')
+                            : 'Membership Archived',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 8),
                       Text(
-                        student.blockedReason ?? 'Your account has been temporarily suspended. Please contact the library admin.',
+                        isBlocked
+                            ? (student.blockedReason ?? 'Your account has been temporarily suspended. Please contact the library admin.')
+                            : 'Your membership record has been archived by the library admin. Please contact reception to reactivate.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.grey),
                       ),
@@ -3676,7 +3690,12 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                       body: '${student.name} submitted $selectedMode proof to clear pending fee dues. Tap to verify and approve.',
                                       type: 'due_clearance',
                                       targetRole: 'admin',
-                                      actionRoute: Routes.adminRequests,
+                                      actionRoute: '${Routes.adminRequests}/${reqDoc.id}',
+                                      metadata: {
+                                        'requestId': reqDoc.id,
+                                        'studentId': student.id,
+                                        'studentName': student.name,
+                                      },
                                     ).ignore();
 
                                     if (context.mounted) {

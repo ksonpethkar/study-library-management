@@ -1916,8 +1916,11 @@ class _GovIdTileState extends State<_GovIdTile> {
 
 Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentModel student) async {
   final libraryId = ref.read(currentLibraryIdProvider) ?? '';
-  List<Map<String, dynamic>> allFormFields = List<Map<String, dynamic>>.from(FormConfigService.defaultBuiltinFields);
-  if (libraryId.isNotEmpty) {
+  final streamFields = ref.read(formConfigStreamProvider).value;
+  List<Map<String, dynamic>> allFormFields = (streamFields != null && streamFields.isNotEmpty)
+      ? List<Map<String, dynamic>>.from(streamFields)
+      : List<Map<String, dynamic>>.from(FormConfigService.defaultBuiltinFields);
+  if ((streamFields == null || streamFields.isEmpty) && libraryId.isNotEmpty) {
     try {
       allFormFields = await FormConfigService.fetchFormConfig(libraryId);
     } catch (_) { /* intentionally silent */ }
@@ -2213,8 +2216,9 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
                         body: '${student.name} requested profile updates.',
                         type: 'profile_update_request',
                         targetRole: 'admin',
-                        actionRoute: Routes.adminRequests,
+                        actionRoute: '${Routes.adminRequests}/${requestRef.id}',
                         metadata: {
+                          'requestId': requestRef.id,
                           'studentId': student.id,
                           'studentName': student.name,
                         },

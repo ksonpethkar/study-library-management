@@ -1,4 +1,5 @@
 import 'package:study_library/services/pdf_font_service.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -444,7 +445,9 @@ class A4EntrancePosterPdfService {
                                 alignment: pw.Alignment.center,
                                 children: [
                                   pw.BarcodeWidget(
-                                    barcode: pw.Barcode.qrCode(),
+                                    barcode: pw.Barcode.qrCode(
+                                      errorCorrectLevel: pw.BarcodeQRCorrectionLevel.high,
+                                    ),
                                     data: seatMapUrl,
                                     width: pdfQrSize,
                                     height: pdfQrSize,
@@ -452,8 +455,8 @@ class A4EntrancePosterPdfService {
                                   ),
                                   if (logoImage != null)
                                     pw.Container(
-                                      width: 46,
-                                      height: 46,
+                                      width: 36,
+                                      height: 36,
                                       decoration: pw.BoxDecoration(
                                         color: PdfColors.white,
                                         shape: pw.BoxShape.circle,
@@ -622,7 +625,7 @@ class A4EntrancePosterPdfService {
                         crossAxisAlignment: pw.CrossAxisAlignment.end,
                         children: [
                           pw.Text(
-                            'Direct Live URL: study-lib-mgmt-2026.web.app',
+                            'Direct Live URL: ${TenantConfig.webHost}',
                             style: pw.TextStyle(
                               fontSize: 9.5,
                               fontWeight: pw.FontWeight.bold,

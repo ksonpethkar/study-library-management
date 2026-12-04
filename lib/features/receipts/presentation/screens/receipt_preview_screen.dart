@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -604,7 +605,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         (student.seatId != null && student.seatId!.isNotEmpty ? SeatHelper.formatSeatLabel(seatId: student.seatId) : null) ??
         'फ्लेक्सिबल (General Shift)';
     final receiptUrl = receipt.id.isNotEmpty
-        ? 'https://study-lib-mgmt-2026.web.app/app/admin/receipts/${receipt.id}'
+        ? '${TenantConfig.webBaseUrl}/app/admin/receipts/${receipt.id}'
         : '';
 
     final resolvedValidity = StudentLedgerHelper.resolveReceiptValidity(

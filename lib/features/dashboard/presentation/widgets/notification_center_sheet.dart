@@ -8,6 +8,7 @@ import 'package:study_library/models/app_notification_model.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart';
 
 class NotificationCenterSheet extends ConsumerStatefulWidget {
@@ -212,17 +213,12 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                   Expanded(
                     child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.notifications_active_rounded,
-                            color: theme.colorScheme.primary,
-                            size: 20,
-                          ),
+                        Cozy3DIconBadge(
+                          icon: Icons.notifications_active_rounded,
+                          color: theme.colorScheme.primary,
+                          size: 40,
+                          iconSize: 20,
+                          floatIdle: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -747,10 +743,12 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                 const SizedBox(width: 4),
 
               // Category Icon
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: iconColor.withValues(alpha: 0.15),
-                child: Icon(icon, size: 20, color: iconColor),
+              Cozy3DIconBadge(
+                icon: icon,
+                color: iconColor,
+                size: 38,
+                iconSize: 19,
+                borderRadius: BorderRadius.circular(11),
               ),
               const SizedBox(width: 12),
 

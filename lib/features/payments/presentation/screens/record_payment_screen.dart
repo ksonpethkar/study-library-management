@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -1274,7 +1275,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
             // 3. Resolve direct official receipt link
             final receiptUrl = (createdReceiptId != null && createdReceiptId.isNotEmpty)
-                ? 'https://study-lib-mgmt-2026.web.app/app/admin/receipts/$createdReceiptId'
+                ? '${TenantConfig.webBaseUrl}/app/admin/receipts/$createdReceiptId'
                 : '';
 
             ref.read(whatsappServiceProvider).sendPaymentConfirmation(

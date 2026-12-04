@@ -10,6 +10,7 @@ class RequestModuleCounts {
   final int seatChangesPending;
   final int renewalsPending;
   final int profileUpdatesPending;
+  final int duePaymentsPending;
   final int otherPending;
 
   // Cross-module counts
@@ -22,6 +23,7 @@ class RequestModuleCounts {
     this.seatChangesPending = 0,
     this.renewalsPending = 0,
     this.profileUpdatesPending = 0,
+    this.duePaymentsPending = 0,
     this.otherPending = 0,
     this.openFeedbackCount = 0,
     this.waitingListCount = 0,
@@ -39,6 +41,7 @@ class RequestModuleCounts {
     if (seatChangesPending > 0) parts.add('$seatChangesPending Seat');
     if (renewalsPending > 0) parts.add('$renewalsPending Renew');
     if (profileUpdatesPending > 0) parts.add('$profileUpdatesPending Profile');
+    if (duePaymentsPending > 0) parts.add('$duePaymentsPending Dues');
     if (openFeedbackCount > 0) parts.add('$openFeedbackCount Feedback');
     if (waitingListCount > 0) parts.add('$waitingListCount Waitlist');
     return parts.isEmpty ? 'All clear' : parts.join(' • ');
@@ -58,6 +61,9 @@ class RequestModuleCounts {
     }
     if (profileUpdatesPending > 0) {
       parts.add('$profileUpdatesPending Profile Edit${profileUpdatesPending > 1 ? "s" : ""}');
+    }
+    if (duePaymentsPending > 0) {
+      parts.add('$duePaymentsPending Fee Due${duePaymentsPending > 1 ? "s" : ""}');
     }
     if (openFeedbackCount > 0) {
       parts.add('$openFeedbackCount Open Feedback');
@@ -82,6 +88,7 @@ final requestModuleCountsProvider = Provider<RequestModuleCounts>((ref) {
   int seatChanges = 0;
   int renewals = 0;
   int profileUpdates = 0;
+  int duePayments = 0;
   int other = 0;
 
   for (final r in pending) {
@@ -94,6 +101,8 @@ final requestModuleCountsProvider = Provider<RequestModuleCounts>((ref) {
       renewals++;
     } else if (t == 'profile_update' || t == 'profileupdate') {
       profileUpdates++;
+    } else if (t == 'due_payment' || t == 'duepayment' || t == 'due_clearance' || t == 'dues_payment') {
+      duePayments++;
     } else {
       other++;
     }
@@ -111,6 +120,7 @@ final requestModuleCountsProvider = Provider<RequestModuleCounts>((ref) {
     seatChangesPending: seatChanges,
     renewalsPending: renewals,
     profileUpdatesPending: profileUpdates,
+    duePaymentsPending: duePayments,
     otherPending: other,
     openFeedbackCount: openFeedbacks,
     waitingListCount: waitingCount,

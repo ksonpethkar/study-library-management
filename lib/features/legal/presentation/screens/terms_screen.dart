@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -318,7 +319,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
             ? currentLibId
             : CurrentLibraryNotifier.defaultLibraryId);
     final lib = ref.watch(currentLibraryProvider).value;
-    final libraryName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner Study Centre';
+    final libraryName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
 
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(

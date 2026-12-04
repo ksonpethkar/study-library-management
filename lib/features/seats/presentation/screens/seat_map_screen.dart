@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -30,11 +31,23 @@ class SeatMapScreen extends ConsumerStatefulWidget {
 
 class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   final ValueNotifier<int> _collapseEdgeShortcut = ValueNotifier<int>(0);
+  Timer? _softLockExpiryTimer;
 
   bool get isAdminView => widget.isAdminView;
 
   @override
+  void initState() {
+    super.initState();
+    // Periodically refresh so expired 5-minute registration soft-locks
+    // visually flip from reserved back to available without manual reload.
+    _softLockExpiryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
+    _softLockExpiryTimer?.cancel();
     _collapseEdgeShortcut.dispose();
     super.dispose();
   }

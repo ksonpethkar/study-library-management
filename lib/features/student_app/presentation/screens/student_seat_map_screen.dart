@@ -905,12 +905,14 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
                                     }
 
                                     final normalizedEmail = student.email.trim().toLowerCase();
+                                    final seatChangeReqRef = FirebaseFirestore.instance
+                                        .collection('libraries')
+                                        .doc(libraryId)
+                                        .collection('requests')
+                                        .doc();
                                     try {
-                                      await FirebaseFirestore.instance
-                                          .collection('libraries')
-                                          .doc(libraryId)
-                                          .collection('requests')
-                                          .add({
+                                      await seatChangeReqRef.set({
+                                        'id': seatChangeReqRef.id,
                                         'type': 'seat_change',
                                         'status': 'pending',
                                         'studentId': student.id,
@@ -966,7 +968,12 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
                                       body: '${student.name} requested desk change from $fromDesk to $toDesk.',
                                       type: 'seat_change',
                                       targetRole: 'admin',
-                                      actionRoute: Routes.adminRequests,
+                                      actionRoute: '${Routes.adminRequests}/${seatChangeReqRef.id}',
+                                      metadata: {
+                                        'requestId': seatChangeReqRef.id,
+                                        'studentId': student.id,
+                                        'studentName': student.name,
+                                      },
                                     ).ignore();
 
                                     if (mounted) {

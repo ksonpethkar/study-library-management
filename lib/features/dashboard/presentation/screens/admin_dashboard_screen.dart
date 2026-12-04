@@ -358,9 +358,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
     final canViewRevenue = currentStaff?.canViewRevenue ?? true;
 
     final metrics = ref.watch(dashboardMetricsProvider);
-    final effectiveNewToday = metrics.newToday > 0 ? metrics.newToday : _newToday;
-    final effectiveExpiredToday = metrics.expiredToday > 0 ? metrics.expiredToday : _expiredToday;
-    final effectiveRenewalsDue = metrics.renewalsDue > 0 ? metrics.renewalsDue : _renewalsDue;
+    final hasLiveStudents = studentsAsync.hasValue;
+    final effectiveNewToday = hasLiveStudents ? metrics.newToday : _newToday;
+    final effectiveExpiredToday = hasLiveStudents ? metrics.expiredToday : _expiredToday;
+    final effectiveRenewalsDue = hasLiveStudents ? metrics.renewalsDue : _renewalsDue;
 
     return Scaffold(
       body: Column(

@@ -1,4 +1,5 @@
 import 'package:study_library/services/whatsapp_service.dart';
+import 'package:study_library/services/messaging_hub_service.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1923,10 +1924,105 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     }
                   }
 
+                  final messagingHub = ref.read(messagingHubServiceProvider);
+                  final msgConfig = libraryId.isNotEmpty ? await messagingHub.getConfig(libraryId) : const MessagingConfig();
+
+                  if (msgConfig.hasAutomatedWhatsApp && mounted) {
+                    final failedStudents = <StudentModel>[];
+                    var sentCount = 0;
+                    String usedChannel = msgConfig.metaWhatsAppEnabled ? 'Meta Cloud API' : 'Local Bridge';
+                    var dialogOpen = true;
+                    void Function(void Function())? updateProgress;
+
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (progCtx) => StatefulBuilder(
+                        builder: (_, setProgState) {
+                          updateProgress = setProgState;
+                          return AlertDialog(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                            title: const Row(
+                              children: [
+                                SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                                ),
+                                SizedBox(width: 12),
+                                Expanded(child: Text('Sending Bulk WhatsApp...')),
+                              ],
+                            ),
+                            content: Text(
+                              'Dispatched $sentCount of ${selected.length} via $usedChannel',
+                            ),
+                          );
+                        },
+                      ),
+                    ).then((_) => dialogOpen = false);
+
+                    for (final s in selected) {
+                      final res = await messagingHub.sendDirectWhatsAppMessage(
+                        config: msgConfig,
+                        phone: s.phone,
+                        message: resolveForStudent(s),
+                      );
+                      if (res.sent) {
+                        sentCount++;
+                        usedChannel = res.channel;
+                      } else {
+                        failedStudents.add(s);
+                      }
+                      if (dialogOpen) {
+                        updateProgress?.call(() {});
+                      }
+                      await Future.delayed(const Duration(milliseconds: 120));
+                    }
+
+                    if (dialogOpen && mounted) {
+                      Navigator.of(context, rootNavigator: true).pop();
+                    }
+                    if (!mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          failedStudents.isEmpty
+                              ? '✅ Sent $sentCount/${selected.length} WhatsApp messages via $usedChannel!'
+                              : 'Sent $sentCount/${selected.length} via $usedChannel. ${failedStudents.length} queued for manual WhatsApp.',
+                        ),
+                        backgroundColor: failedStudents.isEmpty ? Colors.green : Colors.orange.shade800,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+
+                    if (failedStudents.isEmpty) {
+                      setState(() {
+                        _isSelectionMode = false;
+                        _selectedStudentIds.clear();
+                      });
+                    } else {
+                      _showWhatsAppBroadcastQueue(
+                        context,
+                        failedStudents,
+                        template,
+                        perStudentResolver: resolveForStudent,
+                      );
+                    }
+                    return;
+                  }
+
+                  if (!mounted) return;
                   if (selected.length == 1) {
-                    final cleanPhone = selected.first.phone.replaceAll(RegExp(r'[^0-9]'), '');
-                    final encoded = Uri.encodeComponent(resolveForStudent(selected.first));
-                    launchUrl(Uri.parse('https://wa.me/$cleanPhone?text=$encoded'), mode: LaunchMode.externalApplication);
+                    final formattedPhone = WhatsAppService.formatWhatsAppPhone(selected.first.phone);
+                    if (formattedPhone.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Invalid phone number for ${selected.first.name}')),
+                      );
+                      return;
+                    }
+                    final uri = Uri.https('wa.me', '/$formattedPhone', {'text': resolveForStudent(selected.first)});
+                    launchUrl(uri, mode: LaunchMode.externalApplication);
                     setState(() {
                       _isSelectionMode = false;
                       _selectedStudentIds.clear();
@@ -2048,7 +2144,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           separatorBuilder: (_, _) => const Divider(height: 1),
                           itemBuilder: (c, idx) {
                             final s = students[idx];
-                            final cleanPhone = s.phone.replaceAll(RegExp(r'[^0-9]'), '');
+                            final formattedPhone = WhatsAppService.formatWhatsAppPhone(s.phone);
                             final isSent = sentIds.contains(s.id);
 
                             return ListTile(
@@ -2076,9 +2172,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                       icon: const Icon(Icons.send_rounded, size: 14),
                                       label: const Text('Send', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                                       onPressed: () async {
+                                        if (formattedPhone.isEmpty) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text('Invalid phone number for ${s.name}')),
+                                          );
+                                          return;
+                                        }
                                         setSheetState(() => sentIds.add(s.id));
                                         final personalized = perStudentResolver != null ? perStudentResolver(s) : message;
-                                        final url = Uri.parse('https://wa.me/$cleanPhone?text=${Uri.encodeComponent(personalized)}');
+                                        final url = Uri.https('wa.me', '/$formattedPhone', {'text': personalized});
                                         await launchUrl(url, mode: LaunchMode.externalApplication);
                                       },
                                     ),

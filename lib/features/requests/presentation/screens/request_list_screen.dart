@@ -1736,6 +1736,11 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
         }
       }
 
+      AppNotificationService.markRequestNotificationsAsRead(
+        libraryId: libraryId,
+        requestId: requestId,
+      ).ignore();
+
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

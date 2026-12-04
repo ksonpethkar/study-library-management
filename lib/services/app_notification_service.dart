@@ -91,12 +91,12 @@ final adminNotificationsStreamProvider = StreamProvider<List<AppNotificationMode
       .collection('libraries')
       .doc(libraryId)
       .collection('notifications')
-      .orderBy('createdAt', descending: true)
-      .limit(50)
+      .where('targetRole', isEqualTo: 'admin')
       .snapshots()
       .handleError((_) {})
       .map((snap) {
-        final all = snap.docs.map((doc) => AppNotificationModel.fromFirestore(doc)).toList();
+        final all = snap.docs.map((doc) => AppNotificationModel.fromFirestore(doc)).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         final filtered = all.where((n) {
           if (AppNotificationService.isLocallyDismissed(n.id)) return false;
           // Announcements written by Admin are targeted to students; never clutter Admin Bell unless explicitly targetRole == 'admin'

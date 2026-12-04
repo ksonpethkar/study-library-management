@@ -1,7 +1,7 @@
-﻿{
+{
     "web":  {
-                "version":  "1.5.72",
-                "buildNumber":  4089,
+                "version":  "1.5.73",
+                "buildNumber":  4090,
                 "buildDate":  "2026-12-04"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
@@ -16,6 +16,17 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.73",
+                          "buildNumber":  4090,
+                          "date":  "2026-12-04",
+                          "summary":  "Real-Time Bidirectional Admin-Student Sync, Live Portal Parity, Request Deep-Link Notifications, and Clean Diagnostics Desk Labels.",
+                          "highlights":  [
+                                             "Instant real-time sync for Student ID cards, grace periods, profile edits, and archived/deleted account fences",
+                                             "Dedicated Admin notification stream with 1-tap Request deep-links, Dues counts, and auto-read on inline approval/rejection",
+                                             "Live Financial Ledger invalidation, reactive Dashboard today stats, auto-expiring soft-lock timers, and human-friendly Diagnostics desk labels"
+                                         ]
+                      },
                       {
                           "version":  "1.5.72",
                           "buildNumber":  4089,
@@ -266,24 +277,24 @@
                       ],
     "android":  {
                     "releaseNotes":  "v1.5.70 (Build 4087): Full Student Birthday Experience (Midnight IST birthday wishes \u0026 Admin briefing, 1-tap multilingual WhatsApp birthday wishes on Dashboard \u0026 Student Detail, Student Home birthday greeting card \u0026 Profile Birthday Scholar badge) + directory card layout polish.",
-                    "apkSize":  "54.1 MB",
-                    "arm64ApkSize":  "54.1 MB",
-                    "versionCode":  4089,
-                    "versionName":  "1.5.72+4089",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.72",
-                    "releasedAt":  "2026-12-04T06:26:02Z"
+                    "apkSize":  "54.2 MB",
+                    "arm64ApkSize":  "54.2 MB",
+                    "versionCode":  4090,
+                    "versionName":  "1.5.73+4090",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.73",
+                    "releasedAt":  "2026-12-04T12:49:15Z"
                 },
-    "apkSize":  "54.1 MB",
-    "arm64ApkSize":  "54.1 MB",
-    "versionCode":  4089,
-    "latestVersionCode":  4089,
-    "latestBuild":  4089,
-    "latestVersion":  "1.5.72",
-    "versionName":  "1.5.72+4089",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.72/StudyLibrary-arm64-v8a.apk",
-    "releaseNotes":  "v1.5.72 (Build 4089): Student Birthday Banner, Greeting Card, Profile badge \u0026 1-tap multilingual WhatsApp wishes • Clean 2-row Student Directory cards \u0026 dynamic Membership ID prefix propagation • Crashlytics stability hardening, real-time error monitoring \u0026 dynamic Update/What\u0027s New highlights"
+    "apkSize":  "54.2 MB",
+    "arm64ApkSize":  "54.2 MB",
+    "releaseNotes":  "v1.5.73 (Build 4090): Instant real-time sync for Student ID cards, grace periods, profile edits, and archived/deleted account fences • Dedicated Admin notification stream with 1-tap Request deep-links, Dues counts, and auto-read on inline approval/rejection • Live Financial Ledger invalidation, reactive Dashboard today stats, auto-expiring soft-lock timers, and human-friendly Diagnostics desk labels",
+    "versionCode":  4090,
+    "latestVersionCode":  4090,
+    "latestBuild":  4090,
+    "latestVersion":  "1.5.73",
+    "versionName":  "1.5.73+4090",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk"
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/poster_config_service.dart';
@@ -21,7 +22,7 @@ class EntrancePosterCard extends ConsumerWidget {
     this.config = const PosterLayoutConfig(),
   });
 
-  String get seatMapUrl => 'https://study-lib-mgmt-2026.web.app/seats?lib=$libraryId';
+  String get seatMapUrl => '${TenantConfig.webBaseUrl}/seats?lib=$libraryId';
 
   String _formatHelpline(String raw) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
@@ -484,21 +485,23 @@ class EntrancePosterCard extends ConsumerWidget {
                             QrImageView(
                               data: seatMapUrl,
                               version: QrVersions.auto,
+                              errorCorrectionLevel: QrErrorCorrectLevel.H,
+                              gapless: true,
                               size: qrSize,
                               backgroundColor: Colors.white,
                               eyeStyle: QrEyeStyle(
-                                eyeShape: QrEyeShape.circle,
+                                eyeShape: QrEyeShape.square,
                                 color: brandPrimary,
                               ),
                               dataModuleStyle: const QrDataModuleStyle(
-                                dataModuleShape: QrDataModuleShape.circle,
+                                dataModuleShape: QrDataModuleShape.square,
                                 color: Color(0xFF0F172A),
                               ),
                             ),
                             Container(
-                              width: 38,
-                              height: 38,
-                              padding: const EdgeInsets.all(2.5),
+                              width: 30,
+                              height: 30,
+                              padding: const EdgeInsets.all(2.0),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 shape: BoxShape.circle,
@@ -792,9 +795,9 @@ class EntrancePosterCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'study-lib-mgmt-2026.web.app/seats',
-                      style: TextStyle(
+                    Text(
+                      '${TenantConfig.webHost}/seats',
+                      style: const TextStyle(
                         color: Color(0xFF4F46E5),
                         fontSize: 9.2,
                         fontWeight: FontWeight.w800,

@@ -14,6 +14,7 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/id_card_template_model.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/settings/presentation/screens/id_card_customizer_screen.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
@@ -192,6 +193,21 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
     final libraryAsync = ref.watch(currentLibraryProvider);
     final plansAsync = ref.watch(plansStreamProvider);
     final templateAsync = ref.watch(idCardTemplateProvider);
+    final sectionsList = ref.watch(sectionsProvider).value ?? const [];
+    final liveStudent = studentAsync.value;
+    if (liveStudent != null) {
+      if (liveStudent.seatId != null && liveStudent.seatId!.isNotEmpty) {
+        final matchedSec = sectionsList.where((sec) => sec.id == liveStudent.sectionId).firstOrNull;
+        _seatLabel = SeatHelper.formatSeatLabel(
+          seatId: liveStudent.seatId,
+          cols: matchedSec?.cols,
+        );
+        _sectionName = matchedSec?.name ?? _sectionName;
+      } else {
+        _seatLabel = null;
+        _sectionName = null;
+      }
+    }
     final dateFormat = DateFormat('dd MMM yyyy');
 
     final library = libraryAsync.value;

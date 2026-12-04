@@ -136,6 +136,15 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
         } else if (!receivedDoc) {
           // Document not found at this key; break to fallback
           break;
+        } else {
+          // Document was deleted by Admin after initial sync: purge stale cache and emit null
+          lastKnownModel = null;
+          try {
+            await prefs.remove(cacheKey);
+            await prefs.remove(docIdKey);
+          } catch (_) {}
+          yield null;
+          return;
         }
       }
       if (receivedDoc) return;
@@ -210,6 +219,25 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
           await prefs.setString(cacheKey, jsonEncode(model.toJson()));
         } catch (_) {}
         yield model;
+        // Continue streaming real-time updates from the matched student document
+        await for (final liveSnap in doc.reference.snapshots().handleError((_) {})) {
+          if (liveSnap.exists && liveSnap.data() != null) {
+            final liveModel = StudentModel.fromJson({...liveSnap.data()!, 'id': liveSnap.id});
+            lastKnownModel = liveModel;
+            try {
+              await prefs.setString(cacheKey, jsonEncode(liveModel.toJson()));
+            } catch (_) {}
+            yield liveModel;
+          } else {
+            lastKnownModel = null;
+            try {
+              await prefs.remove(cacheKey);
+              await prefs.remove(docIdKey);
+            } catch (_) {}
+            yield null;
+            return;
+          }
+        }
         return;
       }
     } catch (e) {

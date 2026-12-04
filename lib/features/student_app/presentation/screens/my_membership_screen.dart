@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
@@ -144,11 +145,14 @@ class MyMembershipScreen extends ConsumerWidget {
               ? (daysRemaining / totalDays).clamp(0.0, 1.0)
               : 0.0;
 
-          final isBlocked = student.effectiveMembershipStatus == MembershipStatus.blocked;
+          final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+          final graceDays = AppDateUtils.resolveGraceDays(graceSettings);
+          final effStatus = student.effectiveStatusWithGrace(graceDays);
+          final isBlocked = effStatus == MembershipStatus.blocked;
           final isPaymentPending = !isBlocked && (student.planEndDate == null ||
-              student.effectiveMembershipStatus == MembershipStatus.inactive ||
-              student.effectiveMembershipStatus == MembershipStatus.pending);
-          final isExpired = !isBlocked && !isPaymentPending && student.isExpired;
+              effStatus == MembershipStatus.inactive ||
+              effStatus == MembershipStatus.pending);
+          final isExpired = !isBlocked && !isPaymentPending && effStatus == MembershipStatus.expired;
           final isExpiringSoon = !isBlocked && !isPaymentPending && !isExpired && daysRemaining <= 5;
 
           return RefreshIndicator(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/foundation.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pdf/pdf.dart';
@@ -1154,7 +1155,7 @@ class PdfService {
                                     ),
                                     child: pw.BarcodeWidget(
                                       barcode: pw.Barcode.qrCode(),
-                                      data: 'https://study-lib-mgmt-2026.web.app/verify?rec=${receipt.receiptNumber}',
+                                      data: '${TenantConfig.webBaseUrl}/verify?rec=${receipt.receiptNumber}',
                                       width: 48,
                                       height: 48,
                                     ),

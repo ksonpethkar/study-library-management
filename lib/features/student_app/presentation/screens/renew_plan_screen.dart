@@ -428,11 +428,13 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           ? 'desk_payment_pending'
           : 'pending';
 
-      await FirebaseFirestore.instance
+      final reqRef = FirebaseFirestore.instance
           .collection('libraries')
           .doc(libraryId)
           .collection('requests')
-          .add({
+          .doc();
+      await reqRef.set({
+        'id': reqRef.id,
         'type': 'renewal',
         'studentId': student.id,
         'studentName': student.name,
@@ -478,7 +480,12 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         body: '${student.name} requested renewal for ${selectedPlan.name} ($paymentLabelStr).',
         type: 'renewal',
         targetRole: 'admin',
-        actionRoute: Routes.adminRequests,
+        actionRoute: '${Routes.adminRequests}/${reqRef.id}',
+        metadata: {
+          'requestId': reqRef.id,
+          'studentId': student.id,
+          'studentName': student.name,
+        },
       ).ignore();
 
       // Cancel local expiry reminders until renewed cycle begins

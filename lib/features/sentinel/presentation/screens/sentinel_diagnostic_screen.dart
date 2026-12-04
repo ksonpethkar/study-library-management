@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -150,7 +151,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     }
 
     buffer.writeln('🔗 *AI System Health Dashboard:*');
-    buffer.writeln('https://study-lib-mgmt-2026.web.app/app/admin/sentinel');
+    buffer.writeln('${TenantConfig.webBaseUrl}/app/admin/sentinel');
 
     final url = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(buffer.toString())}');
     try {

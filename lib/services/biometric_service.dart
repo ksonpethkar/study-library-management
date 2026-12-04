@@ -35,6 +35,7 @@ class BiometricService {
   /// Trigger biometric authentication prompt
   static Future<bool> authenticate({
     String reason = 'Scan fingerprint or Face ID to unlock the app',
+    bool biometricOnly = false,
   }) async {
     try {
       final available = await isBiometricAvailable();
@@ -42,7 +43,7 @@ class BiometricService {
 
       return await _auth.authenticate(
         localizedReason: reason,
-        biometricOnly: false,
+        biometricOnly: biometricOnly,
         persistAcrossBackgrounding: true,
       );
     } on PlatformException catch (e) {

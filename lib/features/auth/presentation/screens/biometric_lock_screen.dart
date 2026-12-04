@@ -23,7 +23,8 @@ class BiometricLockScreen extends ConsumerStatefulWidget {
   ConsumerState<BiometricLockScreen> createState() => _BiometricLockScreenState();
 }
 
-class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
+class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _pinController = TextEditingController();
   final FocusNode _keyboardFocusNode = FocusNode();
 
@@ -32,6 +33,8 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
   bool _hasBiometric = false;
   bool _hasPin = false;
   bool _isVerifying = false;
+  bool _isBiometricPromptActive = false;
+  bool _userDismissedBiometricForPin = false;
   int _failedAttempts = 0;
   String? _errorMessage;
   String _enteredPin = '';
@@ -83,6 +86,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     InactivityLockService.setLocked(true);
     _initSecurityState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -639,27 +643,60 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
       });
     }
 
-    // Immediately prompt biometric on launch if enabled and not locked out (GPay / PhonePe standard)
+    // Wait for route transition & Android window focus to settle before launching BiometricPrompt
     if (_hasBiometric && (_lockoutUntil == null || _remainingSeconds <= 0)) {
-      _handleBiometric();
+      _scheduleBiometricPrompt();
     }
   }
 
-  Future<void> _handleBiometric() async {
+  void _scheduleBiometricPrompt() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 220), () {
+        if (!mounted || !_hasBiometric || _isBiometricPromptActive) return;
+        if (_lockoutUntil != null && _remainingSeconds > 0) return;
+        _handleBiometric(isAutoPrompt: true);
+      });
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _hasBiometric &&
+        !_isBiometricPromptActive &&
+        !_userDismissedBiometricForPin &&
+        (_lockoutUntil == null || _remainingSeconds <= 0)) {
+      _scheduleBiometricPrompt();
+    }
+  }
+
+  Future<void> _handleBiometric({bool isAutoPrompt = false}) async {
     if (_lockoutUntil != null && _remainingSeconds > 0) return;
+    if (_isBiometricPromptActive) return;
+
+    if (!isAutoPrompt) {
+      _userDismissedBiometricForPin = false;
+    }
 
     final isAdmin = _isAdminLock;
     final authUid = FirebaseAuth.instance.currentUser?.uid;
     final candidates = _candidateStudentIds;
     final studentId = _resolvedStudentDocId ?? _studentId;
 
-    setState(() => _errorMessage = null);
+    setState(() {
+      _isBiometricPromptActive = true;
+      _errorMessage = null;
+    });
     final reason = isAdmin
         ? 'Scan fingerprint or Face ID to unlock Admin Console'
         : 'Scan fingerprint or Face ID to unlock your Student Pass';
 
     try {
-      final authenticated = await BiometricService.authenticate(reason: reason);
+      final authenticated = await BiometricService.authenticate(
+        reason: reason,
+        biometricOnly: _hasPin,
+      );
       if (authenticated) {
         await BiometricService.resetFailedAttempts(
           userId: isAdmin ? null : studentId,
@@ -669,17 +706,22 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
         );
         _unlockApp();
       } else {
-        // Biometric was dismissed, cancelled, or unverified.
-        // In leading apps (GPay, PhonePe, Apple iOS), dismissing biometric gracefully falls back to PIN
-        // without penalizing the user or burning failed PIN attempts.
+        // Biometric was dismissed or cancelled — fall back gracefully to App PIN
         if (mounted) {
           setState(() {
+            _userDismissedBiometricForPin = true;
             _errorMessage = null;
           });
         }
       }
     } catch (_) {
-      // Graceful fallback to PIN
+      if (mounted) {
+        setState(() => _userDismissedBiometricForPin = true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isBiometricPromptActive = false);
+      }
     }
   }
 
@@ -1356,6 +1398,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _securitySubscription?.cancel();
     _countdownTimer?.cancel();
     _keyboardFocusNode.dispose();
@@ -1750,7 +1793,29 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                       // Permanent Clean Keypad Substrate (Google Pay / PhonePe standard)
                       // PIN Indicator Circles
                       _buildPinIndicators(theme),
-                      const SizedBox(height: 24),
+                      if (_hasBiometric && (_lockoutUntil == null || _remainingSeconds <= 0)) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: _isBiometricPromptActive ? null : () => _handleBiometric(),
+                          icon: const Icon(Icons.fingerprint_rounded, size: 18),
+                          label: Text(
+                            _isBiometricPromptActive
+                                ? 'Waiting for Biometric...'
+                                : 'Unlock with Fingerprint / Face ID',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _isAdminLock ? Colors.amber.shade800 : theme.colorScheme.primary,
+                            side: BorderSide(
+                              color: (_isAdminLock ? Colors.amber.shade700 : theme.colorScheme.primary)
+                                  .withValues(alpha: 0.45),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
 
                       // On-Screen Numeric Dial Pad (with integrated fingerprint key when available)
                       _buildNumericDialPad(theme),

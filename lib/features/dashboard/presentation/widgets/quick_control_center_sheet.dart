@@ -8,6 +8,7 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/theme_provider.dart';
 import 'package:study_library/core/providers/locale_provider.dart';
 import 'package:study_library/core/widgets/language_picker_sheet.dart';
+import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/search/presentation/screens/global_search_screen.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
@@ -322,17 +323,12 @@ class QuickControlCenterSheet extends ConsumerWidget {
                     // Sheet Header
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            Icons.tune_rounded,
-                            color: theme.colorScheme.primary,
-                            size: 22,
-                          ),
+                        Cozy3DIconBadge(
+                          icon: Icons.tune_rounded,
+                          color: theme.colorScheme.primary,
+                          size: 42,
+                          iconSize: 22,
+                          floatIdle: true,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -738,13 +734,12 @@ class QuickControlCenterSheet extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20),
+                Cozy3DIconBadge(
+                  icon: icon,
+                  color: iconColor,
+                  size: 38,
+                  iconSize: 19,
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 if (badgeText != null)
                   Container(

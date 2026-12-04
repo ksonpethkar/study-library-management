@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/notification_service.dart';
 import 'package:study_library/l10n/app_localizations.dart';
+import 'package:study_library/features/student_app/presentation/widgets/ergonomic_micro_break_sheet.dart';
 
 enum _FocusTimerStatus { idle, running, paused, completed }
 
@@ -457,6 +458,13 @@ class _StudentDailyFocusCardState extends State<StudentDailyFocusCard> {
         _timerStatus = _FocusTimerStatus.completed;
         _lastCompletedSec = completedSec;
       });
+      if (!autoFromRestore && !_isBreakSession) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ErgonomicMicroBreakSheet.show(context);
+          }
+        });
+      }
     }
     await _saveTimerState();
   }
@@ -687,10 +695,43 @@ class _StudentDailyFocusCardState extends State<StudentDailyFocusCard> {
               const Expanded(
                 child: Text(
                   'Desk Focus Timer',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
               ),
-              if (_todayStudiedSec > 0)
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: () => ErgonomicMicroBreakSheet.show(context),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF0D9488).withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.accessibility_new_rounded, size: 13, color: Color(0xFF0D9488)),
+                      SizedBox(width: 4),
+                      Text(
+                        '30s Stretch',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0D9488),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_todayStudiedSec > 0) ...[
+                const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -706,6 +747,7 @@ class _StudentDailyFocusCardState extends State<StudentDailyFocusCard> {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -776,12 +818,18 @@ class _StudentDailyFocusCardState extends State<StudentDailyFocusCard> {
                         onPressed: _dismissCompletion,
                         child: const Text('Dismiss'),
                       ),
-                      if (!_isBreakSession)
+                      if (!_isBreakSession) ...[
+                        OutlinedButton.icon(
+                          onPressed: () => ErgonomicMicroBreakSheet.show(context),
+                          icon: const Icon(Icons.accessibility_new_rounded, size: 16),
+                          label: const Text('30s Desk Stretch'),
+                        ),
                         OutlinedButton.icon(
                           onPressed: _startShortBreak,
                           icon: const Icon(Icons.coffee_rounded, size: 16),
                           label: const Text('Start 5m Break'),
                         ),
+                      ],
                     ],
                   ),
                 ],

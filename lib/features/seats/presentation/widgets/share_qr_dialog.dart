@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:study_library/core/providers/library_provider.dart';
@@ -27,7 +30,7 @@ class _ShareQrDialogState extends ConsumerState<ShareQrDialog> {
   final GlobalKey _posterCardKey = GlobalKey();
   bool _isPrinting = false;
 
-  String get seatMapUrl => 'https://study-lib-mgmt-2026.web.app/seats?lib=${widget.libraryId}';
+  String get seatMapUrl => '${TenantConfig.webBaseUrl}/seats?lib=${widget.libraryId}';
 
   Future<void> _printPoster(LibraryModel? library) async {
     if (_isPrinting) return;
@@ -122,47 +125,93 @@ class _ShareQrDialogState extends ConsumerState<ShareQrDialog> {
               // Bottom Action Buttons
               Container(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text('Share Link'),
-                        onPressed: () async {
-                          final libName = liveLibrary?.name ?? widget.libraryName ?? 'Study Library';
-                          await SharePlus.instance.share(
-                            ShareParams(
-                              text: 'Check live seat availability at $libName: $seatMapUrl',
-                              subject: '$libName - Live Seat Map',
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF5D4037),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            icon: const Icon(Icons.share_rounded, size: 18),
+                            label: const Text('Share Link'),
+                            onPressed: () async {
+                              final libName = liveLibrary?.name ?? widget.libraryName ?? 'Study Library';
+                              await SharePlus.instance.share(
+                                ShareParams(
+                                  text: 'Check live seat availability at $libName: $seatMapUrl',
+                                  subject: '$libName - Live Seat Map',
+                                ),
+                              );
+                            },
+                          ),
                         ),
-                        icon: _isPrinting
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Icon(Icons.print_rounded, size: 18),
-                        label: Text(_isPrinting ? 'Preparing…' : 'Print Poster'),
-                        onPressed: _isPrinting ? null : () => _printPoster(liveLibrary),
-                      ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF5D4037),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: _isPrinting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.print_rounded, size: 18),
+                            label: Text(_isPrinting ? 'Preparing…' : 'Print Poster'),
+                            onPressed: _isPrinting ? null : () => _printPoster(liveLibrary),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 15),
+                          label: const Text('Copy Live Link', style: TextStyle(fontSize: 12)),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: seatMapUrl));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Copied live seat map link: $seatMapUrl'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                          label: const Text('Test Live Map', style: TextStyle(fontSize: 12)),
+                          onPressed: () async {
+                            final uri = Uri.tryParse(seatMapUrl);
+                            if (uri != null) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),

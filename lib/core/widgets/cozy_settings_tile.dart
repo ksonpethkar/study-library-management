@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'cozy_3d_icon_badge.dart';
 import 'package:study_library/core/theme/app_decorations.dart';
 import 'package:study_library/core/widgets/cozy_pressable.dart';
 
@@ -104,21 +105,14 @@ class CozySettingsTile extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final resolvedIconColor = iconColor ?? (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569));
-    final resolvedIconBgColor = iconBgColor ??
-        (iconColor != null
-            ? iconColor!.withValues(alpha: isDark ? 0.22 : 0.12)
-            : (isDark ? Colors.white10 : const Color(0xFFF1F5F9)));
 
     final leadingWidget = leading ??
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: resolvedIconBgColor,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: 20, color: resolvedIconColor),
+        Cozy3DIconBadge(
+          icon: icon!,
+          color: resolvedIconColor,
+          size: 40,
+          iconSize: 20,
+          borderRadius: BorderRadius.circular(12),
         );
 
     final rowContent = Padding(

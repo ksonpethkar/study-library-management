@@ -34,6 +34,7 @@ import 'package:study_library/features/receipts/data/repositories/receipt_reposi
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/models/waiting_list_model.dart';
 import 'package:study_library/services/waiting_list_promotion_service.dart';
+import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 
 class RequestDetailScreen extends ConsumerStatefulWidget {
   final String requestId;
@@ -1111,6 +1112,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       ).ignore();
 
       ref.invalidate(studentsStreamProvider);
+      ref.invalidate(unifiedFinancialLedgerProvider);
       await _loadRequest();
 
       if (mounted) {
@@ -6573,6 +6575,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       ).ignore();
 
       ref.invalidate(studentsStreamProvider);
+      ref.invalidate(unifiedFinancialLedgerProvider);
 
       // Soundbox counter announcement ONLY on verified positive payment recording
       if (enableSoundbox && amount > 0) {

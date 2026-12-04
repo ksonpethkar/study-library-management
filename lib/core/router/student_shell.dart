@@ -7,6 +7,7 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
+import 'package:study_library/models/student_model.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/models/app_notification_model.dart';
@@ -139,6 +140,20 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
     // Pre-warm plans & template settings for 0ms instant tab switching
     ref.watch(plansStreamProvider);
     ref.watch(idCardTemplateStreamProvider);
+
+    // Real-time security/status fence: if Admin blocks, archives, or deletes this student,
+    // immediately route back to StudentHomeScreen where the status gate is displayed.
+    if (student != null &&
+        (student.membershipStatus == MembershipStatus.blocked ||
+            student.membershipStatus == MembershipStatus.archived ||
+            student.deletedAt != null)) {
+      final loc = GoRouterState.of(context).matchedLocation;
+      if (loc != Routes.studentHome) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) context.go(Routes.studentHome);
+        });
+      }
+    }
     final authUid = FirebaseAuth.instance.currentUser?.uid;
     final effectiveId = (student?.id != null && student!.id.isNotEmpty)
         ? student.id

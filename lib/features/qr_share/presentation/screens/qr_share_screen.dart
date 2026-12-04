@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/features/qr_share/presentation/widgets/entrance_poster_card.dart';
@@ -143,7 +144,7 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
     final library = libraryAsync.value;
     final libraryName = library?.name.isNotEmpty == true ? library!.name : 'Study Library';
-    final seatMapUrl = 'https://study-lib-mgmt-2026.web.app/seats?lib=$libraryId';
+    final seatMapUrl = '${TenantConfig.webBaseUrl}/seats?lib=$libraryId';
 
     return Scaffold(
       appBar: AppBar(

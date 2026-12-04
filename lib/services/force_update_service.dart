@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/services/notification_service.dart';
 
@@ -192,7 +193,7 @@ class ForceUpdateService extends Notifier<UpdateState> {
   static const _channel = MethodChannel('com.studylibrary.app/installer');
   static const _prefDismissedVersionKey = 'dismissed_update_version';
   static const _prefDismissedTimeKey = 'dismissed_update_time';
-  static const _metadataUrl = 'https://study-lib-mgmt-2026.web.app/update.json';
+  static const _metadataUrl = '${TenantConfig.webBaseUrl}/update.json';
 
   final FirebaseRemoteConfig _remoteConfig = FirebaseRemoteConfig.instance;
 

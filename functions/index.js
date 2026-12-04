@@ -59,6 +59,9 @@ async function performDailyMaintenanceForLibrary(libraryId, libData, now) {
 
   let libraryExpired = 0;
   let libraryGrace = 0;
+  let libraryAutoUnfrozen = 0;
+  let libraryActivatedScheduled = 0;
+  let libraryDueReminded = 0;
   let libraryRemindedT3 = 0;
   let libraryRemindedT0 = 0;
   let libraryRemindedT2 = 0;
@@ -131,6 +134,173 @@ async function performDailyMaintenanceForLibrary(libraryId, libData, now) {
 
     const seatLabel = s.seatLabel || s.seatId || '';
     const seatText = seatLabel ? `Seat #${seatLabel}` : 'your study desk';
+
+    // ── STAGE 0: Freeze Guard & Auto-Resume ───────────────────────────────
+    if (s.isFrozen === true) {
+      let freezeEnd = null;
+      const rawFreezeEnd = s.freezeEndDate;
+      if (rawFreezeEnd) {
+        if (rawFreezeEnd.toDate) freezeEnd = rawFreezeEnd.toDate();
+        else if (typeof rawFreezeEnd === 'string' || typeof rawFreezeEnd === 'number') {
+          freezeEnd = new Date(rawFreezeEnd);
+        }
+      }
+      const freezeEndMid = (freezeEnd && !isNaN(freezeEnd.getTime()))
+          ? new Date(freezeEnd.getFullYear(), freezeEnd.getMonth(), freezeEnd.getDate())
+          : null;
+
+      if (!freezeEndMid || todayMid.getTime() <= freezeEndMid.getTime()) {
+        // Actively frozen: protect from grace/expiry and skip reminders
+        continue;
+      }
+
+      // Freeze ended: auto-resume pass
+      libraryAutoUnfrozen++;
+      await queueBatchOp((b) => b.update(studentDoc.ref, {
+        isFrozen: false,
+        freezeStartDate: admin.firestore.FieldValue.delete(),
+        freezeEndDate: admin.firestore.FieldValue.delete(),
+        freezeReason: admin.firestore.FieldValue.delete(),
+        updatedAt: nowTs,
+      }));
+
+      await db.collection(`libraries/${libraryId}/notifications`).add({
+        title: '☀️ Pass Resumed — Welcome Back!',
+        body: `Hello ${s.name || 'Student'}, your study leave has ended and your pass for ${seatText} is active again.`,
+        targetRole: 'student',
+        targetUserId: s.userId || studentDoc.id,
+        type: 'pass_resumed',
+        createdAt: nowTs,
+        read: false,
+        actionRoute: '/app/student',
+      });
+
+      const unfreezeAuditRef = db.collection(`libraries/${libraryId}/audit_log`).doc();
+      await queueBatchOp((b) => b.set(unfreezeAuditRef, {
+        action: 'auto_unfreeze',
+        entityType: 'student',
+        entityId: studentDoc.id,
+        entityName: s.name || 'Student',
+        actor: 'System Automation (Cloud Cron)',
+        performedBy: 'Autonomous Daily Maintenance (00:01 AM IST)',
+        createdAt: nowTs,
+      }));
+    }
+
+    // ── STAGE 0.5: Queued Plan Auto-Activation (scheduledPlanId) ──────────
+    const scheduledPlanId = (s.scheduledPlanId || '').toString().trim();
+    if (now > planEnd && scheduledPlanId && plansMap[scheduledPlanId]) {
+      const nextPlan = plansMap[scheduledPlanId];
+      const dur = Math.max(1, Number(nextPlan.duration || 1));
+      const unit = (nextPlan.durationUnit || 'months').toString().toLowerCase();
+      const newStart = (todayMid.getTime() - planEndMid.getTime() <= 24 * 60 * 60 * 1000)
+          ? planEndMid
+          : todayMid;
+      const newEnd = new Date(newStart.getTime());
+      if (unit === 'days') {
+        newEnd.setDate(newEnd.getDate() + dur);
+      } else if (unit === 'weeks') {
+        newEnd.setDate(newEnd.getDate() + dur * 7);
+      } else {
+        const targetMonth = newEnd.getMonth() + dur;
+        const origDay = newEnd.getDate();
+        newEnd.setMonth(targetMonth);
+        if (newEnd.getDate() < origDay) newEnd.setDate(0);
+      }
+
+      libraryActivatedScheduled++;
+      const nextPlanName = s.scheduledPlanName || nextPlan.name || 'Queued Plan';
+
+      await queueBatchOp((b) => b.update(studentDoc.ref, {
+        planId: scheduledPlanId,
+        membershipStatus: 'active',
+        planStartDate: admin.firestore.Timestamp.fromDate(newStart),
+        planEndDate: admin.firestore.Timestamp.fromDate(newEnd),
+        graceEndDate: admin.firestore.FieldValue.delete(),
+        remindedStages: [],
+        scheduledPlanId: admin.firestore.FieldValue.delete(),
+        scheduledPlanName: admin.firestore.FieldValue.delete(),
+        customPlanName: admin.firestore.FieldValue.delete(),
+        customPlanFee: admin.firestore.FieldValue.delete(),
+        updatedAt: nowTs,
+      }));
+
+      await db.collection(`libraries/${libraryId}/notifications`).add({
+        title: '✅ Queued Plan Activated',
+        body: `Hello ${s.name || 'Student'}, your scheduled plan (${nextPlanName}) is now active for ${seatText}.`,
+        targetRole: 'student',
+        targetUserId: s.userId || studentDoc.id,
+        type: 'plan_activated',
+        createdAt: nowTs,
+        read: false,
+        actionRoute: '/app/student/membership',
+      });
+
+      const schedAuditRef = db.collection(`libraries/${libraryId}/audit_log`).doc();
+      await queueBatchOp((b) => b.set(schedAuditRef, {
+        action: 'scheduled_plan_activated',
+        entityType: 'student',
+        entityId: studentDoc.id,
+        entityName: s.name || 'Student',
+        actor: 'System Automation (Cloud Cron)',
+        performedBy: 'Autonomous Daily Maintenance (00:01 AM IST)',
+        createdAt: nowTs,
+        details: {
+          scheduledPlanId,
+          scheduledPlanName: nextPlanName,
+          newStartDate: newStart.toISOString(),
+          newEndDate: newEnd.toISOString(),
+        },
+      }));
+      continue;
+    }
+
+    // ── STAGE 1.5: Pending Fee Due Reminders (D+3, D+7, D+14) ─────────────
+    const pendingDue = Number(s.pendingDueBalance || 0);
+    if (allowReminders && pendingDue > 0) {
+      const rawDueSince = s.paymentDueSince || s.updatedAt || s.planStartDate;
+      let dueSinceDate = null;
+      if (rawDueSince) {
+        if (rawDueSince.toDate) dueSinceDate = rawDueSince.toDate();
+        else if (typeof rawDueSince === 'string' || typeof rawDueSince === 'number') {
+          dueSinceDate = new Date(rawDueSince);
+        }
+      }
+      if (dueSinceDate && !isNaN(dueSinceDate.getTime())) {
+        const dueSinceMid = new Date(dueSinceDate.getFullYear(), dueSinceDate.getMonth(), dueSinceDate.getDate());
+        const daysOverdue = Math.round((todayMid.getTime() - dueSinceMid.getTime()) / (1000 * 60 * 60 * 24));
+        for (const milestone of [3, 7, 14]) {
+          const stageKey = `DUE+${milestone}`;
+          if (daysOverdue >= milestone && !remindedStages.includes(stageKey)) {
+            remindedStages.push(stageKey);
+            updatedStages = true;
+            libraryDueReminded++;
+
+            const dueStr = Math.round(pendingDue).toString();
+            await db.collection(`libraries/${libraryId}/notifications`).add({
+              title: `💳 Pending Fee Reminder (₹${dueStr})`,
+              body: `Hello ${s.name || 'Student'}, you have an outstanding balance of ₹${dueStr} for ${seatText}. Please clear your dues via UPI or at the desk.`,
+              targetRole: 'student',
+              targetUserId: s.userId || studentDoc.id,
+              type: 'due_reminder',
+              stage: stageKey,
+              createdAt: nowTs,
+              read: false,
+              actionRoute: '/app/student',
+            });
+
+            if (s.phone) {
+              await dispatchExternalCommsMessage(libraryId, {
+                phone: s.phone,
+                text: `💳 *Pending Fee Reminder — ${libName}*\n\nHello *${s.name || 'Student'}*,\nAn amount of *₹${dueStr}* is pending on your account for ${seatText}. Please pay via the app or at reception.`,
+                smsText: `[${libName}] Fee reminder: Rs.${dueStr} is pending for ${seatText}. Please pay via app or desk.`,
+              });
+            }
+            break; // Send at most one due milestone per day per student
+          }
+        }
+      }
+    }
 
     // ── STAGE 1: T-3 Days Reminder ────────────────────────────────────
     if (allowReminders && daysLeft === 3 && currentStatus === 'active') {
@@ -333,11 +503,74 @@ async function performDailyMaintenanceForLibrary(libraryId, libData, now) {
   }
 
   // Update library document with last maintenance summary report
+  // ── STAGE 6: Post-Expiry Win-Back Nudges (E+7, E+30) ───────────────────
+  let libraryWinBackSent = 0;
+  if (allowReminders) {
+    try {
+      const expiredSnap = await studentsRef
+        .where('membershipStatus', '==', 'expired')
+        .get();
+      const todayMidWin = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      for (const expDoc of expiredSnap.docs) {
+        const es = expDoc.data();
+        const rawRef = es.graceEndDate || es.planEndDate || es.validTo;
+        if (!rawRef) continue;
+
+        let refDate = null;
+        if (rawRef.toDate) refDate = rawRef.toDate();
+        else if (typeof rawRef === 'string' || typeof rawRef === 'number') refDate = new Date(rawRef);
+        if (!refDate || isNaN(refDate.getTime())) continue;
+
+        const refMid = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+        const daysSinceExpired = Math.round((todayMidWin.getTime() - refMid.getTime()) / (1000 * 60 * 60 * 24));
+        const expStages = Array.isArray(es.remindedStages) ? [...es.remindedStages] : [];
+
+        for (const milestone of [7, 30]) {
+          const winKey = `WINBACK+${milestone}`;
+          if (daysSinceExpired >= milestone && daysSinceExpired < milestone + 2 && !expStages.includes(winKey)) {
+            expStages.push(winKey);
+            libraryWinBackSent++;
+
+            await db.collection(`libraries/${libraryId}/notifications`).add({
+              title: '📚 We Miss You at the Study Hall!',
+              body: `Hello ${es.name || 'Student'}, ready to resume your prep? Desks are open at ${libName}—rejoin in 1 tap without re-registering.`,
+              targetRole: 'student',
+              targetUserId: es.userId || expDoc.id,
+              type: 'winback_reminder',
+              stage: winKey,
+              createdAt: nowTs,
+              read: false,
+              actionRoute: '/app/student/renew',
+            });
+
+            if (es.phone) {
+              await dispatchExternalCommsMessage(libraryId, {
+                phone: es.phone,
+                text: `📚 *Ready to Resume Your Prep? — ${libName}*\n\nHello *${es.name || 'Student'}*,\nYour profile is saved—pick a fresh desk and rejoin anytime in 1 tap from the app!`,
+                smsText: `[${libName}] Ready to resume your prep? Pick a desk and rejoin anytime in 1 tap from the app.`,
+              });
+            }
+
+            await expDoc.ref.update({ remindedStages: expStages }).catch(() => {});
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      logger.warn(`Win-back stage error for ${libraryId}:`, e);
+    }
+  }
+
   const report = {
     runAt: now.toISOString(),
     totalChecked: studentsSnap.size,
     totalGrace: libraryGrace,
     totalExpired: libraryExpired,
+    totalAutoUnfrozen: libraryAutoUnfrozen,
+    totalActivatedScheduled: libraryActivatedScheduled,
+    totalDueReminded: libraryDueReminded,
+    totalWinBackSent: libraryWinBackSent,
     totalRemindedT3: libraryRemindedT3,
     totalRemindedT0: libraryRemindedT0,
     totalRemindedT2: libraryRemindedT2,
@@ -673,6 +906,74 @@ exports.hourlyWaitingListCascadeCheck = onSchedule(
         const libraryId = libraryDoc.id;
         const commsRules = await getLibraryCommsRules(libraryId);
         const allowCascade = commsRules.allNotifications !== false && commsRules.waitlistCascade !== false;
+
+        // Pending Request SLA Nudges (>4h pending during 8AM-10PM IST) & Stale Desk-Payment Auto-Expiry (>48h)
+        try {
+          const istHour = (new Date(nowMs + 330 * 60 * 1000)).getUTCHours();
+          const isBusinessHours = istHour >= 8 && istHour <= 22;
+          const pendingReqsSnap = await db
+            .collection(`libraries/${libraryId}/requests`)
+            .where('status', 'in', ['pending', 'desk_payment_pending'])
+            .get();
+
+          for (const reqDoc of pendingReqsSnap.docs) {
+            const reqData = reqDoc.data() || {};
+            const createdRaw = reqData.createdAt;
+            let createdMs = null;
+            if (createdRaw?.toMillis) createdMs = createdRaw.toMillis();
+            else if (createdRaw?.toDate) createdMs = createdRaw.toDate().getTime();
+            else if (typeof createdRaw === 'string' || typeof createdRaw === 'number') {
+              const p = new Date(createdRaw);
+              if (!isNaN(p.getTime())) createdMs = p.getTime();
+            }
+            if (!createdMs) continue;
+
+            const ageHours = (nowMs - createdMs) / (1000 * 60 * 60);
+            const reqStatus = (reqData.status || '').toString().toLowerCase();
+
+            if (reqStatus === 'pending' && isBusinessHours && ageHours >= 4 && reqData.slaNudged !== true) {
+              await reqDoc.ref.update({ slaNudged: true, slaNudgedAt: now }).catch(() => {});
+              await db.collection(`libraries/${libraryId}/notifications`).add({
+                title: '⏳ Pending Request Awaiting Review (>4h)',
+                body: `${reqData.studentName || 'A student'} has a ${reqData.type || 'registration'} request waiting for ${Math.floor(ageHours)}h.`,
+                targetRole: 'admin',
+                type: 'request_sla_nudge',
+                createdAt: now,
+                read: false,
+                actionRoute: '/app/admin/requests',
+              }).catch(() => {});
+            } else if (reqStatus === 'desk_payment_pending' && ageHours >= 48) {
+              await reqDoc.ref.update({
+                status: 'expired',
+                expiredReason: 'Desk payment window (48h) elapsed',
+                updatedAt: now,
+              }).catch(() => {});
+
+              if (reqData.userId || reqData.studentId) {
+                await db.collection(`libraries/${libraryId}/notifications`).add({
+                  title: '⏰ Desk Payment Hold Expired',
+                  body: 'Your 48-hour desk payment window has elapsed. Please submit a new request when ready.',
+                  targetRole: 'student',
+                  targetUserId: reqData.userId || reqData.studentId,
+                  type: 'request_expired',
+                  createdAt: now,
+                  read: false,
+                  actionRoute: '/app/student',
+                }).catch(() => {});
+              }
+
+              await db.collection(`libraries/${libraryId}/audit_log`).add({
+                action: 'request_sla_expired',
+                entityType: 'request',
+                entityId: reqDoc.id,
+                actor: 'System Automation (Cloud Cron)',
+                createdAt: now,
+              }).catch(() => {});
+            }
+          }
+        } catch (slaErr) {
+          logger.warn(`Request SLA check error for ${libraryId}:`, slaErr);
+        }
         const sectionsSnap = await db.collection(`libraries/${libraryId}/sections`).get();
 
         for (const secDoc of sectionsSnap.docs) {
@@ -1384,6 +1685,103 @@ exports.revokeAllOtherSessions = onCall(
     } catch (err) {
       logger.error(`Error in revokeAllOtherSessions for ${uid}:`, err);
       throw new HttpsError('internal', err.message);
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FUNCTION 9: Event-Driven Instant Waitlist Promotion (onSeatAvailable)
+// Fires the instant a seat transitions to 'available' so the #1 waiting-list
+// candidate is offered the seat in <2s instead of waiting for the hourly cron.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.onSeatAvailable = onDocumentUpdated(
+  { document: 'libraries/{libraryId}/sections/{sectionId}/seats/{seatId}', region: 'us-central1' },
+  async (event) => {
+    const before = event.data?.before?.data();
+    const after = event.data?.after?.data();
+    if (!before || !after) return;
+
+    const beforeStatus = (before.status || '').toString().toLowerCase();
+    const afterStatus = (after.status || '').toString().toLowerCase();
+    if (beforeStatus === 'available' || afterStatus !== 'available') return;
+
+    const { libraryId, sectionId, seatId } = event.params;
+    try {
+      const commsRules = await getLibraryCommsRules(libraryId);
+      const allowCascade = commsRules.allNotifications !== false && commsRules.waitlistCascade !== false;
+      if (!allowCascade) return;
+
+      const libDoc = await db.collection('libraries').doc(libraryId).get();
+      const libName = libDoc.data()?.name || 'Cozy Corner Centre';
+      const seatLabel = after.label || seatId;
+
+      await triggerWaitlistHoldForFreedSeat(libraryId, sectionId, seatId, seatLabel, libName);
+    } catch (err) {
+      logger.warn(`onSeatAvailable waitlist trigger failed for ${libraryId}/${seatId}:`, err);
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FUNCTION 10: Nightly Cloud Backup Cron (02:00 AM IST) with 30-Day Retention
+// Writes a daily snapshot summary & counts to libraries/{id}/daily_backups/{YYYY-MM-DD}
+// and prunes snapshots older than 30 days.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.scheduledCloudBackup = onSchedule(
+  { schedule: '0 2 * * *', timeZone: 'Asia/Kolkata', region: 'us-central1' },
+  async () => {
+    logger.info('Running nightly scheduledCloudBackup (02:00 AM IST)');
+    const now = new Date();
+    const istNow = new Date(now.getTime() + 330 * 60 * 1000);
+    const dateKey = istNow.toISOString().slice(0, 10);
+    const cutoffDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const collectionsToSnap = [
+      'students',
+      'sections',
+      'plans',
+      'payments',
+      'receipts',
+      'settings',
+      'waiting_list',
+      'requests',
+    ];
+
+    try {
+      const librariesSnap = await db.collection('libraries').get();
+      for (const libDoc of librariesSnap.docs) {
+        const libraryId = libDoc.id;
+        const counts = {};
+        const payload = {};
+
+        for (const col of collectionsToSnap) {
+          const snap = await db.collection(`libraries/${libraryId}/${col}`).get();
+          counts[col] = snap.size;
+          payload[col] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        }
+
+        const backupRef = db.collection(`libraries/${libraryId}/daily_backups`).doc(dateKey);
+        await backupRef.set({
+          dateKey,
+          createdAt: admin.firestore.Timestamp.fromDate(now),
+          source: 'cloud_cron_0200_ist',
+          counts,
+          snapshotJson: JSON.stringify(payload).slice(0, 900000),
+        }, { merge: true });
+
+        // 30-day rolling retention cleanup
+        const oldSnap = await db
+          .collection(`libraries/${libraryId}/daily_backups`)
+          .where('createdAt', '<', admin.firestore.Timestamp.fromDate(cutoffDate))
+          .get();
+        for (const oldDoc of oldSnap.docs) {
+          await oldDoc.ref.delete().catch(() => {});
+        }
+      }
+      logger.info(`scheduledCloudBackup completed for ${dateKey}`);
+    } catch (err) {
+      logger.error('scheduledCloudBackup failed:', err);
+      throw err;
     }
   }
 );

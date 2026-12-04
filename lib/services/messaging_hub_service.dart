@@ -64,6 +64,11 @@ class MessagingConfig {
     );
   }
 
+  /// Whether an automated background WhatsApp channel (Meta Cloud API or Local Bridge) is configured.
+  bool get hasAutomatedWhatsApp =>
+      (metaWhatsAppEnabled && metaPhoneNumberId.isNotEmpty && metaAccessToken.isNotEmpty) ||
+      (localBridgeEnabled && localBridgeUrl.isNotEmpty);
+
   Map<String, dynamic> toMap() => {
     'smsEnabled': smsEnabled,
     'telegramEnabled': telegramEnabled,
@@ -299,6 +304,42 @@ class MessagingHubService {
     }
 
     return results;
+  }
+
+  /// Sends a direct background WhatsApp message using the configured automated
+  /// channel (Meta Cloud API first, then Local Desk PC WhatsApp Bridge).
+  /// Returns `(sent: true, channel: '...')` on success or `(sent: false, channel: 'none')` on failure.
+  Future<({bool sent, String channel})> sendDirectWhatsAppMessage({
+    required MessagingConfig config,
+    required String phone,
+    required String message,
+  }) async {
+    if (phone.trim().isEmpty || message.trim().isEmpty) {
+      return (sent: false, channel: 'none');
+    }
+
+    if (config.metaWhatsAppEnabled &&
+        config.metaPhoneNumberId.isNotEmpty &&
+        config.metaAccessToken.isNotEmpty) {
+      final ok = await _metaWhatsApp.sendMetaWhatsAppMessage(
+        phoneNumberId: config.metaPhoneNumberId,
+        accessToken: config.metaAccessToken,
+        toPhone: phone,
+        message: message,
+      );
+      if (ok) return (sent: true, channel: 'Meta Cloud API');
+    }
+
+    if (config.localBridgeEnabled && config.localBridgeUrl.isNotEmpty) {
+      final ok = await _bridge.sendMessage(
+        bridgeUrl: config.localBridgeUrl,
+        phone: phone,
+        message: message,
+      );
+      if (ok) return (sent: true, channel: 'Local Bridge');
+    }
+
+    return (sent: false, channel: 'none');
   }
 }
 

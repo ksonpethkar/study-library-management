@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -56,7 +57,7 @@ class ReceiptActionSheet extends StatelessWidget {
   String get _receiptUrl {
     final id = receipt.id.trim();
     if (id.isEmpty) return '';
-    return 'https://study-lib-mgmt-2026.web.app/app/admin/receipts/$id';
+    return '${TenantConfig.webBaseUrl}/app/admin/receipts/$id';
   }
 
   String _buildFormattedShareText() {

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/router/app_router.dart';
 
@@ -193,14 +194,14 @@ class ReleaseVersionEntry {
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.72+4089';
+  static const String currentVersionIdentifier = '1.5.73+4090';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';
   static const String _keyCachedStudentFeatures = 'cached_whats_new_student_features';
   static const String _keyCachedChangelog = 'cached_whats_new_changelog_v2';
   static const String _keyCachedBuildNumber = 'cached_whats_new_build_number';
-  static const String _updateJsonUrl = 'https://study-lib-mgmt-2026.web.app/update.json';
+  static const String _updateJsonUrl = '${TenantConfig.webBaseUrl}/update.json';
 
   static bool _isShowingDialog = false;
   static List<ReleaseVersionEntry>? _memoryCachedChangelog;

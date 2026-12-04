@@ -98,12 +98,14 @@ class MembershipAutomationService {
         // Use default if settings not found
       }
 
-      // Query catalog plans to load plan-level gracePeriodDays (Recommendation 1: Single Source of Truth)
+      // Query catalog plans to load plan-level gracePeriodDays & duration (Single Source of Truth)
       final planGraceDays = <String, int>{};
+      final plansData = <String, Map<String, dynamic>>{};
       try {
         final plansSnap = await libRef.collection('plans').get();
         for (final pDoc in plansSnap.docs) {
           final pData = pDoc.data();
+          plansData[pDoc.id] = pData;
           final gDays = (pData['gracePeriodDays'] as num?)?.toInt();
           if (gDays != null) planGraceDays[pDoc.id] = gDays;
         }
@@ -200,6 +202,120 @@ class MembershipAutomationService {
         final planEndMid = DateTime(planEnd.year, planEnd.month, planEnd.day);
         final daysLeft = planEndMid.difference(todayMid).inDays;
 
+        // Stage 0: Freeze Guard & Auto-Resume
+        if (studentData['isFrozen'] == true) {
+          DateTime? freezeEnd;
+          final rawFreezeEnd = studentData['freezeEndDate'];
+          if (rawFreezeEnd is Timestamp) {
+            freezeEnd = rawFreezeEnd.toDate();
+          } else if (rawFreezeEnd is String) {
+            freezeEnd = DateTime.tryParse(rawFreezeEnd);
+          } else if (rawFreezeEnd is int) {
+            freezeEnd = DateTime.fromMillisecondsSinceEpoch(rawFreezeEnd);
+          }
+          final freezeEndMid = freezeEnd != null
+              ? DateTime(freezeEnd.year, freezeEnd.month, freezeEnd.day)
+              : null;
+
+          if (freezeEndMid == null || !todayMid.isAfter(freezeEndMid)) {
+            // Actively frozen: protect from grace/expiry and skip reminders
+            continue;
+          }
+
+          // Freeze ended: auto-resume pass
+          queueOp((b) => b.update(doc.reference, {
+            'isFrozen': false,
+            'freezeStartDate': FieldValue.delete(),
+            'freezeEndDate': FieldValue.delete(),
+            'freezeReason': FieldValue.delete(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }));
+
+          libRef.collection('notifications').add({
+            'title': '☀️ Pass Resumed — Welcome Back!',
+            'body': 'Hello $studentName, your study leave has ended and your pass for $seatText is active again.',
+            'targetRole': 'student',
+            'targetUserId': studentUserId,
+            'type': 'pass_resumed',
+            'actionRoute': '/student',
+            'read': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+          final unfreezeAuditRef = libRef.collection('audit_log').doc();
+          queueOp((b) => b.set(unfreezeAuditRef, {
+            'action': 'auto_unfreeze',
+            'entityType': 'student',
+            'entityId': doc.id,
+            'userId': 'system_automation',
+            'timestamp': FieldValue.serverTimestamp(),
+            'details': {'studentName': studentName},
+          }));
+        }
+
+        // Stage 0.5: Queued Plan Auto-Activation (scheduledPlanId)
+        final scheduledPlanId = (studentData['scheduledPlanId'] ?? '').toString().trim();
+        if (todayMid.isAfter(planEndMid) &&
+            scheduledPlanId.isNotEmpty &&
+            plansData.containsKey(scheduledPlanId)) {
+          final nextPlan = plansData[scheduledPlanId]!;
+          final dur = ((nextPlan['duration'] as num?)?.toInt() ?? 1).clamp(1, 3650);
+          final unit = (nextPlan['durationUnit'] ?? 'months').toString().toLowerCase();
+          final newStart = todayMid.difference(planEndMid).inDays <= 1 ? planEndMid : todayMid;
+          final DateTime newEnd;
+          if (unit == 'days') {
+            newEnd = newStart.add(Duration(days: dur));
+          } else if (unit == 'weeks') {
+            newEnd = newStart.add(Duration(days: dur * 7));
+          } else {
+            final targetMonth = newStart.month + dur;
+            final lastDayOfTargetMonth = DateTime(newStart.year, targetMonth + 1, 0).day;
+            final clampedDay = newStart.day > lastDayOfTargetMonth ? lastDayOfTargetMonth : newStart.day;
+            newEnd = DateTime(newStart.year, targetMonth, clampedDay);
+          }
+
+          final nextPlanName = (studentData['scheduledPlanName'] ?? nextPlan['name'] ?? 'Queued Plan').toString();
+          queueOp((b) => b.update(doc.reference, {
+            'planId': scheduledPlanId,
+            'membershipStatus': MembershipStatus.active.name,
+            'planStartDate': Timestamp.fromDate(newStart),
+            'planEndDate': Timestamp.fromDate(newEnd),
+            'graceEndDate': FieldValue.delete(),
+            'remindedStages': <String>[],
+            'scheduledPlanId': FieldValue.delete(),
+            'scheduledPlanName': FieldValue.delete(),
+            'customPlanName': FieldValue.delete(),
+            'customPlanFee': FieldValue.delete(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }));
+
+          libRef.collection('notifications').add({
+            'title': '✅ Queued Plan Activated',
+            'body': 'Hello $studentName, your scheduled plan ($nextPlanName) is now active for $seatText until ${DateFormat('dd MMM yyyy').format(newEnd)}.',
+            'targetRole': 'student',
+            'targetUserId': studentUserId,
+            'type': 'plan_activated',
+            'actionRoute': '/student/membership',
+            'read': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+
+          final schedAuditRef = libRef.collection('audit_log').doc();
+          queueOp((b) => b.set(schedAuditRef, {
+            'action': 'scheduled_plan_activated',
+            'entityType': 'student',
+            'entityId': doc.id,
+            'userId': 'system_automation',
+            'timestamp': FieldValue.serverTimestamp(),
+            'details': {
+              'studentName': studentName,
+              'scheduledPlanId': scheduledPlanId,
+              'scheduledPlanName': nextPlanName,
+            },
+          }));
+          continue;
+        }
+
         // Stage 1: T-3 Days (Upcoming Expiry Reminder)
         if (daysLeft == 3 && currentStatus == MembershipStatus.active.name) {
           if (!remindedStages.contains('T-3')) {
@@ -215,6 +331,46 @@ class MembershipAutomationService {
               'read': false,
               'createdAt': FieldValue.serverTimestamp(),
             });
+          }
+        }
+
+        // Stage 1.5: Pending Fee Due Reminders (D+3, D+7, D+14)
+        final pendingDue = (studentData['pendingDueBalance'] as num?)?.toDouble() ?? 0.0;
+        if (pendingDue > 0) {
+          final rawDueSince = studentData['paymentDueSince'] ??
+              studentData['updatedAt'] ??
+              studentData['planStartDate'];
+          DateTime? dueSince;
+          if (rawDueSince is Timestamp) {
+            dueSince = rawDueSince.toDate();
+          } else if (rawDueSince is String) {
+            dueSince = DateTime.tryParse(rawDueSince);
+          } else if (rawDueSince is int) {
+            dueSince = DateTime.fromMillisecondsSinceEpoch(rawDueSince);
+          }
+          if (dueSince != null) {
+            final dueSinceMid = DateTime(dueSince.year, dueSince.month, dueSince.day);
+            final daysOverdue = todayMid.difference(dueSinceMid).inDays;
+            for (final milestone in const [3, 7, 14]) {
+              final stageKey = 'DUE+$milestone';
+              if (daysOverdue >= milestone && !remindedStages.contains(stageKey)) {
+                remindedStages.add(stageKey);
+                updatedStages = true;
+                final dueStr = pendingDue.round().toString();
+                libRef.collection('notifications').add({
+                  'title': '💳 Pending Fee Reminder (₹$dueStr)',
+                  'body': 'Hello $studentName, you have an outstanding balance of ₹$dueStr for $seatText. Please clear your dues via UPI or at the desk.',
+                  'targetRole': 'student',
+                  'targetUserId': studentUserId,
+                  'type': 'due_reminder',
+                  'stage': stageKey,
+                  'actionRoute': '/student',
+                  'read': false,
+                  'createdAt': FieldValue.serverTimestamp(),
+                });
+                break;
+              }
+            }
           }
         }
 
@@ -482,6 +638,118 @@ class MembershipAutomationService {
         await WaitingListPromotionService().checkAndCascadeExpiredHolds(libraryId);
       } catch (e) {
         if (kDebugMode) debugPrint('Expired waiting list hold cascade check error: $e');
+      }
+
+      // Stage 6 (Spark-Tier Mirror): Post-Expiry Win-Back Nudges (E+7, E+30)
+      try {
+        final todayMidWin = DateTime(now.year, now.month, now.day);
+        final expiredSnap = await libRef
+            .collection('students')
+            .where('membershipStatus', isEqualTo: MembershipStatus.expired.name)
+            .get();
+        for (final expDoc in expiredSnap.docs) {
+          final es = expDoc.data();
+          final rawRef = es['graceEndDate'] ?? es['planEndDate'];
+          DateTime? refDate;
+          if (rawRef is Timestamp) {
+            refDate = rawRef.toDate();
+          } else if (rawRef is String) {
+            refDate = DateTime.tryParse(rawRef);
+          } else if (rawRef is int) {
+            refDate = DateTime.fromMillisecondsSinceEpoch(rawRef);
+          }
+          if (refDate == null) continue;
+          final refMid = DateTime(refDate.year, refDate.month, refDate.day);
+          final daysSinceExpired = todayMidWin.difference(refMid).inDays;
+          final expStages = List<String>.from(es['remindedStages'] as List<dynamic>? ?? []);
+          for (final milestone in const [7, 30]) {
+            final winKey = 'WINBACK+$milestone';
+            if (daysSinceExpired >= milestone &&
+                daysSinceExpired < milestone + 2 &&
+                !expStages.contains(winKey)) {
+              expStages.add(winKey);
+              final expName = (es['name'] ?? 'Student').toString();
+              final expUid = (es['userId'] ?? expDoc.id).toString();
+              await libRef.collection('notifications').add({
+                'title': '📚 We Miss You at the Study Hall!',
+                'body': 'Hello $expName, ready to resume your prep? Desks are open—rejoin in 1 tap without re-registering.',
+                'targetRole': 'student',
+                'targetUserId': expUid,
+                'type': 'winback_reminder',
+                'stage': winKey,
+                'actionRoute': '/student/renew',
+                'read': false,
+                'createdAt': FieldValue.serverTimestamp(),
+              });
+              await expDoc.reference.update({'remindedStages': expStages});
+              break;
+            }
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('Spark-tier win-back check error: $e');
+      }
+
+      // Request SLA Check (Spark-Tier Mirror): >4h pending nudge & >48h desk_payment_pending expiry
+      try {
+        final isBusinessHours = now.hour >= 8 && now.hour <= 22;
+        final pendingReqsSnap = await libRef
+            .collection('requests')
+            .where('status', whereIn: ['pending', 'desk_payment_pending'])
+            .get();
+        for (final reqDoc in pendingReqsSnap.docs) {
+          final reqData = reqDoc.data();
+          final createdRaw = reqData['createdAt'];
+          DateTime? createdAt;
+          if (createdRaw is Timestamp) {
+            createdAt = createdRaw.toDate();
+          } else if (createdRaw is String) {
+            createdAt = DateTime.tryParse(createdRaw);
+          }
+          if (createdAt == null) continue;
+          final ageHours = now.difference(createdAt).inMinutes / 60.0;
+          final reqStatus = (reqData['status'] ?? '').toString().toLowerCase();
+
+          if (reqStatus == 'pending' &&
+              isBusinessHours &&
+              ageHours >= 4 &&
+              reqData['slaNudged'] != true) {
+            await reqDoc.reference.update({
+              'slaNudged': true,
+              'slaNudgedAt': FieldValue.serverTimestamp(),
+            });
+            await libRef.collection('notifications').add({
+              'title': '⏳ Pending Request Awaiting Review (>4h)',
+              'body': '${reqData['studentName'] ?? 'A student'} has a ${reqData['type'] ?? 'registration'} request waiting for ${ageHours.floor()}h.',
+              'targetRole': 'admin',
+              'type': 'request_sla_nudge',
+              'actionRoute': '/admin/requests',
+              'read': false,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+          } else if (reqStatus == 'desk_payment_pending' && ageHours >= 48) {
+            await reqDoc.reference.update({
+              'status': 'expired',
+              'expiredReason': 'Desk payment window (48h) elapsed',
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+            final targetUid = (reqData['userId'] ?? reqData['studentId'] ?? '').toString();
+            if (targetUid.isNotEmpty) {
+              await libRef.collection('notifications').add({
+                'title': '⏰ Desk Payment Hold Expired',
+                'body': 'Your 48-hour desk payment window has elapsed. Please submit a new request when ready.',
+                'targetRole': 'student',
+                'targetUserId': targetUid,
+                'type': 'request_expired',
+                'actionRoute': '/student',
+                'read': false,
+                'createdAt': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('Spark-tier request SLA check error: $e');
       }
 
       return AutomationResult(
