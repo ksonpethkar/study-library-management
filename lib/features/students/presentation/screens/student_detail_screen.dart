@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/services/biometric_service.dart';
@@ -3580,7 +3581,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                 'newPlan': targetPlan.displayName,
                                 'amount': effectiveAmount,
                                 if (walletApplied > 0) 'walletApplied': walletApplied,
-                                if (receiptNumber != null) 'receiptNumber': receiptNumber,
+                                'receiptNumber': ?receiptNumber,
                               },
                             ).ignore();
 
@@ -9563,7 +9564,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       ? SeatHelper.formatSeatLabel(seatId: s.seatId)
                       : 'फ्लेक्सिबल (General Shift)';
                   final rUrl = (payment.receiptId != null && payment.receiptId!.isNotEmpty)
-                      ? 'https://study-lib-mgmt-2026.web.app/app/admin/receipts/${payment.receiptId}'
+                      ? '${TenantConfig.webBaseUrl}/app/admin/receipts/${payment.receiptId}'
                       : '';
                   final fromStr = s.planStartDate != null ? DateFormat('dd MMM yyyy').format(s.planStartDate!) : null;
                   final toStr = s.planEndDate != null ? DateFormat('dd MMM yyyy').format(s.planEndDate!) : null;

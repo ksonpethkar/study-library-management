@@ -57,6 +57,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   String? _occupyingStudentName;
   String? _occupyingStudentId;
   bool _isRequestedSeatHeldByOther = false;
+  bool _isRequestedSeatHoldExpired = false;
   String? _holdingCandidateName;
   String? _holdingCandidateId;
   List<String> _competingApplicantNames = const [];
@@ -103,6 +104,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     String? occupantId,
     String? occupantName,
     bool isHeldByOther,
+    bool isHoldExpired,
     String? holderId,
     String? holderName,
     List<String> competingNames,
@@ -117,6 +119,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         occupantId: null,
         occupantName: null,
         isHeldByOther: false,
+        isHoldExpired: false,
         holderId: null,
         holderName: null,
         competingNames: const <String>[],
@@ -143,6 +146,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         occupantId: null,
         occupantName: null,
         isHeldByOther: false,
+        isHoldExpired: false,
         holderId: null,
         holderName: null,
         competingNames: const <String>[],
@@ -153,6 +157,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     String? occupantId;
     String? occupantName;
     bool isHeldByOther = false;
+    bool isHoldExpired = false;
     String? holderId;
     String? holderName;
     final List<String> competingNames = [];
@@ -224,6 +229,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               holderId = rawHolder.isNotEmpty ? rawHolder : null;
               holderName = seatModel.reservedCandidateName ?? 'Another Applicant';
             }
+          } else if (seatModel.effectiveStatus == SeatStatus.available) {
+            isHoldExpired = true;
           }
         }
       }
@@ -296,6 +303,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       occupantId: occupantId,
       occupantName: occupantName,
       isHeldByOther: isHeldByOther,
+      isHoldExpired: isHoldExpired,
       holderId: holderId,
       holderName: holderName,
       competingNames: competingNames,
@@ -415,6 +423,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           _occupyingStudentName = conflict.occupantName;
           _occupyingStudentId = conflict.occupantId;
           _isRequestedSeatHeldByOther = conflict.isHeldByOther;
+          _isRequestedSeatHoldExpired = conflict.isHoldExpired;
           _holdingCandidateName = conflict.holderName;
           _holdingCandidateId = conflict.holderId;
           _competingApplicantNames = conflict.competingNames;
@@ -496,6 +505,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         _occupyingStudentId = conflict.occupantId;
         _occupyingStudentName = conflict.occupantName;
         _isRequestedSeatHeldByOther = conflict.isHeldByOther;
+        _isRequestedSeatHoldExpired = conflict.isHoldExpired;
         _holdingCandidateId = conflict.holderId;
         _holdingCandidateName = conflict.holderName;
         _competingApplicantNames = conflict.competingNames;
@@ -528,6 +538,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       _occupyingStudentId = liveConflict.occupantId;
       _occupyingStudentName = liveConflict.occupantName;
       _isRequestedSeatHeldByOther = liveConflict.isHeldByOther;
+      _isRequestedSeatHoldExpired = liveConflict.isHoldExpired;
       _holdingCandidateId = liveConflict.holderId;
       _holdingCandidateName = liveConflict.holderName;
       _competingApplicantNames = liveConflict.competingNames;
@@ -3377,6 +3388,45 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ],
                   ),
                 )
+              else if (!isApproved && !isRejected && _isRequestedSeatHoldExpired)
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.amber.shade400),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.timer_off_outlined, size: 16, color: Colors.amber.shade900),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Hold Expired — Re-Hold Seat: 24h registration hold expired; this desk is currently unheld.',
+                              style: TextStyle(fontSize: 12, color: Colors.amber.shade900, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _isProcessing ? null : () => _reHoldRequestedSeat(data, studentData),
+                        icon: const Icon(Icons.lock_clock_rounded, size: 15),
+                        label: const Text('Re-Hold Seat (24h)'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.amber.shade900,
+                          side: BorderSide(color: Colors.amber.shade600),
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               else
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -3830,6 +3880,48 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     } catch (e) {
       if (mounted) {
         AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'request');
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _reHoldRequestedSeat(Map<String, dynamic> data, Map<String, dynamic> studentData) async {
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    final target = _extractTargetDesk(data);
+    final seatId = target.seatId;
+    final sectionId = target.sectionId;
+    if (libraryId.isEmpty || seatId == null || seatId.isEmpty || sectionId == null || sectionId.isEmpty) {
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+    try {
+      final candidateId = target.applicantUid.isNotEmpty
+          ? target.applicantUid
+          : (target.studentId.isNotEmpty ? target.studentId : widget.requestId);
+      final candidateName = (studentData['name'] ?? data['studentName'] ?? 'Applicant').toString().trim();
+      await ref.read(seatRepositoryProvider).softLockSeat(
+        libraryId: libraryId,
+        sectionId: sectionId,
+        seatId: seatId,
+        candidateId: candidateId,
+        candidateName: candidateName.isNotEmpty ? candidateName : 'Applicant',
+        duration: const Duration(hours: 24),
+      );
+      if (mounted) {
+        setState(() => _isRequestedSeatHoldExpired = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('24h desk hold re-acquired successfully!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -4890,12 +4982,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       'planEndDate': Timestamp.fromDate(editEndDate),
                       'cycleStartDate': editStartDate.toIso8601String(),
                       'cycleEndDate': editEndDate.toIso8601String(),
-                      if (parsedAmount != null) 'amount': parsedAmount,
+                      'amount': ?parsedAmount,
                       if (parsedDiscount > 0) 'discountAmount': parsedDiscount,
                       'paymentMethod': selectedPaymentMethod,
-                      if (editSeatId != null) 'requestedSeatId': editSeatId,
+                      'requestedSeatId': ?editSeatId,
                       'requestedSeatLabel': editSeatLabel,
-                      if (editSectionId != null) 'requestedSectionId': editSectionId,
+                      'requestedSectionId': ?editSectionId,
                       ...currentPhotoUrl != null ? {'photoUrl': currentPhotoUrl} : {},
                       ...currentFrontUrl != null ? {'govIdImageUrl': currentFrontUrl} : {},
                       ...currentBackUrl != null ? {'govIdBackImageUrl': currentBackUrl} : {},

@@ -583,6 +583,7 @@ class FeedbackListScreen extends ConsumerWidget {
         ? SeatHelper.formatDeskLabel(seatId: feedback.seatNumber, rawLabel: feedback.seatNumber)
         : '';
     final seatText = deskFormatted.isNotEmpty ? ' ($deskFormatted)' : '';
+    if (!context.mounted) return;
     final libName = ProviderScope.containerOf(context, listen: false).read(currentLibraryProvider).value?.name;
     final adminSignOff = (libName != null && libName.trim().isNotEmpty) ? '${libName.trim()} Admin' : 'Library Admin';
     final message = 'Hello $studentName$seatText,\n\n'

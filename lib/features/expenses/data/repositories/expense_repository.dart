@@ -143,7 +143,7 @@ class ExpenseRepository {
           'Deleted expense "$title"${amount != null ? " (₹${amount.toStringAsFixed(0)})" : ""}',
       details: {
         'title': title,
-        if (amount != null) 'amount': amount,
+        'amount': ?amount,
       },
     ).ignore();
   }

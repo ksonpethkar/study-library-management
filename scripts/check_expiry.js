@@ -424,6 +424,7 @@ async function runExpiryCheck() {
           return clean || seatId;
         };
 
+        const occupiedSeatsToCheck = [];
         for (const secDoc of auditSectionsSnap.docs) {
           const allSeatsSnap = await secDoc.ref.collection('seats').get();
           for (const seatDoc of allSeatsSnap.docs) {
@@ -433,14 +434,7 @@ async function runExpiryCheck() {
               seatLabelByKey.set(`${secDoc.id}:${seatDoc.id}`, label);
             }
             if ((seat.status || '').toLowerCase() === 'occupied') {
-              const occId = (seat.studentId || '').toString().trim();
-              const occStudent = occId ? studentMap.get(occId) : null;
-              // Checked after studentMap is populated below if needed
-              seat._secId = secDoc.id;
-              seat._docId = seatDoc.id;
-              if (!seatLabelByKey.has(`${secDoc.id}:${seatDoc.id}`)) {
-                seatLabelByKey.set(`${secDoc.id}:${seatDoc.id}`, formatHumanSeatLabel(seatDoc.id, secDoc.id, ''));
-              }
+              occupiedSeatsToCheck.push({ secId: secDoc.id, seatId: seatDoc.id, seat });
             }
           }
         }
@@ -466,17 +460,13 @@ async function runExpiryCheck() {
           }
         }
 
-        for (const secDoc of auditSectionsSnap.docs) {
-          const seatsSnap = await secDoc.ref.collection('seats').where('status', '==', 'occupied').get();
-          for (const seatDoc of seatsSnap.docs) {
-            const seat = seatDoc.data() || {};
-            const occId = (seat.studentId || '').toString().trim();
-            const occStudent = occId ? studentMap.get(occId) : null;
-            const occStatus = occStudent ? (occStudent.membershipStatus || '').toLowerCase() : '';
-            if (!occId || !occStudent || (occStatus !== 'active' && occStatus !== 'grace')) {
-              const label = formatHumanSeatLabel(seatDoc.id, secDoc.id, seat.label || seat.seatNumber || '');
-              discrepancies.push(`Orphaned occupied Seat #${label}`);
-            }
+        for (const item of occupiedSeatsToCheck) {
+          const occId = (item.seat.studentId || '').toString().trim();
+          const occStudent = occId ? studentMap.get(occId) : null;
+          const occStatus = occStudent ? (occStudent.membershipStatus || '').toLowerCase() : '';
+          if (!occId || !occStudent || (occStatus !== 'active' && occStatus !== 'grace')) {
+            const label = formatHumanSeatLabel(item.seatId, item.secId, item.seat.label || item.seat.seatNumber || '');
+            discrepancies.push(`Orphaned occupied Seat #${label}`);
           }
         }
 
