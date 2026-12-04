@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
@@ -860,7 +861,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                 controller: _wifiSsidController,
                 decoration: const InputDecoration(
                   labelText: 'Wi-Fi Network Name (SSID)',
-                  hintText: 'e.g. CozyCorner_5G',
+                  hintText: 'e.g. Library_5G',
                   prefixIcon: Icon(Icons.network_wifi_rounded),
                   isDense: true,
                   filled: true,
@@ -870,7 +871,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                 controller: _wifiPasswordController,
                 decoration: const InputDecoration(
                   labelText: 'Wi-Fi Password',
-                  hintText: 'e.g. Study@Cozy2026',
+                  hintText: 'e.g. Study@2026',
                   prefixIcon: Icon(Icons.password_rounded),
                   isDense: true,
                   filled: true,
@@ -1497,7 +1498,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
               controller: _gstLegalNameController,
               decoration: const InputDecoration(
                 labelText: 'Registered Entity / Legal Trade Name',
-                hintText: 'e.g. Cozy Corner Educational LLP',
+                hintText: 'e.g. Apex Study Centre LLP',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.corporate_fare_rounded),
                 helperText: 'Printed on official tax invoices',
@@ -1686,7 +1687,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              _nameController.text.isNotEmpty ? _nameController.text : 'The Cozy Corner Study Centre',
+                              _nameController.text.isNotEmpty ? _nameController.text : AppConstants.appName,
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                             ),
@@ -1752,7 +1753,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                             controller: _nameController,
                             decoration: const InputDecoration(
                               labelText: 'Library Name *',
-                              hintText: 'e.g. The Cozy Corner Study Centre',
+                              hintText: 'e.g. Apex Study Centre',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.business_rounded),
                             ),
@@ -1865,7 +1866,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                               controller: _emailController,
                               decoration: const InputDecoration(
                                 labelText: 'Official Email',
-                                hintText: 'e.g. thecozycornersc@gmail.com',
+                                hintText: 'e.g. contact@yourlibrary.com',
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.email_outlined),
                                 helperText: 'For official invoices and administrative notices',
@@ -2182,7 +2183,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                                           controller: _upiIdController,
                                           decoration: const InputDecoration(
                                             labelText: 'Library UPI ID / VPA',
-                                            hintText: 'e.g. 7276959070@upi or business@okhdfcbank',
+                                            hintText: 'e.g. yourname@upi or business@okhdfcbank',
                                             border: OutlineInputBorder(),
                                             prefixIcon: Icon(Icons.qr_code_2_rounded),
                                             isDense: true,

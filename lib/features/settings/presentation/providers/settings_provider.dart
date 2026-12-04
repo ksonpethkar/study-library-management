@@ -37,3 +37,9 @@ final communicationsSettingsStreamProvider = StreamProvider<Map<String, dynamic>
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
   return ref.watch(settingsRepositoryProvider).streamSetting(libraryId, 'communications');
 });
+
+/// Stream provider for Per-Library Module & Feature Toggles (libraries/{libraryId}/settings/features)
+final libraryFeaturesStreamProvider = StreamProvider<Map<String, dynamic>>((ref) {
+  final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
+  return ref.watch(settingsRepositoryProvider).streamSetting(libraryId, 'features');
+});

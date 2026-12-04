@@ -26,6 +26,7 @@ import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:study_library/services/remote_config_service.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/services/soundbox_service.dart';
 import 'package:study_library/core/widgets/cozy_settings_tile.dart';
@@ -100,6 +101,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final staff = ref.watch(currentUserStaffProvider).value;
     final canViewAudit = staff?.canViewAuditLog ?? true;
     final isOwner = staff == null || staff.role == StaffRole.owner;
+    final featureMap = ref.watch(libraryFeaturesStreamProvider).value ?? const <String, dynamic>{};
+    bool isFeatureEnabled(String key, bool remoteDefault) =>
+        featureMap[key] is bool ? featureMap[key] as bool : remoteDefault;
+    final enableRevenue = isFeatureEnabled('enableRevenueDashboard', RemoteConfigService.enableRevenueDashboard);
+    final enableBulkImport = isFeatureEnabled('enableBulkImport', RemoteConfigService.enableBulkImport);
+    final enableQrScan = isFeatureEnabled('enableQrScan', RemoteConfigService.enableQrScan);
+    final enableWaitingList = isFeatureEnabled('enableWaitingList', RemoteConfigService.enableWaitingList);
+    final enableDataExport = isFeatureEnabled('enableDataExport', RemoteConfigService.enableDataExport);
+    final enableRecycleBin = isFeatureEnabled('enableRecycleBin', RemoteConfigService.enableRecycleBin);
 
     return PopScope(
       canPop: false,
@@ -295,7 +305,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: l10n?.receiptsAndInvoicesSub ?? 'View, download, and share fee receipts',
                 onTap: () => context.push(Routes.adminReceipts),
               ),
-              if (RemoteConfigService.enableRevenueDashboard && canViewRevenue) ...[
+              if (enableRevenue && canViewRevenue) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.bar_chart_rounded,
@@ -313,14 +323,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push(Routes.adminExpenses),
                 ),
               ],
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.qr_code_scanner_rounded,
-                iconColor: const Color(0xFF0D9488),
-                title: 'Scan Student QR Pass',
-                subtitle: 'Verify digital student pass & desk allocation at counter',
-                onTap: () => context.push(Routes.adminQrScanner),
-              ),
+              if (enableQrScan) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.qr_code_scanner_rounded,
+                  iconColor: const Color(0xFF0D9488),
+                  title: 'Scan Student QR Pass',
+                  subtitle: 'Verify digital student pass & desk allocation at counter',
+                  onTap: () => context.push(Routes.adminQrScanner),
+                ),
+              ],
               const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.campaign_rounded,
@@ -371,23 +383,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 onTap: () => context.push(Routes.adminRequests),
               ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.hourglass_top_rounded,
-                iconColor: const Color(0xFF6366F1),
-                title: l10n?.waitingListQueue ?? 'Waiting List Queue',
-                subtitle: l10n?.waitingListQueueSub ?? 'Track students in line for seats & notify availability',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (requestCounts.waitingListCount > 0)
-                      _buildCountBadge(requestCounts.waitingListCount, color: const Color(0xFF6366F1), suffix: l10n?.waitingSuffix ?? 'Waiting'),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
-                  ],
+              if (enableWaitingList) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.hourglass_top_rounded,
+                  iconColor: const Color(0xFF6366F1),
+                  title: l10n?.waitingListQueue ?? 'Waiting List Queue',
+                  subtitle: l10n?.waitingListQueueSub ?? 'Track students in line for seats & notify availability',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (requestCounts.waitingListCount > 0)
+                        _buildCountBadge(requestCounts.waitingListCount, color: const Color(0xFF6366F1), suffix: l10n?.waitingSuffix ?? 'Waiting'),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(Routes.adminWaitingQueue),
                 ),
-                onTap: () => context.push(Routes.adminWaitingQueue),
-              ),
+              ],
             ],
           ),
 
@@ -552,6 +566,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: l10n?.staffAndPermissionsSub ?? 'Invite team members and configure role-based access',
                   onTap: () => context.push(Routes.adminStaff),
                 ),
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.tune_rounded,
+                  iconColor: const Color(0xFF0EA5E9),
+                  title: 'Module & Feature Toggles',
+                  subtitle: 'Enable or hide modules for this library (Revenue, QR, Waitlist, Import)',
+                  onTap: () => _showLibraryFeaturesDialog(context, ref),
+                ),
               ],
               const CozySettingsDivider(),
               _buildSettingsTile(
@@ -570,7 +592,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             context,
             title: l10n?.dataAndMaintenance ?? 'DATA & MAINTENANCE',
             children: [
-              if (canManageStudents) ...[
+              if (canManageStudents && enableBulkImport) ...[
                 _buildSettingsTile(
                   icon: Icons.upload_file_rounded,
                   iconColor: const Color(0xFF2563EB),
@@ -597,7 +619,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push(Routes.adminBackup),
                 ),
               ],
-              if (canExportData) ...[
+              if (canExportData && enableDataExport) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.file_download_outlined,
@@ -617,7 +639,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push(Routes.adminAuditLog),
                 ),
               ],
-              if (canDeleteStudents) ...[
+              if (canDeleteStudents && enableRecycleBin) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.delete_outline_rounded,
@@ -1072,6 +1094,110 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       onTap: onTap,
       iconColor: iconColor,
       trailing: trailing,
+    );
+  }
+
+  void _showLibraryFeaturesDialog(BuildContext context, WidgetRef ref) {
+    final libraryId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
+    final currentMap = Map<String, dynamic>.from(
+      ref.read(libraryFeaturesStreamProvider).value ?? const <String, dynamic>{},
+    );
+
+    final items = <({String key, String title, String subtitle, bool fallback})>[
+      (
+        key: 'enableRevenueDashboard',
+        title: 'Revenue & Expenses',
+        subtitle: 'Analytics dashboard and facility expenses ledger',
+        fallback: RemoteConfigService.enableRevenueDashboard,
+      ),
+      (
+        key: 'enableQrScan',
+        title: 'QR Pass Scanner',
+        subtitle: 'Verify digital student passes & desks at counter',
+        fallback: RemoteConfigService.enableQrScan,
+      ),
+      (
+        key: 'enableWaitingList',
+        title: 'Waiting List Queue',
+        subtitle: 'Allow waitlist registration and seat promotion queue',
+        fallback: RemoteConfigService.enableWaitingList,
+      ),
+      (
+        key: 'enableBulkImport',
+        title: 'Bulk CSV Import',
+        subtitle: 'Import student rosters & desks from CSV files',
+        fallback: RemoteConfigService.enableBulkImport,
+      ),
+      (
+        key: 'enableDataExport',
+        title: 'Data Export & Reports',
+        subtitle: 'Download Excel/CSV reports for students & finances',
+        fallback: RemoteConfigService.enableDataExport,
+      ),
+      (
+        key: 'enableRecycleBin',
+        title: 'Recycle Bin',
+        subtitle: 'Soft-delete recovery for students, plans & sections',
+        fallback: RemoteConfigService.enableRecycleBin,
+      ),
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          Future<void> toggleFlag(String key, bool value) async {
+            setSheetState(() => currentMap[key] = value);
+            await ref.read(settingsRepositoryProvider).saveSetting(
+              libraryId,
+              'features',
+              {key: value},
+            );
+          }
+
+          return SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Module & Feature Toggles',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Customize active modules for this library (saved to libraries/$libraryId/settings/features).',
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final item in items)
+                          SwitchListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                            subtitle: Text(item.subtitle, style: const TextStyle(fontSize: 12)),
+                            value: currentMap[item.key] is bool ? currentMap[item.key] as bool : item.fallback,
+                            onChanged: (val) => toggleFlag(item.key, val),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

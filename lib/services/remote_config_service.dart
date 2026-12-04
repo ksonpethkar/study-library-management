@@ -1,6 +1,7 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 
 /// All controllable feature flags — change from Firebase Console,
 /// takes effect on next app launch (no APK update needed).
@@ -30,7 +31,7 @@ class RemoteConfigService {
         'app_notice_banner': '',       // shows a yellow banner at top if non-empty
         'maintenance_mode': false,     // shows maintenance screen if true
         'force_update_version': '',    // e.g. '1.5.0' — force update if below
-        'default_library_id': const String.fromEnvironment('DEFAULT_LIBRARY_ID', defaultValue: 'aPSMq8xSAjuZQh2fTtuY'),
+        'default_library_id': TenantConfig.defaultLibraryId,
       });
 
       if (waitForFetch) {
@@ -68,7 +69,7 @@ class RemoteConfigService {
   static int get announcementMaxLength => _rc.getInt('announcement_max_length');
   static String get defaultLibraryId {
     final v = _rc.getString('default_library_id');
-    return v.isNotEmpty ? v : const String.fromEnvironment('DEFAULT_LIBRARY_ID', defaultValue: 'aPSMq8xSAjuZQh2fTtuY');
+    return v.isNotEmpty ? v : TenantConfig.defaultLibraryId;
   }
   static String get appNoticeBanner => _rc.getString('app_notice_banner');
   static bool get maintenanceMode => _rc.getBool('maintenance_mode');

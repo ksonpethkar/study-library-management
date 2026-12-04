@@ -443,7 +443,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       if (!snap.exists || !mounted) return;
       final reqData = snap.data();
       if (reqData == null) return;
-      _requestData = reqData;
+      setState(() => _requestData = reqData);
       _bindLiveSeatWatch(libraryId, reqData);
     }, onError: (_) {});
   }
@@ -1784,7 +1784,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                           paymentProofUrl: paymentProofUrl,
                           isDeskCash: isDeskCash,
                           createdAt: createdAt,
-                          onEditPlanAndFee: (status == 'pending' && isRegistration)
+                          onEditPlanAndFee: (status == 'pending' && (isRegistration || isRenewal))
                               ? () => _showEditApplicantDialog(studentData, initialTab: 3)
                               : null,
                         ),
@@ -1793,7 +1793,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                       // 3. Requested Plan & Membership Cycle Card (For Renewals or Registrations)
                       if (isRenewal) ...[
-                        _buildRenewalPlanCard(theme: theme, data: data),
+                        _buildRenewalPlanCard(theme: theme, data: data, studentData: studentData),
                         const SizedBox(height: 16),
                       ] else if (isRegistration) ...[
                         _buildRegistrationPlanCard(theme: theme, data: data, studentData: studentData),
@@ -2508,8 +2508,13 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     );
   }
 
-  Widget _buildRenewalPlanCard({required ThemeData theme, required Map<String, dynamic> data}) {
-    final planName = (data['requestedPlanName'] ?? data['planName'] ?? 'Standard Pass').toString();
+  Widget _buildRenewalPlanCard({
+    required ThemeData theme,
+    required Map<String, dynamic> data,
+    required Map<String, dynamic> studentData,
+  }) {
+    final status = (data['status'] ?? 'pending').toString();
+    final planName = (data['requestedPlanName'] ?? data['planName'] ?? 'Plan Not Selected').toString();
     final cycleStart = _parseDate(data['cycleStartDate']);
     final cycleEnd = _parseDate(data['cycleEndDate']);
     final isAdvance = data['isAdvanceRenewal'] == true;
@@ -2560,6 +2565,17 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ],
                   ),
                 ),
+                if (status == 'pending')
+                  OutlinedButton.icon(
+                    onPressed: () => _showEditApplicantDialog(studentData, initialTab: 3),
+                    icon: const Icon(Icons.edit_calendar_rounded, size: 15),
+                    label: const Text('Edit Plan & Fee'),
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
               ],
             ),
             const Divider(height: 24),
@@ -2652,7 +2668,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    _buildCompactRow('Current Plan', _currentPlanName ?? 'Standard Pass'),
+                    _buildCompactRow('Current Plan', _currentPlanName ?? 'Study Plan'),
                     _buildCompactRow('Current Expiry', _formatDate(liveExpiry)),
                     _buildCompactRow(
                       'Assigned Desk',
@@ -4862,10 +4878,18 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                       'studentName': newName,
                       'studentPhone': newPhone,
                       'studentEmail': newEmail,
-                      if (selectedPlanId != null && selectedPlanId != '__custom__') 'planId': selectedPlanId,
-                      if (resolvedPlanName.isNotEmpty) 'planName': resolvedPlanName,
+                      if (selectedPlanId != null && selectedPlanId != '__custom__') ...{
+                        'planId': selectedPlanId,
+                        'requestedPlanId': selectedPlanId,
+                      },
+                      if (resolvedPlanName.isNotEmpty) ...{
+                        'planName': resolvedPlanName,
+                        'requestedPlanName': resolvedPlanName,
+                      },
                       'planStartDate': Timestamp.fromDate(editStartDate),
                       'planEndDate': Timestamp.fromDate(editEndDate),
+                      'cycleStartDate': editStartDate.toIso8601String(),
+                      'cycleEndDate': editEndDate.toIso8601String(),
                       if (parsedAmount != null) 'amount': parsedAmount,
                       if (parsedDiscount > 0) 'discountAmount': parsedDiscount,
                       'paymentMethod': selectedPaymentMethod,
@@ -6648,7 +6672,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       }
     }
     if (resolvedPlanName.isEmpty) {
-      resolvedPlanName = 'Monthly Full-Day';
+      resolvedPlanName = 'Study Plan';
     }
 
     // 5. Resolve Expiry Date

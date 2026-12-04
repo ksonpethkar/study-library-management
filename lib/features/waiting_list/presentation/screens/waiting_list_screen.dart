@@ -1108,7 +1108,7 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                             studentName: 'Ashish Wagesh Chaudhari',
                             libraryName: libraryName,
                             seatLabel: 'Seat #14',
-                            planName: 'Monthly Full-Day',
+                            planName: 'Study Plan',
                             libraryAddress: library?.address ?? 'Someshwar Nagar, Parli',
                             libraryHelpline: library?.phone ?? '+91 94032 43830',
                             holdingHours: '$_holdingHours',

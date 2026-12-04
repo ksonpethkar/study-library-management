@@ -1,5 +1,7 @@
-﻿class AppConstants {
-  static const String appName = 'The Cozy Corner Study Centre';
+﻿import 'package:study_library/core/config/tenant_config.dart';
+
+class AppConstants {
+  static const String appName = TenantConfig.appName;
   // Note: Use PackageInfo.fromPlatform() for runtime version display.
   // This constant is kept as a compile-time fallback only.
   static const String appVersion = '1.5.72';
@@ -22,5 +24,5 @@
   static const String dateTimeFormat = 'dd/MM/yyyy HH:mm';
 
   // Currency
-  static const String currencySymbol = '₹';
+  static const String currencySymbol = TenantConfig.currencySymbol;
 }

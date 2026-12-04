@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/services/remote_config_service.dart';
 
 class AdminWhitelistService {
@@ -8,10 +9,8 @@ class AdminWhitelistService {
 
   /// Compile-time fallback — only used if Firestore app_config is unreachable.
   /// In production, master admin emails are read from Firestore app_config/default.
-  static const Set<String> _fallbackMasterEmails = {
-    'ksonpethkar@gmail.com',
-    'thecozycornersc@gmail.com',
-  };
+  static Set<String> get _fallbackMasterEmails =>
+      TenantConfig.fallbackMasterAdminEmails;
 
   /// Cached master admin emails (loaded once from Firestore).
   static Set<String>? _cachedMasterEmails;
