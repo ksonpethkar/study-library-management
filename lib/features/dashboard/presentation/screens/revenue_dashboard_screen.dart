@@ -14,7 +14,8 @@ import 'package:study_library/core/widgets/cozy_segmented_tabs.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 
 class RevenueDashboardScreen extends ConsumerStatefulWidget {
-  const RevenueDashboardScreen({super.key});
+  final bool isEmbedded;
+  const RevenueDashboardScreen({super.key, this.isEmbedded = false});
   @override
   ConsumerState<RevenueDashboardScreen> createState() => _RevenueDashboardScreenState();
 }
@@ -299,6 +300,20 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
     
     final canView = ref.watch(canViewRevenueProvider);
     if (!canView) {
+      const restrictedBody = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_rounded, size: 56, color: Colors.grey),
+            SizedBox(height: 16),
+            Text('Access Restricted', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            SizedBox(height: 8),
+            Text('You do not have permission to view revenue data.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+          ],
+        ),
+      );
+      if (widget.isEmbedded) return restrictedBody;
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -308,51 +323,18 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
           ),
           title: Text(AppLocalizations.of(context)?.revenueDashboardTitle ?? 'Revenue Dashboard'),
         ),
-        body: const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.lock_rounded, size: 56, color: Colors.grey),
-              SizedBox(height: 16),
-              Text('Access Restricted', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('You do not have permission to view revenue data.',
-                  textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-            ],
-          ),
-        ),
+        body: restrictedBody,
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
-          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
-        ),
-        title: Text(AppLocalizations.of(context)?.revenueNetProfitTitle ?? 'Revenue & Net Profit'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.receipt_long_rounded),
-            tooltip: 'Operating Expenses',
-            onPressed: () => context.push(Routes.adminExpenses),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
-            onPressed: _loadData,
-          ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                child: Column(
+    final bodyContent = _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _loadData,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Date Range Filter (Sliding Pill Tabs)
@@ -554,7 +536,32 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
                   ],
                 ),
               ),
-            ),
+            );
+
+    if (widget.isEmbedded) return bodyContent;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
+        ),
+        title: Text(AppLocalizations.of(context)?.revenueNetProfitTitle ?? 'Revenue & Net Profit'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.receipt_long_rounded),
+            tooltip: 'Operating Expenses',
+            onPressed: () => context.push(Routes.adminExpenses),
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh',
+            onPressed: _loadData,
+          ),
+        ],
+      ),
+      body: bodyContent,
     );
   }
 

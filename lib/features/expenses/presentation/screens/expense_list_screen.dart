@@ -11,7 +11,8 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
 class ExpenseListScreen extends ConsumerStatefulWidget {
-  const ExpenseListScreen({super.key});
+  final bool isEmbedded;
+  const ExpenseListScreen({super.key, this.isEmbedded = false});
 
   @override
   ConsumerState<ExpenseListScreen> createState() => _ExpenseListScreenState();
@@ -154,38 +155,30 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     final netProfitAsync = ref.watch(netProfitProvider);
     final dateFormat = DateFormat('dd MMM yyyy');
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(Routes.adminHome);
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
-            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
-          ),
-          title: const FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('Operating Expenses & Net Profit'),
-          ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
-            onPressed: () {
-              ref.invalidate(expensesStreamProvider);
-              ref.invalidate(unifiedFinancialLedgerProvider);
-            },
-          ),
-        ],
-      ),
+    final scaffold = Scaffold(
+      appBar: widget.isEmbedded
+          ? null
+          : AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Back',
+                onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
+              ),
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Operating Expenses & Net Profit'),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded),
+                  tooltip: 'Refresh',
+                  onPressed: () {
+                    ref.invalidate(expensesStreamProvider);
+                    ref.invalidate(unifiedFinancialLedgerProvider);
+                  },
+                ),
+              ],
+            ),
       body: Column(
         children: [
           // ── 1. Net Profit Engine Summary Banner ────────────────────────────
@@ -551,7 +544,21 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
         label: const Text('Record Expense'),
         onPressed: () => AddExpenseDialog.show(context),
       ),
-    ),
-  );
+    );
+
+    if (widget.isEmbedded) return scaffold;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: scaffold,
+    );
   }
 }

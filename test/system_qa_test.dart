@@ -11474,7 +11474,7 @@ Gender: Female
       final routerSrc = readProjFile('lib/core/router/app_router.dart');
       expect(routerSrc.contains('deferred as deferred_bulk_import'), isTrue);
       expect(routerSrc.contains('deferred as deferred_backup'), isTrue);
-      expect(routerSrc.contains('deferred as deferred_data_export'), isTrue);
+      expect(routerSrc.contains('deferred as deferred_finance_hub'), isTrue);
       expect(routerSrc.contains('class _DeferredRouteLoader'), isTrue);
 
       final adminDashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
@@ -14957,6 +14957,27 @@ Gender: Female
       expect(settingsSrc.contains("label: const Text('Templates'"), isTrue);
       expect(settingsSrc.contains("label: const Text('Lock Now'"), isTrue);
       expect(settingsSrc.contains('Routes.adminMaintenance'), isFalse);
+    });
+
+    test('Test 239: Unified FinanceHubScreen (Revenue + Expenses + Export) & Consolidated More Tile', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final hubSrc = readProjFile('lib/features/dashboard/presentation/screens/finance_hub_screen.dart');
+      expect(hubSrc.contains('RevenueDashboardScreen(isEmbedded: true)'), isTrue);
+      expect(hubSrc.contains('ExpenseListScreen(isEmbedded: true)'), isTrue);
+      expect(hubSrc.contains('DataExportScreen(isEmbedded: true)'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('FinanceHubScreen(initialTab: 0)'), isTrue);
+      expect(routerSrc.contains('FinanceHubScreen(initialTab: 1)'), isTrue);
+      expect(routerSrc.contains('FinanceHubScreen(initialTab: 2)'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains("'Finance, Expenses & Reports'"), isTrue);
     });
   });
 }

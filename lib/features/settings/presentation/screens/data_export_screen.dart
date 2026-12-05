@@ -11,7 +11,8 @@ import 'package:study_library/services/data_export_service.dart';
 import 'package:study_library/features/settings/presentation/widgets/report_preview_dialog.dart';
 
 class DataExportScreen extends ConsumerStatefulWidget {
-  const DataExportScreen({super.key});
+  final bool isEmbedded;
+  const DataExportScreen({super.key, this.isEmbedded = false});
 
   @override
   ConsumerState<DataExportScreen> createState() => _DataExportScreenState();
@@ -189,6 +190,29 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
 
     // Permission guard
     if (!canExport) {
+      final restrictedBody = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_person_rounded, size: 64, color: Colors.orange.shade700),
+              const SizedBox(height: 16),
+              Text(
+                'Access Restricted',
+                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'You do not have permission to export library data. Please contact the library owner or administrator.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey.shade600, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (widget.isEmbedded) return restrictedBody;
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
@@ -211,57 +235,14 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
               child: Text(AppLocalizations.of(context)?.exportDataReportsTitle ?? 'Export Data & Reports'),
             ),
           ),
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lock_person_rounded, size: 64, color: Colors.orange.shade700),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Access Restricted',
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'You do not have permission to export library data. Please contact the library owner or administrator.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade600, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          body: restrictedBody,
         ),
       );
     }
 
     final isAnyBusy = _activeExportKey != null || _activePreviewKey != null;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(Routes.adminHome);
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
-            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
-          ),
-          title: const FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('Export Data & Reports'),
-          ),
-        ),
-      body: Center(
+    final exportBody = Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
           child: SingleChildScrollView(
@@ -829,9 +810,35 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
         ),
       ),
     ),
-  ),
-),
-);
+  );
+
+    if (widget.isEmbedded) return exportBody;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Back',
+            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
+          ),
+          title: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Export Data & Reports'),
+          ),
+        ),
+        body: exportBody,
+      ),
+    );
   }
 
   Widget _buildSectionHeader(BuildContext context, String title, {IconData? icon}) {

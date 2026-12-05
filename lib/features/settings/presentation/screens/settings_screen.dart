@@ -306,22 +306,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: l10n?.receiptsAndInvoicesSub ?? 'View, download, and share fee receipts',
                 onTap: () => context.push(Routes.adminReceipts),
               ),
-              if (enableRevenue && canViewRevenue) ...[
+              if ((enableRevenue && canViewRevenue) || (canExportData && enableDataExport)) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.bar_chart_rounded,
                   iconColor: const Color(0xFF10B981),
-                  title: l10n?.revenueAndAnalytics ?? 'Revenue & Analytics',
-                  subtitle: l10n?.revenueAndAnalyticsSub ?? 'Track revenue, expenses, net profit & trends',
-                  onTap: () => context.push(Routes.adminRevenue),
-                ),
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.receipt_long_rounded,
-                  iconColor: const Color(0xFFEA580C),
-                  title: 'Expenses Ledger',
-                  subtitle: 'Record rent, electricity, Wi-Fi & facility expenses',
-                  onTap: () => context.push(Routes.adminExpenses),
+                  title: 'Finance, Expenses & Reports',
+                  subtitle: l10n?.revenueAndAnalyticsSub ?? 'Revenue, operating expenses, net profit & CSV/GST exports',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (enableRevenue && canViewRevenue)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => context.push(Routes.adminExpenses),
+                          child: const Text('Expenses', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        ),
+                      if (canExportData && enableDataExport)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => context.push(Routes.adminDataExport),
+                          child: const Text('Export', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        ),
+                    ],
+                  ),
+                  onTap: () => context.push(
+                    (enableRevenue && canViewRevenue) ? Routes.adminRevenue : Routes.adminDataExport,
+                  ),
                 ),
               ],
               if (enableQrScan) ...[
@@ -636,16 +653,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: l10n?.databaseBackupRestore ?? 'Database Backup & Restore',
                   subtitle: l10n?.databaseBackupRestoreSub ?? 'Safely backup or restore your complete library records',
                   onTap: () => context.push(Routes.adminBackup),
-                ),
-              ],
-              if (canExportData && enableDataExport) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.file_download_outlined,
-                  iconColor: const Color(0xFF059669),
-                  title: l10n?.dataExportReports ?? 'Data Export & Reports',
-                  subtitle: l10n?.dataExportReportsSub ?? 'Download Excel/CSV reports for students, dues & finances',
-                  onTap: () => context.push(Routes.adminDataExport),
                 ),
               ],
               if (canViewAudit) ...[

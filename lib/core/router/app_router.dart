@@ -8,8 +8,8 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
-import 'package:study_library/features/dashboard/presentation/screens/revenue_dashboard_screen.dart'
-    deferred as deferred_revenue;
+import 'package:study_library/features/dashboard/presentation/screens/finance_hub_screen.dart'
+    deferred as deferred_finance_hub;
 import '../../features/students/presentation/screens/edit_student_screen.dart';
 import '../../features/students/presentation/screens/bulk_import_screen.dart'
     deferred as deferred_bulk_import;
@@ -38,7 +38,6 @@ import '../../features/plans/presentation/screens/plan_list_screen.dart';
 import '../../features/plans/presentation/screens/add_plan_screen.dart';
 import '../../features/payments/presentation/screens/record_payment_screen.dart';
 import '../../features/receipts/presentation/screens/receipt_list_screen.dart';
-import '../../features/expenses/presentation/screens/expense_list_screen.dart';
 import '../../features/receipts/presentation/screens/receipt_preview_screen.dart';
 import '../../features/receipts/presentation/screens/receipt_verification_screen.dart';
 import '../../features/receipts/presentation/screens/generate_receipt_screen.dart';
@@ -73,8 +72,6 @@ import '../../features/admin_qr/presentation/screens/admin_qr_scanner_screen.dar
 import '../../features/settings/presentation/screens/grace_period_screen.dart';
 import '../../features/settings/presentation/screens/id_card_customizer_screen.dart'
     deferred as deferred_id_customizer;
-import '../../features/settings/presentation/screens/data_export_screen.dart'
-    deferred as deferred_data_export;
 
 import '../../features/student_app/presentation/screens/student_home_screen.dart';
 import '../../features/student_app/presentation/screens/my_membership_screen.dart';
@@ -575,12 +572,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRevenue, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state,
         child: _DeferredRouteLoader(
-          loadLibrary: deferred_revenue.loadLibrary,
-          builder: () => deferred_revenue.RevenueDashboardScreen(),
+          loadLibrary: deferred_finance_hub.loadLibrary,
+          builder: () => deferred_finance_hub.FinanceHubScreen(initialTab: 0),
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminExpenses, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const ExpenseListScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_finance_hub.loadLibrary,
+          builder: () => deferred_finance_hub.FinanceHubScreen(initialTab: 1),
+        ),
       )),
       GoRoute(
         path: Routes.adminGenerateReceipt,
@@ -728,8 +729,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminDataExport, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state,
         child: _DeferredRouteLoader(
-          loadLibrary: deferred_data_export.loadLibrary,
-          builder: () => deferred_data_export.DataExportScreen(),
+          loadLibrary: deferred_finance_hub.loadLibrary,
+          builder: () => deferred_finance_hub.FinanceHubScreen(initialTab: 2),
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminAuditLog, pageBuilder: (context, state) => AppPageTransitions.slideRight(

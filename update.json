@@ -1,4 +1,4 @@
-{
+﻿{
     "web":  {
                 "version":  "1.5.74",
                 "buildNumber":  4091,
@@ -300,12 +300,12 @@
                 },
     "apkSize":  "57.1 MB",
     "arm64ApkSize":  "57.1 MB",
-    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger",
     "versionCode":  4091,
     "latestVersionCode":  4091,
     "latestBuild":  4091,
     "latestVersion":  "1.5.74",
     "versionName":  "1.5.74+4091",
     "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk"
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger"
 }
