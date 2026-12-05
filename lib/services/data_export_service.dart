@@ -488,7 +488,7 @@ class DataExportService {
         final sId = d['studentId'] as String? ?? '';
         final sInfo = studentMap[sId] ?? {'name': 'Unknown Student', 'phone': '', 'memNo': ''};
         final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
-        totalAmount += amt;
+        totalAmount += _netPaymentAmount(d);
 
         buf.writeln([
           d['id'] ?? doc.id,
@@ -786,7 +786,7 @@ class DataExportService {
             'name': d.data()['name'] as String? ?? '',
             'phone': d.data()['phone'] as String? ?? '',
             'memNo': d.data()['membershipNumber'] as String? ?? '',
-            'endDate': _formatDate(d['planEndDate'], includeTime: false),
+            'endDate': _formatDate(d.data()['planEndDate'], includeTime: false),
             'status': d.data()['membershipStatus'] as String? ?? '',
           }
       };
@@ -966,10 +966,11 @@ class DataExportService {
       final Map<String, double> revenueByMethod = {};
       for (final doc in filteredPayments) {
         final d = doc.data();
-        final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+        final netAmt = _netPaymentAmount(d);
+        if (netAmt == 0.0) continue;
         final method = (d['paymentMethod'] ?? d['method'] as String?) ?? 'Cash';
-        totalRevenue += amt;
-        revenueByMethod[method] = (revenueByMethod[method] ?? 0) + amt;
+        totalRevenue += netAmt;
+        revenueByMethod[method] = (revenueByMethod[method] ?? 0) + netAmt;
       }
 
       // 2. Expenses
@@ -1243,8 +1244,9 @@ class DataExportService {
       final sInfo = studentMap[sId] ?? {'name': 'Unknown Student', 'phone': '', 'memNo': ''};
       final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
       final due = (d['remainingDue'] as num?)?.toDouble() ?? 0.0;
-      totalAmount += amt;
-      totalDue += due;
+      final netAmt = _netPaymentAmount(d);
+      totalAmount += netAmt;
+      if (netAmt > 0) totalDue += due;
 
       final method = (d['paymentMethod'] ?? d['method'] as String?) ?? 'Cash';
       if (method.toLowerCase().contains('upi') || method.toLowerCase().contains('online')) {
@@ -1565,7 +1567,7 @@ class DataExportService {
           'name': d.data()['name'] as String? ?? '',
           'phone': d.data()['phone'] as String? ?? '',
           'memNo': d.data()['membershipNumber'] as String? ?? '',
-          'endDate': _formatDate(d['planEndDate'], includeTime: false),
+          'endDate': _formatDate(d.data()['planEndDate'], includeTime: false),
           'status': d.data()['membershipStatus'] as String? ?? '',
         }
     };
@@ -1751,10 +1753,11 @@ class DataExportService {
     final Map<String, double> revenueByMethod = {};
     for (final doc in filteredPayments) {
       final d = doc.data();
-      final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+      final netAmt = _netPaymentAmount(d);
+      if (netAmt == 0.0) continue;
       final method = (d['paymentMethod'] ?? d['method'] as String?) ?? 'Cash';
-      totalRevenue += amt;
-      revenueByMethod[method] = (revenueByMethod[method] ?? 0) + amt;
+      totalRevenue += netAmt;
+      revenueByMethod[method] = (revenueByMethod[method] ?? 0) + netAmt;
     }
 
     final expensesSnap = await _firestore.collection('libraries').doc(libraryId).collection('expenses').get();
@@ -1856,5 +1859,292 @@ class DataExportService {
       headers: const ['Category / Stream', 'Type', 'Amount (₹)', 'Share / Details'],
       rows: rows,
     );
+  }
+
+  static double _netPaymentAmount(Map<String, dynamic> d) {
+    if (d['isDeleted'] == true) return 0.0;
+    final st = (d['status'] ?? 'paid').toString().toLowerCase();
+    if (st == 'voided' || st == 'cancelled') return 0.0;
+    final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+    if (st == 'refunded') return -amt.abs();
+    return amt;
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // 8. RECEIPTS & GST TAX REGISTER (PREVIEW & EXPORT)
+  // ──────────────────────────────────────────────────────────────────────────
+  Future<ReportPreviewData> fetchReceiptsRegisterPreview({
+    required String libraryId,
+    DateTimeRange? dateRange,
+  }) async {
+    final snap = await _firestore.collection('libraries').doc(libraryId).collection('receipts').get();
+    final docs = snap.docs.where((doc) {
+      final d = doc.data();
+      if (d['isDeleted'] == true) return false;
+      final dt = _parseDate(d['createdAt'] ?? d['issuedAt'] ?? d['paymentDate']);
+      return _isWithinRange(dt, dateRange);
+    }).toList()
+      ..sort((a, b) {
+        final da = _parseDate(a.data()['createdAt'] ?? a.data()['issuedAt']) ?? DateTime(1970);
+        final db = _parseDate(b.data()['createdAt'] ?? b.data()['issuedAt']) ?? DateTime(1970);
+        return db.compareTo(da);
+      });
+
+    double totalGross = 0.0;
+    double totalGst = 0.0;
+    int activeCount = 0;
+    final rows = <List<String>>[];
+
+    for (final doc in docs) {
+      final d = doc.data();
+      final status = (d['status'] ?? 'issued').toString().toLowerCase();
+      final isVoid = status == 'voided' || status == 'cancelled';
+      final total = (d['amount'] ?? d['totalAmount'] as num?)?.toDouble() ?? 0.0;
+      final gstRate = (d['gstRate'] as num?)?.toDouble() ?? 0.0;
+      final taxable = gstRate > 0 ? total / (1 + gstRate / 100.0) : total;
+      final gstAmt = total - taxable;
+
+      if (!isVoid) {
+        activeCount++;
+        totalGross += total;
+        totalGst += gstAmt;
+      }
+
+      rows.add([
+        (d['receiptNumber'] ?? doc.id).toString(),
+        _formatDate(d['createdAt'] ?? d['issuedAt'] ?? d['paymentDate'], includeTime: false),
+        (d['studentName'] ?? 'Student').toString(),
+        (d['paymentMethod'] ?? 'Cash').toString(),
+        '₹${taxable.toStringAsFixed(0)}',
+        gstRate > 0 ? '${gstRate.toStringAsFixed(0)}% (₹${gstAmt.toStringAsFixed(0)})' : 'Exempt / ₹0',
+        '₹${total.toStringAsFixed(0)}',
+        status.toUpperCase(),
+      ]);
+    }
+
+    return ReportPreviewData(
+      reportKey: 'receipts_gst',
+      title: 'Receipts & GST Tax Register',
+      subtitle: 'Official receipt register with taxable value, GST split & voided status',
+      badgeText: 'GST / CA Ready',
+      totalCount: rows.length,
+      kpis: [
+        ReportKpi(
+          label: 'Net Billed Total',
+          value: '₹${totalGross.toStringAsFixed(0)}',
+          subtitle: '$activeCount valid receipts',
+          icon: Icons.receipt_long_rounded,
+          color: Colors.green,
+        ),
+        ReportKpi(
+          label: 'Total GST Collected',
+          value: '₹${totalGst.toStringAsFixed(0)}',
+          subtitle: 'Tax component',
+          icon: Icons.account_balance_rounded,
+          color: Colors.blue,
+        ),
+      ],
+      headers: const ['Receipt #', 'Date', 'Student', 'Mode', 'Taxable', 'GST', 'Total', 'Status'],
+      rows: rows,
+    );
+  }
+
+  Future<ExportResult> exportReceiptsRegister({
+    required String libraryId,
+    required String libraryName,
+    DateTimeRange? dateRange,
+  }) async {
+    try {
+      final preview = await fetchReceiptsRegisterPreview(libraryId: libraryId, dateRange: dateRange);
+      final buf = StringBuffer();
+      buf.writeln(preview.headers.map(_escapeCsv).join(','));
+      for (final r in preview.rows) {
+        buf.writeln(r.map(_escapeCsv).join(','));
+      }
+      final fileName = _generateFileName(libraryName, 'receipts_gst');
+      final bytes = utf8.encode(buf.toString());
+      await FileDownloadHelper.downloadFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'text/csv',
+      );
+      return ExportResult(success: true, count: preview.rows.length, fileName: fileName);
+    } catch (e) {
+      return ExportResult(success: false, count: 0, fileName: '', errorMessage: e.toString());
+    }
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // 9. EXPIRING NEXT 7 DAYS & FROZEN PASSES (PREVIEW & EXPORT)
+  // ──────────────────────────────────────────────────────────────────────────
+  Future<ReportPreviewData> fetchExpiringAndFrozenPreview({
+    required String libraryId,
+  }) async {
+    final allSeats = await _fetchAllSeats(libraryId);
+    final seatLabels = {for (var d in allSeats) (d['id'] as String): (d['label'] as String? ?? d['id'] as String)};
+    final studentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+
+    int expiringCount = 0;
+    int frozenCount = 0;
+    final rows = <List<String>>[];
+
+    for (final doc in studentsSnap.docs) {
+      final d = doc.data();
+      final isFrozen = d['isFrozen'] == true;
+      final endDate = _parseDate(d['planEndDate']);
+      final status = (d['membershipStatus'] as String?)?.toLowerCase() ?? '';
+      if (status == 'archived' || status == 'blocked') continue;
+
+      int? daysLeft;
+      if (endDate != null) {
+        final endMid = DateTime(endDate.year, endDate.month, endDate.day);
+        daysLeft = endMid.difference(todayMid).inDays;
+      }
+
+      final isExpiringSoon = daysLeft != null && daysLeft >= 0 && daysLeft <= 7;
+      if (!isFrozen && !isExpiringSoon) continue;
+
+      if (isFrozen) {
+        frozenCount++;
+      } else {
+        expiringCount++;
+      }
+
+      rows.add([
+        (d['name'] ?? 'Student').toString(),
+        (d['phone'] ?? '').toString(),
+        seatLabels[d['seatId']] ?? d['seatId']?.toString() ?? 'Unassigned',
+        isFrozen ? 'FROZEN' : (daysLeft == 0 ? 'EXPIRES TODAY' : 'IN ${daysLeft}D'),
+        isFrozen
+            ? _formatDate(d['freezeEndDate'], includeTime: false)
+            : _formatDate(d['planEndDate'], includeTime: false),
+      ]);
+    }
+
+    return ReportPreviewData(
+      reportKey: 'expiring_frozen',
+      title: 'Expiring (7 Days) & Frozen Passes',
+      subtitle: 'Upcoming renewals within 7 days and active study-leave passes',
+      badgeText: 'Follow-Up',
+      totalCount: rows.length,
+      kpis: [
+        ReportKpi(
+          label: 'Expiring ≤ 7 Days',
+          value: '$expiringCount',
+          subtitle: 'Needs renewal nudge',
+          icon: Icons.schedule_rounded,
+          color: Colors.amber,
+        ),
+        ReportKpi(
+          label: 'Frozen Passes',
+          value: '$frozenCount',
+          subtitle: 'On study leave',
+          icon: Icons.ac_unit_rounded,
+          color: Colors.lightBlue,
+        ),
+      ],
+      headers: const ['Student Name', 'Phone', 'Desk', 'Status', 'End / Resume Date'],
+      rows: rows,
+    );
+  }
+
+  Future<ExportResult> exportExpiringAndFrozen({
+    required String libraryId,
+    required String libraryName,
+  }) async {
+    try {
+      final preview = await fetchExpiringAndFrozenPreview(libraryId: libraryId);
+      final buf = StringBuffer();
+      buf.writeln(preview.headers.map(_escapeCsv).join(','));
+      for (final r in preview.rows) {
+        buf.writeln(r.map(_escapeCsv).join(','));
+      }
+      final fileName = _generateFileName(libraryName, 'expiring_frozen');
+      final bytes = utf8.encode(buf.toString());
+      await FileDownloadHelper.downloadFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'text/csv',
+      );
+      return ExportResult(success: true, count: preview.rows.length, fileName: fileName);
+    } catch (e) {
+      return ExportResult(success: false, count: 0, fileName: '', errorMessage: e.toString());
+    }
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // 10. AUDIT TRAIL & ACTIVITY LOG (PREVIEW & EXPORT)
+  // ──────────────────────────────────────────────────────────────────────────
+  Future<ReportPreviewData> fetchAuditLogPreview({
+    required String libraryId,
+    DateTimeRange? dateRange,
+  }) async {
+    final snap = await _firestore
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('audit_log')
+        .orderBy('timestamp', descending: true)
+        .limit(500)
+        .get();
+
+    final rows = <List<String>>[];
+    for (final doc in snap.docs) {
+      final d = doc.data();
+      final dt = _parseDate(d['timestamp'] ?? d['createdAt']);
+      if (!_isWithinRange(dt, dateRange)) continue;
+      rows.add([
+        _formatDate(d['timestamp'] ?? d['createdAt']),
+        (d['action'] ?? '').toString().toUpperCase(),
+        (d['entityType'] ?? '').toString(),
+        (d['entityName'] ?? d['entityId'] ?? '').toString(),
+        (d['actor'] ?? d['performedBy'] ?? d['userId'] ?? 'System').toString(),
+      ]);
+    }
+
+    return ReportPreviewData(
+      reportKey: 'audit_log',
+      title: 'Audit Trail & Activity Log',
+      subtitle: 'Security & operational history (seat releases, voids, refunds, restores)',
+      badgeText: 'Audit Log',
+      totalCount: rows.length,
+      kpis: [
+        ReportKpi(
+          label: 'Audit Events',
+          value: '${rows.length}',
+          subtitle: 'Within selected period',
+          icon: Icons.history_edu_rounded,
+          color: Colors.purple,
+        ),
+      ],
+      headers: const ['Timestamp', 'Action', 'Entity', 'Target', 'Actor'],
+      rows: rows,
+    );
+  }
+
+  Future<ExportResult> exportAuditLog({
+    required String libraryId,
+    required String libraryName,
+    DateTimeRange? dateRange,
+  }) async {
+    try {
+      final preview = await fetchAuditLogPreview(libraryId: libraryId, dateRange: dateRange);
+      final buf = StringBuffer();
+      buf.writeln(preview.headers.map(_escapeCsv).join(','));
+      for (final r in preview.rows) {
+        buf.writeln(r.map(_escapeCsv).join(','));
+      }
+      final fileName = _generateFileName(libraryName, 'audit_log');
+      final bytes = utf8.encode(buf.toString());
+      await FileDownloadHelper.downloadFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'text/csv',
+      );
+      return ExportResult(success: true, count: preview.rows.length, fileName: fileName);
+    } catch (e) {
+      return ExportResult(success: false, count: 0, fileName: '', errorMessage: e.toString());
+    }
   }
 }

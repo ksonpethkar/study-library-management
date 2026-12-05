@@ -30,7 +30,6 @@ import 'package:study_library/features/settings/presentation/providers/settings_
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
-import 'package:study_library/core/providers/library_provider.dart';
 
 enum StudentSortOrder {
   recent,

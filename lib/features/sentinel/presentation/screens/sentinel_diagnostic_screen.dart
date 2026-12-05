@@ -13,6 +13,7 @@ import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
+import 'package:study_library/features/maintenance/presentation/screens/maintenance_diagnostics_screen.dart';
 import '../providers/sentinel_providers.dart';
 
 /// Cozy Sentinel — Autonomous System Guardian & Integrity Console.
@@ -36,7 +37,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _runDeepScan();
@@ -283,12 +284,12 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppLocalizations.of(context)?.cozySentinelTitle ?? 'AI System Guardian',
+                  AppLocalizations.of(context)?.cozySentinelTitle ?? 'System Health & Diagnostics',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
-                Text(
-                  AppLocalizations.of(context)?.cozySentinelSub ?? 'प्रणाली सुरक्षा व निदान केंद्र (System Guardian)',
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                const Text(
+                  'Issues, auto-healer, quota & cache optimizer',
+                  style: TextStyle(fontSize: 11, color: Colors.white70),
                 ),
               ],
             ),
@@ -313,14 +314,24 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
             ],
             bottom: TabBar(
               controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               tabs: [
                 Tab(
                   icon: const Icon(Icons.health_and_safety_outlined, size: 20),
-                  text: 'Anomalies (${anomalies.length})',
+                  text: 'Issues (${anomalies.length})',
+                ),
+                const Tab(
+                  icon: Icon(Icons.speed_rounded, size: 20),
+                  text: 'Quota & Storage',
+                ),
+                const Tab(
+                  icon: Icon(Icons.cleaning_services_rounded, size: 20),
+                  text: 'Cleanup & Cache',
                 ),
                 Tab(
                   icon: const Icon(Icons.sync_alt_rounded, size: 20),
-                  text: 'Live Echo Feed (${echoEvents.length})',
+                  text: 'Live Sync (${echoEvents.length})',
                 ),
               ],
             ),
@@ -328,7 +339,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
           body: TabBarView(
             controller: _tabController,
             children: [
-              // Tab 1: System Health & Detected Anomalies
+              // Tab 1: System Health, Integrity Quick Checks & Detected Anomalies
               _buildAnomaliesTab(
                 context,
                 metrics: metrics,
@@ -336,7 +347,15 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                 aiSummary: aiSummary,
                 isDark: isDark,
               ),
-              // Tab 2: Live Echo Verification Feed
+              // Tab 2: Firebase Spark Quota & Storage Pulse
+              const MaintenanceDiagnosticsScreen(
+                embeddedMode: MaintenanceEmbeddedMode.quota,
+              ),
+              // Tab 3: Stale Data & Cache Optimizer
+              const MaintenanceDiagnosticsScreen(
+                embeddedMode: MaintenanceEmbeddedMode.optimizer,
+              ),
+              // Tab 4: Live Echo Verification Feed
               _buildEchoFeedTab(
                 context,
                 echoEvents: echoEvents,
@@ -923,12 +942,15 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Icon(Icons.psychology_rounded, size: 16, color: Color(0xFF6366F1)),
                       const SizedBox(width: 6),
-                      Text(
-                        'Root Cause: ${aiInsights['diagnosis']}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      Expanded(
+                        child: Text(
+                          'Root Cause: ${aiInsights['diagnosis']}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ],
                   ),
@@ -958,16 +980,29 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (anomaly.domain == SentinelDomain.students && (anomaly.entityId?.isNotEmpty == true))
+                if ((anomaly.domain == SentinelDomain.students ||
+                        anomaly.domain == SentinelDomain.payments) &&
+                    ((anomaly.metadata['studentId']?.toString().isNotEmpty ?? false) ||
+                        (anomaly.entityId?.isNotEmpty == true)))
                   FilledButton.tonalIcon(
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     ),
                     icon: const Icon(Icons.person_search_rounded, size: 16),
-                    label: const Text('Update Dossier (तपशील उघडा)'),
+                    label: const Text('Open Student'),
                     onPressed: () {
-                      context.push('${Routes.adminStudents}/${anomaly.entityId}');
+                      final sid = anomaly.metadata['studentId']?.toString() ?? anomaly.entityId!;
+                      context.push('${Routes.adminStudents}/$sid');
                     },
+                  ),
+                if (anomaly.domain == SentinelDomain.seats)
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    ),
+                    icon: const Icon(Icons.event_seat_rounded, size: 16),
+                    label: const Text('Open Seat Map'),
+                    onPressed: () => context.go(Routes.adminSeats),
                   ),
                 if (anomaly.canAutoHeal)
                   FilledButton.icon(

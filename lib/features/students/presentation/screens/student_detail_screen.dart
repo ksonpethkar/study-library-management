@@ -5787,6 +5787,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     _buildHeroActionRow(context, s),
                     const SizedBox(height: 12),
                     _buildQuickActionBar(context, s),
+                    _buildStudentHealthAlertStrip(context, s),
                     const SizedBox(height: 8),
                   ],
                 ),
@@ -5856,6 +5857,76 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   // =========================================================================
   // MODERN STUDENT DETAILS HIERARCHY & RECOVERY WORKFLOWS
   // =========================================================================
+
+  Widget _buildStudentHealthAlertStrip(BuildContext context, StudentModel s) {
+    final missingPhoto =
+        s.membershipStatus == MembershipStatus.active && s.photoUrl.trim().isEmpty;
+    final negativeDue = (s.pendingDueBalance ?? 0) < 0;
+    final allSeats = ref.watch(allSeatsProvider);
+    final hasSeatDesync = s.seatId != null &&
+        s.seatId!.isNotEmpty &&
+        allSeats.isNotEmpty &&
+        allSeats.any((seat) => seat.id == s.seatId && seat.studentId != s.id);
+
+    if (!missingPhoto && !negativeDue && !hasSeatDesync) {
+      return const SizedBox.shrink();
+    }
+
+    final isUrgent = negativeDue || hasSeatDesync;
+    final color = isUrgent ? Colors.red : const Color(0xFF2563EB);
+    final title = hasSeatDesync
+        ? 'Desk Binding Out of Sync'
+        : (negativeDue ? 'Negative Due Balance Detected' : 'Missing Profile Photo');
+    final actionLabel =
+        (hasSeatDesync || negativeDue) ? 'Open Diagnostics' : 'Upload Photo';
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isUrgent ? Icons.warning_amber_rounded : Icons.add_a_photo_outlined,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: () {
+              if (hasSeatDesync || negativeDue) {
+                context.push(Routes.sentinelDiagnostics);
+              } else {
+                _showPhotoActionSheet(context, s);
+              }
+            },
+            child: Text(
+              actionLabel,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _showPhotoActionSheet(BuildContext context, StudentModel s) async {
     final libraryId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;

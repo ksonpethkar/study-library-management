@@ -11,7 +11,7 @@
  * - Network-First with Cache Fallback for app shell during basement reading room network dropouts
  */
 
-const CACHE_NAME = 'cozy-corner-pwa-v1.5.74-20261205_0022';
+const CACHE_NAME = 'cozy-corner-pwa-v1.5.74-20261205_1122';
 
 const PRECACHE_ASSETS = [
   './manifest.json',

@@ -224,7 +224,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
       if (byteData != null) {
         final bytes = byteData.buffer.asUint8List();
         await FileDownloadHelper.downloadFile(
-          fileName: 'cozy_corner_payment_qr.png',
+          fileName: 'library_payment_qr.png',
           bytes: bytes,
           mimeType: 'image/png',
         );
@@ -632,6 +632,39 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               final effectivePrice = (grossEffectivePrice - appliedWalletCredit).clamp(0.0, 99999.0);
               final effectiveDeskId = student.seatId ?? student.previousSeatId;
               final isReclaiming = student.seatId == null && student.previousSeatId != null;
+
+              if (student.membershipStatus == MembershipStatus.blocked ||
+                  student.membershipStatus == MembershipStatus.archived) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.block_rounded, size: 48, color: Colors.redAccent),
+                            const SizedBox(height: 12),
+                            Text(
+                              student.membershipStatus == MembershipStatus.blocked
+                                  ? 'Account Blocked — Renewal Restricted'
+                                  : 'Account Archived — Contact Reception',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Self-service renewal is disabled for this status. Please contact the library desk for assistance.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
 
               return ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

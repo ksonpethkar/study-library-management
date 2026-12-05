@@ -58,8 +58,6 @@ import '../../features/settings/presentation/screens/payment_methods_screen.dart
 import '../../features/settings/presentation/screens/communications_hub_screen.dart';
 import '../../features/backup/presentation/screens/backup_restore_screen.dart'
     deferred as deferred_backup;
-import '../../features/maintenance/presentation/screens/maintenance_diagnostics_screen.dart'
-    deferred as deferred_maintenance;
 import '../../features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart'
     deferred as deferred_sentinel;
 import '../../features/audit_log/presentation/screens/audit_log_screen.dart'
@@ -716,8 +714,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminMaintenance, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state,
         child: _DeferredRouteLoader(
-          loadLibrary: deferred_maintenance.loadLibrary,
-          builder: () => deferred_maintenance.MaintenanceDiagnosticsScreen(),
+          loadLibrary: deferred_sentinel.loadLibrary,
+          builder: () => deferred_sentinel.SentinelDiagnosticScreen(),
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.sentinelDiagnostics, pageBuilder: (context, state) => AppPageTransitions.slideRight(

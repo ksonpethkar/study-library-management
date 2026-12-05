@@ -26,6 +26,18 @@ class SentinelAiDiagnostic {
   /// Formulates an AI root-cause analysis and step-by-step remediation plan
   /// for a given anomaly.
   Map<String, String> analyzeAnomaly(SentinelAnomaly anomaly) {
+    // Prefer specific root-cause & remediation attached by the Invariant Engine when available
+    if (anomaly.rootCauseDiagnosis != null &&
+        anomaly.rootCauseDiagnosis!.trim().isNotEmpty &&
+        anomaly.remediationSuggestion != null &&
+        anomaly.remediationSuggestion!.trim().isNotEmpty) {
+      return {
+        'diagnosis': anomaly.rootCauseDiagnosis!,
+        'remediation': anomaly.remediationSuggestion!,
+        'actionLabel': anomaly.canAutoHeal ? 'Auto-Fix Now' : 'Open Record',
+      };
+    }
+
     switch (anomaly.domain) {
       case SentinelDomain.seats:
         if (anomaly.id.startsWith('zombie_hold')) {

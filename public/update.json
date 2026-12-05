@@ -1,4 +1,4 @@
-﻿{
+{
     "web":  {
                 "version":  "1.5.74",
                 "buildNumber":  4091,
@@ -288,24 +288,24 @@
                       ],
     "android":  {
                     "releaseNotes":  "v1.5.70 (Build 4087): Full Student Birthday Experience (Midnight IST birthday wishes \u0026 Admin briefing, 1-tap multilingual WhatsApp birthday wishes on Dashboard \u0026 Student Detail, Student Home birthday greeting card \u0026 Profile Birthday Scholar badge) + directory card layout polish.",
-                    "apkSize":  "54.2 MB",
-                    "arm64ApkSize":  "54.2 MB",
-                    "versionCode":  4090,
-                    "versionName":  "1.5.73+4090",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.73",
-                    "releasedAt":  "2026-12-04T12:49:15Z"
+                    "apkSize":  "57.1 MB",
+                    "arm64ApkSize":  "57.1 MB",
+                    "versionCode":  4091,
+                    "versionName":  "1.5.74+4091",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.74",
+                    "releasedAt":  "2026-12-05T05:55:30Z"
                 },
-    "apkSize":  "54.2 MB",
-    "arm64ApkSize":  "54.2 MB",
-    "versionCode":  4090,
-    "latestVersionCode":  4090,
-    "latestBuild":  4090,
-    "latestVersion":  "1.5.73",
-    "versionName":  "1.5.73+4090",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.73/StudyLibrary-arm64-v8a.apk",
-    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger"
+    "apkSize":  "57.1 MB",
+    "arm64ApkSize":  "57.1 MB",
+    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger",
+    "versionCode":  4091,
+    "latestVersionCode":  4091,
+    "latestBuild":  4091,
+    "latestVersion":  "1.5.74",
+    "versionName":  "1.5.74+4091",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.74/StudyLibrary-arm64-v8a.apk"
 }

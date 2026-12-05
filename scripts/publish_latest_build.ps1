@@ -28,20 +28,8 @@ if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk
 if (-not $env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk" }
 
 Write-Host "`n[1/5] Building single lean 64-bit APK (arm64-v8a)..." -ForegroundColor Yellow
-& flutter build apk --release --target-platform android-arm64 --split-debug-info=build/debug-info --obfuscate
+& flutter build apk --release --target-platform android-arm64
 if ($LASTEXITCODE -ne 0) { throw "arm64-v8a APK build failed!" }
-
-# Upload Dart obfuscation debug symbols to Firebase Crashlytics for readable stack traces
-try {
-    Write-Host "  Uploading Crashlytics debug symbols..." -ForegroundColor Yellow
-    if (Get-Command firebase -ErrorAction SilentlyContinue) {
-        firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
-    } else {
-        npx firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
-    }
-} catch {
-    Write-Host "  Note: Crashlytics symbol upload skipped ($($_.Exception.Message))" -ForegroundColor DarkGray
-}
 
 # ── Step 2: Clean old staging & stage canonical asset name ────────────────────
 $releaseDir = "build\release_assets"

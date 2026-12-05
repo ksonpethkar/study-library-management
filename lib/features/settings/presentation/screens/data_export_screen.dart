@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/services/data_export_service.dart';
 import 'package:study_library/features/settings/presentation/widgets/report_preview_dialog.dart';
@@ -106,14 +107,14 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
         });
       } else {
         setState(() {
-          _statusMessage = '❌ Export failed: ${result.errorMessage ?? 'Unknown error occurred'}';
+          _statusMessage = AppErrorFormatter.toUserFriendly(result.errorMessage ?? 'Export failed');
           _isSuccess = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _statusMessage = '❌ Error during export: $e';
+        _statusMessage = AppErrorFormatter.toUserFriendly(e);
         _isSuccess = false;
       });
     } finally {
@@ -171,7 +172,7 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _statusMessage = '❌ Error compiling preview: $e';
+        _statusMessage = AppErrorFormatter.toUserFriendly(e);
         _isSuccess = false;
       });
     } finally {
@@ -723,6 +724,102 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
                 action: (libId, libName) => _exportService.exportWaitingList(
                   libraryId: libId,
                   libraryName: libName,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+            _buildExportCard(
+              context: context,
+              icon: Icons.receipt_long_rounded,
+              iconColor: Colors.teal,
+              title: 'Receipts & GST Tax Register',
+              subtitle: 'Official receipt register with taxable value, GST split & voided status.',
+              badgeText: 'GST / CA',
+              isExporting: _activeExportKey == 'receipts_gst',
+              isPreviewing: _activePreviewKey == 'receipts_gst',
+              isDisabled: isAnyBusy,
+              onPreview: () => _runPreview(
+                key: 'receipts_gst',
+                fetchAction: (libId) => _exportService.fetchReceiptsRegisterPreview(
+                  libraryId: libId,
+                  dateRange: _effectiveDateRange,
+                ),
+                exportAction: (libId, libName) => _exportService.exportReceiptsRegister(
+                  libraryId: libId,
+                  libraryName: libName,
+                  dateRange: _effectiveDateRange,
+                ),
+              ),
+              onExport: () => _runExport(
+                key: 'receipts_gst',
+                action: (libId, libName) => _exportService.exportReceiptsRegister(
+                  libraryId: libId,
+                  libraryName: libName,
+                  dateRange: _effectiveDateRange,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+            _buildExportCard(
+              context: context,
+              icon: Icons.schedule_rounded,
+              iconColor: Colors.amber.shade700,
+              title: 'Expiring (7 Days) & Frozen Passes',
+              subtitle: 'Upcoming renewals within 7 days and students currently on study leave.',
+              badgeText: 'Follow-Up',
+              isExporting: _activeExportKey == 'expiring_frozen',
+              isPreviewing: _activePreviewKey == 'expiring_frozen',
+              isDisabled: isAnyBusy,
+              onPreview: () => _runPreview(
+                key: 'expiring_frozen',
+                fetchAction: (libId) => _exportService.fetchExpiringAndFrozenPreview(
+                  libraryId: libId,
+                ),
+                exportAction: (libId, libName) => _exportService.exportExpiringAndFrozen(
+                  libraryId: libId,
+                  libraryName: libName,
+                ),
+              ),
+              onExport: () => _runExport(
+                key: 'expiring_frozen',
+                action: (libId, libName) => _exportService.exportExpiringAndFrozen(
+                  libraryId: libId,
+                  libraryName: libName,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+            _buildExportCard(
+              context: context,
+              icon: Icons.history_edu_rounded,
+              iconColor: Colors.purple,
+              title: 'Audit Trail & Activity Log',
+              subtitle: 'Operational & security history (seat releases, voids, refunds, restores).',
+              badgeText: 'Audit Log',
+              isExporting: _activeExportKey == 'audit_log',
+              isPreviewing: _activePreviewKey == 'audit_log',
+              isDisabled: isAnyBusy,
+              onPreview: () => _runPreview(
+                key: 'audit_log',
+                fetchAction: (libId) => _exportService.fetchAuditLogPreview(
+                  libraryId: libId,
+                  dateRange: _effectiveDateRange,
+                ),
+                exportAction: (libId, libName) => _exportService.exportAuditLog(
+                  libraryId: libId,
+                  libraryName: libName,
+                  dateRange: _effectiveDateRange,
+                ),
+              ),
+              onExport: () => _runExport(
+                key: 'audit_log',
+                action: (libId, libName) => _exportService.exportAuditLog(
+                  libraryId: libId,
+                  libraryName: libName,
+                  dateRange: _effectiveDateRange,
                 ),
               ),
             ),

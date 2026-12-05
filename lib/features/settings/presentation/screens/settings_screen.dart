@@ -33,6 +33,7 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
+import 'package:study_library/features/sentinel/presentation/providers/sentinel_providers.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/core/security/audit_logger.dart';
@@ -388,8 +389,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.hourglass_top_rounded,
                   iconColor: const Color(0xFF6366F1),
-                  title: l10n?.waitingListQueue ?? 'Waiting List Queue',
-                  subtitle: l10n?.waitingListQueueSub ?? 'Track students in line for seats & notify availability',
+                  title: l10n?.waitingListCapacity ?? 'Waiting List & Capacity',
+                  subtitle: 'Live queue, seat holding window & capacity rules',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -443,14 +444,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
-                icon: Icons.mark_chat_unread_rounded,
-                iconColor: const Color(0xFF25D366),
-                title: l10n?.whatsappTemplateStudio ?? 'WhatsApp & Message Template Studio',
-                subtitle: l10n?.whatsappTemplateStudioSub ?? 'Personalize welcome, receipt, due and renewal messages with real-time WhatsApp preview',
-                onTap: () => context.push(Routes.adminMessageTemplates),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
                 icon: Icons.app_registration_rounded,
                 iconColor: const Color(0xFF0284C7),
                 title: l10n?.admissionFormBuilder ?? 'Admission Form Builder',
@@ -476,8 +469,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildSettingsTile(
                 icon: Icons.hub_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: l10n?.communicationsAutomation ?? 'Communications & Automation',
-                subtitle: l10n?.communicationsAutomationSub ?? 'WhatsApp, SMS, Telegram channels & automated alerts',
+                title: l10n?.communicationsAutomation ?? 'Communications & Templates',
+                subtitle: 'WhatsApp, SMS channels, auto-alerts & message template studio',
+                trailing: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.edit_note_rounded, size: 16),
+                  label: const Text('Templates', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                  onPressed: () => context.push(Routes.adminMessageTemplates),
+                ),
                 onTap: () => context.push(Routes.adminCommunications),
               ),
               const CozySettingsDivider(),
@@ -495,14 +497,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: l10n?.cancellationFreezePolicy ?? 'Cancellation & Study Freeze Policy',
                 subtitle: l10n?.cancellationFreezePolicySub ?? 'Early exit processing fee, refund policy & 10+ days freeze',
                 onTap: () => _showCancellationPolicyDialog(context, ref),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.people_outline_rounded,
-                iconColor: const Color(0xFF7C3AED),
-                title: l10n?.waitingListCapacity ?? 'Waiting List & Capacity',
-                subtitle: l10n?.waitingListCapacitySub ?? 'Live queue, seat holding window & waitlist policies',
-                onTap: () => context.push(Routes.adminWaitingList),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
@@ -532,28 +526,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: Icons.fingerprint_rounded,
                 iconColor: const Color(0xFF2563EB),
                 title: l10n?.appLockBiometrics ?? 'App Lock & Biometrics',
-                subtitle: l10n?.appLockBiometricsSub ?? 'Fingerprint, PIN lock, auto-lock & screen privacy',
+                subtitle: 'Fingerprint, PIN, auto-lock & 1-tap instant counter lock',
+                trailing: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFEF4444),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.lock_outline_rounded, size: 16),
+                  label: const Text('Lock Now', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                  onPressed: () {
+                    QuickControlCenterSheet.triggerInstantLock(
+                      context,
+                      ref,
+                      isStudent: false,
+                    );
+                  },
+                ),
                 onTap: () {
                   final user = FirebaseAuth.instance.currentUser;
                   SecuritySettingsDialog.show(
                     context,
                     isStudent: false,
                     authUid: user?.uid,
-                  );
-                },
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.lock_outline_rounded,
-                iconColor: const Color(0xFFEF4444),
-                title: l10n?.instantLockCounterScreen ?? 'Instant Lock Counter Screen',
-                subtitle: l10n?.instantLockCounterScreenSub ?? 'Immediately shield Aadhaar, fees & desk data right now',
-                trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
-                onTap: () {
-                  QuickControlCenterSheet.triggerInstantLock(
-                    context,
-                    ref,
-                    isStudent: false,
                   );
                 },
               ),
@@ -603,12 +598,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const CozySettingsDivider(),
               ],
               if (canManageSettings) ...[
-                _buildSettingsTile(
-                  icon: Icons.monitor_heart_rounded,
-                  iconColor: const Color(0xFF059669),
-                  title: l10n?.systemDiagnosticsHealth ?? 'System Diagnostics & Health',
-                  subtitle: l10n?.systemDiagnosticsHealthSub ?? 'Firebase Spark quota monitor, integrity auto-healer & cleanup',
-                  onTap: () => context.push(Routes.adminMaintenance),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final anomalyCount = ref.watch(sentinelAnomaliesProvider).length;
+                    return _buildSettingsTile(
+                      icon: Icons.health_and_safety_rounded,
+                      iconColor: anomalyCount > 0 ? const Color(0xFFD97706) : const Color(0xFF059669),
+                      title: 'System Health & Diagnostics',
+                      subtitle: anomalyCount > 0
+                          ? '$anomalyCount issue(s) detected · Auto-healer, quota & optimizer'
+                          : 'Unified issues, auto-healer, quota & cache optimizer',
+                      trailing: anomalyCount > 0
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade700,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '$anomalyCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          : null,
+                      onTap: () => context.push(Routes.sentinelDiagnostics),
+                    );
+                  },
                 ),
                 const CozySettingsDivider(),
                 _buildSettingsTile(
@@ -647,16 +666,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: l10n?.recycleBinTitle ?? 'Recycle Bin',
                   subtitle: l10n?.recycleBinSub ?? 'Restore soft-deleted students, payments, plans & sections',
                   onTap: () => context.push(Routes.adminRecycleBin),
-                ),
-              ],
-              if (canManageSettings) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.health_and_safety_rounded,
-                  iconColor: const Color(0xFF059669),
-                  title: l10n?.cozySentinelTitle ?? 'AI System Guardian',
-                  subtitle: l10n?.cozySentinelSub ?? 'Real-time monitor, anomaly detector & 1-tap self-healing',
-                  onTap: () => context.push(Routes.sentinelDiagnostics),
                 ),
               ],
             ],

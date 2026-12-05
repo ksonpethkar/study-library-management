@@ -28,6 +28,8 @@ import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
+import 'package:study_library/core/sentinel/sentinel_models.dart';
+import 'package:study_library/features/sentinel/presentation/providers/sentinel_providers.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/services/backup_service.dart';
@@ -178,6 +180,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
   int _expiredToday = 0;
   int _renewalsDue = 0;
   int _pendingCount = 0;
+  bool _didSilentSentinelScan = false;
   StreamSubscription<QuerySnapshot>? _pendingRequestsSub;
 
   @override
@@ -602,18 +605,51 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     const AppUpdateBanner(),
                     const SizedBox(height: 12),
 
-                    // Background Database Invariant Health Alert Banner (Auto-Healer)
+                    // Background Database Invariant & Sentinel Health Alert Banner
                     Consumer(
                       builder: (context, ref, _) {
                         final healthAlert = ref.watch(backgroundIntegrityCheckProvider).value;
-                        if (healthAlert == null || healthAlert.issueCount <= 0) {
+                        final sentinelMetrics = ref.watch(sentinelMetricsProvider);
+                        final sentinelAnomalies = ref.watch(sentinelAnomaliesProvider);
+
+                        // Proactively run silent audit once when dashboard has seats & students
+                        if (sentinelAnomalies.isEmpty && !sentinelMetrics.isScanning && !_didSilentSentinelScan) {
+                          final libId = library.value?.id ?? ref.read(currentLibraryIdProvider) ?? '';
+                          final seatsList = ref.watch(allSeatsProvider);
+                          final studentsList = studentsAsync.value ?? const [];
+                          if (libId.isNotEmpty && seatsList.isNotEmpty && studentsList.isNotEmpty) {
+                            _didSilentSentinelScan = true;
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!mounted) return;
+                              ref.read(sentinelMetricsProvider.notifier).triggerDeepScan(
+                                    libraryId: libId,
+                                    seats: seatsList,
+                                    students: studentsList,
+                                  );
+                            });
+                          }
+                        }
+
+                        final actionableSentinel = sentinelAnomalies
+                            .where((a) =>
+                                a.severity == SentinelSeverity.critical ||
+                                a.severity == SentinelSeverity.warning)
+                            .toList();
+                        final dbIssues = healthAlert?.issueCount ?? 0;
+                        final totalUrgent = dbIssues > actionableSentinel.length
+                            ? dbIssues
+                            : actionableSentinel.length;
+                        if (totalUrgent <= 0) {
                           return const SizedBox.shrink();
                         }
+                        final headline = dbIssues > 0 && healthAlert != null
+                            ? healthAlert.headline
+                            : actionableSentinel.first.title;
                         final isDark = theme.brightness == Brightness.dark;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: InkWell(
-                            onTap: () => context.push(Routes.adminMaintenance),
+                            onTap: () => context.push(Routes.sentinelDiagnostics),
                             borderRadius: BorderRadius.circular(14),
                             child: Container(
                               width: double.infinity,
@@ -647,7 +683,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          '${healthAlert.issueCount} Database Discrepanc${healthAlert.issueCount == 1 ? 'y' : 'ies'} Detected',
+                                          '$totalUrgent System Health Issue${totalUrgent == 1 ? '' : 's'} Detected',
                                           style: TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.bold,
@@ -656,7 +692,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${healthAlert.headline}. Tap to open Auto-Healer.',
+                                          '$headline · Tap to inspect & auto-heal.',
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(

@@ -534,7 +534,9 @@ class PlanCalculatorService {
   }) {
     final now = fromDate ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final currentEnd = student.planEndDate;
+    final isDeactivated = student.membershipStatus == MembershipStatus.inactive ||
+        student.membershipStatus == MembershipStatus.archived;
+    final currentEnd = isDeactivated ? null : student.planEndDate;
 
     if (currentEnd != null) {
       final cleanCurrentEnd = DateTime(currentEnd.year, currentEnd.month, currentEnd.day);
@@ -585,37 +587,50 @@ class PlanCalculatorService {
         );
       }
 
-      // 4. Gap Renewal (>= 10 days gap):
-      // Student was genuinely away for 10+ days! Starts fresh from TODAY with fair pro-rata or bridge pass!
+      // 4. Gap Renewal (> gracePeriodDays since expiry):
+      // Existing enrolled students NEVER get mid-month pro-rata discount on renewal
+      // (prevents waiting past grace to pay less). Starts a full cycle from TODAY at full plan.price.
       final smartCalc = calculateSmartPlan(
         plan: plan,
         fromDate: today,
         isBridgeBundle: chooseBridgeBundle,
       );
+      final fullCycleEnd = chooseBridgeBundle && smartCalc.hasBridgeOption
+          ? smartCalc.endDate
+          : _computeCycleEnd(today, plan.duration);
+      final renewalPrice = chooseBridgeBundle && smartCalc.hasBridgeOption
+          ? smartCalc.proratedPrice
+          : plan.price;
       return RenewalCalculation(
         type: RenewalType.gapRenewal,
         startDate: today,
-        endDate: smartCalc.endDate,
-        price: smartCalc.proratedPrice,
-        isProrated: smartCalc.isProrated,
-        explanation: 'Welcome back after a study break of $daysSinceExpiry days! Starts fresh from today (${_monthName(today.month)} ${today.day}) with fair remaining days pricing.',
+        endDate: fullCycleEnd,
+        price: renewalPrice,
+        isProrated: false,
+        explanation: 'Welcome back after $daysSinceExpiry days! Starts a full cycle from today (${_monthName(today.month)} ${today.day}) until ${_monthName(fullCycleEnd.month)} ${fullCycleEnd.day}.',
         smartCalc: smartCalc,
       );
     }
 
-    // 5. Fresh / Initial student calculation
+    // 5. Fresh / Inactive existing student calculation (full plan price, no pro-rata discount)
     final smartCalc = calculateSmartPlan(
       plan: plan,
       fromDate: today,
       isBridgeBundle: chooseBridgeBundle,
     );
+    final fullFreshEnd = chooseBridgeBundle && smartCalc.hasBridgeOption
+        ? smartCalc.endDate
+        : _computeCycleEnd(today, plan.duration);
+    final freshPrice = chooseBridgeBundle && smartCalc.hasBridgeOption
+        ? smartCalc.proratedPrice
+        : plan.price;
     return RenewalCalculation(
       type: RenewalType.fresh,
       startDate: today,
-      endDate: smartCalc.endDate,
-      price: smartCalc.proratedPrice,
-      isProrated: smartCalc.isProrated,
-      explanation: 'New Admission: Starts today (${_monthName(today.month)} ${today.day}) until ${_monthName(smartCalc.endDate.month)} ${smartCalc.endDate.day}.',
+      endDate: fullFreshEnd,
+      price: freshPrice,
+      isProrated: false,
+      explanation: 'Full Cycle Renewal: Starts today (${_monthName(today.month)} ${today.day}) until ${_monthName(fullFreshEnd.month)} ${fullFreshEnd.day}.',
       smartCalc: smartCalc,
     );
   }

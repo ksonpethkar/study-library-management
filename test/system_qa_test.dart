@@ -14883,4 +14883,80 @@ Gender: Female
       expect(addExpSrc.contains('final ExpenseCategory? initialCategory;'), isTrue);
     });
   });
+
+  group('76. Revenue-Safe Renewal Pricing & Live Grace Days', () {
+    test('PlanCalculatorService.calculateRenewal charges full plan.price for expired/inactive existing students', () {
+      final calcSrc = File('lib/services/plan_calculator_service.dart').readAsStringSync();
+      expect(calcSrc.contains('student.membershipStatus == MembershipStatus.inactive'), isTrue);
+      expect(calcSrc.contains('Existing enrolled students NEVER get mid-month pro-rata discount on renewal'), isTrue);
+
+      final provSrc = File('lib/services/student_provisioning_service.dart').readAsStringSync();
+      expect(provSrc.contains('gracePeriodDays: liveGraceDays'), isTrue);
+
+      final renewSrc = File('lib/features/student_app/presentation/screens/renew_plan_screen.dart').readAsStringSync();
+      expect(renewSrc.contains('Account Blocked — Renewal Restricted'), isTrue);
+      expect(renewSrc.contains('library_payment_qr.png'), isTrue);
+    });
+
+    test('Test 237: Unified System Health & Diagnostics (Merged Quota/Optimizer + Contextual Alerts)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final aiDiagSrc = readProjFile('lib/core/sentinel/sentinel_ai_diagnostic.dart');
+      expect(aiDiagSrc.contains('anomaly.rootCauseDiagnosis'), isTrue);
+
+      final sentinelSrc = readProjFile('lib/features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart');
+      expect(sentinelSrc.contains('TabController(length: 4, vsync: this)'), isTrue);
+      expect(sentinelSrc.contains('MaintenanceEmbeddedMode.quota'), isTrue);
+      expect(sentinelSrc.contains('MaintenanceEmbeddedMode.optimizer'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains("'System Health & Diagnostics'"), isTrue);
+      expect(settingsSrc.contains('Routes.sentinelDiagnostics'), isTrue);
+
+      final stuDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(stuDetailSrc.contains('_buildStudentHealthAlertStrip('), isTrue);
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('sentinelAnomaliesProvider'), isTrue);
+    });
+
+    test('Test 221: DataExportService fixes d.data()[planEndDate], net void/refund math, AppErrorFormatter & adds GST/Expiring/Audit reports', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final svcSrc = readProjFile('lib/services/data_export_service.dart');
+      expect(svcSrc.contains("d.data()['planEndDate']"), isTrue);
+      expect(svcSrc.contains('_netPaymentAmount('), isTrue);
+      expect(svcSrc.contains('fetchReceiptsRegisterPreview('), isTrue);
+      expect(svcSrc.contains('fetchExpiringAndFrozenPreview('), isTrue);
+      expect(svcSrc.contains('fetchAuditLogPreview('), isTrue);
+
+      final screenSrc = readProjFile('lib/features/settings/presentation/screens/data_export_screen.dart');
+      expect(screenSrc.contains('AppErrorFormatter.toUserFriendly('), isTrue);
+      expect(screenSrc.contains('Receipts & GST Tax Register'), isTrue);
+      expect(screenSrc.contains('Expiring (7 Days) & Frozen Passes'), isTrue);
+      expect(screenSrc.contains('Audit Trail & Activity Log'), isTrue);
+    });
+
+    test('Test 238: Streamlined More Tab (Merged Waiting List, Comms+Templates & App Lock+Lock Now)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('Routes.adminWaitingList'), isFalse);
+      expect(settingsSrc.contains("label: const Text('Templates'"), isTrue);
+      expect(settingsSrc.contains("label: const Text('Lock Now'"), isTrue);
+      expect(settingsSrc.contains('Routes.adminMaintenance'), isFalse);
+    });
+  });
 }

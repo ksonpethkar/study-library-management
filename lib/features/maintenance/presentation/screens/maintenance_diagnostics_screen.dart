@@ -13,12 +13,15 @@ import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/features/maintenance/data/services/database_diagnostics_service.dart';
 import 'package:study_library/features/maintenance/presentation/providers/maintenance_providers.dart';
 
+enum MaintenanceEmbeddedMode { quota, optimizer }
+
 /// Unified Maintenance & Diagnostics Studio for Cozy Corner:
 /// 1. Quota & Storage Pulse (Spark Free Plan limits vs live usage)
 /// 2. Invariant Auto-Healer (Diagnostic Scanner & Orphaned desk repair)
 /// 3. Stale Data & Cache Optimizer (Prune old read notifications, trash & memory)
 class MaintenanceDiagnosticsScreen extends ConsumerStatefulWidget {
-  const MaintenanceDiagnosticsScreen({super.key});
+  final MaintenanceEmbeddedMode? embeddedMode;
+  const MaintenanceDiagnosticsScreen({super.key, this.embeddedMode});
 
   @override
   ConsumerState<MaintenanceDiagnosticsScreen> createState() => _MaintenanceDiagnosticsScreenState();
@@ -299,6 +302,13 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     final isDark = theme.brightness == Brightness.dark;
     final metricsAsync = ref.watch(databaseMetricsProvider);
     final reportAsync = ref.watch(integrityReportProvider);
+
+    if (widget.embeddedMode == MaintenanceEmbeddedMode.quota) {
+      return _buildQuotaTab(context, theme, isDark, metricsAsync);
+    }
+    if (widget.embeddedMode == MaintenanceEmbeddedMode.optimizer) {
+      return _buildOptimizerTab(context, theme, isDark, reportAsync);
+    }
 
     return Scaffold(
       appBar: AppBar(

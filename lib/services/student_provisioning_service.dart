@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/utils/sequence_counter.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
@@ -502,10 +503,25 @@ class StudentProvisioningService {
                 if (planDoc.exists && planDoc.data() != null) {
                   final plan = PlanModel.fromJson({...planDoc.data()!, 'id': planDoc.id});
                   final student = StudentModel.fromJson({...sData, 'id': targetStudentId});
+                  Map<String, dynamic>? graceSettings;
+                  try {
+                    final gSnap = await _firestore
+                        .collection('libraries')
+                        .doc(libraryId)
+                        .collection('settings')
+                        .doc('grace_period')
+                        .get();
+                    graceSettings = gSnap.data();
+                  } catch (_) {}
+                  final liveGraceDays = AppDateUtils.resolveGraceDays(
+                    graceSettings,
+                    planId: requestedPlanId,
+                  );
                   final renewalCalc = PlanCalculatorService.calculateRenewal(
                     student: student,
                     plan: plan,
                     chooseBridgeBundle: data['isBridgeBundle'] == true,
+                    gracePeriodDays: liveGraceDays,
                   );
                   newStartDate = renewalCalc.startDate;
                   newEndDate = renewalCalc.endDate;
