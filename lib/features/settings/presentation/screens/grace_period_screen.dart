@@ -8,7 +8,8 @@ import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
 class GracePeriodScreen extends ConsumerStatefulWidget {
-  const GracePeriodScreen({super.key});
+  final bool isEmbedded;
+  const GracePeriodScreen({super.key, this.isEmbedded = false});
 
   @override
   ConsumerState<GracePeriodScreen> createState() => _GracePeriodScreenState();
@@ -228,9 +229,11 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
     final report = library?.lastMaintenanceReport;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Grace Period Settings'),
-      ),
+      appBar: widget.isEmbedded
+          ? null
+          : AppBar(
+              title: const Text('Grace Period Settings'),
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(

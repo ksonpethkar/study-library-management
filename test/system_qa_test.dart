@@ -43,6 +43,7 @@ import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/features/payments/presentation/screens/record_payment_screen.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/app_constants.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/features/legal/presentation/screens/terms_screen.dart';
@@ -14978,6 +14979,64 @@ Gender: Female
 
       final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
       expect(settingsSrc.contains("'Finance, Expenses & Reports'"), isTrue);
+    });
+
+    test('Test 240: Unified PoliciesHubScreen (Grace Period + Conduct Rules) & Consolidated More Tile', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final hubSrc = readProjFile('lib/features/settings/presentation/screens/policies_hub_screen.dart');
+      expect(hubSrc.contains('GracePeriodScreen(isEmbedded: true)'), isTrue);
+      expect(hubSrc.contains('RulesEditorScreen(isEmbedded: true)'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('PoliciesHubScreen(initialTab: 0)'), isTrue);
+      expect(routerSrc.contains('PoliciesHubScreen(initialTab: 1)'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains("'Library Policies & Rules'"), isTrue);
+    });
+
+    test('Test 224: WhatsApp & Share Receipt URLs use public /app/verify/receipt and resolve human Plan Name', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final url = TenantConfig.buildReceiptVerifyUrl(
+        receiptId: 'xlvU2cWpgUyLmAPk7GA9',
+        receiptNumber: 'REC-2026-0015',
+        libraryId: 'lib123',
+        amount: 700,
+        dateStr: '05 Dec 2026',
+      );
+      expect(url.contains('/app/verify/receipt?'), isTrue);
+      expect(url.contains('/app/admin/receipts/'), isFalse);
+      expect(url.contains('id=xlvU2cWpgUyLmAPk7GA9'), isTrue);
+      expect(url.contains('rec=REC-2026-0015'), isTrue);
+      expect(url.contains('amt=700'), isTrue);
+
+      for (final path in [
+        'lib/features/payments/presentation/screens/record_payment_screen.dart',
+        'lib/features/receipts/presentation/screens/receipt_preview_screen.dart',
+        'lib/features/receipts/presentation/widgets/receipt_action_sheet.dart',
+        'lib/features/students/presentation/screens/student_detail_screen.dart',
+      ]) {
+        final src = readProjFile(path);
+        expect(src.contains('TenantConfig.buildReceiptVerifyUrl('), isTrue, reason: path);
+        expect(src.contains('/app/admin/receipts/'), isFalse, reason: path);
+      }
+
+      final studentDetailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(studentDetailSrc.contains('planName: s.planId,'), isFalse);
+      expect(studentDetailSrc.contains('planName: resolvedPlanName,'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('Routes.verifyReceipt}?id='), isTrue);
     });
   });
 }

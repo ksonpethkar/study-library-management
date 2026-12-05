@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 
 class RulesEditorScreen extends ConsumerStatefulWidget {
-  const RulesEditorScreen({super.key});
+  final bool isEmbedded;
+  const RulesEditorScreen({super.key, this.isEmbedded = false});
 
   @override
   ConsumerState<RulesEditorScreen> createState() => _RulesEditorScreenState();
@@ -130,16 +131,18 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Rules & Regulations'),
-        actions: [
-          TextButton.icon(
-            onPressed: _showPreview,
-            icon: const Icon(Icons.preview_rounded),
-            label: const Text('Preview'),
-          ),
-        ],
-      ),
+      appBar: widget.isEmbedded
+          ? null
+          : AppBar(
+              title: const Text('Rules & Regulations'),
+              actions: [
+                TextButton.icon(
+                  onPressed: _showPreview,
+                  icon: const Icon(Icons.preview_rounded),
+                  label: const Text('Preview'),
+                ),
+              ],
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Padding(
@@ -180,18 +183,32 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _isSaving ? null : _saveRules,
-                      icon: _isSaving
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.save_rounded),
-                      label: Text(_isSaving ? 'Saving...' : 'Save Rules & Regulations'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                  Row(
+                    children: [
+                      if (widget.isEmbedded) ...[
+                        OutlinedButton.icon(
+                          onPressed: _showPreview,
+                          icon: const Icon(Icons.preview_rounded),
+                          label: const Text('Preview'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _isSaving ? null : _saveRules,
+                          icon: _isSaving
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.save_rounded),
+                          label: Text(_isSaving ? 'Saving...' : 'Save Rules & Regulations'),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

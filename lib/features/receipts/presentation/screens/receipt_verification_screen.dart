@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/models/receipt_model.dart';
 
 /// Public / staff-assisted verification screen opened when scanning a PDF receipt QR code.
@@ -150,7 +150,14 @@ class _ReceiptVerificationScreenState
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go(isSignedIn ? Routes.adminHome : Routes.login);
+              final role = ref.read(userRoleProvider);
+              if (!isSignedIn) {
+                context.go(Routes.login);
+              } else if (role == AppUserRole.student) {
+                context.go(Routes.studentHome);
+              } else {
+                context.go(Routes.adminHome);
+              }
             }
           },
         ),

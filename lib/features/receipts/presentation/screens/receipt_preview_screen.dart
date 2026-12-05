@@ -605,7 +605,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         (student.seatId != null && student.seatId!.isNotEmpty ? SeatHelper.formatSeatLabel(seatId: student.seatId) : null) ??
         'फ्लेक्सिबल (General Shift)';
     final receiptUrl = receipt.id.isNotEmpty
-        ? '${TenantConfig.webBaseUrl}/app/admin/receipts/${receipt.id}'
+        ? TenantConfig.buildReceiptVerifyUrl(
+            receiptId: receipt.id,
+            receiptNumber: receipt.receiptNumber,
+            libraryId: library.id,
+            amount: receipt.amount,
+            dateStr: DateFormat('dd MMM yyyy').format(receipt.createdAt ?? receipt.validFrom),
+          )
         : '';
 
     final resolvedValidity = StudentLedgerHelper.resolveReceiptValidity(

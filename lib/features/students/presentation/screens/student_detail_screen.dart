@@ -9636,10 +9636,25 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       ? SeatHelper.formatSeatLabel(seatId: s.seatId)
                       : 'फ्लेक्सिबल (General Shift)';
                   final rUrl = (payment.receiptId != null && payment.receiptId!.isNotEmpty)
-                      ? '${TenantConfig.webBaseUrl}/app/admin/receipts/${payment.receiptId}'
+                      ? TenantConfig.buildReceiptVerifyUrl(
+                          receiptId: payment.receiptId!,
+                          receiptNumber: rNum,
+                          libraryId: libraryId,
+                          amount: payment.amount,
+                          dateStr: DateFormat('dd MMM yyyy').format(payment.date),
+                        )
                       : '';
                   final fromStr = s.planStartDate != null ? DateFormat('dd MMM yyyy').format(s.planStartDate!) : null;
                   final toStr = s.planEndDate != null ? DateFormat('dd MMM yyyy').format(s.planEndDate!) : null;
+                  final allPlans = ref.read(plansStreamProvider).value ?? const [];
+                  final matchedPlan = (s.planId != null && s.planId!.isNotEmpty)
+                      ? allPlans.where((p) => p.id == s.planId).firstOrNull
+                      : null;
+                  final resolvedPlanName = (s.customPlanName?.trim().isNotEmpty == true)
+                      ? s.customPlanName!.trim()
+                      : (matchedPlan?.name.trim().isNotEmpty == true
+                          ? matchedPlan!.name.trim()
+                          : 'Study Membership');
                   if (context.mounted) {
                     await WhatsAppService().sendPaymentConfirmation(
                       phone,
@@ -9651,7 +9666,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       validFromDate: fromStr,
                       expiryDate: toStr,
                       paymentMethod: payment.method,
-                      planName: s.planId,
+                      planName: resolvedPlanName,
                       remainingDue: payment.remainingDue,
                       receiptUrl: rUrl,
                       adminTemplate: libModel?.effectiveReceiptTemplate,

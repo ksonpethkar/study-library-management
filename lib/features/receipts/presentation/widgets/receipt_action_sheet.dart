@@ -57,7 +57,13 @@ class ReceiptActionSheet extends StatelessWidget {
   String get _receiptUrl {
     final id = receipt.id.trim();
     if (id.isEmpty) return '';
-    return '${TenantConfig.webBaseUrl}/app/admin/receipts/$id';
+    return TenantConfig.buildReceiptVerifyUrl(
+      receiptId: id,
+      receiptNumber: receipt.receiptNumber,
+      libraryId: library?.id,
+      amount: receipt.amount,
+      dateStr: DateFormat('dd MMM yyyy').format(receipt.createdAt ?? receipt.validFrom),
+    );
   }
 
   String _buildFormattedShareText() {

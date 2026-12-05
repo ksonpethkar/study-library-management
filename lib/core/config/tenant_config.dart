@@ -38,4 +38,36 @@ class TenantConfig {
       .map((e) => e.trim().toLowerCase())
       .where((e) => e.isNotEmpty)
       .toSet();
+
+  /// Builds a public & student-safe receipt verification URL (`/app/verify/receipt?...`)
+  /// instead of an admin-only `/app/admin/receipts/:id` route.
+  static String buildReceiptVerifyUrl({
+    required String receiptId,
+    String? receiptNumber,
+    String? libraryId,
+    num? amount,
+    String? dateStr,
+    String status = 'paid',
+  }) {
+    final id = receiptId.trim();
+    if (id.isEmpty) return '';
+    final params = <String, String>{'id': id};
+    if (receiptNumber != null && receiptNumber.trim().isNotEmpty) {
+      params['rec'] = receiptNumber.trim();
+    }
+    if (libraryId != null && libraryId.trim().isNotEmpty) {
+      params['lib'] = libraryId.trim();
+    }
+    if (amount != null && amount > 0) {
+      params['amt'] = amount.toStringAsFixed(0);
+    }
+    if (dateStr != null && dateStr.trim().isNotEmpty) {
+      params['dt'] = dateStr.trim();
+    }
+    if (status.trim().isNotEmpty) {
+      params['st'] = status.trim();
+    }
+    final query = Uri(queryParameters: params).query;
+    return '$webBaseUrl/app/verify/receipt?$query';
+  }
 }

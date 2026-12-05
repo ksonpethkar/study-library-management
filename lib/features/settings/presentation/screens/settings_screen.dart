@@ -501,27 +501,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
-                icon: Icons.hourglass_top_rounded,
-                iconColor: const Color(0xFFD97706),
-                title: l10n?.gracePeriodRenewalBuffer ?? 'Grace Period & Renewal Buffer',
-                subtitle: l10n?.gracePeriodRenewalBufferSub ?? 'Buffer days allowed before releasing expired seats',
-                onTap: () => context.push(Routes.adminGracePeriod),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.assignment_return_rounded,
-                iconColor: const Color(0xFFEF4444),
-                title: l10n?.cancellationFreezePolicy ?? 'Cancellation & Study Freeze Policy',
-                subtitle: l10n?.cancellationFreezePolicySub ?? 'Early exit processing fee, refund policy & 10+ days freeze',
-                onTap: () => _showCancellationPolicyDialog(context, ref),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
                 icon: Icons.gavel_rounded,
-                iconColor: const Color(0xFFDC2626),
-                title: l10n?.libraryRulesGuidelines ?? 'Library Rules & Guidelines',
-                subtitle: l10n?.libraryRulesGuidelinesSub ?? 'Code of conduct displayed inside student apps',
-                onTap: () => context.push(Routes.adminRules),
+                iconColor: const Color(0xFFD97706),
+                title: 'Library Policies & Rules',
+                subtitle: 'Grace period, freeze & exit policy, and student conduct rules',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => _showCancellationPolicyDialog(context, ref),
+                      child: const Text('Freeze', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: () => context.push(Routes.adminRules),
+                      child: const Text('Rules', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+                onTap: () => context.push(Routes.adminGracePeriod),
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(

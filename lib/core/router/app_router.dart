@@ -63,13 +63,12 @@ import '../../features/audit_log/presentation/screens/audit_log_screen.dart'
     deferred as deferred_audit_log;
 import '../../features/recycle_bin/presentation/screens/recycle_bin_screen.dart'
     deferred as deferred_recycle_bin;
-import '../../features/settings/presentation/screens/rules_editor_screen.dart';
+import '../../features/settings/presentation/screens/policies_hub_screen.dart';
 import '../../features/waiting_list/presentation/screens/waiting_list_screen.dart';
 import '../../features/staff/presentation/screens/staff_list_screen.dart';
 import '../../features/qr_share/presentation/screens/qr_share_screen.dart';
 import '../../features/admin_qr/presentation/screens/admin_qr_scanner_screen.dart'
     deferred as deferred_qr_scanner;
-import '../../features/settings/presentation/screens/grace_period_screen.dart';
 import '../../features/settings/presentation/screens/id_card_customizer_screen.dart'
     deferred as deferred_id_customizer;
 
@@ -645,7 +644,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/receipts/:id',
-        redirect: (context, state) => '/admin/receipts/${state.pathParameters['id']}',
+        redirect: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          final currentRole = ref.read(userRoleProvider);
+          if (currentRole == AppUserRole.student || FirebaseAuth.instance.currentUser == null) {
+            return '${Routes.verifyReceipt}?id=${Uri.encodeComponent(id)}';
+          }
+          return '/admin/receipts/$id';
+        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -748,7 +754,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRules, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const RulesEditorScreen(),
+        state: state, child: const PoliciesHubScreen(initialTab: 1),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminWaitingList, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: const WaitingListScreen(initialTab: 1),
@@ -763,7 +769,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         state: state, child: const StaffListScreen(),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminGracePeriod, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const GracePeriodScreen(),
+        state: state, child: const PoliciesHubScreen(initialTab: 0),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminQrShare, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: const QrShareScreen(),

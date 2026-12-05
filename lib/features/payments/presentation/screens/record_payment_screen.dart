@@ -1273,9 +1273,15 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               displayPlanName = '$displayPlanName (प्रो-राटा • ${activeSmartCalc.daysRemaining} दिवस)';
             }
 
-            // 3. Resolve direct official receipt link
+            // 3. Resolve direct official receipt link (public & student-safe)
             final receiptUrl = (createdReceiptId != null && createdReceiptId.isNotEmpty)
-                ? '${TenantConfig.webBaseUrl}/app/admin/receipts/$createdReceiptId'
+                ? TenantConfig.buildReceiptVerifyUrl(
+                    receiptId: createdReceiptId,
+                    receiptNumber: receiptNumber,
+                    libraryId: libraryId,
+                    amount: amount,
+                    dateStr: DateFormat('dd MMM yyyy').format(DateTime.now()),
+                  )
                 : '';
 
             ref.read(whatsappServiceProvider).sendPaymentConfirmation(
