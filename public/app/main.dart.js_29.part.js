@@ -15,7 +15,7 @@ cqS:function cqS(d,e){this.a=d
 this.b=e},
 aY7:function aY7(){},
 e7O(d,e,f,g){var x=$.b_,w=e===D.Ww?250:0
-return new C.a7Y(!0,e,w,f,!1,new A.ic(null,null,y.J),new A.bJ(new A.aS(x,y.D),y.h),D.cwK,$.ax())},
+return new C.a7Y(!0,e,w,f,!1,new A.ic(null,null,y.J),new A.bJ(new A.aS(x,y.D),y.h),D.cwI,$.ax())},
 a7Y:function a7Y(d,e,f,g,h,i,j,k,l){var _=this
 _.x=d
 _.y=e
@@ -170,7 +170,7 @@ v.d=s
 s.bLW()
 u=v.a
 t=s.cy
-v.f=new A.ev(t,A.D(t).i("ev<1>")).a6d(u.d,!1,C.epM())
+v.f=new A.ev(t,A.D(t).i("ev<1>")).a6e(u.d,!1,C.epM())
 x=2
 return A.d(s.lh(),$async$a04)
 case 2:return A.l(null,w)}})
@@ -232,7 +232,7 @@ w=x.fr
 if(w!=null)w.aF()
 x.fr=x.dy=x.dx=x.db=null},
 bDL(){var x,w,v,u=this
-u.db=$.EN().gaMm().a6d(new C.bqD(u),!1,new C.bqE(u))
+u.db=$.EN().gaMm().a6e(new C.bqD(u),!1,new C.bqE(u))
 u.dx=$.EN().gaUp().lx(new C.bqF(u))
 u.dy=$.EN().gaV4().lx(new C.bqG(u))
 x=$.EN()
@@ -264,7 +264,7 @@ if(o)throw A.u(A.ub(B.vf,A.ua(null,null,B.vf.gd8())))
 x=4
 break
 case 5:o=!1
-case 4:if(d===B.qy)throw A.u(D.cwJ)
+case 4:if(d===B.qy)throw A.u(D.cwH)
 n=s.a
 if(n.r){x=1
 break}if(n.f)throw A.u(A.ub(B.ajU,A.ua(null,null,B.ajU.gd8())))
@@ -380,7 +380,7 @@ return this.Gm(x,x,x,x,x,x,x,x,x,x,d)},
 bPx(d){var x=null
 return this.Gm(x,x,x,x,x,x,x,x,x,d,x)}}
 C.bJo.prototype={
-a8f(){var x=this,w=A.I(y.N,y.X)
+a8g(){var x=this,w=A.I(y.N,y.X)
 w.j(0,"facing",x.a.c)
 w.j(0,"lensType",x.c.c)
 w.j(0,"returnImage",!1)
@@ -450,14 +450,14 @@ x===$&&A.b()
 if(x.a.r)x.fh().br(new C.bXN(w),y.a).cY(new C.bXO(w))
 else x.u()
 w.aA()},
-ahB(){var x=0,w=A.n(y.H),v,u=this,t
-var $async$ahB=A.j(function(d,e){if(d===1)return A.k(e,w)
+ahC(){var x=0,w=A.n(y.H),v,u=this,t
+var $async$ahC=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:t=u.c
-if(t!=null)t.K(y.q).f.a1(D.cNW)
+if(t!=null)t.K(y.q).f.a1(D.cNU)
 x=1
 break
 case 1:return A.l(v,w)}})
-return A.m($async$ahB,w)},
+return A.m($async$ahC,w)},
 zq(){var x=0,w=A.n(y.H),v=1,u=[],t=this,s,r,q,p,o
 var $async$zq=A.j(function(d,e){if(d===1){u.push(e)
 x=v}for(;;)switch(x){case 0:v=3
@@ -730,12 +730,12 @@ return A.m($async$K8,w)},
 S(d){var x,w,v,u,t=this,s=null,r=A.G(d),q=A.aL(s,s,s,B.bQ,s,s,t.gbC2(),s,s,s,"Back",s),p=A.aL(s,s,s,B.a15,s,s,t.gaEH(),s,s,s,"Lookup Student Manually",s),o=t.w
 o===$&&A.b()
 x=y.p
-q=A.cH(A.a([p,A.aL(s,s,s,new A.nw(o,new C.bXK(),s,s,y.n),s,s,t.gbI7(),s,s,s,"Torch",s),A.aL(s,s,s,D.b0C,s,s,t.gbGL(),s,s,s,"Switch Camera",s)],x),s,s,!0,!0,s,s,1,!0,s,s,!1,s,!1,s,s,q,s,!0,s,s,s,s,s,D.d0T,s,s,s,1,s,!0)
+q=A.cH(A.a([p,A.aL(s,s,s,new A.nw(o,new C.bXK(),s,s,y.n),s,s,t.gbI7(),s,s,s,"Torch",s),A.aL(s,s,s,D.b0B,s,s,t.gbGL(),s,s,s,"Switch Camera",s)],x),s,s,!0,!0,s,s,1,!0,s,s,!1,s,!1,s,s,q,s,!0,s,s,s,s,s,D.d0R,s,s,s,1,s,!0)
 p=A.aF(A.t(s,s,B.m,s,s,new A.v(s,s,A.a1(r.ax.b,3),A.i(16),s,s,B.p),s,260,s,s,s,s,s,260),s,s)
 w=B.Y.k(0.7)
 v=A.i(20)
 u=A.a1(B.B.k(0.2),1)
-p=A.a([new C.a7W(o,t.gbv_(),new C.bXL(t),s),p,A.ec(32,A.ef(!0,A.aF(A.t(s,A.c(t.x?"Verifying student...":"Point camera at student's ID card QR code",s,s,s,s,s,D.cVt,B.al,s,s),B.m,s,s,new A.v(w,s,u,v,s,s,B.p),s,s,s,s,B.XA,s,s,s),s,s),!0,!1,B.a9,!0,!0),s,s,24,24,s,s)],x)
+p=A.a([new C.a7W(o,t.gbv_(),new C.bXL(t),s),p,A.ec(32,A.ef(!0,A.aF(A.t(s,A.c(t.x?"Verifying student...":"Point camera at student's ID card QR code",s,s,s,s,s,D.cVr,B.al,s,s),B.m,s,s,new A.v(w,s,u,v,s,s,B.p),s,s,s,s,B.XA,s,s,s),s,s),!0,!1,B.a9,!0,!0),s,s,24,24,s,s)],x)
 if(t.x)p.push(A.t(s,B.bk,B.m,B.Y.k(0.3),s,s,s,s,s,s,s,s,s,s))
 return A.hj(!1,A.cm(q,s,new A.cO(B.bY,s,B.bd,B.y,p,s),s,!1,s,s),new C.bXM(t),y.K)}}
 C.E8.prototype={
@@ -757,7 +757,7 @@ C.cqT.prototype={
 $3(d,e,f){var x,w,v,u,t,s=null
 if(!e.e){this.a.a.toString
 return D.aGH}x=e.d
-if(x!=null){w=A.a([D.cyA,A.c(x.a.gd8(),s,s,s,s,s,B.vP,s,s,s)],y.p)
+if(x!=null){w=A.a([D.cyy,A.c(x.a.gd8(),s,s,s,s,s,B.vP,s,s,s)],y.p)
 v=x.b
 u=v==null?s:v.c
 if(typeof u=="string")w.push(A.c(u,s,s,s,s,s,B.vP,s,s,s))
@@ -854,7 +854,7 @@ v=w.cy
 u=v.length===0
 v=!u?A.f2(v,160,160):s
 if(u){u=w.b
-u=A.c(u.length!==0?u[0].toUpperCase():"S",s,s,s,s,s,D.cWZ,s,s,s)}else u=s
+u=A.c(u.length!==0?u[0].toUpperCase():"S",s,s,s,s,s,D.cWX,s,s,s)}else u=s
 u=A.dc(x,v,u,s,s,44)
 n=n.ok
 v=n.r
@@ -882,9 +882,9 @@ B.h.B(x,A.a([new C.E8("Valid Until",r,B.mF,s,s),new C.E8(n,v,o,p,s)],m))}x.push(
 r=w.W
 if(r!=null)x.push(new C.E8("Previous Scan",A.aC("dd MMM, hh:mm a",s).a3(r.DG()),B.fZ,s,s))
 x.push(B.b3)
-if(t.z||t.Q)B.h.B(x,A.a([A.bk(A.bq(B.a1c,D.dfA,new C.bXE(t.a,d,w),A.b2(B.aj,s,s,s,B.fU,s,s,s,s)),s,1/0),B.af],m))
-x.push(A.bk(A.bZ(D.b1i,D.d8H,new C.bXF(d),s),s,1/0))
-return A.bO(new A.Q(D.aMF,A.y(x,B.k,s,B.f,B.i,0,B.o),s),e,B.G,s,s,s,s,B.am)},
+if(t.z||t.Q)B.h.B(x,A.a([A.bk(A.bq(B.a1c,D.dfx,new C.bXE(t.a,d,w),A.b2(B.aj,s,s,s,B.fU,s,s,s,s)),s,1/0),B.af],m))
+x.push(A.bk(A.bZ(D.b1h,D.d8E,new C.bXF(d),s),s,1/0))
+return A.bO(new A.Q(D.aME,A.y(x,B.k,s,B.f,B.i,0,B.o),s),e,B.G,s,s,s,s,B.am)},
 $S:1930}
 C.bXE.prototype={
 $0(){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o
@@ -932,7 +932,7 @@ return A.oy(new C.bXz(this.a,x,e,x.gO().a0($.hJ(),y.u),this.c),!1,0.75,0.92,0.25
 $S:324}
 C.bXz.prototype={
 $2(d,e){var x,w,v=this,u=null,t=A.aH(d,u,y.w).w,s=A.t(u,u,B.m,u,u,new A.v(B.c6,u,u,A.i(2),u,u,B.p),u,4,u,B.ee,u,u,u,40),r=A.G(d).ok.w,q=y.p
-r=A.r(A.a([D.b3C,B.D,A.c("Manual Student Lookup",u,u,u,u,u,r==null?u:r.b1(B.w),u,u,u)],q),B.k,B.f,B.i,0,u,u)
+r=A.r(A.a([D.b3B,B.D,A.c("Manual Student Lookup",u,u,u,u,u,r==null?u:r.b1(B.w),u,u,u)],q),B.k,B.f,B.i,0,u,u)
 x=v.a
 w=x.a.length!==0?A.aL(u,u,u,B.MM,u,u,new C.bXu(x,v.c),u,u,u,u,u):u
 return new A.Q(new A.ai(20,16,20,t.f.d+16),A.y(A.a([s,r,B.E,A.bF(u,B.ae,!0,u,!0,B.y,u,A.bH(),u,u,u,u,u,u,2,A.c7(u,new A.eF(4,A.i(12),B.dP),u,u,u,u,u,u,!0,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,u,"Search by Name, Roll #, or Phone...",u,u,u,u,u,u,u,u,u,!0,!0,!1,u,B.a1_,u,u,u,u,u,u,w,u,u,u,u,u),B.G,!0,u,!0,u,!1,u,B.as,u,u,u,u,u,u,u,u,1,u,u,!1,"\u2022",u,new C.bXv(x,v.c),u,u,u,!1,u,u,!1,u,!0,u,B.aa,u,u,u,u,u,u,u,u,u,u,u,u,!0,B.N,u,B.P,u,u,u,u),B.E,A.H(A.f0(v.d,new C.bXw(x,v.b,e,v.e),new C.bXx(),new C.bXy()),1,u)],q),B.k,u,B.f,B.i,0,B.o),u)},
@@ -993,23 +993,23 @@ this.a.RN()},
 $S:29}
 C.bXK.prototype={
 $3(d,e,f){var x=null
-return A.X(e.x===B.au1?B.rc:D.aSI,x,x,x,x,x)},
+return A.X(e.x===B.au1?B.rc:D.aSH,x,x,x,x,x)},
 $S:z+4}
 C.bXL.prototype={
 $2(d,e){var x,w,v,u=null,t=B.Y.k(0.85),s=A.i(20),r=A.a1(B.a5.k(0.4),1),q=e.b
 q=q==null?u:q.c
-q=A.c(A.iE(q==null?e.a.b:q,"camera"),u,u,u,u,u,D.cUc,B.al,u,u)
+q=A.c(A.iE(q==null?e.a.b:q,"camera"),u,u,u,u,u,D.cUa,B.al,u,u)
 x=this.a
 w=y.p
-v=A.a([A.iI(B.CF,D.dkN,x.gbBn(),u)],w)
-v.push(A.bq(E.a1P,D.dkh,x.gaEH(),u))
-return A.aF(new A.Q(B.qS,A.t(u,A.y(A.a([D.b_T,B.ab,D.dl_,B.M,q,B.bt,A.bL(B.ix,v,B.aX,B.R,10,10)],w),B.k,u,B.f,B.C,0,B.o),B.m,u,u,new A.v(t,u,r,s,u,u,B.p),u,u,u,u,B.bs,u,u,u),u),u,u)},
+v=A.a([A.iI(B.CF,D.dkK,x.gbBn(),u)],w)
+v.push(A.bq(E.a1P,D.dke,x.gaEH(),u))
+return A.aF(new A.Q(B.qS,A.t(u,A.y(A.a([D.b_S,B.ab,D.dkX,B.M,q,B.bt,A.bL(B.ix,v,B.aX,B.R,10,10)],w),B.k,u,B.f,B.C,0,B.o),B.m,u,u,new A.v(t,u,r,s,u,u,B.p),u,u,u,u,B.bs,u,u,u),u),u,u)},
 $S:1931};(function installTearOffs(){var x=a._static_2,w=a._instance_0u,v=a._instance_1u
 x(C,"epM","e7R",5)
 w(C.a7Y.prototype,"ghz","u",0)
 var u
 w(u=C.aeV.prototype,"gbC2","RN",0)
-w(u,"gbI7","ahB",0)
+w(u,"gbI7","ahC",0)
 w(u,"gbGL","zq",0)
 w(u,"gbBn","Fu",0)
 v(u,"gbv_","Rc",3)
@@ -1032,32 +1032,32 @@ x(C.aY7,A.fx)
 x(C.aXQ,A.fx)})()
 A.yq(b.typeUniverse,JSON.parse('{"a7W":{"ak":[],"w":[]},"aQ1":{"ap":["a7W"],"fx":[]},"a7Y":{"el":["vz"],"bn":[]},"ar6":{"b8":[],"w":[]},"EX":{"ak":[],"w":[]},"aeV":{"ap":["EX"],"fx":[]},"E8":{"b8":[],"w":[]}}'))
 var y=(function rtii(){var x=A.aB
-return{u:x("cD<T<dX>>"),x:x("at<~>"),p:x("a7<w>"),P:x("ae<e,@>"),w:x("ni"),a:x("ck"),K:x("a0"),N:x("e"),n:x("nw<vz>"),J:x("ic<oq>"),h:x("bJ<~>"),D:x("aS<~>"),q:x("r3"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.dvy=new C.bMP()
+return{u:x("cD<T<dX>>"),x:x("at<~>"),p:x("a7<w>"),P:x("ae<e,@>"),w:x("ni"),a:x("ck"),K:x("a0"),N:x("e"),n:x("nw<vz>"),J:x("ic<oq>"),h:x("bJ<~>"),D:x("aS<~>"),q:x("r3"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.dvv=new C.bMP()
 D.aGH=new A.wV(B.Y,!0,null,null)
 D.Ww=new C.b8o(1,"normal")
-D.aMF=new A.ai(24,12,24,32)
-D.aSI=new A.a3(63340,"MaterialIcons",null,!1)
-D.aTW=new A.a3(983677,"MaterialIcons",null,!1)
-D.b_T=new A.A(D.aTW,48,B.hD,null,null,null)
-D.aSJ=new A.a3(63349,"MaterialIcons",null,!1)
-D.b0C=new A.A(D.aSJ,null,null,null,null,null)
-D.b1i=new A.A(B.rf,null,null,null,null,null)
-D.b3C=new A.A(B.uv,24,null,null,null,null)
-D.cwx=new A.Cw("CameraFacing.unknown is not a valid camera direction.")
-D.cwJ=new A.rF(B.mY,D.cwx)
-D.cwK=new C.vz(null,B.qy,B.UH,null,!1,!1,!1,B.bi,B.q5,1,B.Wx)
-D.aQI=new A.a3(57911,"MaterialIcons",null,!1)
-D.aWg=new A.A(D.aQI,null,B.B,null,null,null)
-D.cyA=new A.Q(B.ee,D.aWg,null)
-D.djB=new A.h("\ud83d\udca1 Hardware flashlight requires Android native APK. Web browsers do not permit camera torch access.",null,null,null,null,null,null,null,null,null,null)
-D.cNW=new A.bK(D.djB,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.j9,!1,null,null,null,B.y,null)
-D.cUc=new A.S(!0,B.bE,null,null,null,null,13,null,null,null,null,null,1.3,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cVt=new A.S(!0,B.B,null,null,null,null,null,B.aZ,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cWZ=new A.S(!0,null,null,null,null,null,34,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.d0T=new A.h("Scan Student ID",null,null,null,null,null,null,null,null,null,null)
-D.d8H=new A.h("Scan Another Student",null,null,null,null,null,null,null,null,null,null)
-D.dfA=new A.h("Record Renewal Payment",null,null,null,null,null,null,null,null,null,null)
-D.dkh=new A.h("Manual Lookup",null,null,null,null,null,null,null,null,null,null)
-D.dkN=new A.h("Restart Camera",null,null,null,null,null,null,null,null,null,null)
-D.dl_=new A.h("Camera Access Notice",null,B.zB,null,null,null,null,null,null,null,null)})();(function staticFields(){$.aAt=null})()};
-(a=>{a["fxwB3EKATLYXoGLDeu2i1uOBvwY="]=a.current})($__dart_deferred_initializers__);
+D.aME=new A.ai(24,12,24,32)
+D.aSH=new A.a3(63340,"MaterialIcons",null,!1)
+D.aTV=new A.a3(983677,"MaterialIcons",null,!1)
+D.b_S=new A.A(D.aTV,48,B.hD,null,null,null)
+D.aSI=new A.a3(63349,"MaterialIcons",null,!1)
+D.b0B=new A.A(D.aSI,null,null,null,null,null)
+D.b1h=new A.A(B.rf,null,null,null,null,null)
+D.b3B=new A.A(B.uv,24,null,null,null,null)
+D.cwv=new A.Cw("CameraFacing.unknown is not a valid camera direction.")
+D.cwH=new A.rF(B.mY,D.cwv)
+D.cwI=new C.vz(null,B.qy,B.UH,null,!1,!1,!1,B.bi,B.q5,1,B.Wx)
+D.aQH=new A.a3(57911,"MaterialIcons",null,!1)
+D.aWf=new A.A(D.aQH,null,B.B,null,null,null)
+D.cyy=new A.Q(B.ee,D.aWf,null)
+D.djy=new A.h("\ud83d\udca1 Hardware flashlight requires Android native APK. Web browsers do not permit camera torch access.",null,null,null,null,null,null,null,null,null,null)
+D.cNU=new A.bK(D.djy,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.j9,!1,null,null,null,B.y,null)
+D.cUa=new A.S(!0,B.bE,null,null,null,null,13,null,null,null,null,null,1.3,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.cVr=new A.S(!0,B.B,null,null,null,null,null,B.aZ,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.cWX=new A.S(!0,null,null,null,null,null,34,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.d0R=new A.h("Scan Student ID",null,null,null,null,null,null,null,null,null,null)
+D.d8E=new A.h("Scan Another Student",null,null,null,null,null,null,null,null,null,null)
+D.dfx=new A.h("Record Renewal Payment",null,null,null,null,null,null,null,null,null,null)
+D.dke=new A.h("Manual Lookup",null,null,null,null,null,null,null,null,null,null)
+D.dkK=new A.h("Restart Camera",null,null,null,null,null,null,null,null,null,null)
+D.dkX=new A.h("Camera Access Notice",null,B.zB,null,null,null,null,null,null,null,null)})();(function staticFields(){$.aAt=null})()};
+(a=>{a["PaZb21v6d2gq1L/BKXm2SFpCVP4="]=a.current})($__dart_deferred_initializers__);

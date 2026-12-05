@@ -218,14 +218,14 @@ a5=a8}}}else if(a6===e&&a0.a.length===0&&o===a5){b4.y=!0
 a5=o+1}else if(a4?a6===d:B.d.ha(b5,k,o)){if(o>a5)a0.a+=B.d.ag(b5,a5,o)
 a7=b4.as
 b2=a0.a
-a7.push(b4.ahF(b2.charCodeAt(0)==0?b2:b2));++b4.ch
+a7.push(b4.ahG(b2.charCodeAt(0)==0?b2:b2));++b4.ch
 a0.a=""
 if(a3)o+=a1
 a5=o+1}else{a7=a6===13
 if(a7||a6===10){if(o>a5)a0.a+=B.d.ag(b5,a5,o)
 b2=b4.as
 b3=a0.a
-b2.push(b4.ahF(b3.charCodeAt(0)==0?b3:b3));++b4.ch
+b2.push(b4.ahG(b3.charCodeAt(0)==0?b3:b3));++b4.ch
 a0.a=""
 b4.aAh()
 n=o+1
@@ -244,7 +244,7 @@ x=w.as
 if(v!=null)x=new C.arV(x,v)
 w.a.I(0,x)}w.as=[]
 w.ch=0},
-ahF(d){return d},
+ahG(d){return d},
 b6(){var x,w,v,u,t=this,s=t.at
 if(s){x=t.Q
 x=x!=null&&x.a.length!==0}else x=!1
@@ -257,7 +257,7 @@ t.a1d(B.d.bq(w,v),0,w.length-v,!0)
 return}if(!s||t.z.a.length!==0||t.as.length!==0){s=t.as
 if(s.length!==0||t.z.a.length!==0){x=t.z
 u=x.a
-s.push(t.ahF(u.charCodeAt(0)==0?u:u));++t.ch
+s.push(t.ahG(u.charCodeAt(0)==0?u:u));++t.ch
 t.aAh()
 x.a=""}}t.a.b6()},
 azm(d){var x,w,v,u,t,s,r,q,p,o,n,m,l,k
@@ -319,7 +319,7 @@ s=B.cv.bu("Name,Mobile,Email,Gender,AdmissionDate,College,Course,Year,EmergencyC
 x=6
 return A.d(A.m9(s,"sample_students_import.csv","text/csv"),$async$ZP)
 case 6:q=t.c
-if(q!=null)q.K(y.q).f.a1(D.cOe)
+if(q!=null)q.K(y.q).f.a1(D.cOc)
 v=1
 x=5
 break
@@ -336,7 +336,7 @@ case 5:return A.l(null,w)
 case 1:return A.k(u.at(-1),w)}})
 return A.m($async$ZP,w)},
 bf8(){A.is(D.aDj)
-this.c.K(y.q).f.a1(D.cO9)},
+this.c.K(y.q).f.a1(D.cO7)},
 Kb(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
 var $async$Kb=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:$.jQ=!0
@@ -403,17 +403,17 @@ if(c2==null||c2.length===0){u.yW("No active library selected.")
 x=1
 break}t=y.N
 s=J.ew(c3[0],new C.c2v(),t).dF(0)
-r=u.vf(s,D.caG)
-q=u.vf(s,D.bLr)
-p=u.vf(s,D.cpE)
-o=u.vf(s,D.caT)
-n=u.vf(s,D.c7S)
-m=u.vf(s,D.bKY)
-l=u.vf(s,D.cbS)
-k=u.vf(s,D.bWz)
-j=u.vf(s,D.c5r)
-i=u.vf(s,D.c_B)
-h=u.vf(s,D.cg5)
+r=u.vf(s,D.caF)
+q=u.vf(s,D.bLq)
+p=u.vf(s,D.cpC)
+o=u.vf(s,D.caS)
+n=u.vf(s,D.c7R)
+m=u.vf(s,D.bKX)
+l=u.vf(s,D.cbR)
+k=u.vf(s,D.bWy)
+j=u.vf(s,D.c5q)
+i=u.vf(s,D.c_A)
+h=u.vf(s,D.cg3)
 if(r===-1){u.yW('CSV is missing a required "Name" column.')
 x=1
 break}if(q===-1){u.yW('CSV is missing a required "Mobile / Phone" column.')
@@ -600,7 +600,7 @@ v=A.aL(a1,a1,a1,B.bQ,a1,a1,a6,a1,a1,a1,"Back",a1)
 u=a0.gbhW()
 t=a0.gbf7()
 s=y.p
-v=A.cH(A.a([A.aL(a1,a1,a1,B.uD,a1,a1,u,a1,a1,a1,"Download Sample CSV",a1),A.aL(a1,a1,a1,B.Cz,a1,a1,t,a1,a1,a1,"Copy Header Columns",a1)],s),a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,v,a1,!0,a1,a1,a1,a1,a1,D.d56,a1,a1,a1,1,a1,!0)
+v=A.cH(A.a([A.aL(a1,a1,a1,B.uD,a1,a1,u,a1,a1,a1,"Download Sample CSV",a1),A.aL(a1,a1,a1,B.Cz,a1,a1,t,a1,a1,a1,"Copy Header Columns",a1)],s),a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,v,a1,!0,a1,a1,a1,a1,a1,D.d53,a1,a1,a1,1,a1,!0)
 r=A.i(16)
 q=a4.to
 p=q==null
@@ -613,7 +613,7 @@ l=a4.e
 n=A.t(a1,A.X(F.a_h,l==null?a4.c:l,a1,a1,a1,20),B.m,a1,a1,new A.v(n,a1,a1,m,a1,a1,B.p),a1,a1,a1,a1,B.aS,a1,a1,a1)
 m=a3.ok
 l=m.w
-u=A.bW(new A.Q(B.aC,A.y(A.a([A.r(A.a([n,B.a4,A.c("CSV Format Specifications",a1,a1,a1,a1,a1,l==null?a1:l.b1(B.w),a1,a1,a1)],s),B.k,B.f,B.i,0,a1,a1),B.E,D.djE,B.af,A.bL(B.R,A.a([a0.vc("Name *",B.a5),a0.vc("Mobile *",B.bv),a0.vc("Email",B.W),a0.vc("Gender",B.bl),a0.vc("AdmissionDate",B.bg),a0.vc("College",B.fB),a0.vc("Course",B.ck),a0.vc("Year",B.FH),a0.vc("EmergencyContact",B.jX),a0.vc("Address",B.ajJ),a0.vc("BloodGroup",B.ajK)],s),B.aX,B.R,6,8),B.ab,A.r(A.a([A.bZ(D.b2Z,D.d_K,u,A.cz(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ag)),B.D,A.dT(B.Nj,D.d_s,t,A.e9(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ag))],s),B.k,B.f,B.i,0,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),a1),a1,a1,0,a1,a1,new A.ar(r,new A.aK(o,1,B.V,-1)))
+u=A.bW(new A.Q(B.aC,A.y(A.a([A.r(A.a([n,B.a4,A.c("CSV Format Specifications",a1,a1,a1,a1,a1,l==null?a1:l.b1(B.w),a1,a1,a1)],s),B.k,B.f,B.i,0,a1,a1),B.E,D.djB,B.af,A.bL(B.R,A.a([a0.vc("Name *",B.a5),a0.vc("Mobile *",B.bv),a0.vc("Email",B.W),a0.vc("Gender",B.bl),a0.vc("AdmissionDate",B.bg),a0.vc("College",B.fB),a0.vc("Course",B.ck),a0.vc("Year",B.FH),a0.vc("EmergencyContact",B.jX),a0.vc("Address",B.ajJ),a0.vc("BloodGroup",B.ajK)],s),B.aX,B.R,6,8),B.ab,A.r(A.a([A.bZ(D.b2Y,D.d_I,u,A.cz(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ag)),B.D,A.dT(B.Nj,D.d_q,t,A.e9(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ag))],s),B.k,B.f,B.i,0,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),a1),a1,a1,0,a1,a1,new A.ar(r,new A.aK(o,1,B.V,-1)))
 t=a0.x||a0.y?a1:a0.gby7()
 r=A.i(16)
 if(a5){o=a4.RG
@@ -626,7 +626,7 @@ if(j)i=a4.b
 else if(p){i=a4.C
 if(i==null)i=a4.k3}else i=q
 i=A.a1(i,j?1.8:1)
-h=j?D.aSr:B.LR
+h=j?D.aSq:B.LR
 h=A.X(h,j?a4.b:B.aD,a1,a1,a1,36)
 if(k)l="Tap to Select Student CSV File"
 l=A.c(l,a1,a1,a1,a1,a1,A.z(a1,a1,j?a4.b:a4.k3,a1,a1,a1,a1,a1,a1,a1,a1,15,a1,a1,B.w,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)
@@ -654,7 +654,7 @@ i=a0.w
 h=A.af(i).i("ao<1>")
 i=A.Y(new A.ao(i,new C.c2O(),h),h.i("P.E"))
 r=A.bk(A.DC(A.a([l,k,j,a0.Z6(i)],s),r),280,a1)
-l=A.lG(B.a9,B.o6,a1,new C.c2P(a0),D.d7h,D.dkb,a0.ay,a1)
+l=A.lG(B.a9,B.o6,a1,new C.c2P(a0),D.d7e,D.dk8,a0.ay,a1)
 k=a4.RG
 k=(k==null?a4.k2:k).k(0.45)
 j=A.i(16)
@@ -664,29 +664,29 @@ p=A.i(8)
 p=A.t(a1,A.X(B.pc,B.bg,a1,a1,a1,20),B.m,a1,a1,new A.v(B.fs,a1,a1,p,a1,a1,B.p),a1,a1,a1,a1,B.aS,a1,a1,a1)
 i=a4.rx
 h=i==null
-p=A.r(A.a([p,B.ak,A.H(A.y(A.a([D.dcK,A.c('Configure admission dates for records without an "AdmissionDate" column.',a1,a1,a1,a1,a1,A.z(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11.5,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),1,a1)],s),B.k,B.f,B.i,0,a1,a1)
-g=A.r(A.a([A.H(A.c("Batch Admission Date: "+A.aC(a2,a1).a3(a0.ch),a1,a1,a1,a1,a1,B.e7,a1,a1,a1),1,a1),A.bZ(B.N8,D.d5J,a0.gby8(),a1)],s),B.k,B.f,B.i,0,a1,a1)
-f=A.bL(B.R,A.a([A.fL(a1,a1,D.d0u,a1,a1,new C.c2Q(a0),a1,a1,a1),A.fL(a1,a1,B.RL,a1,a1,new C.c2R(a0),a1,a1,a1),A.fL(a1,a1,B.asO,a1,a1,new C.c2S(a0),a1,a1,a1)],s),B.aX,B.R,4,8)
+p=A.r(A.a([p,B.ak,A.H(A.y(A.a([D.dcH,A.c('Configure admission dates for records without an "AdmissionDate" column.',a1,a1,a1,a1,a1,A.z(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11.5,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),1,a1)],s),B.k,B.f,B.i,0,a1,a1)
+g=A.r(A.a([A.H(A.c("Batch Admission Date: "+A.aC(a2,a1).a3(a0.ch),a1,a1,a1,a1,a1,B.e7,a1,a1,a1),1,a1),A.bZ(B.N8,D.d5G,a0.gby8(),a1)],s),B.k,B.f,B.i,0,a1,a1)
+f=A.bL(B.R,A.a([A.fL(a1,a1,D.d0s,a1,a1,new C.c2Q(a0),a1,a1,a1),A.fL(a1,a1,B.RL,a1,a1,new C.c2R(a0),a1,a1,a1),A.fL(a1,a1,B.asO,a1,a1,new C.c2S(a0),a1,a1,a1)],s),B.aX,B.R,4,8)
 e=a0.CW
 d=e?"Subscriptions expire on the last day of the admission month ("+A.aC(a2,a1).a3(A.aw(a0.ch.gbn(),a0.ch.gbi()+1,0,0,0,0,0))+").":"Subscriptions expire exactly 30 days after admission date."
-t=A.a([B.bt,t,B.Q,o,B.E,r,B.Q,l,B.E,A.t(a1,A.y(A.a([p,B.E,B.c3,B.E,g,B.M,f,B.E,A.f9(B.a9,a1,new C.c2T(a0),a1,A.c(d,a1,a1,a1,a1,a1,A.z(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1),D.dad,e),A.f9(B.a9,a1,new C.c2J(a0),a1,D.dl9,D.d_r,a0.cx)],s),B.x,a1,B.f,B.i,0,B.o),B.m,a1,a1,new A.v(k,a1,q,j,a1,a1,B.p),a1,a1,a1,B.ee,B.aC,a1,a1,a1)],s)
+t=A.a([B.bt,t,B.Q,o,B.E,r,B.Q,l,B.E,A.t(a1,A.y(A.a([p,B.E,B.c3,B.E,g,B.M,f,B.E,A.f9(B.a9,a1,new C.c2T(a0),a1,A.c(d,a1,a1,a1,a1,a1,A.z(a1,a1,h?a4.k3:i,a1,a1,a1,a1,a1,a1,a1,a1,11,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1),D.daa,e),A.f9(B.a9,a1,new C.c2J(a0),a1,D.dl6,D.d_p,a0.cx)],s),B.x,a1,B.f,B.i,0,B.o),B.m,a1,a1,new A.v(k,a1,q,j,a1,a1,B.p),a1,a1,a1,B.ee,B.aC,a1,a1,a1)],s)
 if(a0.y)B.h.B(t,A.a([A.xo(a1,a1,a1,a1,a0.z,a1),B.M,A.c(a0.Q,a1,a1,a1,a1,a1,B.c9,B.al,a1,a1),B.Q],s))
 else if(!a0.ax){r=A.x2(a1,a1,B.aj,a1,a1,a1,a1,a1,a1,B.B,a1,a1,B.cy,a1,new A.ar(A.i(12),B.F),a1,a1,a1,a1,a1)
 n=A.c("Import "+n+" Students Now",a1,a1,a1,a1,a1,B.dM,a1,a1,a1)
-B.h.B(t,A.a([A.BS(D.b0U,n,a7>0?a0.gbiX():a1,r)],s))}B.h.B(u,t)}if(a0.ax){t=B.W.k(0.1)
+B.h.B(t,A.a([A.BS(D.b0T,n,a7>0?a0.gbiX():a1,r)],s))}B.h.B(u,t)}if(a0.ax){t=B.W.k(0.1)
 r=A.i(16)
 q=A.a1(B.W.k(0.3),1)
 m=m.r
-p=A.a([D.aXO,B.af,A.c("Import Complete!",a1,a1,a1,a1,a1,m==null?a1:m.hy(B.cq,B.w),a1,a1,a1),B.M,A.c("Successfully imported "+a0.cy+" students into your library directory.",a1,a1,a1,a1,a1,B.GZ,B.al,a1,a1)],s)
+p=A.a([D.aXN,B.af,A.c("Import Complete!",a1,a1,a1,a1,a1,m==null?a1:m.hy(B.cq,B.w),a1,a1,a1),B.M,A.c("Successfully imported "+a0.cy+" students into your library directory.",a1,a1,a1,a1,a1,B.GZ,B.al,a1,a1)],s)
 o=a0.db
 if(o>0)B.h.B(p,A.a([B.aF,A.c("\u2139\ufe0f "+o+" duplicates were safely skipped.",a1,a1,a1,a1,a1,A.z(a1,a1,B.bD,a1,a1,a1,a1,a1,a1,a1,a1,12,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)],s))
 o=a0.dx
 if(o>0)B.h.B(p,A.a([B.aF,A.c("\u26a0\ufe0f "+o+" invalid rows were bypassed.",a1,a1,a1,a1,a1,A.z(a1,a1,B.fT,a1,a1,a1,a1,a1,a1,a1,a1,12,a1,a1,a1,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1)],s))
 p.push(B.f8)
-p.push(A.Gq(D.dlR,new C.c2K(a8),A.x2(a1,a1,a4.b,a1,a1,a1,a1,a1,a1,a4.c,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1)))
+p.push(A.Gq(D.dlO,new C.c2K(a8),A.x2(a1,a1,a4.b,a1,a1,a1,a1,a1,a1,a4.c,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1)))
 B.h.B(u,A.a([B.bt,A.t(a1,A.y(p,B.k,a1,B.f,B.i,0,B.o),B.m,a1,a1,new A.v(t,a1,q,r,a1,a1,B.p),a1,a1,a1,a1,B.aa,a1,a1,a1)],s))}return A.hj(!1,A.cm(v,a1,A.bO(A.y(u,B.b6,a1,B.f,B.i,0,B.o),a1,B.G,a1,B.ij,a1,a1,B.am),a1,!1,a1,a1),new C.c2L(a6),y.K)},
 a2f(d,e,f){var x=null,w=f.k(0.08),v=A.i(12),u=A.a1(f.k(0.25),1)
-return A.H(A.t(x,A.y(A.a([A.c(""+e,x,x,x,x,x,A.z(x,x,f,x,x,x,x,x,x,x,x,18,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.aN,A.c(d,x,1,B.U,x,x,A.z(x,x,B.bD,x,x,x,x,x,x,x,x,10.5,x,x,B.X,x,x,!0,x,x,x,x,x,x,x,x),B.al,x,x)],y.p),B.k,x,B.f,B.i,0,B.o),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,x,D.aN9,x,x,x),1,x)},
+return A.H(A.t(x,A.y(A.a([A.c(""+e,x,x,x,x,x,A.z(x,x,f,x,x,x,x,x,x,x,x,18,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.aN,A.c(d,x,1,B.U,x,x,A.z(x,x,B.bD,x,x,x,x,x,x,x,x,10.5,x,x,B.X,x,x,!0,x,x,x,x,x,x,x,x),B.al,x,x)],y.p),B.k,x,B.f,B.i,0,B.o),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,x,D.aN8,x,x,x),1,x)},
 Z6(d){var x=null,w=d.length
 if(w===0)return A.aF(A.c("No records in this category",x,x,x,x,x,A.z(x,x,B.dR,x,x,x,x,x,x,x,x,13,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),x,x)
 return A.lM(x,new C.c2h(this,d),w,x,x,new C.c2i(),!1)},
@@ -919,47 +919,47 @@ A.yq(b.typeUniverse,JSON.parse('{"aM_":{"uz":[]},"arV":{"bQ":["@"],"T":["@"],"d4
 var y=(function rtii(){var x=A.aB
 return{P:x("cD<hE?>"),t:x("a7<T<@>>"),u:x("a7<Wp>"),s:x("a7<e>"),p:x("a7<w>"),a:x("ae<e,@>"),K:x("a0"),N:x("e"),j:x("aLA<T<@>>"),q:x("r3"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 D.aA2=new C.b66()
-D.dib=new A.h("Analyzing and validating student records...",null,null,null,null,null,null,null,null,null,null)
-D.caL=x([B.ha,B.af,D.dib],y.p)
-D.aGV=new A.eA(B.am,B.f,B.i,B.k,null,B.o,null,0,D.caL,null)
+D.di8=new A.h("Analyzing and validating student records...",null,null,null,null,null,null,null,null,null,null)
+D.caK=x([B.ha,B.af,D.di8],y.p)
+D.aGV=new A.eD(B.am,B.f,B.i,B.k,null,B.o,null,0,D.caK,null)
 D.aCg=new A.df(B.a2,null,null,D.aGV,null)
 D.aDj=new A.i8("Name,Mobile,Email,Gender,AdmissionDate,College,Course,Year,EmergencyContact,Address,BloodGroup")
-D.aN9=new A.ai(8,10,8,10)
-D.aSr=new A.a3(63131,"MaterialIcons",null,!1)
-D.aXO=new A.A(B.bP,48,B.W,null,null,null)
-D.aSg=new A.a3(63057,"MaterialIcons",null,!1)
-D.b0U=new A.A(D.aSg,null,null,null,null,null)
-D.b2Z=new A.A(B.LV,16,null,null,null,null)
+D.aN8=new A.ai(8,10,8,10)
+D.aSq=new A.a3(63131,"MaterialIcons",null,!1)
+D.aXN=new A.A(B.bP,48,B.W,null,null,null)
+D.aSf=new A.a3(63057,"MaterialIcons",null,!1)
+D.b0T=new A.A(D.aSf,null,null,null,null,null)
+D.b2Y=new A.A(B.LV,16,null,null,null,null)
 D.ro=new C.Vc(0,"valid")
 D.CX=new C.Vc(1,"duplicateInDb")
 D.CY=new C.Vc(2,"duplicateInFile")
 D.l3=new C.Vc(3,"error")
-D.bKY=x(["course","degree","stream","program","branch"],y.s)
-D.bLr=x(["phone","mobile","contact","phone number","mobile number","contact number","mobile no","cell"],y.s)
-D.bWz=x(["emergency","emergency contact","parent mobile","guardian phone","guardian contact","father mobile"],y.s)
-D.c_B=x(["blood group","blood","bloodgroup","bg"],y.s)
-D.c5r=x(["address","city","location","residence"],y.s)
-D.c7S=x(["college","institute","institution","university","college name","school"],y.s)
-D.caG=x(["name","student name","full name","student","candidate name","applicant"],y.s)
-D.caT=x(["gender","sex"],y.s)
-D.cbS=x(["year","year of study","semester","sem","current year"],y.s)
-D.cg5=x(["admission date","admissiondate","admission_date","joining date","joiningdate","join date","admitted on","enrolled on","admission","doj"],y.s)
-D.cpE=x(["email","email id","e-mail","mail","email address"],y.s)
-D.daN=new A.h("CSV Header columns copied to clipboard!",null,null,null,null,null,null,null,null,null,null)
-D.cO9=new A.bK(D.daN,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.d4_=new A.h("Sample CSV template downloaded successfully!",null,null,null,null,null,null,null,null,null,null)
-D.cOe=new A.bK(D.d4_,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.d_r=new A.h("Silent Migration (Suppress Welcome Alerts)",null,B.iw,null,null,null,null,null,null,null,null)
-D.d_s=new A.h("Copy Columns",null,null,null,null,null,null,null,null,null,null)
-D.d_K=new A.h("Download Sample CSV",null,null,null,null,null,null,null,null,null,null)
-D.d0u=new A.h("1st of This Month",null,B.c4,null,null,null,null,null,null,null,null)
-D.d56=new A.h("Bulk Student Import",null,null,null,null,null,null,null,null,null,null)
-D.d5J=new A.h("Change Date",null,B.bL,null,null,null,null,null,null,null,null)
-D.d7h=new A.h("Only records with valid name, mobile, and no duplicates will be imported.",null,B.bL,null,null,null,null,null,null,null,null)
-D.dad=new A.h("Align Membership Expiry to Calendar Month-End",null,B.iw,null,null,null,null,null,null,null,null)
-D.dcK=new A.h("Admission Date & Billing Cycle Settings",null,B.ca,null,null,null,null,null,null,null,null)
-D.djE=new A.h("Prepare your student admissions spreadsheet with these column names:",null,B.h5,null,null,null,null,null,null,null,null)
-D.dkb=new A.h("Skip invalid rows and duplicates automatically",null,B.i5,null,null,null,null,null,null,null,null)
-D.dl9=new A.h("Recommended for existing students so they are not spammed with welcome notifications during bulk data onboarding.",null,B.c4,null,null,null,null,null,null,null,null)
-D.dlR=new A.h("View Student Directory",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["XD//yCrVsXSO9/ScYKtHH+IbZfw="]=a.current})($__dart_deferred_initializers__);
+D.bKX=x(["course","degree","stream","program","branch"],y.s)
+D.bLq=x(["phone","mobile","contact","phone number","mobile number","contact number","mobile no","cell"],y.s)
+D.bWy=x(["emergency","emergency contact","parent mobile","guardian phone","guardian contact","father mobile"],y.s)
+D.c_A=x(["blood group","blood","bloodgroup","bg"],y.s)
+D.c5q=x(["address","city","location","residence"],y.s)
+D.c7R=x(["college","institute","institution","university","college name","school"],y.s)
+D.caF=x(["name","student name","full name","student","candidate name","applicant"],y.s)
+D.caS=x(["gender","sex"],y.s)
+D.cbR=x(["year","year of study","semester","sem","current year"],y.s)
+D.cg3=x(["admission date","admissiondate","admission_date","joining date","joiningdate","join date","admitted on","enrolled on","admission","doj"],y.s)
+D.cpC=x(["email","email id","e-mail","mail","email address"],y.s)
+D.daK=new A.h("CSV Header columns copied to clipboard!",null,null,null,null,null,null,null,null,null,null)
+D.cO7=new A.bK(D.daK,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.d3X=new A.h("Sample CSV template downloaded successfully!",null,null,null,null,null,null,null,null,null,null)
+D.cOc=new A.bK(D.d3X,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.d_p=new A.h("Silent Migration (Suppress Welcome Alerts)",null,B.iw,null,null,null,null,null,null,null,null)
+D.d_q=new A.h("Copy Columns",null,null,null,null,null,null,null,null,null,null)
+D.d_I=new A.h("Download Sample CSV",null,null,null,null,null,null,null,null,null,null)
+D.d0s=new A.h("1st of This Month",null,B.c4,null,null,null,null,null,null,null,null)
+D.d53=new A.h("Bulk Student Import",null,null,null,null,null,null,null,null,null,null)
+D.d5G=new A.h("Change Date",null,B.bL,null,null,null,null,null,null,null,null)
+D.d7e=new A.h("Only records with valid name, mobile, and no duplicates will be imported.",null,B.bL,null,null,null,null,null,null,null,null)
+D.daa=new A.h("Align Membership Expiry to Calendar Month-End",null,B.iw,null,null,null,null,null,null,null,null)
+D.dcH=new A.h("Admission Date & Billing Cycle Settings",null,B.ca,null,null,null,null,null,null,null,null)
+D.djB=new A.h("Prepare your student admissions spreadsheet with these column names:",null,B.h5,null,null,null,null,null,null,null,null)
+D.dk8=new A.h("Skip invalid rows and duplicates automatically",null,B.i5,null,null,null,null,null,null,null,null)
+D.dl6=new A.h("Recommended for existing students so they are not spammed with welcome notifications during bulk data onboarding.",null,B.c4,null,null,null,null,null,null,null,null)
+D.dlO=new A.h("View Student Directory",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["vUIBZHtsEXe7mkJWcus4QirGb/8="]=a.current})($__dart_deferred_initializers__);
