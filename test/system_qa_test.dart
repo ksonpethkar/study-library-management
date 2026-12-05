@@ -12078,8 +12078,9 @@ Gender: Female
       expect(gradleSrc.contains('isShrinkResources = true'), isTrue);
 
       final publishSrc = readProj('scripts/publish_latest_build.ps1');
-      expect(publishSrc.contains('--split-debug-info=build/debug-info'), isTrue);
-      expect(publishSrc.contains('--obfuscate'), isTrue);
+      expect(publishSrc.contains('flutter build apk --release --target-platform android-arm64'), isTrue);
+      expect(publishSrc.contains('StudyLibrary-arm64-v8a.apk'), isTrue);
+      expect(publishSrc.contains('--split-debug-info=build/debug-info --obfuscate'), isFalse);
 
       final provSrc = readProj('lib/services/student_provisioning_service.dart');
       expect(provSrc.contains('hasAttachedGovId'), isTrue);

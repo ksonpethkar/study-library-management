@@ -1,4 +1,4 @@
-{
+﻿{
     "web":  {
                 "version":  "1.5.75",
                 "buildNumber":  4092,
@@ -300,7 +300,7 @@
                 },
     "apkSize":  "54.4 MB",
     "arm64ApkSize":  "54.4 MB",
-    "releaseNotes":  "v1.5.74 (Build 4091): Global Search, local notifications, and audit logs now display clean Desk labels instead of raw seat IDs • Diagnostics Auto-Healer clears stale seatLabel/sectionName on expired holding seats • Direct student enrollment immediately refreshes the Financial Ledger",
+    "releaseNotes":  "v1.5.75 (Build 4092): WhatsApp \u0026 Share receipt links now open the public /app/verify/receipt page and resolve human-readable Plan names • Global Search, local notifications, and audit logs display clean Desk labels",
     "versionCode":  4092,
     "latestVersionCode":  4092,
     "latestBuild":  4092,
