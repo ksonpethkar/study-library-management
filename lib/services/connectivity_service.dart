@@ -5,6 +5,10 @@ final connectivityProvider = Provider<ConnectivityService>((ref) {
   return ConnectivityService();
 });
 
+final isConnectedStreamProvider = StreamProvider<bool>((ref) {
+  return ref.watch(connectivityProvider).isConnected;
+});
+
 class ConnectivityService {
   final Connectivity _connectivity = Connectivity();
   Stream<bool>? _cachedBroadcastStream;

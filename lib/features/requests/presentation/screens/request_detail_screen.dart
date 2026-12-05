@@ -30,15 +30,23 @@ import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/models/receipt_model.dart';
+import 'package:study_library/models/payment_model.dart';
+import 'package:study_library/features/payments/data/repositories/payment_repository.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
 import 'package:study_library/services/form_config_service.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 import 'package:study_library/models/waiting_list_model.dart';
 import 'package:study_library/services/waiting_list_promotion_service.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 
 class RequestDetailScreen extends ConsumerStatefulWidget {
   final String requestId;
-  const RequestDetailScreen({super.key, required this.requestId});
+  final bool isEmbeddedInSplitView;
+  const RequestDetailScreen({
+    super.key,
+    required this.requestId,
+    this.isEmbeddedInSplitView = false,
+  });
 
   @override
   ConsumerState<RequestDetailScreen> createState() => _RequestDetailScreenState();
@@ -514,6 +522,40 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     }, onError: (_) {});
   }
 
+  Future<bool> _confirmIfDuplicateUtr(String libraryId, String rawRef) async {
+    final refNum = rawRef.trim();
+    if (refNum.isEmpty || libraryId.isEmpty) return true;
+    final dup = await PaymentRepository().findDuplicateUtr(libraryId, refNum);
+    if (dup == null || !mounted) return true;
+    final dateStr = DateFormat('dd MMM yyyy').format(dup.date);
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(child: Text('Duplicate UTR / Ref Warning')),
+          ],
+        ),
+        content: Text(
+          'Transaction reference "$refNum" was already recorded on $dateStr '
+          'for ₹${dup.amount.toStringAsFixed(0)}.\n\n'
+          'Are you sure you want to approve this request with a duplicate UTR?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Approve Anyway'),
+          ),
+        ],
+      ),
+    );
+    return proceed == true;
+  }
+
   Future<void> _approveRequest({
     bool allowSharedGovId = false,
     bool allowSharedPhone = false,
@@ -522,6 +564,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   }) async {
     final String libraryId = ref.read(currentLibraryIdProvider) ?? '';
     if (libraryId.isEmpty || _requestData == null) return;
+
+    final preRef = (_requestData?['referenceNumber'] ?? _requestData?['utr'] ?? '').toString().trim();
+    if (preRef.isNotEmpty) {
+      final ok = await _confirmIfDuplicateUtr(libraryId, preRef);
+      if (!ok || !mounted) return;
+    }
 
     setState(() => _isProcessing = true);
 
@@ -1612,7 +1660,8 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       );
     }
 
-    if (_isLoading) {
+    Widget wrapWithPopScope(Widget child) {
+      if (widget.isEmbeddedInSplitView) return child;
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -1623,9 +1672,16 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             context.go('/admin/requests');
           }
         },
-        child: Scaffold(
+        child: child,
+      );
+    }
+
+    if (_isLoading) {
+      return wrapWithPopScope(
+        Scaffold(
           appBar: AppBar(
-            leading: buildBackButton(),
+            automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
+            leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
             title: const Text('Request Details'),
           ),
           body: const Center(child: CircularProgressIndicator()),
@@ -1634,19 +1690,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     }
 
     if (_requestData == null) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          if (context.canPop()) {
-            context.pop();
-          } else {
-            context.go('/admin/requests');
-          }
-        },
-        child: Scaffold(
+      return wrapWithPopScope(
+        Scaffold(
           appBar: AppBar(
-            leading: buildBackButton(),
+            automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
+            leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
             title: const Text('Request Details'),
           ),
           body: const Center(child: Text('Request not found or has been deleted.')),
@@ -1734,21 +1782,19 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         studentData['requestedSeatLabel'] != null;
     final hasPaymentInfo = amount != null || paymentMethod.isNotEmpty || refNumber.isNotEmpty || paymentProofUrl.isNotEmpty;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/admin/requests');
-        }
-      },
-      child: Scaffold(
+    return wrapWithPopScope(
+      Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
           title: const Text('Request Details'),
-          leading: buildBackButton(),
+          leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
           actions: [
+            if (widget.isEmbeddedInSplitView)
+              IconButton(
+                icon: const Icon(Icons.open_in_full_rounded),
+                tooltip: 'Open Full Screen',
+                onPressed: () => context.push('/admin/requests/${widget.requestId}'),
+              ),
             IconButton(
               icon: const Icon(Icons.refresh_rounded),
               tooltip: 'Reload',
@@ -1779,6 +1825,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                         studentId: (_liveStudent?.id ?? data['studentId'])?.toString(),
                       ),
                       const SizedBox(height: 20),
+
+                      if (isRegistration && (status == 'pending' || status == 'desk_payment_pending'))
+                        _buildIdentityDuplicateWarning(
+                          theme: theme,
+                          libraryId: ref.read(currentLibraryIdProvider) ?? '',
+                          phone: studentPhone,
+                          email: studentEmail,
+                          studentData: studentData,
+                        ),
 
                       // Rejection Alert if already rejected
                       if (status == 'rejected' && data['rejectionReason'] != null) ...[
@@ -2121,6 +2176,108 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     );
   }
 
+  Widget _buildIdentityDuplicateWarning({
+    required ThemeData theme,
+    required String libraryId,
+    required String phone,
+    required String email,
+    required Map<String, dynamic> studentData,
+  }) {
+    final govId = (studentData['govIdNumber'] ?? studentData['aadhaarNumber'] ?? '').toString();
+    return FutureBuilder<List<DuplicateScanResult>>(
+      future: DuplicateDetectionService.scanAdminDuplicates(
+        libraryId: libraryId,
+        phone: phone,
+        email: email,
+        govIdNumber: govId,
+      ),
+      builder: (context, snap) {
+        final matches = (snap.data ?? const <DuplicateScanResult>[])
+            .where((m) => m.existingStudent != null)
+            .toList();
+        if (matches.isEmpty) return const SizedBox.shrink();
+
+        final seenIds = <String>{};
+        final uniqueMatches = <DuplicateScanResult>[];
+        for (final m in matches) {
+          if (seenIds.add(m.existingStudent!.id)) {
+            uniqueMatches.add(m);
+          }
+        }
+
+        final hasHighRisk = uniqueMatches.any((m) {
+          final s = m.existingStudent!;
+          return s.membershipStatus == MembershipStatus.blocked || (s.pendingDueBalance ?? 0) > 0;
+        });
+        final accentColor = hasHighRisk ? Colors.red : const Color(0xFFD97706);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: accentColor.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accentColor.withValues(alpha: 0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    hasHighRisk ? Icons.gpp_maybe_rounded : Icons.history_rounded,
+                    color: accentColor,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      hasHighRisk
+                          ? 'Prior Record / Defaulter Match Detected'
+                          : 'Returning / Existing Student Match',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ...uniqueMatches.map((m) {
+                final s = m.existingStudent!;
+                final due = s.pendingDueBalance ?? 0;
+                final dueText = due > 0 ? ' • Pending Due ₹${due.toStringAsFixed(0)}' : '';
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${s.name} (${s.membershipStatus.name.toUpperCase()})$dueText • matched by ${m.field}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/admin/students/${s.id}', extra: s),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: accentColor,
+                        ),
+                        child: const Text('View Record', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildRejectionNotice(ThemeData theme, String reason) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -2437,6 +2594,42 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ),
                   ],
                 ),
+              ),
+              FutureBuilder<PaymentModel?>(
+                future: PaymentRepository().findDuplicateUtr(
+                  ref.read(currentLibraryIdProvider) ?? '',
+                  refNumber,
+                ),
+                builder: (context, snap) {
+                  final dup = snap.data;
+                  if (dup == null) return const SizedBox.shrink();
+                  final dupDate = DateFormat('dd MMM yyyy').format(dup.date);
+                  return Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Duplicate UTR Alert: "$refNumber" already recorded on $dupDate (₹${dup.amount.toStringAsFixed(0)}).',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 14),
             ],
@@ -6361,6 +6554,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       final effectiveRef = (referenceNumber != null && referenceNumber.trim().isNotEmpty)
           ? referenceNumber.trim()
           : ((_requestData?['referenceNumber'] ?? '').toString().trim());
+      if (effectiveRef.isNotEmpty) {
+        final ok = await _confirmIfDuplicateUtr(libraryId, effectiveRef);
+        if (!ok || !mounted) return null;
+      }
 
       DateTime effectiveStartDate = planStartDate ?? DateTime.now();
       DateTime? effectiveEndDate = planEndDate;

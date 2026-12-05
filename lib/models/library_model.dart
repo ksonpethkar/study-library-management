@@ -37,6 +37,7 @@ class LibraryModel {
   final String whatsappReceiptTemplate;
   final String whatsappDueReminderTemplate;
   final String whatsappExpiryReminderTemplate;
+  final String whatsappBirthdayTemplate;
   final String templateLanguage;
   final String receiptFooterText;
   final int renewalReminderDays;
@@ -98,6 +99,11 @@ class LibraryModel {
           ? whatsappExpiryReminderTemplate.trim()
           : MessageTemplateService.getTemplate(type: 'expiryReminder', language: templateLanguage);
 
+  String get effectiveBirthdayTemplate =>
+      whatsappBirthdayTemplate.trim().isNotEmpty
+          ? whatsappBirthdayTemplate.trim()
+          : MessageTemplateService.getTemplate(type: 'birthday_wish', language: templateLanguage);
+
   String get effectiveWaitlistTemplate =>
       waitingListNotificationTemplate.trim().isNotEmpty
           ? waitingListNotificationTemplate.trim()
@@ -131,6 +137,7 @@ class LibraryModel {
     this.whatsappReceiptTemplate = '',
     this.whatsappDueReminderTemplate = '',
     this.whatsappExpiryReminderTemplate = '',
+    this.whatsappBirthdayTemplate = '',
     this.templateLanguage = 'en',
     this.receiptFooterText = '',
     this.renewalReminderDays = 7,
@@ -204,6 +211,7 @@ class LibraryModel {
       whatsappReceiptTemplate: json['whatsappReceiptTemplate'] as String? ?? '',
       whatsappDueReminderTemplate: json['whatsappDueReminderTemplate'] as String? ?? '',
       whatsappExpiryReminderTemplate: json['whatsappExpiryReminderTemplate'] as String? ?? '',
+      whatsappBirthdayTemplate: json['whatsappBirthdayTemplate'] as String? ?? '',
       templateLanguage: json['templateLanguage'] as String? ?? 'en',
       receiptFooterText: json['receiptFooterText'] as String? ?? '',
       renewalReminderDays: (json['renewalReminderDays'] is int
@@ -272,6 +280,7 @@ class LibraryModel {
       'whatsappReceiptTemplate': whatsappReceiptTemplate,
       'whatsappDueReminderTemplate': whatsappDueReminderTemplate,
       'whatsappExpiryReminderTemplate': whatsappExpiryReminderTemplate,
+      'whatsappBirthdayTemplate': whatsappBirthdayTemplate,
       'templateLanguage': templateLanguage,
       'receiptFooterText': receiptFooterText,
       'renewalReminderDays': renewalReminderDays,
@@ -329,6 +338,7 @@ class LibraryModel {
     String? whatsappReceiptTemplate,
     String? whatsappDueReminderTemplate,
     String? whatsappExpiryReminderTemplate,
+    String? whatsappBirthdayTemplate,
     String? templateLanguage,
     String? receiptFooterText,
     int? renewalReminderDays,
@@ -385,6 +395,7 @@ class LibraryModel {
       whatsappReceiptTemplate: whatsappReceiptTemplate ?? this.whatsappReceiptTemplate,
       whatsappDueReminderTemplate: whatsappDueReminderTemplate ?? this.whatsappDueReminderTemplate,
       whatsappExpiryReminderTemplate: whatsappExpiryReminderTemplate ?? this.whatsappExpiryReminderTemplate,
+      whatsappBirthdayTemplate: whatsappBirthdayTemplate ?? this.whatsappBirthdayTemplate,
       templateLanguage: templateLanguage ?? this.templateLanguage,
       receiptFooterText: receiptFooterText ?? this.receiptFooterText,
       renewalReminderDays: renewalReminderDays ?? this.renewalReminderDays,

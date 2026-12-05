@@ -907,6 +907,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           ? SeatHelper.formatDeskLabel(seatId: s.seatId)
                           : '',
                       language: isMarathi ? 'mr' : 'en',
+                      customTemplate: ref.read(currentLibraryProvider).value?.whatsappBirthdayTemplate,
                       context: context,
                     );
                   },

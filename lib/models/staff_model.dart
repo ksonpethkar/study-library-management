@@ -1,4 +1,4 @@
-enum StaffRole { owner, admin, manager, operator }
+enum StaffRole { owner, admin, manager, operator, viewer }
 
 class StaffModel {
   final String id;
@@ -17,6 +17,8 @@ class StaffModel {
   final bool canExportData;
   final bool canManageRequests;
   final bool canViewAuditLog;
+  final bool canVoidReceipts;
+  final bool canEditAdmissionDates;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -37,6 +39,8 @@ class StaffModel {
     this.canExportData = false,
     this.canManageRequests = true,
     this.canViewAuditLog = false,
+    this.canVoidReceipts = false,
+    this.canEditAdmissionDates = false,
     required this.createdAt,
     this.updatedAt,
   });
@@ -69,6 +73,8 @@ class StaffModel {
           canExportData: true,
           canManageRequests: true,
           canViewAuditLog: true,
+          canVoidReceipts: true,
+          canEditAdmissionDates: true,
           createdAt: DateTime.now(),
         );
       case StaffRole.manager:
@@ -89,6 +95,8 @@ class StaffModel {
           canExportData: false,
           canManageRequests: true,
           canViewAuditLog: true,
+          canVoidReceipts: false,
+          canEditAdmissionDates: true,
           createdAt: DateTime.now(),
         );
       case StaffRole.operator:
@@ -109,6 +117,30 @@ class StaffModel {
           canExportData: false,
           canManageRequests: false,
           canViewAuditLog: false,
+          canVoidReceipts: false,
+          canEditAdmissionDates: false,
+          createdAt: DateTime.now(),
+        );
+      case StaffRole.viewer:
+        return StaffModel(
+          id: id,
+          libraryId: libraryId,
+          userId: userId,
+          email: email,
+          name: name,
+          role: role,
+          canManageSeats: false,
+          canRecordPayments: false,
+          canManageStudents: false,
+          canDeleteStudents: false,
+          canViewRevenue: true,
+          canManageSettings: false,
+          canManagePlans: false,
+          canExportData: false,
+          canManageRequests: false,
+          canViewAuditLog: true,
+          canVoidReceipts: false,
+          canEditAdmissionDates: false,
           createdAt: DateTime.now(),
         );
     }
@@ -136,6 +168,10 @@ class StaffModel {
       canManageRequests: json['canManageRequests'] as bool? ??
           (role != StaffRole.operator),
       canViewAuditLog: json['canViewAuditLog'] as bool? ??
+          (role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager || role == StaffRole.viewer),
+      canVoidReceipts: json['canVoidReceipts'] as bool? ??
+          (role == StaffRole.owner || role == StaffRole.admin),
+      canEditAdmissionDates: json['canEditAdmissionDates'] as bool? ??
           (role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager),
       createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
       updatedAt: _parseDate(json['updatedAt']),
@@ -160,6 +196,8 @@ class StaffModel {
       'canExportData': canExportData,
       'canManageRequests': canManageRequests,
       'canViewAuditLog': canViewAuditLog,
+      'canVoidReceipts': canVoidReceipts,
+      'canEditAdmissionDates': canEditAdmissionDates,
       'createdAt': createdAt.toIso8601String(),
       if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
@@ -182,6 +220,8 @@ class StaffModel {
     bool? canExportData,
     bool? canManageRequests,
     bool? canViewAuditLog,
+    bool? canVoidReceipts,
+    bool? canEditAdmissionDates,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -202,6 +242,8 @@ class StaffModel {
       canExportData: canExportData ?? this.canExportData,
       canManageRequests: canManageRequests ?? this.canManageRequests,
       canViewAuditLog: canViewAuditLog ?? this.canViewAuditLog,
+      canVoidReceipts: canVoidReceipts ?? this.canVoidReceipts,
+      canEditAdmissionDates: canEditAdmissionDates ?? this.canEditAdmissionDates,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -215,6 +257,8 @@ class StaffModel {
         return StaffRole.admin;
       case 'manager':
         return StaffRole.manager;
+      case 'viewer':
+        return StaffRole.viewer;
       case 'operator':
       default:
         return StaffRole.operator;

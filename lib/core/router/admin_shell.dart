@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'app_router.dart';
+import 'package:study_library/features/search/presentation/screens/global_search_screen.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_action_studio_sheet.dart';
 
@@ -11,7 +12,6 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
-import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
@@ -27,6 +27,7 @@ import 'package:study_library/features/settings/presentation/providers/settings_
 import 'package:study_library/services/backup_service.dart';
 import 'package:study_library/core/widgets/pulsing_glow_container.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
+import 'package:study_library/core/widgets/offline_status_banner.dart';
 
 /// Stream provider for pending request count shown in the bottom nav badge.
 final _pendingCountProvider = StreamProvider.autoDispose<int>((ref) {
@@ -288,7 +289,14 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
               final showRail = isMainTab && isDesktop;
               final bodyContent = Listener(
                 onPointerDown: (_) => InactivityLockService.recordInteraction(),
-                child: widget.navigationShell ?? widget.child ?? const SizedBox.shrink(),
+                child: Column(
+                  children: [
+                    const OfflineStatusBanner(),
+                    Expanded(
+                      child: widget.navigationShell ?? widget.child ?? const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
               );
 
               return Scaffold(
@@ -495,111 +503,15 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   }
 
   void _openCommandPalette(BuildContext context) {
-    final students = ref.read(studentsStreamProvider).value ?? const [];
-    final quickActions = <({String label, String sub, IconData icon, String route})>[
-      (label: 'Add Student', sub: 'Enroll new student & assign desk', icon: Icons.person_add_alt_1_rounded, route: Routes.adminStudentAdd),
-      (label: 'Pending Requests', sub: 'Admissions, renewals & seat changes', icon: Icons.inbox_rounded, route: Routes.adminRequests),
-      (label: 'Audit Trail & Activity Log', sub: 'Track all staff & system actions', icon: Icons.fact_check_outlined, route: Routes.adminAuditLog),
-      (label: 'Membership Plans', sub: 'Edit plans, pricing & discounts', icon: Icons.card_membership_rounded, route: Routes.adminPlans),
-      (label: 'Expenses Ledger', sub: 'Record & review facility expenses', icon: Icons.receipt_long_rounded, route: Routes.adminExpenses),
-      (label: 'Backup & Restore', sub: 'Export JSON or restore snapshots', icon: Icons.cloud_sync_rounded, route: Routes.adminBackup),
-      (label: 'Settings', sub: 'Library, security, ID card & receipt setup', icon: Icons.settings_rounded, route: Routes.adminSettings),
-    ];
-
-    String query = '';
     showDialog(
       context: context,
-      builder: (dlgCtx) => StatefulBuilder(
-        builder: (ctx, setDlgState) {
-          final q = query.trim().toLowerCase();
-          final matchedStudents = q.isEmpty
-              ? students.take(4).toList()
-              : students
-                  .where((s) =>
-                      s.name.toLowerCase().contains(q) ||
-                      s.phone.toLowerCase().contains(q) ||
-                      (s.membershipNumber ?? '').toLowerCase().contains(q) ||
-                      (s.seatId ?? '').toLowerCase().contains(q))
-                  .take(6)
-                  .toList();
-          final matchedActions = q.isEmpty
-              ? quickActions
-              : quickActions
-                  .where((a) =>
-                      a.label.toLowerCase().contains(q) ||
-                      a.sub.toLowerCase().contains(q))
-                  .toList();
-
-          return Dialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540, maxHeight: 520),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
-                    child: TextField(
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        hintText: 'Jump to student, desk, or admin action… (Ctrl+K)',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.pop(dlgCtx),
-                        ),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        isDense: true,
-                      ),
-                      onChanged: (v) => setDlgState(() => query = v),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      children: [
-                        if (matchedStudents.isNotEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                            child: Text('STUDENTS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
-                          ),
-                          ...matchedStudents.map((s) => ListTile(
-                                dense: true,
-                                leading: const Icon(Icons.person_outline_rounded, size: 20),
-                                title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: Text('${s.membershipNumber ?? ""} • ${s.phone}${s.seatId != null && s.seatId!.isNotEmpty ? " • ${SeatHelper.formatDeskLabel(seatId: s.seatId)}" : ""}'),
-                                onTap: () {
-                                  Navigator.pop(dlgCtx);
-                                  context.push('/admin/students/${s.id}', extra: s);
-                                },
-                              )),
-                        ],
-                        if (matchedActions.isNotEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                            child: Text('QUICK ACTIONS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
-                          ),
-                          ...matchedActions.map((a) => ListTile(
-                                dense: true,
-                                leading: Icon(a.icon, size: 20),
-                                title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: Text(a.sub, style: const TextStyle(fontSize: 11.5)),
-                                onTap: () {
-                                  Navigator.pop(dlgCtx);
-                                  context.push(a.route);
-                                },
-                              )),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      builder: (dlgCtx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 580),
+          child: const GlobalSearchScreen(isDialog: true),
+        ),
       ),
     );
   }

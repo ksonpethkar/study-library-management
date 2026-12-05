@@ -167,6 +167,98 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
     _dragProcessedSeatIds.clear();
   }
 
+  Future<void> _handleTwoTapSeatMove(
+    PendingSeatMove move,
+    SeatModel targetSeat,
+    StudentModel? targetStudent,
+  ) async {
+    if (targetSeat.id == move.sourceSeat.id) {
+      ref.read(pendingSeatMoveProvider.notifier).clear();
+      return;
+    }
+
+    final targetEffStatus = (targetStudent != null || (targetSeat.studentName != null && targetSeat.studentName!.trim().isNotEmpty))
+        ? SeatStatus.occupied
+        : targetSeat.effectiveStatus;
+
+    final srcLabel = SeatHelper.formatDeskLabel(seatId: move.sourceSeat.id, rawLabel: move.sourceSeat.label);
+    final dstLabel = SeatHelper.formatDeskLabel(seatId: targetSeat.id, rawLabel: targetSeat.label);
+
+    if (targetEffStatus == SeatStatus.available) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Confirm Desk Move'),
+          content: Text('Move ${move.studentName} from $srcLabel to $dstLabel?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Move')),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+      try {
+        await ref.read(seatRepositoryProvider).transferStudent(
+              widget.libraryId,
+              move.sourceSectionId,
+              move.sourceSeat.id,
+              widget.sectionId,
+              targetSeat.id,
+              move.studentId,
+            );
+        ref.read(pendingSeatMoveProvider.notifier).clear();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Moved ${move.studentName} to $dstLabel!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+      }
+    } else if (targetEffStatus == SeatStatus.occupied) {
+      final targetStudentId = targetStudent?.id ?? targetSeat.studentId ?? '';
+      if (targetStudentId.isEmpty) return;
+      final targetName = targetStudent?.name ?? targetSeat.studentName ?? 'Student';
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Confirm Desk Swap'),
+          content: Text('Swap ${move.studentName} ($srcLabel) ⇄ $targetName ($dstLabel)?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Swap')),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+      try {
+        await ref.read(seatRepositoryProvider).swapStudents(
+              libraryId: widget.libraryId,
+              seatAId: move.sourceSeat.id,
+              sectionAId: move.sourceSectionId,
+              studentAId: move.studentId,
+              seatBId: targetSeat.id,
+              sectionBId: widget.sectionId,
+              studentBId: targetStudentId,
+            );
+        ref.read(pendingSeatMoveProvider.notifier).clear();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Swapped $srcLabel ⇄ $dstLabel successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final seatsAsync = ref.watch(seatsProvider(widget.sectionId));
@@ -751,13 +843,22 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                                 isDimmed = seat.genderRestriction != GenderRestriction.female;
                               }
 
+                              final pendingMove = ref.watch(pendingSeatMoveProvider);
+                              if (pendingMove != null &&
+                                  seat.id != pendingMove.sourceSeat.id &&
+                                  (seat.effectiveStatus == SeatStatus.maintenance ||
+                                      seat.effectiveStatus == SeatStatus.reserved)) {
+                                isDimmed = true;
+                              }
+
                               return RepaintBoundary(
                                 key: ValueKey(seat.id),
                                 child: SeatTile(
                                   seat: seat,
-                                  isSelected: isSelected,
+                                  isSelected: isSelected || pendingMove?.sourceSeat.id == seat.id,
                                   isDimmed: isDimmed,
                                   showGenderBadge: hasMixedRestrictions && seat.genderRestriction != GenderRestriction.any,
+                                  isHeatmapMode: ref.watch(seatMapHeatmapModeProvider),
                                   columns: _columns,
                                   student: student,
                                   studentName: student?.name ?? seat.studentName,
@@ -765,7 +866,9 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                                       (student?.planId != null ? 'Active Plan' : null),
                                   sectionColor: widget.sectionColor != null ? Color(widget.sectionColor!) : null,
                                   onTap: () {
-                                    if (_isSlideMode || selectedSeats.isNotEmpty) {
+                                    if (pendingMove != null) {
+                                      _handleTwoTapSeatMove(pendingMove, seat, student);
+                                    } else if (_isSlideMode || selectedSeats.isNotEmpty) {
                                       ref
                                           .read(selectedSeatsProvider.notifier)
                                           .toggleSelection(seat.id, widget.sectionId);

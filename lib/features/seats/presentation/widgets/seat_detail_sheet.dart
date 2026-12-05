@@ -1110,6 +1110,29 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                 if (widget.seat.isOccupied) ...[
                   ListTile(
                     leading: const Icon(
+                      Icons.touch_app_rounded,
+                      color: Colors.indigo,
+                    ),
+                    title: const Text('2-Tap Move / Swap on Map'),
+                    subtitle: const Text('Tap destination desk directly on the floor plan'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      final sId = widget.seat.studentId ?? widget.preloadedStudent?.id ?? '';
+                      if (sId.isEmpty) return;
+                      final sName = widget.preloadedStudent?.name ?? widget.seat.studentName ?? 'Student';
+                      ref.read(pendingSeatMoveProvider.notifier).startMove(
+                            PendingSeatMove(
+                              sourceSeat: widget.seat,
+                              sourceSectionId: widget.sectionId,
+                              studentId: sId,
+                              studentName: sName,
+                            ),
+                          );
+                      Navigator.pop(context);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(
                       Icons.drive_file_move_outline,
                       color: Colors.teal,
                     ),
@@ -1259,7 +1282,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
           ),
           const SizedBox(width: 8),
           FilledButton.tonalIcon(
-            onPressed: _isLoading ? null : () => _restorePreviousOccupant(prev),
+            onPressed: isLoading ? null : () => _restorePreviousOccupant(prev),
             icon: const Icon(Icons.restore_rounded, size: 16),
             label: const Text('Restore'),
           ),
@@ -1301,7 +1324,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
     );
 
     if (confirm != true || !mounted) return;
-    setState(() => _isLoading = true);
+    setState(() => isLoading = true);
     try {
       await ref.read(seatRepositoryProvider).assignStudent(
             libraryId,
@@ -1324,7 +1347,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
         AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
       }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => isLoading = false);
     }
   }
 

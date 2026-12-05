@@ -70,6 +70,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Map<String, String> _sectionIdBySeatId = const {};
   Map<String, String> _sectionNameById = const {};
   bool _hasMultipleSections = false;
+  Map<String, int> _lastContactedMsByStudentId = {};
   
   final List<String> _filters = [
     'All',
@@ -206,6 +207,71 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
     _scrollController = ScrollController(initialScrollOffset: savedView.scrollOffset);
     _scrollController.addListener(_onScroll);
+    _loadLastContactedMap();
+  }
+
+  Future<void> _loadLastContactedMap() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('admin_last_whatsapp_contact_map');
+      if (raw != null && raw.isNotEmpty && mounted) {
+        final decoded = jsonDecode(raw) as Map<String, dynamic>;
+        setState(() {
+          _lastContactedMsByStudentId = decoded.map((k, v) => MapEntry(k, (v as num).toInt()));
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _markStudentContacted(String studentId) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (mounted) {
+      setState(() {
+        _lastContactedMsByStudentId[studentId] = nowMs;
+      });
+    } else {
+      _lastContactedMsByStudentId[studentId] = nowMs;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('admin_last_whatsapp_contact_map', jsonEncode(_lastContactedMsByStudentId));
+    } catch (_) {}
+  }
+
+  Widget? _buildLastContactedPill(String studentId) {
+    final ms = _lastContactedMsByStudentId[studentId];
+    if (ms == null) return null;
+    final dt = DateTime.fromMillisecondsSinceEpoch(ms);
+    final now = DateTime.now();
+    final daysAgo = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(dt.year, dt.month, dt.day))
+        .inDays;
+    if (daysAgo < 0 || daysAgo > 7) return null;
+    final label = daysAgo == 0 ? 'Nudged Today' : 'Nudged ${daysAgo}d ago';
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF25D366).withValues(alpha: 0.12),
+        border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.done_all_rounded, size: 11, color: Color(0xFF16A34A)),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF15803D),
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -877,7 +943,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
-                                    mainAxisExtent: 204,
+                                    mainAxisExtent: 164,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 8,
                                   ),
@@ -1358,6 +1424,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Widget _buildBulkActionBar(BuildContext context) {
     final theme = Theme.of(context);
     final hasSelection = _selectedStudentIds.isNotEmpty;
+    final staff = ref.watch(currentStaffProvider).value;
+    final canExport = staff?.canExportData ?? true;
+    final canDelete = staff?.canDeleteStudents ?? true;
+    final canEditDates = staff?.canEditAdmissionDates ?? true;
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1415,30 +1485,36 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 enabled: hasSelection,
                 onTap: _bulkReleaseSeats,
               ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.edit_calendar_rounded,
-                label: 'Admission Date',
-                color: const Color(0xFF4F46E5),
-                enabled: hasSelection,
-                onTap: _bulkAdjustAdmissionDate,
-              ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.download_rounded,
-                label: 'Export CSV',
-                color: const Color(0xFF059669),
-                enabled: hasSelection,
-                onTap: _bulkExportCsv,
-              ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.delete_outline_rounded,
-                label: 'Delete',
-                color: Colors.red.shade700,
-                enabled: hasSelection,
-                onTap: _bulkDelete,
-              ),
+              if (canEditDates) ...[
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.edit_calendar_rounded,
+                  label: 'Admission Date',
+                  color: const Color(0xFF4F46E5),
+                  enabled: hasSelection,
+                  onTap: _bulkAdjustAdmissionDate,
+                ),
+              ],
+              if (canExport) ...[
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.download_rounded,
+                  label: 'Export CSV',
+                  color: const Color(0xFF059669),
+                  enabled: hasSelection,
+                  onTap: _bulkExportCsv,
+                ),
+              ],
+              if (canDelete) ...[
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Delete',
+                  color: Colors.red.shade700,
+                  enabled: hasSelection,
+                  onTap: _bulkDelete,
+                ),
+              ],
             ],
           ),
         ),
@@ -2025,6 +2101,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       if (res.sent) {
                         sentCount++;
                         usedChannel = res.channel;
+                        await _markStudentContacted(s.id);
                       } else {
                         failedStudents.add(s);
                       }
@@ -2078,6 +2155,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     }
                     final uri = Uri.https('wa.me', '/$formattedPhone', {'text': resolveForStudent(selected.first)});
                     launchUrl(uri, mode: LaunchMode.externalApplication);
+                    _markStudentContacted(selected.first.id);
                     setState(() {
                       _isSelectionMode = false;
                       _selectedStudentIds.clear();
@@ -2234,6 +2312,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                           return;
                                         }
                                         setSheetState(() => sentIds.add(s.id));
+                                        _markStudentContacted(s.id);
                                         final personalized = perStudentResolver != null ? perStudentResolver(s) : message;
                                         final url = Uri.https('wa.me', '/$formattedPhone', {'text': personalized});
                                         await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -2367,13 +2446,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       message = 'Hello ${student.name},\n\nGreetings from $libName!\n\nBest regards,\n$libName';
     }
 
-    await WhatsAppService().sendMessage(
+    final sent = await WhatsAppService().sendMessage(
       student.phone,
       message,
       recipientName: student.name,
       title: 'Message ${student.name}',
       context: context,
     );
+    if (sent) {
+      await _markStudentContacted(student.id);
+    }
   }
 
   void _showFastActionsSheet(StudentModel student) {
@@ -2462,9 +2544,18 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         ? DateTime(end.year, end.month, end.day).difference(todayMid).inDays
         : null;
 
-    if (effStatus == MembershipStatus.active && daysLeft != null && daysLeft >= 0 && daysLeft <= 14) {
-      text = daysLeft == 0 ? 'Due Today' : 'Expiring in ${daysLeft}d';
-      color = const Color(0xFFEA580C);
+    if (effStatus == MembershipStatus.active && end != null) {
+      final dateStr = DateFormat('dd MMM').format(end);
+      if (daysLeft != null && daysLeft >= 0 && daysLeft <= 14) {
+        text = daysLeft == 0 ? 'Due Today • $dateStr' : 'Valid till $dateStr (${daysLeft}d left)';
+        color = const Color(0xFFEA580C);
+      } else if (daysLeft != null && daysLeft > 14) {
+        text = 'Valid till ${DateFormat('dd MMM yyyy').format(end)} (${daysLeft}d)';
+        color = const Color(0xFF059669);
+      }
+    } else if (effStatus == MembershipStatus.active && end == null) {
+      text = 'Validity not set';
+      color = const Color(0xFF64748B);
     } else if (effStatus == MembershipStatus.grace) {
       if (student.planEndDate == null && student.graceEndDate == null) {
         text = 'Grace • Expiry not set';
@@ -2740,6 +2831,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 ),
                               ),
                             ?_buildStatusContextPill(student, effStatus),
+                            ?_buildLastContactedPill(student.id),
                           ],
                         ),
                       ),
@@ -3720,15 +3812,19 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                    ),
                                   const SizedBox(width: 5),
                                 ],
-                                Text(
-                                  student.phone,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                Flexible(
+                                  child: Text(
+                                    student.phone,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
                             ),
+                            ?_buildStatusContextPill(student, effStatus, compact: true),
                           ],
                         ),
                       ),

@@ -19,6 +19,7 @@ import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/l10n/app_localizations.dart';
+import 'request_detail_screen.dart';
 
 /// Data representation of a student request from raw Firestore data.
 class StudentRequestItem {
@@ -218,6 +219,7 @@ class RequestListScreen extends ConsumerStatefulWidget {
 class _RequestListScreenState extends ConsumerState<RequestListScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late String _selectedCategory;
+  String? _desktopSelectedRequestId;
 
   @override
   void initState() {
@@ -867,73 +869,149 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                 ],
               ),
             ),
-            body: Column(
-              children: [
-                // 1. Module Category Filter Ribbon
-                _buildCategoryChips(context, currentTabRequests, moduleCounts),
-                const Divider(height: 1),
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                final theme = Theme.of(context);
+                final isSplitDesktop = constraints.maxWidth >= 1024;
+                final currentFilteredItems = _filterByCategory(currentTabRequests);
+                if (isSplitDesktop &&
+                    (_desktopSelectedRequestId == null ||
+                        !currentFilteredItems.any((r) => r.id == _desktopSelectedRequestId))) {
+                  _desktopSelectedRequestId =
+                      currentFilteredItems.isNotEmpty ? currentFilteredItems.first.id : null;
+                }
 
-                // 2. Active Filter indicator (if not 'all')
-                if (_selectedCategory != 'all')
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.35),
-                    child: Row(
-                      children: [
-                        Icon(Icons.filter_alt_rounded, size: 14, color: Theme.of(context).colorScheme.onPrimaryContainer),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Filtered by Module: ${_categoryLabel(_selectedCategory)}',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                        const Spacer(),
-                        InkWell(
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            setState(() => _selectedCategory = 'all');
-                          },
-                          child: Row(
-                            children: [
-                              Text(
-                                'Clear Filter',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                ),
+                final listPane = Column(
+                  children: [
+                    // 1. Module Category Filter Ribbon
+                    _buildCategoryChips(context, currentTabRequests, moduleCounts),
+                    const Divider(height: 1),
+
+                    // 2. Active Filter indicator (if not 'all')
+                    if (_selectedCategory != 'all')
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                        child: Row(
+                          children: [
+                            Icon(Icons.filter_alt_rounded, size: 14, color: theme.colorScheme.onPrimaryContainer),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Filtered by Module: ${_categoryLabel(_selectedCategory)}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onPrimaryContainer,
                               ),
-                              const SizedBox(width: 2),
-                              Icon(Icons.close_rounded, size: 14, color: Theme.of(context).colorScheme.onPrimaryContainer),
-                            ],
-                          ),
+                            ),
+                            const Spacer(),
+                            InkWell(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                setState(() => _selectedCategory = 'all');
+                              },
+                              child: Row(
+                                children: [
+                                  Text(
+                                    'Clear Filter',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: theme.colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Icon(Icons.close_rounded, size: 14, color: theme.colorScheme.onPrimaryContainer),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
 
-                // 3. Tab Contents — use IndexedStack to avoid stale cached renders
-                // that occur when TabBarView pre-builds all 4 children and category
-                // filter state doesn't re-trigger child rebuilds reliably.
-                Expanded(
-                  child: _buildActiveTabList(
-                    context, ref, libraryId,
-                    pending: pending,
-                    approved: approved,
-                    rejected: rejected,
-                    all: requests,
-                    moduleCounts: moduleCounts,
-                  ),
-                ),
-              ],
+                    // 3. Tab Contents — use IndexedStack to avoid stale cached renders
+                    // that occur when TabBarView pre-builds all 4 children and category
+                    // filter state doesn't re-trigger child rebuilds reliably.
+                    Expanded(
+                      child: _buildActiveTabList(
+                        context, ref, libraryId,
+                        pending: pending,
+                        approved: approved,
+                        rejected: rejected,
+                        all: requests,
+                        moduleCounts: moduleCounts,
+                        selectedRequestId: isSplitDesktop ? _desktopSelectedRequestId : null,
+                        onSelectRequest: isSplitDesktop
+                            ? (req) => setState(() => _desktopSelectedRequestId = req.id)
+                            : null,
+                      ),
+                    ),
+                  ],
+                );
+
+                if (isSplitDesktop) {
+                  return Row(
+                    children: [
+                      SizedBox(width: 420, child: listPane),
+                      VerticalDivider(width: 1, thickness: 1, color: theme.dividerColor.withValues(alpha: 0.5)),
+                      Expanded(
+                        child: _desktopSelectedRequestId != null
+                            ? RequestDetailScreen(
+                                key: ValueKey(_desktopSelectedRequestId),
+                                requestId: _desktopSelectedRequestId!,
+                                isEmbeddedInSplitView: true,
+                              )
+                            : _buildDesktopEmptyWorkbench(theme),
+                      ),
+                    ],
+                  );
+                }
+
+                return listPane;
+              },
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDesktopEmptyWorkbench(ThemeData theme) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.inbox_rounded,
+                size: 48,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Select a Request to Review',
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Choose any request from the queue on the left to inspect payment proof, seat selection, and student details.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -946,6 +1024,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
     required List<StudentRequestItem> rejected,
     required List<StudentRequestItem> all,
     required RequestModuleCounts moduleCounts,
+    String? selectedRequestId,
+    ValueChanged<StudentRequestItem>? onSelectRequest,
   }) {
     // Determine which list to show based on current tab index.
     // Using a direct switch + single widget build avoids the stale state bug
@@ -957,6 +1037,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
           context, ref, libraryId, pending,
           isPendingTab: true,
           moduleCounts: moduleCounts,
+          selectedRequestId: selectedRequestId,
+          onSelectRequest: onSelectRequest,
           emptyTitle: 'All caught up! 🎉',
           emptySubtitle: pending.isEmpty
               ? 'No pending requests right now. Great work!'
@@ -967,6 +1049,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
         return _buildRequestList(
           context, ref, libraryId, approved,
           moduleCounts: moduleCounts,
+          selectedRequestId: selectedRequestId,
+          onSelectRequest: onSelectRequest,
           emptyTitle: 'No approved requests',
           emptySubtitle: 'Approved requests will appear here.',
           emptyIcon: Icons.task_alt_rounded,
@@ -975,6 +1059,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
         return _buildRequestList(
           context, ref, libraryId, rejected,
           moduleCounts: moduleCounts,
+          selectedRequestId: selectedRequestId,
+          onSelectRequest: onSelectRequest,
           emptyTitle: 'No rejected requests',
           emptySubtitle: 'Rejected requests will appear here.',
           emptyIcon: Icons.cancel_outlined,
@@ -984,6 +1070,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
         return _buildRequestList(
           context, ref, libraryId, all,
           moduleCounts: moduleCounts,
+          selectedRequestId: selectedRequestId,
+          onSelectRequest: onSelectRequest,
           emptyTitle: 'No requests yet',
           emptySubtitle: 'Student requests across all modules will appear here.',
           emptyIcon: Icons.inbox_outlined,
@@ -1001,6 +1089,8 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
     required IconData emptyIcon,
     bool isPendingTab = false,
     required RequestModuleCounts moduleCounts,
+    String? selectedRequestId,
+    ValueChanged<StudentRequestItem>? onSelectRequest,
   }) {
     final items = _filterByCategory(rawItems);
 
@@ -1101,19 +1191,39 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
               return _buildModuleBreakdownBanner(context, moduleCounts);
             }
             final item = items[index - 1];
-            return _buildDismissibleCard(context, libraryId, item);
+            return _buildDismissibleCard(
+              context,
+              libraryId,
+              item,
+              isSelected: selectedRequestId == item.id,
+              onSelect: onSelectRequest != null ? () => onSelectRequest(item) : null,
+            );
           }
 
           final item = items[index];
-          return _buildDismissibleCard(context, libraryId, item);
+          return _buildDismissibleCard(
+            context,
+            libraryId,
+            item,
+            isSelected: selectedRequestId == item.id,
+            onSelect: onSelectRequest != null ? () => onSelectRequest(item) : null,
+          );
         },
       ),
     );
   }
 
-  Widget _buildDismissibleCard(BuildContext context, String? libraryId, StudentRequestItem item) {
+  Widget _buildDismissibleCard(
+    BuildContext context,
+    String? libraryId,
+    StudentRequestItem item, {
+    bool isSelected = false,
+    VoidCallback? onSelect,
+  }) {
     final card = _RequestCard(
       request: item,
+      isSelected: isSelected,
+      onSelect: onSelect,
       onApprove: () => _updateRequestStatus(context, libraryId, item.id, 'approved', requestItem: item),
       onReject: () => _promptReject(context, libraryId, item),
       onDelete: () => _confirmDelete(context, libraryId, item.id),
@@ -1249,7 +1359,11 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                       FilledButton(
                         onPressed: () {
                           Navigator.of(dCtx).pop();
-                          context.push('/admin/requests/$requestId');
+                          if (MediaQuery.sizeOf(context).width >= 1024) {
+                            setState(() => _desktopSelectedRequestId = requestId);
+                          } else {
+                            context.push('/admin/requests/$requestId');
+                          }
                         },
                         child: const Text('Open Details'),
                       ),
@@ -1995,12 +2109,16 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
 
 class _RequestCard extends StatelessWidget {
   final StudentRequestItem request;
+  final bool isSelected;
+  final VoidCallback? onSelect;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback onDelete;
 
   const _RequestCard({
     required this.request,
+    this.isSelected = false,
+    this.onSelect,
     required this.onApprove,
     required this.onReject,
     required this.onDelete,
@@ -2160,18 +2278,23 @@ class _RequestCard extends StatelessWidget {
 
     return Card(
       elevation: 0,
+      color: isSelected
+          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.25)
+          : null,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isPending
-              ? theme.colorScheme.primary.withValues(alpha: 0.4)
-              : theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-          width: isPending ? 1.5 : 1,
+          color: isSelected
+              ? theme.colorScheme.primary
+              : (isPending
+                  ? theme.colorScheme.primary.withValues(alpha: 0.4)
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.7)),
+          width: isSelected ? 2 : (isPending ? 1.5 : 1),
         ),
       ),
       child: InkWell(
-        onTap: () => context.push('${Routes.adminRequests}/${request.id}'),
+        onTap: onSelect ?? () => context.push('${Routes.adminRequests}/${request.id}'),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -2228,7 +2351,11 @@ class _RequestCard extends StatelessWidget {
                     tooltip: 'Request options',
                     onSelected: (value) {
                       if (value == 'view') {
-                        context.push('${Routes.adminRequests}/${request.id}');
+                        if (onSelect != null) {
+                          onSelect!();
+                        } else {
+                          context.push('${Routes.adminRequests}/${request.id}');
+                        }
                       } else if (value == 'approve') {
                         onApprove();
                       } else if (value == 'reject') {
@@ -2834,7 +2961,7 @@ class _RequestCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 14),
                     label: const Text('View Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    onPressed: () => context.push('${Routes.adminRequests}/${request.id}'),
+                    onPressed: onSelect ?? () => context.push('${Routes.adminRequests}/${request.id}'),
                   ),
                 ],
               ),

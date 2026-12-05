@@ -64,6 +64,88 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     }
   }
 
+  Widget _buildRecurringFacilityTemplates(
+    BuildContext context,
+    List<ExpenseModel> expenses,
+  ) {
+    final now = DateTime.now();
+    final monthLabel = DateFormat('MMMM yyyy').format(now);
+    final templates = <({String label, String title, ExpenseCategory category})>[
+      (
+        label: 'Monthly Rent',
+        title: 'Monthly Rent - $monthLabel',
+        category: ExpenseCategory.rent,
+      ),
+      (
+        label: 'Electricity Bill',
+        title: 'Electricity Bill - $monthLabel',
+        category: ExpenseCategory.electricity,
+      ),
+      (
+        label: 'Broadband / Wi-Fi',
+        title: 'Broadband / Wi-Fi - $monthLabel',
+        category: ExpenseCategory.wifi,
+      ),
+      (
+        label: 'Housekeeping & Cleaning',
+        title: 'Housekeeping & Cleaning - $monthLabel',
+        category: ExpenseCategory.cleaning,
+      ),
+    ];
+
+    bool isLoggedThisMonth(ExpenseCategory cat) => expenses.any(
+          (e) =>
+              e.category == cat &&
+              e.date.year == now.year &&
+              e.date.month == now.month,
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Recurring Facility Templates ($monthLabel)',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: templates.map((t) {
+                final logged = isLoggedThisMonth(t.category);
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    avatar: Icon(
+                      logged ? Icons.check_circle_rounded : Icons.repeat_rounded,
+                      size: 16,
+                      color: logged ? Colors.green.shade700 : null,
+                    ),
+                    label: Text('${t.category.iconEmoji} ${t.label}'),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      AddExpenseDialog.show(
+                        context,
+                        initialTitle: t.title,
+                        initialCategory: t.category,
+                        initialNotes: 'Recurring monthly facility bill ($monthLabel)',
+                      );
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -263,6 +345,12 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                 ),
               ),
             ),
+          ),
+
+          // ── 1b. Recurring Facility Expense Templates ───────────────────────
+          _buildRecurringFacilityTemplates(
+            context,
+            expensesAsync.value ?? const [],
           ),
 
           // ── 2. Search & Category Filter Chips ──────────────────────────────

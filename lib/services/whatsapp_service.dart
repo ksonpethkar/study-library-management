@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,8 +55,11 @@ class WhatsAppService {
     final withCode = formatWhatsAppPhone(phone);
     if (withCode.isEmpty) return false;
     
-    // Construct clean URI with Uri.https to ensure 100% accurate RFC-3986 UTF-8 encoding for emojis
-    final uri = Uri.https('wa.me', '/$withCode', {'text': finalMessage});
+    // Construct clean URI with UTF-8 encoding for emojis.
+    // On Web/Windows, use api.whatsapp.com/send directly to avoid wa.me redirect mangling 4-byte emojis.
+    final uri = kIsWeb
+        ? Uri.https('api.whatsapp.com', '/send', {'phone': withCode, 'text': finalMessage})
+        : Uri.https('wa.me', '/$withCode', {'text': finalMessage});
 
     if (await canLaunchUrl(uri)) {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -1322,13 +1326,16 @@ class WhatsAppService {
     required String libraryName,
     String? seatLabel,
     String? language,
+    String? customTemplate,
     BuildContext? context,
   }) async {
     final defaultLang = language ?? 'en';
-    final template = MessageTemplateService.getTemplate(
-      type: 'birthday_wish',
-      language: defaultLang,
-    );
+    final template = (customTemplate != null && customTemplate.trim().isNotEmpty)
+        ? customTemplate.trim()
+        : MessageTemplateService.getTemplate(
+            type: 'birthday_wish',
+            language: defaultLang,
+          );
 
     final finalMessage = MessageTemplateService.substitute(
       template,

@@ -783,6 +783,71 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 ),
                 const SizedBox(height: 20),
 
+                // Sticky Unread In-App Alerts Banner (unmissable when unread alerts exist)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final effUid = student.id.isNotEmpty
+                        ? student.id
+                        : (FirebaseAuth.instance.currentUser?.uid ?? '');
+                    if (effUid.isEmpty) return const SizedBox.shrink();
+                    final notifs = ref.watch(studentNotificationsStreamProvider(effUid)).value ?? const [];
+                    final unread = notifs.where((n) => !n.read).toList();
+                    if (unread.isEmpty) return const SizedBox.shrink();
+                    final latest = unread.first;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          final libId = library?.id ?? ref.read(currentLibraryIdProvider) ?? '';
+                          NotificationCenterSheet.show(
+                            context,
+                            libraryId: libId,
+                            role: 'student',
+                            studentId: effUid,
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.amber.shade400),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.notifications_active_rounded, size: 18, color: Colors.amber.shade900),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  '${unread.length} New Alert${unread.length > 1 ? 's' : ''}: ${latest.title}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.amber.shade900,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'View',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.amber.shade900,
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, size: 18, color: Colors.amber.shade900),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
                 // Wallet Credit Balance Card (Visible to student whenever > 0)
                 if ((student.walletBalance ?? 0) > 0) ...[
                   Container(
@@ -1004,6 +1069,10 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (student.planEndDate != null) ...[
+                              _buildDaysRemainingRingCard(context, theme, student, plan),
+                              const SizedBox(height: 14),
+                            ],
                             // Dedicated Seat Change In-Progress + High-Readability Seat Radar Card (isolated Consumer scope)
                             Consumer(
                               builder: (context, ref, _) {
@@ -2874,6 +2943,195 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     );
   }
 
+  Widget _buildDaysRemainingRingCard(
+    BuildContext context,
+    ThemeData theme,
+    StudentModel student,
+    PlanModel? plan,
+  ) {
+    final isDark = theme.brightness == Brightness.dark;
+    final end = student.planEndDate!;
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    final endMid = DateTime(end.year, end.month, end.day);
+    final daysLeft = endMid.difference(todayMid).inDays;
+
+    final fallbackDays = plan == null
+        ? 30
+        : (plan.durationUnit == DurationUnit.months
+            ? plan.duration * 30
+            : (plan.durationUnit == DurationUnit.weeks ? plan.duration * 7 : plan.duration));
+    final start = student.planStartDate ?? end.subtract(Duration(days: fallbackDays));
+    final totalDays = endMid.difference(DateTime(start.year, start.month, start.day)).inDays.clamp(1, 3650);
+    final progress = (daysLeft / totalDays).clamp(0.0, 1.0);
+
+    final Color ringColor = daysLeft <= 0
+        ? const Color(0xFFEF4444)
+        : (daysLeft <= 7 ? const Color(0xFFEA580C) : const Color(0xFF059669));
+    final planLabel = student.customPlanName?.isNotEmpty == true
+        ? student.customPlanName!
+        : (plan?.displayName ?? 'Active Membership');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: ringColor.withValues(alpha: isDark ? 0.4 : 0.25),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 56,
+            height: 56,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 54,
+                  height: 54,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 5.5,
+                    backgroundColor: ringColor.withValues(alpha: 0.14),
+                    valueColor: AlwaysStoppedAnimation<Color>(ringColor),
+                    strokeCap: StrokeCap.round,
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      daysLeft >= 0 ? '$daysLeft' : '0',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        color: ringColor,
+                        height: 1.0,
+                      ),
+                    ),
+                    Text(
+                      daysLeft == 1 ? 'day' : 'days',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  planLabel,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  daysLeft < 0
+                      ? 'Expired on ${DateFormat('dd MMM yyyy').format(end)}'
+                      : (daysLeft == 0
+                          ? 'Expires Today (${DateFormat('dd MMM yyyy').format(end)})'
+                          : 'Valid till ${DateFormat('dd MMM yyyy').format(end)} • $daysLeft of $totalDays days left'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (daysLeft <= 7) ...[
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              onPressed: () => context.push(Routes.studentRenew),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                backgroundColor: ringColor.withValues(alpha: 0.14),
+                foregroundColor: ringColor,
+              ),
+              child: const Text('Renew', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRequestStatusTracker(ThemeData theme, {required bool isDeskPayment}) {
+    final activeColor = isDeskPayment ? const Color(0xFF0284C7) : const Color(0xFF059669);
+    Widget stepDot({required String label, required bool done, required bool active}) {
+      final color = done || active ? activeColor : theme.colorScheme.outlineVariant;
+      return Expanded(
+        child: Column(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: done ? activeColor : (active ? activeColor.withValues(alpha: 0.15) : Colors.transparent),
+                shape: BoxShape.circle,
+                border: Border.all(color: color, width: 1.8),
+              ),
+              child: Icon(
+                done ? Icons.check_rounded : (active ? Icons.hourglass_bottom_rounded : Icons.circle_outlined),
+                size: 12,
+                color: done ? Colors.white : color,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: done || active ? FontWeight.w700 : FontWeight.w500,
+                color: done || active ? activeColor : theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          stepDot(label: 'Submitted', done: true, active: false),
+          Expanded(child: Divider(color: activeColor.withValues(alpha: 0.5), thickness: 1.5)),
+          stepDot(label: isDeskPayment ? 'Pay at Desk' : 'Admin Review', done: false, active: true),
+          Expanded(child: Divider(color: theme.colorScheme.outlineVariant, thickness: 1.5)),
+          stepDot(label: 'Receipt Ready', done: false, active: false),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPendingRenewalCard({
     required BuildContext context,
     required ThemeData theme,
@@ -2964,6 +3222,8 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             ],
           ),
           const SizedBox(height: 10),
+          _buildRequestStatusTracker(theme, isDeskPayment: isDeskPayment),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

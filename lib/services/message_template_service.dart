@@ -35,8 +35,6 @@ class MessageTemplateService {
     TemplateVariable(tag: '{libraryUpiId}', label: 'UPI ID / VPA', example: '7276959070@upi', description: 'Library UPI ID for online fees (alias: {upi})'),
     TemplateVariable(tag: '{receiptUrl}', label: 'Receipt Link', example: '${TenantConfig.webBaseUrl}/receipts/REC-01', description: 'Direct link to online receipt'),
     TemplateVariable(tag: '{libraryAddress}', label: 'Address', example: 'Someshwar Nagar, Parli', description: 'Physical branch address (alias: {address})'),
-    TemplateVariable(tag: '{shiftName}', label: 'Shift', example: 'Full Day', description: 'Enrolled study shift name'),
-    TemplateVariable(tag: '{shiftTiming}', label: 'Shift Timing', example: '07:00 AM – 11:00 PM', description: 'Study shift operating hours'),
     TemplateVariable(tag: '{daysRemaining}', label: 'Days Left', example: '3', description: 'Number of days left before expiry (alias: {days})'),
     TemplateVariable(tag: '{holdingHours}', label: 'Holding Window', example: '24', description: 'Seat reservation holding window in hours (alias: {holdHours})'),
   ];
@@ -246,7 +244,7 @@ class MessageTemplateService {
     return result.trim();
   }
 
-  /// Generates a realistic mock preview of the template
+  /// Generates a realistic preview of the template using real student/library data when provided.
   static String getLivePreview(
     String template, {
     String? libraryName,
@@ -254,31 +252,40 @@ class MessageTemplateService {
     String? upiId,
     String? address,
     String? prefix,
+    String? studentName,
+    String? membershipId,
+    String? seatLabel,
+    String? planName,
+    String? expiryDate,
+    String? validFromDate,
+    String? amount,
+    String? dueAmount,
+    String? daysRemaining,
     bool simulatePartialPayment = false,
   }) {
+    final resolvedDue = dueAmount ?? (simulatePartialPayment ? '300' : '0');
+    final resolvedAmount = amount ?? (simulatePartialPayment ? '700' : '1000');
     return substitute(
       template,
-      studentName: 'Ashish Wagesh Chaudhari',
-      planName: 'Monthly Full-Day',
-      expiryDate: '30 Nov 2026',
-      validFromDate: '01 Nov 2026',
-      membershipId: '${prefix ?? "CC"}20260014',
-      seatLabel: 'Seat #14 (Cozy Hall)',
+      studentName: (studentName != null && studentName.isNotEmpty) ? studentName : 'Ashish Wagesh Chaudhari',
+      planName: (planName != null && planName.isNotEmpty) ? planName : 'Monthly Full-Day',
+      expiryDate: (expiryDate != null && expiryDate.isNotEmpty) ? expiryDate : '30 Nov 2026',
+      validFromDate: (validFromDate != null && validFromDate.isNotEmpty) ? validFromDate : '01 Nov 2026',
+      membershipId: (membershipId != null && membershipId.isNotEmpty) ? membershipId : '${prefix ?? "CC"}20260014',
+      seatLabel: (seatLabel != null && seatLabel.isNotEmpty) ? seatLabel : 'Seat #14 (Cozy Hall)',
       libraryName: (libraryName != null && libraryName.isNotEmpty) ? libraryName : 'The Cozy Corner Study Centre',
-      amount: simulatePartialPayment ? '700' : '1000',
+      amount: resolvedAmount,
       paymentMethod: 'Cash / Reception',
-      phone: '+91 91569 44773',
+      phone: helpline ?? '+91 91569 44773',
       libraryAddress: (address != null && address.isNotEmpty) ? address : 'Someshwar Nagar, Parli Vaijanath',
       libraryHelpline: (helpline != null && helpline.isNotEmpty) ? helpline : '+91 91569 44773',
       receiptNumber: 'REC-2026-0842',
       receiptUrl: '${TenantConfig.webBaseUrl}/receipts/REC-2026-0842',
-      dueAmount: simulatePartialPayment ? '300' : '0',
+      dueAmount: resolvedDue,
       dueDate: '05 Nov 2026',
-      shiftName: 'Dedicated Desk',
-      shiftTiming: '07:00 AM – 11:00 PM',
       libraryUpiId: (upiId != null && upiId.isNotEmpty) ? upiId : '7276959070@upi',
       paymentDate: '05 Nov 2026',
-      daysRemaining: '25',
+      daysRemaining: (daysRemaining != null && daysRemaining.isNotEmpty) ? daysRemaining : '25',
     );
   }
 

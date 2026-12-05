@@ -16,6 +16,7 @@ class SeatTile extends StatelessWidget {
   final StudentModel? student;
   final bool isDimmed;
   final bool showGenderBadge;
+  final bool isHeatmapMode;
 
   const SeatTile({
     super.key,
@@ -30,7 +31,16 @@ class SeatTile extends StatelessWidget {
     this.student,
     this.isDimmed = false,
     this.showGenderBadge = true,
+    this.isHeatmapMode = false,
   });
+
+  int? _heatmapDaysLeft() {
+    final end = student?.planEndDate;
+    if (end == null) return null;
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    return DateTime(end.year, end.month, end.day).difference(todayMid).inDays;
+  }
 
   /// Guaranteed display label that is NEVER blank
   String get displayLabel {
@@ -150,6 +160,40 @@ class SeatTile extends StatelessWidget {
       bgColor = isDark ? const Color(0xFF382405) : const Color(0xFFFEF3C7);
       borderColor = isDark ? const Color(0xFFB45309) : const Color(0xFFF59E0B);
       textColor = isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E);
+    } else if (isHeatmapMode) {
+      switch (effectiveStatus) {
+        case SeatStatus.available:
+          bgColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+          borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+          textColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+          break;
+        case SeatStatus.occupied:
+          final daysLeft = _heatmapDaysLeft();
+          if (daysLeft != null && daysLeft > 14) {
+            bgColor = isDark ? const Color(0xFF1B382B) : const Color(0xFFE8F5E9);
+            borderColor = isDark ? const Color(0xFF10B981) : const Color(0xFF34D399);
+            textColor = isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46);
+          } else if (daysLeft != null && daysLeft >= 0) {
+            bgColor = isDark ? const Color(0xFF3E2A06) : const Color(0xFFFFFBEB);
+            borderColor = isDark ? const Color(0xFFF59E0B) : const Color(0xFFFBBF24);
+            textColor = isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
+          } else {
+            bgColor = isDark ? const Color(0xFF45141D) : const Color(0xFFFEF2F2);
+            borderColor = isDark ? const Color(0xFFEF4444) : const Color(0xFFF87171);
+            textColor = isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B);
+          }
+          break;
+        case SeatStatus.reserved:
+          bgColor = isDark ? const Color(0xFF3E3218) : const Color(0xFFFFF8E1);
+          borderColor = isDark ? const Color(0xFFF57F17) : const Color(0xFFFFD54F);
+          textColor = isDark ? const Color(0xFFFFE082) : const Color(0xFFE65100);
+          break;
+        case SeatStatus.maintenance:
+          bgColor = isDark ? const Color(0xFF2C2C2C) : const Color(0xFFEEEEEE);
+          borderColor = isDark ? const Color(0xFF757575) : const Color(0xFFBDBDBD);
+          textColor = isDark ? const Color(0xFFE0E0E0) : const Color(0xFF212121);
+          break;
+      }
     } else {
       switch (effectiveStatus) {
         case SeatStatus.available:
@@ -341,7 +385,17 @@ class SeatTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    isOnLeave ? 'ON LEAVE' : effectiveStatus.name.toUpperCase(),
+                    isOnLeave
+                        ? 'ON LEAVE'
+                        : (isHeatmapMode && effectiveStatus == SeatStatus.occupied
+                            ? (() {
+                                final d = _heatmapDaysLeft();
+                                if (d == null) return 'NO EXP';
+                                if (d < 0) return 'EXP ${d.abs()}D';
+                                if (d == 0) return 'DUE TODAY';
+                                return '${d}D LEFT';
+                              })()
+                            : effectiveStatus.name.toUpperCase()),
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w900,

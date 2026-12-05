@@ -40,6 +40,7 @@ import '../../features/payments/presentation/screens/record_payment_screen.dart'
 import '../../features/receipts/presentation/screens/receipt_list_screen.dart';
 import '../../features/expenses/presentation/screens/expense_list_screen.dart';
 import '../../features/receipts/presentation/screens/receipt_preview_screen.dart';
+import '../../features/receipts/presentation/screens/receipt_verification_screen.dart';
 import '../../features/receipts/presentation/screens/generate_receipt_screen.dart';
 import '../../features/settings/presentation/screens/receipt_template_screen.dart'
     deferred as deferred_receipt_template;
@@ -138,6 +139,7 @@ class Routes {
   static const adminMessageTemplates = '/admin/settings/message-templates';
   static const adminIdCardTemplate = '/admin/settings/id-card-template';
   static const adminReceiptPreview = '/admin/receipts/:id';
+  static const verifyReceipt = '/verify';
   
   static const adminRequests = '/admin/requests';
   static const adminRequestDetail = '/admin/requests/:id';
@@ -246,6 +248,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         Routes.biometricLock,
         Routes.accessRestricted,
         Routes.studentRegister,
+        Routes.verifyReceipt,
         Routes.notFound,
       ];
       if (publicRoutes.any((r) => path == r || path.startsWith(r))) {
@@ -644,6 +647,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/receipts/:id',
         redirect: (context, state) => '/admin/receipts/${state.pathParameters['id']}',
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: Routes.verifyReceipt,
+        pageBuilder: (context, state) {
+          final qp = state.uri.queryParameters;
+          return AppPageTransitions.slideRight(
+            state: state,
+            child: ReceiptVerificationScreen(
+              receiptNumber: qp['rec'],
+              receiptId: qp['id'],
+              libraryId: qp['lib'],
+              amount: qp['amt'],
+              date: qp['dt'],
+              status: qp['st'],
+            ),
+          );
+        },
       ),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRequests, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: const RequestListScreen(),

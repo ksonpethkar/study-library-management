@@ -190,3 +190,101 @@ final netProfitProvider = FutureProvider<NetProfitSummary>((ref) async {
   final ledger = await ref.watch(unifiedFinancialLedgerProvider.future);
   return ledger.toNetProfitSummary();
 });
+
+class DailyCounterClosingSummary {
+  final DateTime date;
+  final double cashCollected;
+  final double upiCollected;
+  final double otherCollected;
+  final double totalCollected;
+  final double totalExpenses;
+  final int paymentCount;
+  final int expenseCount;
+
+  const DailyCounterClosingSummary({
+    required this.date,
+    this.cashCollected = 0,
+    this.upiCollected = 0,
+    this.otherCollected = 0,
+    this.totalCollected = 0,
+    this.totalExpenses = 0,
+    this.paymentCount = 0,
+    this.expenseCount = 0,
+  });
+
+  double get netCashInDrawer => cashCollected - totalExpenses;
+  double get netDayTotal => totalCollected - totalExpenses;
+}
+
+/// Computes Cash vs. UPI vs. Expenses for a specific calendar day (`yyyy-mm-dd`).
+final dailyCounterClosingProvider =
+    FutureProvider.family<DailyCounterClosingSummary, DateTime>((ref, day) async {
+  final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
+  final targetDay = DateTime(day.year, day.month, day.day);
+  if (libraryId.isEmpty) return DailyCounterClosingSummary(date: targetDay);
+
+  final start = targetDay;
+  final end = targetDay.add(const Duration(days: 1));
+  final libRef = FirebaseFirestore.instance.collection('libraries').doc(libraryId);
+
+  final snaps = await Future.wait([
+    libRef.collection('payments').get(),
+    libRef.collection('expenses').get(),
+  ]);
+
+  double cash = 0;
+  double upi = 0;
+  double other = 0;
+  int pCount = 0;
+
+  for (final doc in snaps[0].docs) {
+    final d = doc.data();
+    final status = (d['status'] as String? ?? 'paid').toLowerCase();
+    if (status == 'cancelled' || status == 'voided' || status == 'refunded') continue;
+
+    final dt = _parseFinancialDate(d['date'] ?? d['createdAt']);
+    if (dt == null || dt.isBefore(start) || !dt.isBefore(end)) continue;
+
+    final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+    if (amt <= 0) continue;
+
+    final method = (d['method'] as String? ?? d['paymentMethod'] ?? 'cash').toLowerCase();
+    if (method.contains('cash')) {
+      cash += amt;
+    } else if (method.contains('upi') ||
+        method.contains('gpay') ||
+        method.contains('phonepe') ||
+        method.contains('paytm') ||
+        method.contains('online') ||
+        method.contains('qr')) {
+      upi += amt;
+    } else {
+      other += amt;
+    }
+    pCount++;
+  }
+
+  double expTotal = 0;
+  int eCount = 0;
+  for (final doc in snaps[1].docs) {
+    final d = doc.data();
+    if (d['deletedAt'] != null) continue;
+    final dt = _parseFinancialDate(d['date'] ?? d['createdAt']);
+    if (dt == null || dt.isBefore(start) || !dt.isBefore(end)) continue;
+    final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+    if (amt <= 0) continue;
+    expTotal += amt;
+    eCount++;
+  }
+
+  return DailyCounterClosingSummary(
+    date: targetDay,
+    cashCollected: cash,
+    upiCollected: upi,
+    otherCollected: other,
+    totalCollected: cash + upi + other,
+    totalExpenses: expTotal,
+    paymentCount: pCount,
+    expenseCount: eCount,
+  );
+});

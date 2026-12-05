@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,13 +29,19 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isAutoHealing = false;
+  int _cacheKeyCount = 0;
+  bool _hasTemplateCache = false;
+  bool _isRefreshingCache = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _runDeepScan();
+      if (mounted) {
+        _runDeepScan();
+        _checkCacheHealth();
+      }
     });
   }
 
@@ -71,12 +78,92 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
           seats: seats,
           students: students,
         );
+    await _checkCacheHealth();
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('✓ Deep Diagnostic Scan Complete! All invariants verified.'),
           backgroundColor: Color(0xFF059669),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _checkCacheHealth() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs.getKeys();
+      final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+      final hasIdCache = prefs.containsKey('cached_id_card_template_settings');
+      final hasReceiptCache = libraryId.isNotEmpty &&
+          prefs.containsKey('cached_receipt_template_$libraryId');
+      if (!mounted) return;
+      setState(() {
+        _cacheKeyCount = keys.length;
+        _hasTemplateCache = hasIdCache || hasReceiptCache;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _repairCacheHealth() async {
+    setState(() => _isRefreshingCache = true);
+    AppHaptics.medium();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final staleKeys = prefs
+          .getKeys()
+          .where((k) =>
+              k.startsWith('cached_receipt_template_') ||
+              k == 'cached_id_card_template_settings')
+          .toList();
+      for (final key in staleKeys) {
+        await prefs.remove(key);
+      }
+      await _checkCacheHealth();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '✓ Cleared ${staleKeys.length} cached template key(s). Live streams will re-sync.',
+            ),
+            backgroundColor: const Color(0xFF059669),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isRefreshingCache = false);
+    }
+  }
+
+  Future<void> _handleAutoHealAll(List<SentinelAnomaly> anomalies) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+
+    final healable = anomalies.where((a) => a.canAutoHeal).toList();
+    if (healable.isEmpty) return;
+
+    setState(() => _isAutoHealing = true);
+    AppHaptics.medium();
+
+    final service = ref.read(sentinelServiceProvider);
+    int healed = 0;
+    for (final anomaly in healable) {
+      final ok = await service.execute1TapAutoHeal(
+        libraryId: libraryId,
+        anomaly: anomaly,
+      );
+      if (ok) healed++;
+    }
+
+    if (mounted) {
+      setState(() => _isAutoHealing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✓ Auto-healed $healed of ${healable.length} issue(s)'),
+          backgroundColor: healed > 0 ? const Color(0xFF059669) : Colors.amber.shade800,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -293,24 +380,51 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
 
               // Active Watchers Status Grid
               _buildWatchersGrid(context, metrics: metrics, isDark: isDark),
+              const SizedBox(height: 16),
+
+              // Quick Integrity & Cache Health Summary
+              _buildIntegrityQuickChecksCard(
+                context,
+                anomalies: anomalies,
+                isDark: isDark,
+              ),
               const SizedBox(height: 24),
 
               // Anomalies Section Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'Detected Issues (${anomalies.length})',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
-                  if (anomalies.isNotEmpty)
-                    TextButton.icon(
-                      icon: const Icon(Icons.clear_all_rounded, size: 18),
-                      label: const Text('Dismiss Non-Critical'),
-                      onPressed: () {
-                        ref.read(sentinelServiceProvider).clearAllAnomalies();
-                      },
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (anomalies.any((a) => a.canAutoHeal))
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                          label: Text(
+                            'Auto-Heal All (${anomalies.where((a) => a.canAutoHeal).length})',
+                          ),
+                          onPressed: _isAutoHealing
+                              ? null
+                              : () => _handleAutoHealAll(anomalies),
+                        ),
+                      if (anomalies.isNotEmpty)
+                        TextButton.icon(
+                          icon: const Icon(Icons.clear_all_rounded, size: 18),
+                          label: const Text('Dismiss Non-Critical'),
+                          onPressed: () {
+                            ref.read(sentinelServiceProvider).clearAllAnomalies();
+                          },
+                        ),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -322,6 +436,116 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildIntegrityQuickChecksCard(
+    BuildContext context, {
+    required List<SentinelAnomaly> anomalies,
+    required bool isDark,
+  }) {
+    final seatIssues =
+        anomalies.where((a) => a.domain == SentinelDomain.seats).length;
+    final dueIssues =
+        anomalies.where((a) => a.domain == SentinelDomain.payments).length;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.speed_rounded,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Quick Integrity & Cache Health',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _isRefreshingCache ? null : _repairCacheHealth,
+                  icon: _isRefreshingCache
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.cleaning_services_outlined, size: 16),
+                  label: const Text('Refresh Cache'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildQuickCheckChip(
+                  label: 'Orphaned / Desynced Seats: $seatIssues',
+                  isHealthy: seatIssues == 0,
+                ),
+                _buildQuickCheckChip(
+                  label: 'Due Balance Mismatches: $dueIssues',
+                  isHealthy: dueIssues == 0,
+                ),
+                _buildQuickCheckChip(
+                  label:
+                      'Cache Health: $_cacheKeyCount keys (${_hasTemplateCache ? 'Synced' : 'Cold'})',
+                  isHealthy: _cacheKeyCount > 0,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickCheckChip({
+    required String label,
+    required bool isHealthy,
+  }) {
+    final color = isHealthy ? const Color(0xFF059669) : const Color(0xFFD97706);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isHealthy ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -24,6 +24,7 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/document_picker_service.dart';
 import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/services/app_notification_service.dart';
 
 /// Professional Admin Document Studio for viewing, modifying, re-uploading,
 /// cropping/rotating, filtering, and watermarking Government IDs.
@@ -336,6 +337,18 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
           ...kycUpdates,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
+
+        if (verified) {
+          AppNotificationService.sendNotification(
+            libraryId: widget.libraryId,
+            title: 'KYC Verified ✅',
+            body: 'Your government ID verification has been approved.',
+            type: 'general',
+            targetRole: 'student',
+            targetUserId: widget.studentId,
+            actionRoute: '/student/profile',
+          ).ignore();
+        }
       }
       widget.onDocumentUpdated?.call();
       if (mounted) {

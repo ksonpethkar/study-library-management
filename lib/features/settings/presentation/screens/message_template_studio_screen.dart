@@ -3,8 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/models/library_model.dart';
+import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 
@@ -26,6 +32,7 @@ enum _TemplateType {
   dueReminder,
   expiryReminder,
   waitlistOffer,
+  birthdayWish,
 }
 
 class _MessageTemplateStudioScreenState
@@ -37,6 +44,7 @@ class _MessageTemplateStudioScreenState
   bool _isLoading = true;
   bool _isSaving = false;
   bool _simulatePartialPayment = false;
+  String? _selectedPreviewStudentId;
 
   // Controllers for each template type
   final _welcomeController = TextEditingController();
@@ -44,6 +52,7 @@ class _MessageTemplateStudioScreenState
   final _dueReminderController = TextEditingController();
   final _expiryReminderController = TextEditingController();
   final _waitlistController = TextEditingController();
+  final _birthdayController = TextEditingController();
 
   // Focus nodes
   final _welcomeFocus = FocusNode();
@@ -51,11 +60,12 @@ class _MessageTemplateStudioScreenState
   final _dueFocus = FocusNode();
   final _expiryFocus = FocusNode();
   final _waitlistFocus = FocusNode();
+  final _birthdayFocus = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: _TemplateType.values.length, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         setState(() {
@@ -77,12 +87,14 @@ class _MessageTemplateStudioScreenState
     _dueReminderController.dispose();
     _expiryReminderController.dispose();
     _waitlistController.dispose();
+    _birthdayController.dispose();
 
     _welcomeFocus.dispose();
     _receiptFocus.dispose();
     _dueFocus.dispose();
     _expiryFocus.dispose();
     _waitlistFocus.dispose();
+    _birthdayFocus.dispose();
     super.dispose();
   }
 
@@ -98,6 +110,8 @@ class _MessageTemplateStudioScreenState
         return _expiryReminderController;
       case _TemplateType.waitlistOffer:
         return _waitlistController;
+      case _TemplateType.birthdayWish:
+        return _birthdayController;
     }
   }
 
@@ -113,6 +127,8 @@ class _MessageTemplateStudioScreenState
         return _expiryFocus;
       case _TemplateType.waitlistOffer:
         return _waitlistFocus;
+      case _TemplateType.birthdayWish:
+        return _birthdayFocus;
     }
   }
 
@@ -128,6 +144,8 @@ class _MessageTemplateStudioScreenState
         return 'expiry_reminder';
       case _TemplateType.waitlistOffer:
         return 'waitlist_offer';
+      case _TemplateType.birthdayWish:
+        return 'birthday_wish';
     }
   }
 
@@ -155,12 +173,17 @@ class _MessageTemplateStudioScreenState
       _waitlistController.text = library.waitingListNotificationTemplate.isNotEmpty
           ? library.waitingListNotificationTemplate
           : MessageTemplateService.getTemplate(type: 'waitlist_offer', language: _activeLanguage);
+
+      _birthdayController.text = library.whatsappBirthdayTemplate.isNotEmpty
+          ? library.whatsappBirthdayTemplate
+          : MessageTemplateService.getTemplate(type: 'birthday_wish', language: _activeLanguage);
     } else {
       _welcomeController.text = MessageTemplateService.defaultWelcomeTemplate;
       _receiptController.text = MessageTemplateService.defaultPaymentReceiptTemplate;
       _dueReminderController.text = MessageTemplateService.defaultDueReminderTemplate;
       _expiryReminderController.text = MessageTemplateService.defaultExpiryReminderTemplate;
       _waitlistController.text = MessageTemplateService.defaultWaitlistOfferTemplate;
+      _birthdayController.text = MessageTemplateService.defaultBirthdayWishTemplate;
     }
 
     if (mounted) {
@@ -342,6 +365,7 @@ class _MessageTemplateStudioScreenState
         'whatsappDueReminderTemplate': _dueReminderController.text.trim(),
         'whatsappExpiryReminderTemplate': _expiryReminderController.text.trim(),
         'waitingListNotificationTemplate': _waitlistController.text.trim(),
+        'whatsappBirthdayTemplate': _birthdayController.text.trim(),
         'templateLanguage': _activeLanguage,
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -400,6 +424,8 @@ class _MessageTemplateStudioScreenState
         return 'Plan Renewal';
       case _TemplateType.waitlistOffer:
         return 'Seat Available';
+      case _TemplateType.birthdayWish:
+        return 'Birthday Wish';
     }
   }
 
@@ -415,6 +441,8 @@ class _MessageTemplateStudioScreenState
         return Icons.alarm_rounded;
       case _TemplateType.waitlistOffer:
         return Icons.event_seat_rounded;
+      case _TemplateType.birthdayWish:
+        return Icons.cake_rounded;
     }
   }
 
@@ -728,6 +756,61 @@ class _MessageTemplateStudioScreenState
   Widget _buildLiveSimulator(BuildContext context, ThemeData theme, LibraryModel? library) {
     final isDark = theme.brightness == Brightness.dark;
     final rawTemplate = _currentController.text;
+    final students = ref.watch(studentsStreamProvider).value ?? const <StudentModel>[];
+    final plans = ref.watch(plansStreamProvider).value ?? const [];
+    final sections = ref.watch(sectionsProvider).value ?? const [];
+    final activeStudents = students
+        .where((s) => s.membershipStatus != MembershipStatus.archived)
+        .toList();
+
+    final selectedStudent = _selectedPreviewStudentId == '__sample__'
+        ? null
+        : (activeStudents.where((s) => s.id == _selectedPreviewStudentId).firstOrNull ??
+            activeStudents.firstOrNull);
+
+    String? liveSeatLabel;
+    String? livePlanName;
+    String? liveExpiry;
+    String? liveStart;
+    String? liveDays;
+    String? liveMemId;
+    String? liveDue;
+    String? liveAmount;
+
+    if (selectedStudent != null) {
+      final sec = sections.where((s) => s.id == selectedStudent.sectionId).firstOrNull;
+      if (selectedStudent.seatId != null && selectedStudent.seatId!.isNotEmpty) {
+        final desk = SeatHelper.formatDeskLabel(seatId: selectedStudent.seatId, cols: sec?.cols);
+        liveSeatLabel = sec != null ? '$desk (${sec.name})' : desk;
+      }
+      final plan = plans.where((p) => p.id == selectedStudent.planId).firstOrNull;
+      livePlanName = plan?.name ?? selectedStudent.customPlanName;
+      if (selectedStudent.planEndDate != null) {
+        liveExpiry = DateFormat('dd MMM yyyy').format(selectedStudent.planEndDate!);
+      }
+      if (selectedStudent.planStartDate != null) {
+        liveStart = DateFormat('dd MMM yyyy').format(selectedStudent.planStartDate!);
+      }
+      if (selectedStudent.daysRemaining != null) {
+        liveDays = '${selectedStudent.daysRemaining}';
+      }
+      final prefix = (library != null && library.membershipPrefix.isNotEmpty)
+          ? library.membershipPrefix
+          : 'CC';
+      liveMemId = selectedStudent.membershipNumber?.isNotEmpty == true
+          ? selectedStudent.membershipNumber
+          : '$prefix${selectedStudent.id.length >= 8 ? selectedStudent.id.substring(0, 8).toUpperCase() : selectedStudent.id.toUpperCase()}';
+      if (!_simulatePartialPayment) {
+        final dueVal = selectedStudent.pendingDueBalance ?? 0;
+        liveDue = dueVal > 0 ? dueVal.toStringAsFixed(0) : '0';
+      }
+      if (plan != null) {
+        liveAmount = plan.price.toStringAsFixed(0);
+      } else if (selectedStudent.customPlanFee != null) {
+        liveAmount = selectedStudent.customPlanFee!.toStringAsFixed(0);
+      }
+    }
+
     final simulatedText = MessageTemplateService.getLivePreview(
       rawTemplate,
       libraryName: library?.name,
@@ -735,6 +818,15 @@ class _MessageTemplateStudioScreenState
       upiId: library?.upiId,
       address: library?.address,
       prefix: library?.membershipPrefix,
+      studentName: selectedStudent?.name,
+      membershipId: liveMemId,
+      seatLabel: liveSeatLabel,
+      planName: livePlanName,
+      expiryDate: liveExpiry,
+      validFromDate: liveStart,
+      amount: liveAmount,
+      dueAmount: liveDue,
+      daysRemaining: liveDays,
       simulatePartialPayment: _simulatePartialPayment,
     );
 
@@ -780,6 +872,38 @@ class _MessageTemplateStudioScreenState
             ),
           ],
         ),
+        if (activeStudents.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          DropdownButtonFormField<String>(
+            initialValue: selectedStudent?.id ?? '__sample__',
+            isExpanded: true,
+            isDense: true,
+            decoration: InputDecoration(
+              labelText: 'Preview with Real Student Data',
+              prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            ),
+            items: [
+              ...activeStudents.take(25).map(
+                    (s) => DropdownMenuItem<String>(
+                      value: s.id,
+                      child: Text(
+                        '${s.name}${s.seatId != null && s.seatId!.isNotEmpty ? " (${SeatHelper.formatDeskLabel(seatId: s.seatId)})" : ""}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+              const DropdownMenuItem<String>(
+                value: '__sample__',
+                child: Text('Sample Demo Student', style: TextStyle(fontSize: 12.5)),
+              ),
+            ],
+            onChanged: (val) => setState(() => _selectedPreviewStudentId = val),
+          ),
+        ],
 
         // Dynamic Payment State Simulator Bar
         Container(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
@@ -356,7 +357,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
     }
   }
 
-  Future<void> _saveSettings() async {
+  Future<void> _saveSettings({bool silent = false}) async {
     var libraryId = ref.read(currentLibraryIdProvider);
     if (libraryId == null || libraryId.isEmpty) {
       libraryId = ref.read(currentLibraryProvider).value?.id ?? CurrentLibraryNotifier.defaultLibraryId;
@@ -482,7 +483,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
 
       await batch.commit();
 
-      if (mounted) {
+      if (mounted && !silent) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Communications & Automation Hub saved successfully! ✅'),
@@ -858,7 +859,10 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                     ),
                     Switch.adaptive(
                       value: _pushEnabled,
-                      onChanged: (val) => setState(() => _pushEnabled = val),
+                      onChanged: (val) {
+                        setState(() => _pushEnabled = val);
+                        _saveSettings(silent: true);
+                      },
                     ),
                   ],
                 ),
@@ -885,29 +889,44 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.chat_rounded, color: Colors.green),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.chat_rounded, color: Colors.green),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('WhatsApp Direct (1-Tap)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                          Text('Direct WhatsApp links prefilled with receipts & fee reminders', style: theme.textTheme.bodySmall),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: _whatsappEnabled,
+                      onChanged: (val) {
+                        setState(() => _whatsappEnabled = val);
+                        _saveSettings(silent: true);
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('WhatsApp Direct (1-Tap)', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text('Direct WhatsApp links prefilled with receipts & fee reminders', style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-                Switch.adaptive(
-                  value: _whatsappEnabled,
-                  onChanged: (val) => setState(() => _whatsappEnabled = val),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => context.push(Routes.adminMessageTemplates),
+                  icon: const Icon(Icons.edit_note_rounded, size: 17),
+                  label: const Text('Edit WhatsApp Templates (EN / HI / MR)'),
+                  style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
                 ),
               ],
             ),
@@ -915,6 +934,25 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         ),
         const SizedBox(height: 14),
 
+        Card(
+          child: ExpansionTile(
+            initiallyExpanded: _metaWhatsAppEnabled ||
+                _localBridgeEnabled ||
+                _telegramEnabled ||
+                _smsEnabled ||
+                _smsGatewayEnabled ||
+                _customWebhookEnabled,
+            leading: Icon(Icons.extension_rounded, color: theme.colorScheme.primary),
+            title: const Text(
+              'Advanced & Automated APIs (Optional)',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+            subtitle: const Text(
+              'Meta Cloud API, Local Bridge, Telegram, Native/Gateway SMS, Webhooks',
+              style: TextStyle(fontSize: 12),
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            children: [
         // Channel 2.5: Direct Meta WhatsApp Cloud API (Automated Background Dispatch)
         Card(
           child: Padding(
@@ -1281,6 +1319,10 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             ),
           ),
         ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
 
         // Channel 7: Soundbox Counter Voice & Chime Alerts
         Card(
@@ -1289,7 +1331,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             child: Consumer(
               builder: (ctx, cRef, _) {
                 final soundbox = cRef.watch(soundboxServiceProvider);
-                final libName = cRef.watch(currentLibraryProvider).value?.name ?? 'Cozy Corner';
+                final libName = cRef.watch(currentLibraryProvider).value?.name ?? TenantConfig.appName;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

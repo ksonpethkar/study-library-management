@@ -38,6 +38,8 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
     bool canExportData = existingStaff?.canExportData ?? (selectedRole == StaffRole.admin);
     bool canManageRequests = existingStaff?.canManageRequests ?? (selectedRole != StaffRole.operator);
     bool canViewAuditLog = existingStaff?.canViewAuditLog ?? (selectedRole != StaffRole.operator);
+    bool canVoidReceipts = existingStaff?.canVoidReceipts ?? (selectedRole == StaffRole.admin || selectedRole == StaffRole.owner);
+    bool canEditAdmissionDates = existingStaff?.canEditAdmissionDates ?? (selectedRole == StaffRole.admin || selectedRole == StaffRole.owner || selectedRole == StaffRole.manager);
 
     showModalBottomSheet(
       context: context,
@@ -152,47 +154,37 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                         ),
                         DropdownMenuItem(
                           value: StaffRole.operator,
-                          child: Text('👤 Operator (Front Desk & Seating Only)'),
+                          child: Text('👤 Receptionist / Operator (Front Desk & Seating)'),
+                        ),
+                        DropdownMenuItem(
+                          value: StaffRole.viewer,
+                          child: Text('👁️ Auditor / Viewer (Read-Only Financials & Logs)'),
                         ),
                       ],
                       onChanged: (role) {
                         if (role != null) {
                           setModalState(() {
                             selectedRole = role;
-                            if (role == StaffRole.admin) {
-                              canManageSeats = true;
-                              canRecordPayments = true;
-                              canManageStudents = true;
-                              canDeleteStudents = true;
-                              canViewRevenue = true;
-                              canManageSettings = true;
-                              canManagePlans = true;
-                              canExportData = true;
-                              canManageRequests = true;
-                              canViewAuditLog = true;
-                            } else if (role == StaffRole.manager) {
-                              canManageSeats = true;
-                              canRecordPayments = true;
-                              canManageStudents = true;
-                              canDeleteStudents = false;
-                              canViewRevenue = true;
-                              canManageSettings = false;
-                              canManagePlans = true;
-                              canExportData = false;
-                              canManageRequests = true;
-                              canViewAuditLog = true;
-                            } else {
-                              canManageSeats = true;
-                              canRecordPayments = true;
-                              canManageStudents = false;
-                              canDeleteStudents = false;
-                              canViewRevenue = false;
-                              canManageSettings = false;
-                              canManagePlans = false;
-                              canExportData = false;
-                              canManageRequests = false;
-                              canViewAuditLog = false;
-                            }
+                            final preset = StaffModel.defaultForRole(
+                              id: '',
+                              libraryId: libraryId,
+                              userId: '',
+                              email: '',
+                              name: '',
+                              role: role,
+                            );
+                            canManageSeats = preset.canManageSeats;
+                            canRecordPayments = preset.canRecordPayments;
+                            canManageStudents = preset.canManageStudents;
+                            canDeleteStudents = preset.canDeleteStudents;
+                            canViewRevenue = preset.canViewRevenue;
+                            canManageSettings = preset.canManageSettings;
+                            canManagePlans = preset.canManagePlans;
+                            canExportData = preset.canExportData;
+                            canManageRequests = preset.canManageRequests;
+                            canViewAuditLog = preset.canViewAuditLog;
+                            canVoidReceipts = preset.canVoidReceipts;
+                            canEditAdmissionDates = preset.canEditAdmissionDates;
                           });
                         }
                       },
@@ -272,6 +264,20 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                     ),
                     SwitchListTile(
                       dense: true,
+                      title: const Text('Void / Refund Receipts'),
+                      subtitle: const Text('Cancel issued PDF receipts and reverse payments'),
+                      value: canVoidReceipts,
+                      onChanged: (v) => setModalState(() => canVoidReceipts = v),
+                    ),
+                    SwitchListTile(
+                      dense: true,
+                      title: const Text('Edit Admission & Cycle Dates'),
+                      subtitle: const Text('Adjust admission date, plan start & expiry overrides'),
+                      value: canEditAdmissionDates,
+                      onChanged: (v) => setModalState(() => canEditAdmissionDates = v),
+                    ),
+                    SwitchListTile(
+                      dense: true,
                       title: const Text('Manage Library Settings'),
                       subtitle: const Text('Edit library profile, operating hours, and configuration'),
                       value: canManageSettings,
@@ -319,6 +325,8 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                                   canExportData: canExportData,
                                   canManageRequests: canManageRequests,
                                   canViewAuditLog: canViewAuditLog,
+                                  canVoidReceipts: canVoidReceipts,
+                                  canEditAdmissionDates: canEditAdmissionDates,
                                   createdAt: DateTime.now(),
                                 );
                                 await repo.addStaff(libraryId, newStaff);
@@ -344,6 +352,8 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                                   canExportData: canExportData,
                                   canManageRequests: canManageRequests,
                                   canViewAuditLog: canViewAuditLog,
+                                  canVoidReceipts: canVoidReceipts,
+                                  canEditAdmissionDates: canEditAdmissionDates,
                                   updatedAt: DateTime.now(),
                                 );
                                 await repo.updateStaff(libraryId, updated);
@@ -608,24 +618,31 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
 
                 return Column(
                   children: staffList.map((staff) {
-                    final isAdmin = staff.role == StaffRole.admin;
+                    final isAdmin = staff.role == StaffRole.admin || staff.role == StaffRole.owner;
                     final isManager = staff.role == StaffRole.manager;
+                    final isViewer = staff.role == StaffRole.viewer;
 
                     final Color badgeBg = isAdmin
                         ? const Color(0xFFE0E7FF)
                         : isManager
                             ? const Color(0xFFF3E5AB)
-                            : const Color(0xFFF3F4F6);
+                            : isViewer
+                                ? const Color(0xFFE0F2FE)
+                                : const Color(0xFFF3F4F6);
                     final Color badgeColor = isAdmin
                         ? const Color(0xFF3730A3)
                         : isManager
                             ? const Color(0xFF5D4037)
-                            : const Color(0xFF4B5563);
+                            : isViewer
+                                ? const Color(0xFF0369A1)
+                                : const Color(0xFF4B5563);
                     final String badgeLabel = isAdmin
                         ? 'ADMIN / CO-OWNER'
                         : isManager
                             ? 'MANAGER'
-                            : 'OPERATOR';
+                            : isViewer
+                                ? 'AUDITOR / VIEWER'
+                                : 'RECEPTIONIST';
 
                     final chips = [
                       if (staff.canManageSeats) _permChip('Seats'),
@@ -636,6 +653,8 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                       if (staff.canViewRevenue) _permChip('Revenue'),
                       if (staff.canExportData) _permChip('Export'),
                       if (staff.canViewAuditLog) _permChip('Audit Trail'),
+                      if (staff.canVoidReceipts) _permChip('Void Receipts'),
+                      if (staff.canEditAdmissionDates) _permChip('Edit Dates'),
                     ];
 
                     return Card(

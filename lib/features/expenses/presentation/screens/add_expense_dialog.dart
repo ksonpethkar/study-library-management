@@ -15,23 +15,51 @@ import 'package:study_library/services/inactivity_lock_service.dart';
 class AddExpenseDialog extends ConsumerStatefulWidget {
   final ExpenseModel? existingExpense;
   final bool isSheet;
+  final String? initialTitle;
+  final ExpenseCategory? initialCategory;
+  final String? initialNotes;
 
-  const AddExpenseDialog({super.key, this.existingExpense, this.isSheet = false});
+  const AddExpenseDialog({
+    super.key,
+    this.existingExpense,
+    this.isSheet = false,
+    this.initialTitle,
+    this.initialCategory,
+    this.initialNotes,
+  });
 
-  static Future<void> show(BuildContext context, {ExpenseModel? expense}) {
+  static Future<void> show(
+    BuildContext context, {
+    ExpenseModel? expense,
+    String? initialTitle,
+    ExpenseCategory? initialCategory,
+    String? initialNotes,
+  }) {
     final isMobile = MediaQuery.of(context).size.width < 600;
     if (isMobile) {
       return showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => AddExpenseDialog(existingExpense: expense, isSheet: true),
+        builder: (_) => AddExpenseDialog(
+          existingExpense: expense,
+          isSheet: true,
+          initialTitle: initialTitle,
+          initialCategory: initialCategory,
+          initialNotes: initialNotes,
+        ),
       );
     }
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AddExpenseDialog(existingExpense: expense, isSheet: false),
+      builder: (_) => AddExpenseDialog(
+        existingExpense: expense,
+        isSheet: false,
+        initialTitle: initialTitle,
+        initialCategory: initialCategory,
+        initialNotes: initialNotes,
+      ),
     );
   }
 
@@ -58,12 +86,17 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
   void initState() {
     super.initState();
     final ex = widget.existingExpense;
-    _titleController = TextEditingController(text: ex?.title ?? '');
+    _titleController = TextEditingController(
+      text: ex?.title ?? widget.initialTitle ?? '',
+    );
     _amountController = TextEditingController(text: ex != null ? ex.amount.toStringAsFixed(0) : '');
     _paidToController = TextEditingController(text: ex?.paidTo ?? '');
-    _notesController = TextEditingController(text: ex?.notes ?? '');
+    _notesController = TextEditingController(
+      text: ex?.notes ?? widget.initialNotes ?? '',
+    );
 
-    _selectedCategory = ex?.category ?? ExpenseCategory.electricity;
+    _selectedCategory =
+        ex?.category ?? widget.initialCategory ?? ExpenseCategory.electricity;
     _selectedPaymentMethod = ex?.paymentMethod ?? 'Cash';
     _selectedDate = ex?.date ?? DateTime.now();
   }

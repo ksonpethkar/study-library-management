@@ -7,6 +7,7 @@ import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/widgets/staggered_list_item.dart';
 import 'package:study_library/core/widgets/edge_docked_action_button.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 
 import '../providers/seat_providers.dart';
 import '../widgets/seat_grid_widget.dart';
@@ -56,6 +57,8 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   Widget build(BuildContext context) {
     final sectionsAsync = ref.watch(sectionsProvider);
     final selectedSeats = ref.watch(selectedSeatsProvider);
+    final isHeatmapMode = ref.watch(seatMapHeatmapModeProvider);
+    final pendingMove = ref.watch(pendingSeatMoveProvider);
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
     final isSelecting = selectedSeats.isNotEmpty;
     final isWide = MediaQuery.sizeOf(context).width >= 700;
@@ -97,6 +100,17 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                     tooltip: addSectionLabel,
                     onPressed: () => _navigateToAddSection(context, libraryId),
                   ),
+          if (!isSelecting && isAdminView)
+            IconButton(
+              icon: Icon(
+                isHeatmapMode ? Icons.local_fire_department_rounded : Icons.local_fire_department_outlined,
+                color: isHeatmapMode ? const Color(0xFFEA580C) : null,
+              ),
+              tooltip: isHeatmapMode ? 'Switch to Status View' : 'Expiry Heatmap Mode',
+              onPressed: () {
+                ref.read(seatMapHeatmapModeProvider.notifier).toggle();
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.print_rounded),
             tooltip: 'Print Seating Chart',
@@ -181,6 +195,41 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                 child: Column(
                   children: [
                     _buildSeatMapLegend(context),
+                    if (pendingMove != null)
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.indigo.shade300),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.touch_app_rounded, color: Colors.indigo.shade700, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Moving ${pendingMove.studentName} (${SeatHelper.formatDeskLabel(seatId: pendingMove.sourceSeat.id, rawLabel: pendingMove.sourceSeat.label)}) — Tap an Available desk to move, or Occupied desk to swap',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.indigo.shade900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () => ref.read(pendingSeatMoveProvider.notifier).clear(),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                foregroundColor: Colors.indigo.shade700,
+                              ),
+                              child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ),
                     Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
@@ -685,12 +734,19 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          legendPill('Available', const Color(0xFF4CAF50)),
-          legendPill('Occupied', const Color(0xFFE53935)),
-          legendPill('Reserved', const Color(0xFFFFB300)),
-          legendPill('Maintenance', Colors.grey.shade500),
-        ],
+        children: ref.watch(seatMapHeatmapModeProvider)
+            ? [
+                legendPill('>14d Safe', const Color(0xFF10B981)),
+                legendPill('0–14d Due', const Color(0xFFF59E0B)),
+                legendPill('Grace/Exp', const Color(0xFFEF4444)),
+                legendPill('Vacant', const Color(0xFF94A3B8)),
+              ]
+            : [
+                legendPill('Available', const Color(0xFF4CAF50)),
+                legendPill('Occupied', const Color(0xFFE53935)),
+                legendPill('Reserved', const Color(0xFFFFB300)),
+                legendPill('Maintenance', Colors.grey.shade500),
+              ],
       ),
     );
   }

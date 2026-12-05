@@ -191,3 +191,43 @@ class SeatActionNotifier extends Notifier<bool> {
 final seatActionProvider = NotifierProvider<SeatActionNotifier, bool>(
   SeatActionNotifier.new,
 );
+
+/// Toggle for Admin Seat Map Expiry Heatmap mode (Safe >14d vs Due 1-14d vs Grace/Expired).
+class SeatHeatmapNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void set(bool value) => state = value;
+}
+
+final seatMapHeatmapModeProvider = NotifierProvider<SeatHeatmapNotifier, bool>(
+  SeatHeatmapNotifier.new,
+);
+
+/// Holds the active source seat/student when Admin initiates a 2-Tap On-Map Move or Swap.
+class PendingSeatMove {
+  final SeatModel sourceSeat;
+  final String sourceSectionId;
+  final String studentId;
+  final String studentName;
+
+  const PendingSeatMove({
+    required this.sourceSeat,
+    required this.sourceSectionId,
+    required this.studentId,
+    required this.studentName,
+  });
+}
+
+class PendingSeatMoveNotifier extends Notifier<PendingSeatMove?> {
+  @override
+  PendingSeatMove? build() => null;
+
+  void startMove(PendingSeatMove move) => state = move;
+  void clear() => state = null;
+}
+
+final pendingSeatMoveProvider = NotifierProvider<PendingSeatMoveNotifier, PendingSeatMove?>(
+  PendingSeatMoveNotifier.new,
+);

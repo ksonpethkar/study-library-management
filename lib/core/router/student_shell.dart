@@ -20,6 +20,7 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_router.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
+import 'package:study_library/core/widgets/offline_status_banner.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 
 /// Student shell with PopScope exit-app dialog so back never closes the app silently,
@@ -172,6 +173,20 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
 
           if (previous == null || previous.isLoading || previous.value == null) {
             _seenNotificationIds.addAll(notifications.map((n) => n.id));
+            final recentUnread = notifications
+                .where((n) => !n.read && n.createdAt.isAfter(now.subtract(const Duration(hours: 24))))
+                .toList();
+            if (recentUnread.isNotEmpty && context.mounted && libraryId != null && libraryId.isNotEmpty) {
+              final latest = recentUnread.first;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                InAppNotificationToast.show(
+                  context,
+                  notification: latest,
+                  libraryId: libraryId,
+                );
+              });
+            }
             return;
           }
 
@@ -243,7 +258,14 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
       },
       child: Scaffold(
         extendBody: false,
-        body: InactivityDetectorWrapper(child: widget.child),
+        body: InactivityDetectorWrapper(
+          child: Column(
+            children: [
+              const OfflineStatusBanner(),
+              Expanded(child: widget.child),
+            ],
+          ),
+        ),
         bottomNavigationBar: isMainTab
             ? SafeArea(
                 top: false,

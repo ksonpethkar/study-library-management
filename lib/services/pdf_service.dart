@@ -132,6 +132,22 @@ class PdfService {
     return null;
   }
 
+  /// Builds the scannable verification URL embedded in fee receipt PDF QR codes.
+  static String buildReceiptVerificationUrl(ReceiptModel receipt) {
+    final params = <String, String>{
+      'rec': receipt.receiptNumber,
+      if (receipt.id.isNotEmpty) 'id': receipt.id,
+      if (receipt.libraryId.isNotEmpty) 'lib': receipt.libraryId,
+      'amt': receipt.amount.toStringAsFixed(0),
+      if (receipt.createdAt != null)
+        'dt': receipt.createdAt!.toIso8601String().split('T').first,
+      'st': receipt.status.name,
+    };
+    return Uri.parse('${TenantConfig.webBaseUrl}/verify')
+        .replace(queryParameters: params)
+        .toString();
+  }
+
   Future<Uint8List> generateReceiptPdf(
     ReceiptModel receipt,
     StudentModel student,
@@ -1155,7 +1171,7 @@ class PdfService {
                                     ),
                                     child: pw.BarcodeWidget(
                                       barcode: pw.Barcode.qrCode(),
-                                      data: '${TenantConfig.webBaseUrl}/verify?rec=${receipt.receiptNumber}',
+                                      data: buildReceiptVerificationUrl(receipt),
                                       width: 48,
                                       height: 48,
                                     ),

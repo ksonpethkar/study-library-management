@@ -7,6 +7,7 @@ import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/daily_counter_closing_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,7 @@ import 'package:study_library/features/auth/services/auth_role_service.dart';
 import 'package:study_library/services/badge_service.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
+import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/revenue_chart.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/app_update_banner.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
@@ -998,6 +1000,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         canViewRevenue: canViewRevenue,
                       ),
                     ),
+                    const SizedBox(height: 16),
+
+                    // 2.5. 30-Day Renewal Forecast & Smart Action Inbox
+                    Consumer(
+                      builder: (context, ref, _) => _buildRenewalForecastAndInboxCard(
+                        context: context,
+                        theme: theme,
+                        students: studentsAsync.value ?? [],
+                        canViewRevenue: canViewRevenue,
+                      ),
+                    ),
                     const SizedBox(height: 20),
 
                     // 3. Operational Action Dock
@@ -1841,7 +1854,34 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                   ],
                 ),
               ),
-              if (canViewRevenue)
+              if (canViewRevenue) ...[
+                InkWell(
+                  onTap: () => DailyCounterClosingSheet.show(context),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF059669).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.point_of_sale_rounded, size: 13, color: Color(0xFF059669)),
+                        SizedBox(width: 4),
+                        Text(
+                          'Closing',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                            color: Color(0xFF059669),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 InkWell(
                   onTap: () => context.push(Routes.adminRevenue),
                   borderRadius: BorderRadius.circular(8),
@@ -1864,6 +1904,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -2343,6 +2384,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             libraryName: libName,
                             seatLabel: deskLabel,
                             language: defaultLang,
+                            customTemplate: ref.read(currentLibraryProvider).value?.whatsappBirthdayTemplate,
                             context: context,
                           );
                     },
@@ -2361,6 +2403,255 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             );
           }),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRenewalForecastAndInboxCard({
+    required BuildContext context,
+    required ThemeData theme,
+    required List<StudentModel> students,
+    required bool canViewRevenue,
+  }) {
+    final isDark = theme.brightness == Brightness.dark;
+    final plans = ref.watch(plansStreamProvider).value ?? [];
+    final planById = {for (final p in plans) p.id: p};
+    final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    final fmt = NumberFormat('#,##0', 'en_IN');
+
+    int count7d = 0;
+    double rev7d = 0;
+    int count30d = 0;
+    double rev30d = 0;
+    int graceCount = 0;
+    int dueCount = 0;
+    double dueTotal = 0;
+
+    for (final s in students) {
+      if (s.deletedAt != null) continue;
+      final graceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: s.planId);
+      final eff = s.effectiveStatusWithGrace(graceDays);
+      if (eff == MembershipStatus.archived || eff == MembershipStatus.blocked) continue;
+
+      final fee = s.customPlanFee ?? planById[s.planId]?.price ?? 0;
+      if ((s.pendingDueBalance ?? 0) > 0) {
+        dueCount++;
+        dueTotal += s.pendingDueBalance!;
+      }
+      if (eff == MembershipStatus.grace) {
+        graceCount++;
+      }
+
+      final end = s.planEndDate;
+      if (end != null && eff == MembershipStatus.active) {
+        final daysLeft = DateTime(end.year, end.month, end.day).difference(todayMid).inDays;
+        if (daysLeft >= 0 && daysLeft <= 7) {
+          count7d++;
+          rev7d += fee;
+        }
+        if (daysLeft >= 0 && daysLeft <= 30) {
+          count30d++;
+          rev30d += fee;
+        }
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: isDark ? 0.35 : 0.6),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Cozy3DIconBadge(
+                icon: Icons.auto_graph_rounded,
+                color: Color(0xFF0EA5E9),
+                size: 36,
+                iconSize: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '30-Day Renewal Forecast & Action Inbox',
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      'Upcoming renewals, pending dues & grace alerts',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _forecastTile(
+                  theme: theme,
+                  label: 'Next 7 Days',
+                  count: '$count7d',
+                  sub: canViewRevenue ? '₹${fmt.format(rev7d)}' : 'Renewals',
+                  color: const Color(0xFFEA580C),
+                  onTap: () => context.go('${Routes.adminStudents}?filter=due_soon'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _forecastTile(
+                  theme: theme,
+                  label: 'Next 30 Days',
+                  count: '$count30d',
+                  sub: canViewRevenue ? '₹${fmt.format(rev30d)}' : 'Renewals',
+                  color: const Color(0xFF0284C7),
+                  onTap: () => context.go('${Routes.adminStudents}?filter=active'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _forecastTile(
+                  theme: theme,
+                  label: 'Grace / Dues',
+                  count: '${graceCount + dueCount}',
+                  sub: canViewRevenue && dueTotal > 0 ? '₹${fmt.format(dueTotal)} due' : '$graceCount grace',
+                  color: const Color(0xFFDC2626),
+                  onTap: () => context.go('${Routes.adminStudents}?filter=${dueCount > 0 ? 'has_dues' : 'grace'}'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (count7d == 0 && dueCount == 0 && graceCount == 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.check_circle_rounded, color: Color(0xFF059669), size: 17),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'All Caught Up — Zero urgent renewals or pending dues right now.',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF065F46)),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            if (count7d > 0)
+              _inboxActionRow(
+                icon: Icons.event_repeat_rounded,
+                color: const Color(0xFFEA580C),
+                text: '$count7d membership${count7d == 1 ? '' : 's'} expiring in 7 days${canViewRevenue ? ' (₹${fmt.format(rev7d)})' : ''}',
+                onTap: () => context.go('${Routes.adminStudents}?filter=due_soon'),
+              ),
+            if (dueCount > 0)
+              _inboxActionRow(
+                icon: Icons.currency_rupee_rounded,
+                color: const Color(0xFFDC2626),
+                text: '$dueCount student${dueCount == 1 ? '' : 's'} with pending dues${canViewRevenue ? ' (₹${fmt.format(dueTotal)})' : ''}',
+                onTap: () => context.go('${Routes.adminStudents}?filter=has_dues'),
+              ),
+            if (graceCount > 0)
+              _inboxActionRow(
+                icon: Icons.hourglass_bottom_rounded,
+                color: const Color(0xFFD97706),
+                text: '$graceCount student${graceCount == 1 ? '' : 's'} currently in grace period',
+                onTap: () => context.go('${Routes.adminStudents}?filter=grace'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _forecastTile({
+    required ThemeData theme,
+    required String label,
+    required String count,
+    required String sub,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 2),
+            Text(count, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color)),
+            Text(sub, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color.withValues(alpha: 0.85)), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inboxActionRow({
+    required IconData icon,
+    required Color color,
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: color),
+            ],
+          ),
+        ),
       ),
     );
   }
