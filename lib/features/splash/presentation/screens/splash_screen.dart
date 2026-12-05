@@ -203,6 +203,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       }
     }).ignore();
 
+    // Allow direct public receipt verification links on Web without forcing onboarding consent
+    if (kIsWeb) {
+      final basePath = Uri.base.path;
+      if (basePath == '/verify/receipt' || basePath == '/app/verify/receipt') {
+        if (!mounted) return;
+        final query = Uri.base.hasQuery ? '?${Uri.base.query}' : '';
+        context.go('${Routes.verifyReceipt}$query');
+        return;
+      }
+    }
+
     final prefs = ref.read(sharedPreferencesProvider);
     final termsAccepted = prefs.getBool('terms_accepted') ?? false;
     if (!termsAccepted) {

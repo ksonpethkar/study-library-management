@@ -23,8 +23,8 @@ import 'package:study_library/core/utils/url_strategy_helper.dart';
 import 'app.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
   configureAppUrlStrategy();
+  WidgetsFlutterBinding.ensureInitialized();
 
   final results = await Future.wait<dynamic>([
     Firebase.initializeApp(

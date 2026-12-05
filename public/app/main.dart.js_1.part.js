@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
-$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={b6c:function b6c(){},aLE:function aLE(d,e){this.a=d
-this.$ti=e},aM3:function aM3(d,e,f,g,h,i,j,k,l,m){var _=this
+$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={b6d:function b6d(){},aLF:function aLF(d,e){this.a=d
+this.$ti=e},aM4:function aM4(d,e,f,g,h,i,j,k,l,m){var _=this
 _.a=d
 _.b=e
 _.c=f
@@ -17,7 +17,7 @@ _.as=m
 _.at=!0
 _.ay=_.ax=null
 _.ch=0
-_.CW=null},c6i:function c6i(){},arZ:function arZ(d,e){this.a=d
+_.CW=null},c6i:function c6i(){},as_:function as_(d,e){this.a=d
 this.b=e},
 e15(){return new C.Fi(null)},
 efq(d){var x,w,v,u,t,s,r,q,p,o=null,n=B.d.n(d)
@@ -59,7 +59,7 @@ _.Q=o
 _.as=p
 _.at=null},
 Fi:function Fi(d){this.a=d},
-aft:function aft(d,e,f,g){var _=this
+afu:function afu(d,e,f,g){var _=this
 _.w=d
 _.y=_.x=!1
 _.z=0
@@ -124,7 +124,7 @@ c2R:function c2R(d){this.a=d},
 c2p:function c2p(){},
 c2o:function c2o(d,e){this.a=d
 this.b=e},
-amW:function amW(){}},D,E,F
+amX:function amX(){}},D,E,F
 J=c[1]
 A=c[0]
 B=c[2]
@@ -132,21 +132,21 @@ C=a.updateHolder(c[3],C)
 D=c[30]
 E=c[20]
 F=c[22]
-C.b6c.prototype={
+C.b6d.prototype={
 bu(d){var x,w
 if(d.length===0)return A.a([],y.t)
 x=A.a([],y.t)
-w=this.bfu(new C.aLE(x,y.j))
+w=this.bfu(new C.aLF(x,y.j))
 w.I(0,d)
 w.b6()
 return x},
-bfu(d){var x=new C.aM3(d,null,'"',null,!0,null,!1,!1,new A.es(""),[])
+bfu(d){var x=new C.aM4(d,null,'"',null,!0,null,!1,!1,new A.es(""),[])
 x.Q=new A.es("")
 return x}}
-C.aLE.prototype={
+C.aLF.prototype={
 I(d,e){return this.a.push(e)},
 b6(){}}
-C.aM3.prototype={
+C.aM4.prototype={
 I(d,e){var x=this.ay
 if(x!=null){e=x+e
 this.ay=null}this.a1d(e,0,e.length,!1)},
@@ -241,7 +241,7 @@ v=B.d.aP(B.d.bq(u,x),"\r\n")?v+2:v+1}}}return v},
 aA5(){var x,w=this,v=B.h.de(w.as,new C.c6i())
 if(v){v=w.ax
 x=w.as
-if(v!=null)x=new C.arZ(x,v)
+if(v!=null)x=new C.as_(x,v)
 w.a.I(0,x)}w.as=[]
 w.ch=0},
 ahE(d){return d},
@@ -280,7 +280,7 @@ if(q!==-1&&l===q)p+=2
 q=l}}++o}k=r+p
 if(k>u){u=k
 v=s}}return v==null?",":v}}
-C.arZ.prototype={
+C.as_.prototype={
 gH(d){return this.a.length},
 sH(d,e){B.h.sH(this.a,e)},
 h(d,e){var x,w=this
@@ -293,8 +293,8 @@ V(){return"ImportRowStatus."+this.b}}
 C.Wo.prototype={
 gdi(){return this.b}}
 C.Fi.prototype={
-aa(){return new C.aft(A.a([],y.u),A.aw(A.bb(new A.ac(Date.now(),0,!1)),A.bv(new A.ac(Date.now(),0,!1)),1,0,0,0,0),null,null)}}
-C.aft.prototype={
+aa(){return new C.afu(A.a([],y.u),A.aw(A.bb(new A.ac(Date.now(),0,!1)),A.bv(new A.ac(Date.now(),0,!1)),1,0,0,0,0),null,null)}}
+C.afu.prototype={
 a13(){var x=0,w=A.n(y.H),v=this,u,t,s
 var $async$a13=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:s=v.c
@@ -387,10 +387,10 @@ break
 case 6:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
 return A.m($async$Kb,w)},
-vf(d,e){var x
+vg(d,e){var x
 for(x=0;x<d.length;++x)if(B.h.l(e,d[x]))return x
 return-1},
-vg(d,e){var x
+vh(d,e){var x
 if(e<0||e>=J.a9(d))return""
 x=J.o(d,e)
 x=x==null?null:B.d.n(J.B(x))
@@ -403,17 +403,17 @@ if(c2==null||c2.length===0){u.yX("No active library selected.")
 x=1
 break}t=y.N
 s=J.ew(c3[0],new C.c2C(),t).dE(0)
-r=u.vf(s,D.caO)
-q=u.vf(s,D.bLx)
-p=u.vf(s,D.cpL)
-o=u.vf(s,D.cb0)
-n=u.vf(s,D.c8_)
-m=u.vf(s,D.bL3)
-l=u.vf(s,D.cc_)
-k=u.vf(s,D.bWF)
-j=u.vf(s,D.c5y)
-i=u.vf(s,D.c_H)
-h=u.vf(s,D.cgc)
+r=u.vg(s,D.caO)
+q=u.vg(s,D.bLx)
+p=u.vg(s,D.cpL)
+o=u.vg(s,D.cb0)
+n=u.vg(s,D.c8_)
+m=u.vg(s,D.bL3)
+l=u.vg(s,D.cc_)
+k=u.vg(s,D.bWF)
+j=u.vg(s,D.c5y)
+i=u.vg(s,D.c_H)
+h=u.vg(s,D.cgc)
 if(r===-1){u.yX('CSV is missing a required "Name" column.')
 x=1
 break}if(q===-1){u.yX('CSV is missing a required "Mobile / Phone" column.')
@@ -431,17 +431,17 @@ a0=A.a([],y.u)
 for(a1=1;a1<c3.length;++a1){a2=c3[a1]
 t=J.aT(a2)
 if(t.gah(a2)||t.hd(a2,new C.c2F()))continue
-a3=u.vg(a2,r)
-a4=u.vg(a2,q)
-a5=u.vg(a2,p)
-a6=u.vg(a2,o).toLowerCase()
-a7=u.vg(a2,n)
-a8=u.vg(a2,m)
-a9=u.vg(a2,l)
-b0=u.vg(a2,k)
-b1=u.vg(a2,j)
-b2=u.vg(a2,i).toUpperCase()
-b3=C.efq(u.vg(a2,h))
+a3=u.vh(a2,r)
+a4=u.vh(a2,q)
+a5=u.vh(a2,p)
+a6=u.vh(a2,o).toLowerCase()
+a7=u.vh(a2,n)
+a8=u.vh(a2,m)
+a9=u.vh(a2,l)
+b0=u.vh(a2,k)
+b1=u.vh(a2,j)
+b2=u.vh(a2,i).toUpperCase()
+b3=C.efq(u.vh(a2,h))
 b4=new C.Wo(a1,a3,a4,a5,a6==="f"||a6==="female"?"female":"male",a7,a8,a9,b0,b1,b2,b3,D.rq)
 b5=A.wN(a3,"Name",2,!0)
 if(b5!=null){b4.as=D.l4
@@ -497,7 +497,7 @@ p=(c4==null?null:c4.dx.length!==0)===!0?c4.dx:"CC"
 u=4
 a5={}
 x=7
-return A.d(A.aF3(c3,J.a9(q),p),$async$Qa)
+return A.d(A.aF4(c3,J.a9(q),p),$async$Qa)
 case 7:o=c7
 c2=$.f
 a6=(c2==null?$.f=$.K():c2).D("[DEFAULT]")
@@ -508,7 +508,7 @@ a5.a=0
 l=0,c2=y.a,a7=y.N,a8=y.z
 case 8:if(!(l<J.a9(q))){x=10
 break}k=l+200<J.a9(q)?l+200:J.a9(q)
-j=J.apq(q,l,k)
+j=J.apr(q,l,k)
 a9=n
 b0=a9.c
 if(b0==null){b0=a9.d
@@ -613,7 +613,7 @@ l=a4.e
 n=A.t(a1,A.X(F.a_f,l==null?a4.c:l,a1,a1,a1,20),B.m,a1,a1,new A.v(n,a1,a1,m,a1,a1,B.p),a1,a1,a1,a1,B.aS,a1,a1,a1)
 m=a3.ok
 l=m.w
-u=A.bW(new A.Q(B.aC,A.y(A.a([A.r(A.a([n,B.a4,A.c("CSV Format Specifications",a1,a1,a1,a1,a1,l==null?a1:l.b1(B.w),a1,a1,a1)],s),B.k,B.f,B.i,0,a1,a1),B.E,D.djX,B.ag,A.bL(B.R,A.a([a0.vc("Name *",B.a5),a0.vc("Mobile *",B.bw),a0.vc("Email",B.W),a0.vc("Gender",B.bl),a0.vc("AdmissionDate",B.bg),a0.vc("College",B.fB),a0.vc("Course",B.ck),a0.vc("Year",B.FI),a0.vc("EmergencyContact",B.jX),a0.vc("Address",B.ajI),a0.vc("BloodGroup",B.ajJ)],s),B.aX,B.R,6,8),B.ab,A.r(A.a([A.bY(D.b33,D.d0_,u,A.cy(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ad)),B.D,A.dX(B.Nj,D.d_I,t,A.dY(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ad))],s),B.k,B.f,B.i,0,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),a1),a1,a1,0,a1,a1,new A.ar(r,new A.aK(o,1,B.V,-1)))
+u=A.bW(new A.Q(B.aC,A.y(A.a([A.r(A.a([n,B.a4,A.c("CSV Format Specifications",a1,a1,a1,a1,a1,l==null?a1:l.b1(B.w),a1,a1,a1)],s),B.k,B.f,B.i,0,a1,a1),B.E,D.djX,B.ag,A.bL(B.R,A.a([a0.vd("Name *",B.a5),a0.vd("Mobile *",B.bw),a0.vd("Email",B.W),a0.vd("Gender",B.bl),a0.vd("AdmissionDate",B.bg),a0.vd("College",B.fB),a0.vd("Course",B.ck),a0.vd("Year",B.FI),a0.vd("EmergencyContact",B.jX),a0.vd("Address",B.ajI),a0.vd("BloodGroup",B.ajJ)],s),B.aX,B.R,6,8),B.ab,A.r(A.a([A.bY(D.b33,D.d0_,u,A.cy(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ad)),B.D,A.dX(B.Nj,D.d_I,t,A.dY(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.ad))],s),B.k,B.f,B.i,0,a1,a1)],s),B.x,a1,B.f,B.i,0,B.o),a1),a1,a1,0,a1,a1,new A.ar(r,new A.aK(o,1,B.V,-1)))
 t=a0.x||a0.y?a1:a0.gbxX()
 r=A.i(16)
 if(a5){o=a4.RG
@@ -711,9 +711,9 @@ default:v=t
 w=v
 x=w}u=A.i(6)
 return A.t(t,A.c(v,t,t,t,t,t,A.z(t,t,w,t,t,t,t,t,t,t,t,10.5,t,t,B.w,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),B.m,t,t,new A.v(x,t,t,u,t,t,B.p),t,t,t,t,B.cz,t,t,t)},
-vc(d,e){var x=null,w=e.k(0.08),v=A.i(6),u=A.a1(e.k(0.25),1)
+vd(d,e){var x=null,w=e.k(0.08),v=A.i(6),u=A.a1(e.k(0.25),1)
 return A.t(x,A.c(d,x,x,x,x,x,A.z(x,x,e,x,x,x,x,x,x,x,x,11,x,x,B.X,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,x,B.cW,x,x,x)}}
-C.amW.prototype={
+C.amX.prototype={
 u(){var x=this,w=x.bF$
 if(w!=null)w.ad(x.ghh())
 x.bF$=null
@@ -807,7 +807,7 @@ C.c30.prototype={
 $0(){var x=this.a,w=A.ah(x).c
 w===$&&A.b()
 if(w.e0())A.ah(x).P(null)
-else A.ah(x).bc("/admin/students",null)},
+else A.ah(x).bb("/admin/students",null)},
 $S:0}
 C.c2S.prototype={
 $2(d,e){if(d)return
@@ -868,7 +868,7 @@ C.c2H.prototype={
 $0(){return this.a.cx=this.b},
 $S:0}
 C.c2R.prototype={
-$0(){A.ah(this.a).bc("/admin/students",null)},
+$0(){A.ah(this.a).bb("/admin/students",null)},
 $S:0}
 C.c2p.prototype={
 $2(d,e){return B.c3},
@@ -895,30 +895,30 @@ r=u}else{w=s.at
 if(w==null)w=""
 w=r+" \u2014 "+w
 r=w}return A.c2(!1,B.lx,!0,t,!0,t,t,t,!0,t,t,x,t,t,t,t,t,!1,t,t,t,t,t,A.c(r,t,t,t,t,t,A.z(t,t,s.as===D.rq?B.aD:B.co,t,t,t,t,t,t,t,t,11.5,t,t,t,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),t,t,v,t,this.a.bG6(s),t)},
-$S:96};(function aliases(){var x=C.amW.prototype
+$S:96};(function aliases(){var x=C.amX.prototype
 x.b4C=x.u})();(function installTearOffs(){var x=a._instance_0u
 var w
-x(w=C.aft.prototype,"gbxY","a13",1)
+x(w=C.afu.prototype,"gbxY","a13",1)
 x(w,"gbhJ","ZP",1)
 x(w,"gbeV","beW",2)
 x(w,"gbxX","Kb",1)
 x(w,"gbiK","Qa",1)})();(function inheritance(){var x=a.mixinHard,w=a.inherit,v=a.inheritMany
-w(C.b6c,A.acD)
-v(A.a0,[C.aLE,C.Wo])
-w(C.aM3,A.uz)
+w(C.b6d,A.acE)
+v(A.a0,[C.aLF,C.Wo])
+w(C.aM4,A.uz)
 v(A.nM,[C.c6i,C.c2C,C.c2D,C.c2E,C.c2F,C.c2s,C.c2q,C.c2r,C.c2N,C.c2O,C.c2P,C.c2T,C.c2U,C.c2V,C.c2W,C.c3_,C.c2Q])
-w(C.arZ,A.bQ)
+w(C.as_,A.bQ)
 w(C.Vb,A.E4)
 w(C.Fi,A.rk)
-w(C.amW,A.q8)
-w(C.aft,C.amW)
+w(C.amX,A.q8)
+w(C.afu,C.amX)
 v(A.ri,[C.c2B,C.c2x,C.c2y,C.c2z,C.c2A,C.c2G,C.c2t,C.c2u,C.c2v,C.c2w,C.c30,C.c2M,C.c2X,C.c2L,C.c2Y,C.c2K,C.c2Z,C.c2J,C.c2I,C.c2H,C.c2R])
 v(A.rj,[C.c2S,C.c2p,C.c2o])
-x(C.amW,A.fW)})()
-A.B0(b.typeUniverse,JSON.parse('{"aM3":{"uz":[]},"arZ":{"bQ":["@"],"T":["@"],"d4":["@"],"P":["@"],"bQ.E":"@","P.E":"@"},"Fi":{"ak":[],"w":[]},"aft":{"ap":["Fi"]}}'))
+x(C.amX,A.fW)})()
+A.B0(b.typeUniverse,JSON.parse('{"aM4":{"uz":[]},"as_":{"bQ":["@"],"T":["@"],"d4":["@"],"P":["@"],"bQ.E":"@","P.E":"@"},"Fi":{"ak":[],"w":[]},"afu":{"ap":["Fi"]}}'))
 var y=(function rtii(){var x=A.aC
-return{P:x("cA<hE?>"),t:x("a7<T<@>>"),u:x("a7<Wo>"),s:x("a7<e>"),p:x("a7<w>"),a:x("ae<e,@>"),K:x("a0"),N:x("e"),j:x("aLE<T<@>>"),q:x("r0"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.aA1=new C.b6c()
+return{P:x("cA<hE?>"),t:x("a7<T<@>>"),u:x("a7<Wo>"),s:x("a7<e>"),p:x("a7<w>"),a:x("ae<e,@>"),K:x("a0"),N:x("e"),j:x("aLF<T<@>>"),q:x("r0"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+D.aA1=new C.b6d()
 D.dit=new A.h("Analyzing and validating student records...",null,null,null,null,null,null,null,null,null,null)
 D.caT=x([B.ha,B.ag,D.dit],y.p)
 D.aGW=new A.eE(B.am,B.f,B.i,B.k,null,B.o,null,0,D.caT,null)
@@ -962,4 +962,4 @@ D.djX=new A.h("Prepare your student admissions spreadsheet with these column nam
 D.dku=new A.h("Skip invalid rows and duplicates automatically",null,B.i6,null,null,null,null,null,null,null,null)
 D.dls=new A.h("Recommended for existing students so they are not spammed with welcome notifications during bulk data onboarding.",null,B.c4,null,null,null,null,null,null,null,null)
 D.dm9=new A.h("View Student Directory",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["TtNStI4M3wrDUxyA/4X3S4qVVt4="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["zjrr+FT/7ziw+ZlryrXyE16bC5k="]=a.current})($__dart_deferred_initializers__);
