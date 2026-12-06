@@ -603,7 +603,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
   }) async {
     final seat = (data['seatLabel'] as String?) ??
         (student.seatId != null && student.seatId!.isNotEmpty ? SeatHelper.formatSeatLabel(seatId: student.seatId) : null) ??
-        'फ्लेक्सिबल (General Shift)';
+        'Assigned Desk Pending';
     final receiptUrl = receipt.id.isNotEmpty
         ? TenantConfig.buildReceiptVerifyUrl(
             receiptId: receipt.id,

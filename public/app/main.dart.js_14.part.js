@@ -8,13 +8,13 @@ if(B.d.aP(s,"gs://"))w=B.d.ik(s,"gs://","")
 else w=s
 t=t.a
 v=t+"|"+w
-if($.dwN.aq(v)){t=$.dwN.h(0,v)
+if($.dwO.aq(v)){t=$.dwO.h(0,v)
 t.toString
 return t}u=new C.Uv(d,w,t,"plugins.flutter.io/firebase_storage")
-$.dwN.j(0,v,u)
+$.dwO.j(0,v,u)
 return u},
 dR7(d){throw A.u(A.e5d("no-bucket",d,"firebase_storage",null))},
-aad(d,e){A.C(e,$.dul(),!0)
+aad(d,e){A.C(e,$.dum(),!0)
 return new C.aac(e,d)},
 bLM(d,e){A.C(e,$.a1t(),!0)
 return new C.Aw(e,d)},
@@ -42,15 +42,15 @@ _.f=e
 _.r=f
 _.a=g
 _.b=h},
-dJZ(d,e){var x=A.dym(e),w=$.dul()
+dK_(d,e){var x=A.dyn(e),w=$.dum()
 x=new C.aAt(x,d)
 $.e2().j(0,x,w)
 return x},
 aAt:function aAt(d,e){this.a=d
 this.b=e},
 e7R(d,e,f,g,h){var x,w,v=e.b
-v=$.dCY().a7C(new C.Ny(e.ghq().a.a,null,v),new C.Hj(v,f,"putData"),g,C.e7P(h),d)
-x=$.dun()
+v=$.dCZ().a7C(new C.Ny(e.ghq().a.a,null,v),new C.Hj(v,f,"putData"),g,C.e7P(h),d)
+x=$.duo()
 w=new C.bqn(v,e)
 $.e2().j(0,w,x)
 w.b6V(d,e,f,v)
@@ -89,7 +89,7 @@ lf(d,e){var x,w,v,u,t,s
 if(d==null?e==null:d===e)return!0
 if(typeof d=="number"&&typeof e=="number"){if(isNaN(d)&&isNaN(e))return!0
 return!1}x=y.j
-if(x.b(d)&&x.b(e))return J.a9(d)===J.a9(e)&&A.Nr(d,0,y.z).hd(0,new C.dlb(e))
+if(x.b(d)&&x.b(e))return J.a9(d)===J.a9(e)&&A.Nr(d,0,y.z).hd(0,new C.dlc(e))
 x=y.f
 if(x.b(d)&&x.b(e)){if(d.gH(d)!==e.gH(e))return!1
 for(x=d.gf0(),x=x.gae(x);x.F();){w=x.gZ()
@@ -107,7 +107,7 @@ w+=(C.Ew(v.a)*31^C.Ew(v.b))>>>0}return w}x=typeof d=="number"
 if(x&&isNaN(d))return B.j.gJ(9221120237041091e3)
 if(x&&d===0)return B.j.gJ(0)
 return J.aI(d)},
-dlb:function dlb(d){this.a=d},
+dlc:function dlc(d){this.a=d},
 zB:function zB(d,e){this.a=d
 this.b=e},
 Ny:function Ny(d,e,f){this.a=d
@@ -134,7 +134,7 @@ _.d=g},
 a6L:function a6L(d,e,f){this.a=d
 this.b=e
 this.c=f},
-cxe:function cxe(){},
+cxf:function cxf(){},
 bfD:function bfD(d){this.b=d},
 eaB(){return new C.Ik(null)},
 Ik:function Ik(d){this.a=d},
@@ -161,120 +161,120 @@ _.fy=!0
 _.k3=_.k2=_.k1=_.id=_.go=!1
 _.d=$
 _.c=_.a=null},
-cAZ:function cAZ(d){this.a=d},
 cB_:function cB_(d){this.a=d},
-cAY:function cAY(d,e){this.a=d
-this.b=e},
-cB4:function cB4(d){this.a=d},
-cB1:function cB1(d){this.a=d},
-cB2:function cB2(d){this.a=d},
-cB3:function cB3(d,e){this.a=d
-this.b=e},
 cB0:function cB0(d){this.a=d},
+cAZ:function cAZ(d,e){this.a=d
+this.b=e},
 cB5:function cB5(d){this.a=d},
-cB6:function cB6(d,e){this.a=d
+cB2:function cB2(d){this.a=d},
+cB3:function cB3(d){this.a=d},
+cB4:function cB4(d,e){this.a=d
 this.b=e},
-cB7:function cB7(d){this.a=d},
-cBd:function cBd(d,e){this.a=d
-this.b=e},
-cB9:function cB9(d){this.a=d},
-cBa:function cBa(d){this.a=d},
-cBb:function cBb(d){this.a=d},
-cBc:function cBc(d,e){this.a=d
+cB1:function cB1(d){this.a=d},
+cB6:function cB6(d){this.a=d},
+cB7:function cB7(d,e){this.a=d
 this.b=e},
 cB8:function cB8(d){this.a=d},
 cBe:function cBe(d,e){this.a=d
 this.b=e},
-cBf:function cBf(d){this.a=d},
-cBg:function cBg(d,e){this.a=d
+cBa:function cBa(d){this.a=d},
+cBb:function cBb(d){this.a=d},
+cBc:function cBc(d){this.a=d},
+cBd:function cBd(d,e){this.a=d
 this.b=e},
-cBh:function cBh(d){this.a=d},
-cBk:function cBk(d){this.a=d},
+cB9:function cB9(d){this.a=d},
+cBf:function cBf(d,e){this.a=d
+this.b=e},
+cBg:function cBg(d){this.a=d},
+cBh:function cBh(d,e){this.a=d
+this.b=e},
+cBi:function cBi(d){this.a=d},
 cBl:function cBl(d){this.a=d},
-cBj:function cBj(d){this.a=d},
-cBR:function cBR(d){this.a=d},
+cBm:function cBm(d){this.a=d},
+cBk:function cBk(d){this.a=d},
 cBS:function cBS(d){this.a=d},
-cBJ:function cBJ(d){this.a=d},
 cBT:function cBT(d){this.a=d},
-cBI:function cBI(d,e){this.a=d
+cBK:function cBK(d){this.a=d},
+cBU:function cBU(d){this.a=d},
+cBJ:function cBJ(d,e){this.a=d
 this.b=e},
-cC3:function cC3(d,e){this.a=d
+cC4:function cC4(d,e){this.a=d
 this.b=e},
-cBG:function cBG(d){this.a=d},
 cBH:function cBH(d){this.a=d},
-cC8:function cC8(d){this.a=d},
+cBI:function cBI(d){this.a=d},
+cC9:function cC9(d){this.a=d},
+cBG:function cBG(d,e){this.a=d
+this.b=e},
+cBo:function cBo(d,e){this.a=d
+this.b=e},
+cCa:function cCa(d,e){this.a=d
+this.b=e},
 cBF:function cBF(d,e){this.a=d
+this.b=e},
+cCb:function cCb(d){this.a=d},
+cBE:function cBE(d,e){this.a=d
 this.b=e},
 cBn:function cBn(d,e){this.a=d
 this.b=e},
-cC9:function cC9(d,e){this.a=d
-this.b=e},
-cBE:function cBE(d,e){this.a=d
-this.b=e},
-cCa:function cCa(d){this.a=d},
+cCc:function cCc(d){this.a=d},
 cBD:function cBD(d,e){this.a=d
 this.b=e},
-cBm:function cBm(d,e){this.a=d
+cCd:function cCd(d,e){this.a=d
 this.b=e},
-cCb:function cCb(d){this.a=d},
-cBC:function cBC(d,e){this.a=d
+cBz:function cBz(d){this.a=d},
+cBA:function cBA(d,e){this.a=d
 this.b=e},
-cCc:function cCc(d,e){this.a=d
-this.b=e},
-cBy:function cBy(d){this.a=d},
-cBz:function cBz(d,e){this.a=d
-this.b=e},
-cBA:function cBA(d){this.a=d},
-cCd:function cCd(d){this.a=d},
-cBx:function cBx(d){this.a=d},
+cBB:function cBB(d){this.a=d},
 cCe:function cCe(d){this.a=d},
+cBy:function cBy(d){this.a=d},
+cCf:function cCf(d){this.a=d},
+cBx:function cBx(d,e){this.a=d
+this.b=e},
+cBV:function cBV(d,e){this.a=d
+this.b=e},
 cBw:function cBw(d,e){this.a=d
 this.b=e},
-cBU:function cBU(d,e){this.a=d
-this.b=e},
+cBW:function cBW(d){this.a=d},
 cBv:function cBv(d,e){this.a=d
 this.b=e},
-cBV:function cBV(d){this.a=d},
+cBX:function cBX(d){this.a=d},
 cBu:function cBu(d,e){this.a=d
 this.b=e},
-cBW:function cBW(d){this.a=d},
-cBt:function cBt(d,e){this.a=d
-this.b=e},
-cBX:function cBX(d,e,f){this.a=d
+cBY:function cBY(d,e,f){this.a=d
 this.b=e
 this.c=f},
-cBQ:function cBQ(d){this.a=d},
-cBr:function cBr(d,e){this.a=d
+cBR:function cBR(d){this.a=d},
+cBs:function cBs(d,e){this.a=d
 this.b=e},
-cBs:function cBs(d){this.a=d},
-cBY:function cBY(d){this.a=d},
-cBP:function cBP(d){this.a=d},
+cBt:function cBt(d){this.a=d},
 cBZ:function cBZ(d){this.a=d},
-cBO:function cBO(d,e){this.a=d
-this.b=e},
+cBQ:function cBQ(d){this.a=d},
 cC_:function cC_(d){this.a=d},
-cBN:function cBN(d,e){this.a=d
+cBP:function cBP(d,e){this.a=d
 this.b=e},
 cC0:function cC0(d){this.a=d},
-cBM:function cBM(d,e){this.a=d
+cBO:function cBO(d,e){this.a=d
 this.b=e},
 cC1:function cC1(d){this.a=d},
-cBL:function cBL(d,e){this.a=d
+cBN:function cBN(d,e){this.a=d
 this.b=e},
 cC2:function cC2(d){this.a=d},
-cBK:function cBK(d,e){this.a=d
+cBM:function cBM(d,e){this.a=d
 this.b=e},
-cC4:function cC4(d){this.a=d},
-cBB:function cBB(d,e){this.a=d
+cC3:function cC3(d){this.a=d},
+cBL:function cBL(d,e){this.a=d
 this.b=e},
 cC5:function cC5(d){this.a=d},
-cBq:function cBq(d,e){this.a=d
+cBC:function cBC(d,e){this.a=d
 this.b=e},
 cC6:function cC6(d){this.a=d},
-cBp:function cBp(d){this.a=d},
+cBr:function cBr(d,e){this.a=d
+this.b=e},
 cC7:function cC7(d){this.a=d},
-cBo:function cBo(d){this.a=d},
-cBi:function cBi(d){this.a=d},
+cBq:function cBq(d){this.a=d},
+cC8:function cC8(d){this.a=d},
+cBp:function cBp(d){this.a=d},
+cBj:function cBj(d){this.a=d},
 dRy(d,e){if(!y.L.b(d)||!(d instanceof A.qy))A.oB(d,e)
 A.oB(new A.nS("firebase_storage",d.b,d.a,null),e)},
 emR(d,e,f){var x=A.p6(d,e),w=new A.aS($.b_,f.i("aS<0>"))
@@ -293,19 +293,19 @@ C.Uv.prototype={
 q(d,e){if(e==null)return!1
 return e instanceof C.Uv&&e.d.a.a===this.d.a.a&&e.e===this.e},
 gJ(d){return A.aL(this.d.a.a,this.e,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b)},
-p(d){return D.dpi.p(0)+"(app: "+this.d.a.a+", bucket: "+this.e+")"}}
+p(d){return D.dpj.p(0)+"(app: "+this.d.a.a+", bucket: "+this.e+")"}}
 C.aac.prototype={
 gdi(){return B.h.gal(this.a.a.a.split("/"))},
 bK4(d){var x,w
 if(d.e!=null)return d
 x=B.h.gal(this.a.a.a.split("/"))
-w=$.duu().ao8(x,null)
+w=$.duv().ao8(x,null)
 if(w==null)return d
 return new A.XZ(d.a,d.b,d.c,d.d,w,d.f)},
 q(d,e){if(e==null)return!1
 return e instanceof C.aac&&e.a.a.a===this.a.a.a&&e.b.q(0,this.b)},
 gJ(d){return A.aL(this.b,this.a.a.a,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b)},
-p(d){return D.dpH.p(0)+"(app: "+this.b.d.a.a+", fullPath: "+this.a.a.a+")"}}
+p(d){return D.dpI.p(0)+"(app: "+this.b.d.a.a+", fullPath: "+this.a.a.a+")"}}
 C.aGq.prototype={
 oZ(d,e){return this.bN0(d,e)},
 cY(d){return this.oZ(d,null)},
@@ -345,7 +345,7 @@ return x},
 gJ(d){var x=this.b
 return A.aL(x,C.aad(x,this.a.gO()),B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b,B.b)},
 p(d){var x=this.a
-return D.dpP.p(0)+"(ref: "+C.aad(this.b,x.gO()).p(0)+", state: "+x.gbk().p(0)+")"}}
+return D.dpQ.p(0)+"(ref: "+C.aad(this.b,x.gO()).p(0)+", state: "+x.gbk().p(0)+")"}}
 C.a7U.prototype={
 aO6(d,e){var x,w=d.a.a+"|"+e,v=$.e7O,u=v.h(0,w)
 if(u==null){u=$.b_p()
@@ -354,7 +354,7 @@ $.e2().j(0,x,u)
 v.j(0,w,x)
 v=x}else v=u
 return v},
-aqa(d){return C.dJZ(this,d)}}
+aqa(d){return C.dK_(this,d)}}
 C.aAt.prototype={
 gc_U(){var x=this.b
 return new C.Ny(x.ghq().a.a,null,x.b)},
@@ -364,7 +364,7 @@ uZ(){var x=0,w=A.n(y.N),v,u=2,t=[],s=this,r,q,p,o,n
 var $async$uZ=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:u=4
 x=7
-return A.d($.dCY().a7B(s.gc_U(),s.gc_V()),$async$uZ)
+return A.d($.dCZ().a7B(s.gc_U(),s.gc_V()),$async$uZ)
 case 7:r=e
 v=r
 x=1
@@ -384,8 +384,8 @@ break
 case 6:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
 return A.m($async$uZ,w)},
-apB(d,e){var x=$.dJV
-$.dJV=x+1
+apB(d,e){var x=$.dJW
+$.dJW=x+1
 return C.e7R(x,this.b,this.a.a,d,e)}}
 C.bqy.prototype={
 b6V(d,e,f,g){var x=this,w=new C.bqB(x,f).$0()
@@ -415,7 +415,7 @@ break}case 1:return A.l(v,w)}})
 return A.m($async$gHz,w)}}
 C.bqn.prototype={}
 C.O0.prototype={
-gO(){return C.dJZ(this.c,this.d.h(0,"path"))}}
+gO(){return C.dK_(this.c,this.d.h(0,"path"))}}
 C.zB.prototype={
 V(){return"InternalStorageTaskState."+this.b}}
 C.Ny.prototype={
@@ -485,7 +485,7 @@ return C.lf(x.a,e.a)&&C.lf(x.b,e.b)&&C.lf(x.c,e.c)},
 gJ(d){var x=this,w=[A.ab(x)]
 B.h.B(w,[x.a,x.b,x.c])
 return C.Ew(w)}}
-C.cxe.prototype={
+C.cxf.prototype={
 cX(d,e){var x=this
 if(A.fp(e)){d.cU(4)
 d.Az(e)}else if(e instanceof C.zB){d.cU(129)
@@ -640,7 +640,7 @@ if(k==null){l=l.E($.cw(),y.P).gA()
 l=l==null?null:l.a
 o=l}else o=k
 i=o==null?A.dg():o
-case 4:if(i.length===0){r.t(new C.cAZ(r))
+case 4:if(i.length===0){r.t(new C.cB_(r))
 x=1
 break}u=7
 l=$.f
@@ -660,13 +660,13 @@ x=8
 break
 case 6:s=[2]
 case 8:u=2
-if(r.c!=null)r.t(new C.cB_(r))
+if(r.c!=null)r.t(new C.cB0(r))
 x=s.pop()
 break
 case 9:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
 return A.m($async$QZ,w)},
-avO(d){this.t(new C.cAY(this,d))},
+avO(d){this.t(new C.cAZ(this,d))},
 Ki(d,e,f){return this.byH(d,e,f)},
 byH(d,e,f){var x=0,w=A.n(y.N),v,u=2,t=[],s,r,q,p,o,n,m,l,k,j
 var $async$Ki=A.j(function(g,h){if(g===1){t.push(h)
@@ -683,11 +683,11 @@ m=(p==null?$.f=$.K():p).D("[DEFAULT]")
 A.C(m,$.a6(),!0)
 p=C.e5l(new A.J(m))
 o=p.c
-if(o==null){o=$.dwM
+if(o==null){o=$.dwN
 if(o==null){o=$.b_p()
 l=new C.a7U(12e4,6e5,6e5,null,"")
 $.e2().j(0,l,o)
-$.dwM=l
+$.dwN=l
 o=l}o=p.c=o.aO6(p.d,p.e)}p=C.aad(p,o.aqa("/"))
 o=p.a
 q=C.aad(p.b,o.b.aqa(o.a.bNh("libraries/"+d+"/receipt_template/"+e+".png")))
@@ -695,7 +695,7 @@ o=q
 p=k
 l=o.b
 o=o.a.apB(p,o.bK4(new A.XZ(null,null,null,null,"image/png",null)))
-A.C(o,$.dun(),!0)
+A.C(o,$.duo(),!0)
 x=7
 return A.d(new C.aH8(o,l),$async$Ki)
 case 7:x=8
@@ -732,10 +732,10 @@ if(J.a9(q)===0){x=1
 break}g=r.c
 g.toString
 x=3
-return A.d(A.dO(null,new C.cB4(r),g,!1,null,!1,!1,y.g),$async$Fh)
+return A.d(A.dO(null,new C.cB5(r),g,!1,null,!1,!1,y.g),$async$Fh)
 case 3:p=a0
 if(p==null){x=1
-break}r.t(new C.cB5(r))
+break}r.t(new C.cB6(r))
 $.jR=!0
 u=5
 o=new A.H4()
@@ -751,7 +751,7 @@ l=A.bkl(m,220)
 x=10
 return A.d(r.Ki(q,"stamp",l),$async$Fh)
 case 10:k=a0
-if(r.c!=null){r.t(new C.cB6(r,k))
+if(r.c!=null){r.t(new C.cB7(r,k))
 g=r.c
 g.toString
 A.aq3(g,"\u2728 Stamp uploaded with transparent background! Remember to save settings.")}s.push(7)
@@ -771,7 +771,7 @@ $.jR=!1
 $.qm=new A.ac(Date.now(),0,!1)
 $.qn=null
 A.rw()
-if(r.c!=null)r.t(new C.cB7(r))
+if(r.c!=null)r.t(new C.cB8(r))
 x=s.pop()
 break
 case 7:case 1:return A.l(v,w)
@@ -791,18 +791,18 @@ h=e==null?null:e.d
 e=r.c
 e.toString
 x=3
-return A.d(A.dO(null,new C.cBd(r,h),e,!1,null,!1,!1,y.N),$async$Fi)
+return A.d(A.dO(null,new C.cBe(r,h),e,!1,null,!1,!1,y.N),$async$Fi)
 case 3:g=a2
 if(g==null){x=1
 break}if(g==="use_library_logo"&&h!=null){e={}
 e.a=h
 if(B.d.aP(h,"data:image")||h.length>2000)e.a=r.acw(h,250)
-if(r.c!=null){r.t(new C.cBe(e,r))
+if(r.c!=null){r.t(new C.cBf(e,r))
 e=r.c
 e.toString
 A.aq3(e,"\u2728 Set library profile logo as watermark! Remember to save settings.")}x=1
 break}p=g==="camera"?B.jf:B.jR
-r.t(new C.cBf(r))
+r.t(new C.cBg(r))
 $.jR=!0
 u=5
 o=new A.H4()
@@ -818,7 +818,7 @@ l=A.bkl(m,235)
 x=10
 return A.d(r.Ki(q,"watermark",l),$async$Fi)
 case 10:k=a2
-if(r.c!=null){r.t(new C.cBg(r,k))
+if(r.c!=null){r.t(new C.cBh(r,k))
 e=r.c
 e.toString
 A.aq3(e,"\u2728 Background watermark uploaded with transparent background! Remember to save settings.")}s.push(7)
@@ -838,7 +838,7 @@ $.jR=!1
 $.qm=new A.ac(Date.now(),0,!1)
 $.qn=null
 A.rw()
-if(r.c!=null)r.t(new C.cBh(r))
+if(r.c!=null)r.t(new C.cBi(r))
 x=s.pop()
 break
 case 7:case 1:return A.l(v,w)
@@ -867,7 +867,7 @@ a2=a1.E($.aA(),y.T)
 if(a2==null||a2.length===0){i=a1.E($.cw(),y.P).gA()
 h=i==null?null:i.a
 a2=h==null?A.dg():h}if(a2.length===0){x=1
-break}r.t(new C.cBk(r))
+break}r.t(new C.cBl(r))
 u=4
 q=r.ch
 if(q!=null&&q.length!==0){if(B.d.aP(q,"data:image")||q.length>2000){q=r.acw(q,250)
@@ -946,7 +946,7 @@ x=5
 break
 case 3:s=[2]
 case 5:u=2
-if(r.c!=null)r.t(new C.cBl(r))
+if(r.c!=null)r.t(new C.cBm(r))
 x=s.pop()
 break
 case 6:case 1:return A.l(v,w)
@@ -955,7 +955,7 @@ return A.m($async$Ky,w)},
 Rq(){var x=0,w=A.n(y.H),v=1,u=[],t=this,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9
 var $async$Rq=A.j(function(b0,b1){if(b0===1){u.push(b1)
 x=v}for(;;)switch(x){case 0:d=t.gO().E($.cw(),y.P).gA()
-a0=d==null?A.dxA(4280171146,"Station Road, City Centre","","","",B.OD,"+91 9800000000",new A.ac(Date.now(),0,!1),"",!1,B.F4,B.jT,"","",18,"","+91 9800000000","preview_lib",null,null,"","","","CC","Study Library Center","6 AM - 11 PM","","preview_admin","",null,"",B.Eb,7,"Maintain silence.","999293",10,B.hn,"","en",new A.ac(Date.now(),0,!1),"",!0,24,B.t5,"","Your Peaceful Study Haven","","","","","","","",""):d
+a0=d==null?A.dxB(4280171146,"Station Road, City Centre","","","",B.OD,"+91 9800000000",new A.ac(Date.now(),0,!1),"",!1,B.F4,B.jT,"","",18,"","+91 9800000000","preview_lib",null,null,"","","","CC","Study Library Center","6 AM - 11 PM","","preview_admin","",null,"",B.Eb,7,"Maintain silence.","999293",10,B.hn,"","en",new A.ac(Date.now(),0,!1),"",!0,24,B.t5,"","Your Peaceful Study Haven","","","","","","","",""):d
 a1=a0.dx.length!==0?a0.dx:"CC"
 a2=a1+A.bb(new A.ac(Date.now(),0,!1))+"0002"
 a3=A.aG8(null,"Main Street, Parli",null,null,null,"City College","Pharmacy",new A.ac(Date.now(),0,!1),null,B.ho,null,null,null,null,null,"ashish@example.com","+91 73858 17571","Wagesh Choudhari",null,null,null,B.j9,null,null,"","XXXX-XXXX-1234",null,null,B.dC,null,!1,a2,null,!1,!1,!1,!1,null,null,null,null,a2,B.cq,"Ashish Wagesh Choudhari",null,null,null,"+91 73858 17571","",!1,"431515",null,null,null,null,null,null,B.af,null,null,null,"seat_2",null,null,null,null,null,null,0,"Completed")
@@ -997,7 +997,7 @@ x=6
 return A.d(new A.CN().aWx(s,a3,a4,a0,q,"12"),$async$Rq)
 case 6:p=b1
 x=7
-return A.d(A.bxL(!0,B.pL,"Fee_Receipt_Sample.pdf",new C.cBj(p),!1),$async$Rq)
+return A.d(A.bxL(!0,B.pL,"Fee_Receipt_Sample.pdf",new C.cBk(p),!1),$async$Rq)
 case 7:v=1
 x=5
 break
@@ -1017,7 +1017,7 @@ R(d8){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6,a7,a8,a
 if(d7==null)d7=""
 x=c8.ch
 x=x!=null&&x.length!==0?x:d7
-d4.pu($.a1D(),new C.cBR(c8),y.U)
+d4.pu($.a1D(),new C.cBS(c8),y.U)
 if(c8.fy){d4=A.aG(d8,B.ae,y.J)
 d4=d4==null?c9:d4.ga7v()
 return A.cq(A.cX(c9,c9,c9,!0,!0,c9,c9,1,c9,c9,c9,!1,c9,!1,c9,c9,c9,c9,!0,c9,c9,c9,c9,c9,A.c(d4==null?d0:d4,c9,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9,1,c9,!0),c9,B.bk,c9,!1,c9,c9)}d4=A.aG(d8,B.ae,y.J)
@@ -1072,7 +1072,7 @@ b2=c8.fx.k(0.35)
 a8=A.i(16)
 b3=A.X(B.MC,c8.fx,c9,c9,c9,18)
 b4=r.ok.x
-w=A.r(A.a([b3,B.D,A.H(A.c("Live Instant Receipt Preview (A4)",c9,1,B.U,c9,c9,b4==null?c9:b4.b1(B.w),c9,c9,c9),1,c9),A.dY(B.a1o,D.dg6,w,A.dT(c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,B.ac))],s),B.k,B.f,B.i,0,c9,c9)
+w=A.r(A.a([b3,B.D,A.H(A.c("Live Instant Receipt Preview (A4)",c9,1,B.U,c9,c9,b4==null?c9:b4.b1(B.w),c9,c9,c9),1,c9),A.dY(B.a1o,D.dg7,w,A.dT(c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,B.ac))],s),B.k,B.f,B.i,0,c9,c9)
 b3=A.i(12)
 b4=A.a1(B.bK,1)
 b5=y.V
@@ -1178,23 +1178,23 @@ b9=e==null
 c0=A.H(A.c("Modern Business Standard",c9,1,B.U,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9),1,c9)
 c1=B.W.k(0.15)
 c2=A.i(10)
-c2=A.r(A.a([c0,B.D,A.t(c9,D.d7_,B.m,c9,c9,new A.v(c1,c9,A.a1(B.W.k(0.35),1),c2,c9,c9,B.p),c9,c9,c9,c9,B.fX,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
+c2=A.r(A.a([c0,B.D,A.t(c9,D.d70,B.m,c9,c9,new A.v(c1,c9,A.a1(B.W.k(0.35),1),c2,c9,c9,B.p),c9,c9,c9,c9,B.fX,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
 if(a8)c0=c9
 else{c0=t.rx
 c0=a5.p8(c0==null?t.k3:c0,1.35)}b6=A.t(c9,A.r(A.a([b8,B.a4,A.H(A.y(A.a([c2,B.aF,A.c("Universal institutional invoice format: 2-column metadata, itemized fee table with seat & validity badges, balance due status, digital stamp, watermark, and QR verification. Standardized for A4 paper and high-clarity PDF sharing via WhatsApp.",c9,c9,c9,c9,c9,c0,c9,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.x,B.f,B.i,0,c9,c9),B.m,c9,c9,new A.v(b4,c9,b7,b6,c9,c9,B.p),c9,c9,c9,c9,B.bI,c9,c9,c9)
 b4=A.c("Receipt Number Prefix & Series",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9)
 b7=B.d.n(d6.a.a)
 if(b7.length===0)b7="REC"
-d6=A.bF(c9,B.af,!1,c9,!0,B.y,c9,A.bH(),d6,c9,c9,c9,c9,c9,2,A.c7(c9,B.T,c9,c9,c9,c9,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,"Sample: "+A.dyN(1,b7,c8.k1?A.bAB(new A.ac(Date.now(),0,!1)):B.j.p(A.bb(new A.ac(Date.now(),0,!1))))+" (GST 16-char compliant)",c9,c9,c9,c9,"e.g. REC, INV, CC",c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,!0,!1,c9,B.uE,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9),B.G,!0,c9,!0,c9,!1,c9,B.as,c9,c9,c9,c9,c9,c9,6,c9,1,c9,c9,!1,"\u2022",c9,new C.cBS(c8),c9,c9,c9,!1,c9,c9,!1,c9,!0,c9,B.aa,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,B.N,c9,B.om,c9,c9,c9,c9)
+d6=A.bF(c9,B.af,!1,c9,!0,B.y,c9,A.bH(),d6,c9,c9,c9,c9,c9,2,A.c7(c9,B.T,c9,c9,c9,c9,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,"Sample: "+A.dyO(1,b7,c8.k1?A.bAB(new A.ac(Date.now(),0,!1)):B.j.p(A.bb(new A.ac(Date.now(),0,!1))))+" (GST 16-char compliant)",c9,c9,c9,c9,"e.g. REC, INV, CC",c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,!0,!1,c9,B.uE,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9),B.G,!0,c9,!0,c9,!1,c9,B.as,c9,c9,c9,c9,c9,c9,6,c9,1,c9,c9,!1,"\u2022",c9,new C.cBT(c8),c9,c9,c9,!1,c9,c9,!1,c9,!0,c9,B.aa,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,B.N,c9,B.om,c9,c9,c9,c9)
 b7=c8.k1?"Resets sequence to 0001 each Apr 1 ("+A.bAB(new A.ac(Date.now(),0,!1))+")":"Uses calendar year ("+A.bb(new A.ac(Date.now(),0,!1))+")"
 b8=t.rx
-b7=A.mm(c9,B.a9,c9,new C.cBT(c8),c9,A.c(b7,c9,c9,c9,c9,c9,A.z(c9,c9,b8==null?t.k3:b8,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,c9,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),D.dcJ,c8.k1)
+b7=A.mm(c9,B.a9,c9,new C.cBU(c8),c9,A.c(b7,c9,c9,c9,c9,c9,A.z(c9,c9,b8==null?t.k3:b8,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,c9,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),D.dcK,c8.k1)
 b8=c8.id
-c0=b8?c9:new C.cC3(c8,d8)
+c0=b8?c9:new C.cC4(c8,d8)
 c1=b8?B.lg:D.aYm
 c0=A.bY(c1,A.c(b8?"Syncing Counter...":"Repair Legacy Names & Sync Counter",c9,c9,c9,c9,c9,c9,c9,c9,c9),c0,c9)
 b8=A.c("Receipt Brand Accent Color",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9)
-c1=A.Y(new A.V(A.a([B.lr,B.kd,B.ff,B.bG,B.fT,B.qA,B.W2,B.J5],y.O),new C.cC8(c8),y.E),y.l)
+c1=A.Y(new A.V(A.a([B.lr,B.kd,B.ff,B.bG,B.fT,B.qA,B.W2,B.J5],y.O),new C.cC9(c8),y.E),y.l)
 c1.push(B.av)
 c2=f?t.k2:a3
 c3=A.i(20)
@@ -1202,11 +1202,11 @@ if(j){c4=t.C
 if(c4==null)c4=t.k3}else c4=k
 c4=A.a1(c4,1)
 c5=c8.fx
-c1.push(A.fi(c9,A.t(c9,A.r(A.a([A.X(B.xF,c5,c9,c9,c9,16),B.ao,A.c("#"+B.d.bq(B.d.eh(B.j.il(c5.T(),16),8,"0"),2).toUpperCase(),c9,c9,c9,c9,c9,B.c9,c9,c9,c9)],s),B.k,B.f,B.C,0,c9,c9),B.m,c9,c9,new A.v(c2,c9,c4,c3,c9,c9,B.p),c9,c9,c9,c9,B.cy,c9,c9,c9),B.G,!1,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,new C.cC9(c8,d8),c9,c9,c9,c9,c9,c9,!1,B.ch))
+c1.push(A.fi(c9,A.t(c9,A.r(A.a([A.X(B.xF,c5,c9,c9,c9,16),B.ao,A.c("#"+B.d.bq(B.d.eh(B.j.il(c5.T(),16),8,"0"),2).toUpperCase(),c9,c9,c9,c9,c9,B.c9,c9,c9,c9)],s),B.k,B.f,B.C,0,c9,c9),B.m,c9,c9,new A.v(c2,c9,c4,c3,c9,c9,B.p),c9,c9,c9,c9,B.cy,c9,c9,c9),B.G,!1,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,new C.cCa(c8,d8),c9,c9,c9,c9,c9,c9,!1,B.ch))
 c1=A.bO(A.r(c1,B.k,B.f,B.i,0,c9,c9),c9,B.G,c9,c9,c9,c9,B.ai)
 c2=A.c("Receipt Typography & Font",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9)
 c3=B.ajs.gf0()
-i=A.bW(new A.Q(B.eF,A.y(A.a([b3,B.f8,b6,B.Q,b4,B.M,d6,b7,new A.eQ(B.cW,c9,c9,c0,c9),B.Q,b8,B.M,c1,B.Q,c2,B.M,A.bL(B.R,c3.f1(c3,new C.cCa(c8),y.Q).dE(0),B.aX,B.R,8,8)],s),B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(i,1,B.V,-1)))
+i=A.bW(new A.Q(B.eF,A.y(A.a([b3,B.f8,b6,B.Q,b4,B.M,d6,b7,new A.eQ(B.cW,c9,c9,c0,c9),B.Q,b8,B.M,c1,B.Q,c2,B.M,A.bL(B.R,c3.f1(c3,new C.cCb(c8),y.Q).dE(0),B.aX,B.R,8,8)],s),B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(i,1,B.V,-1)))
 v=A.i(16)
 if(j){d6=t.C
 if(d6==null)d6=t.k3}else d6=k
@@ -1218,7 +1218,7 @@ b4=A.c("Official Stamp & Watermark",c9,c9,c9,c9,c9,a2?c9:a1.b1(B.w),c9,c9,c9)
 if(a8)b6=c9
 else{b6=t.ry
 if(b6==null){b6=t.C
-if(b6==null)b6=t.k3}b6=a5.bo(b6)}b6=A.r(A.a([A.r(A.a([b3,B.a4,A.H(A.y(A.a([b4,A.c("Anti-counterfeiting security and authentication",c9,c9,B.U,c9,c9,b6,c9,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.k,B.f,B.i,0,c9,c9),A.DC(c9,c9,c9,c9,!1,B.G,c9,c9,c9,c9,c9,c9,new C.cCb(c8),c9,c9,c9,c9,c9,c9,c9,c9,c8.at)],s),B.k,B.az,B.i,0,c9,c9)
+if(b6==null)b6=t.k3}b6=a5.bo(b6)}b6=A.r(A.a([A.r(A.a([b3,B.a4,A.H(A.y(A.a([b4,A.c("Anti-counterfeiting security and authentication",c9,c9,B.U,c9,c9,b6,c9,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.k,B.f,B.i,0,c9,c9),A.DC(c9,c9,c9,c9,!1,B.G,c9,c9,c9,c9,c9,c9,new C.cCc(c8),c9,c9,c9,c9,c9,c9,c9,c9,c8.at)],s),B.k,B.az,B.i,0,c9,c9)
 b3=c8.k2?c9:c8.gaF1()
 b4=A.i(10)
 b7=c8.as
@@ -1241,7 +1241,7 @@ b4=b4?B.k1:D.b0D
 c0=c8.as
 b4=A.a([A.bY(b4,A.c(c0!=null&&c0.length!==0?"Change Stamp":"Upload Official Stamp",c9,c9,c9,c9,c9,c9,c9,c9,c9),b8,c9)],s)
 b8=c8.as
-if(b8!=null&&b8.length!==0)B.h.B(b4,A.a([B.aF,A.bL(B.R,A.a([A.dY(E.N9,D.atj,c8.k2?c9:new C.cCc(c8,d8),c9),A.dY(B.a_M,D.dis,new C.cCd(c8),c9)],s),B.aX,B.R,4,8)],s))
+if(b8!=null&&b8.length!==0)B.h.B(b4,A.a([B.aF,A.bL(B.R,A.a([A.dY(E.N9,D.atj,c8.k2?c9:new C.cCd(c8,d8),c9),A.dY(B.a_M,D.dit,new C.cCe(c8),c9)],s),B.aX,B.R,4,8)],s))
 b4.push(B.aN)
 b8=c8.as
 b4.push(A.c(b8!=null&&b8.length!==0?"Stamp will appear rotated "+B.l.M(c8.ax)+"\xb0 overlapping signature":"Upload library seal or stamp image to authenticate receipts",c9,c9,c9,c9,c9,B.kF,c9,c9,c9))
@@ -1249,21 +1249,21 @@ b3=A.a([b6,B.ab,A.r(A.a([b3,B.dE,A.H(A.y(b4,B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.x,
 if(c8.at){b4=g?b7:h
 b6=A.i(6)
 b8=B.l.M(c8.ax)
-b4=A.r(A.a([D.d0N,B.cl,A.t(c9,A.c(""+b8+"\xb0",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b4,c9,c9,b6,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
+b4=A.r(A.a([D.d0O,B.cl,A.t(c9,A.c(""+b8+"\xb0",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b4,c9,c9,b6,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
 b6=B.l.a5(c8.ax,-45,45)
-b6=A.aFn(90,""+B.l.M(c8.ax)+"\xb0",45,-45,new C.cCe(c8),b6)
-b8=A.a([D.d4x,B.av],s)
+b6=A.aFn(90,""+B.l.M(c8.ax)+"\xb0",45,-45,new C.cCf(c8),b6)
+b8=A.a([D.d4y,B.av],s)
 for(c6=0;c6<4;++c6){c7=D.c_6[c6]
-b8.push(new A.Q(B.mz,A.eY(c9,c9,c9,A.c(c7.b,c9,c9,c9,c9,c9,B.c3,c9,c9,c9),c9,c9,new C.cBU(c8,c7),c9,Math.abs(c8.ax-c7.a)<1,c9,c9,B.ac),c9))}b8=A.bO(A.r(b8,B.k,B.f,B.i,0,c9,c9),c9,B.G,c9,c9,c9,c9,B.ai)
+b8.push(new A.Q(B.mz,A.eY(c9,c9,c9,A.c(c7.b,c9,c9,c9,c9,c9,B.c3,c9,c9,c9),c9,c9,new C.cBV(c8,c7),c9,Math.abs(c8.ax-c7.a)<1,c9,c9,B.ac),c9))}b8=A.bO(A.r(b8,B.k,B.f,B.i,0,c9,c9),c9,B.G,c9,c9,c9,c9,B.ai)
 c0=g?b7:h
 c1=A.i(6)
 c2=B.l.M(c8.ay*100)
-c0=A.r(A.a([D.dnc,B.cl,A.t(c9,A.c(""+c2+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(c0,c9,c9,c1,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
+c0=A.r(A.a([D.dnd,B.cl,A.t(c9,A.c(""+c2+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(c0,c9,c9,c1,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
 c1=B.l.a5(c8.ay,0.6,1.6)
-B.h.B(b3,A.a([B.ab,b4,b6,b8,B.ag,c0,A.aFn(10,""+B.l.M(c8.ay*100)+"%",1.6,0.6,new C.cBV(c8),c1)],s))}b3.push(D.aIs)
-b3.push(A.r(A.a([A.r(A.a([A.X(B.a__,b7,c9,c9,c9,18),B.D,D.d5u],s),B.k,B.f,B.i,0,c9,c9),A.DC(c9,c9,c9,c9,!1,B.G,c9,c9,c9,c9,c9,c9,new C.cBW(c8),c9,c9,c9,c9,c9,c9,c9,c9,c8.CW)],s),B.k,B.az,B.i,0,c9,c9))
+B.h.B(b3,A.a([B.ab,b4,b6,b8,B.ag,c0,A.aFn(10,""+B.l.M(c8.ay*100)+"%",1.6,0.6,new C.cBW(c8),c1)],s))}b3.push(D.aIs)
+b3.push(A.r(A.a([A.r(A.a([A.X(B.a__,b7,c9,c9,c9,18),B.D,D.d5v],s),B.k,B.f,B.i,0,c9,c9),A.DC(c9,c9,c9,c9,!1,B.G,c9,c9,c9,c9,c9,c9,new C.cBX(c8),c9,c9,c9,c9,c9,c9,c9,c9,c8.CW)],s),B.k,B.az,B.i,0,c9,c9))
 b3.push(B.aF)
-b3.push(D.dcc)
+b3.push(D.dcd)
 if(c8.CW){b4=c8.k3?c9:c8.gaF2()
 b6=A.i(10)
 b8=x.length!==0
@@ -1283,9 +1283,9 @@ if(c1!=null&&c1.length!==0)c1="Change Watermark Logo"
 else c1=d7.length!==0?"Upload Custom Logo":"Upload Watermark Logo"
 c0=A.a([A.bY(b6,A.c(c1,c9,c9,c9,c9,c9,c9,c9,c9,c9),c0,c9)],s)
 if(b8){b6=A.a([],s)
-if(B.d.aP(x,"data:"))b6.push(A.dY(E.N9,D.atj,c8.k3?c9:new C.cBX(c8,x,d8),c9))
+if(B.d.aP(x,"data:"))b6.push(A.dY(E.N9,D.atj,c8.k3?c9:new C.cBY(c8,x,d8),c9))
 b8=c8.ch
-if(b8!=null&&b8.length!==0)b6.push(A.dY(D.aUD,D.d8l,new C.cBY(c8),c9))
+if(b8!=null&&b8.length!==0)b6.push(A.dY(D.aUD,D.d8m,new C.cBZ(c8),c9))
 B.h.B(c0,A.a([B.aF,A.bL(B.R,b6,B.aX,B.R,4,8)],s))}c0.push(B.aN)
 b6=c8.ch
 b8=b6!=null
@@ -1299,15 +1299,15 @@ c0=A.r(A.a([b4,B.dE,A.H(A.y(c0,B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.x,B.f,B.i,0,c9,
 b4=g?b7:h
 b6=A.i(6)
 b8=B.l.M(c8.cx*100)
-b4=A.r(A.a([D.d81,B.cl,A.t(c9,A.c(""+b8+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b4,c9,c9,b6,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
+b4=A.r(A.a([D.d82,B.cl,A.t(c9,A.c(""+b8+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b4,c9,c9,b6,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
 b6=B.l.a5(c8.cx,0.02,0.3)
-b6=A.aFn(28,""+B.l.M(c8.cx*100)+"%",0.3,0.02,new C.cBZ(c8),b6)
+b6=A.aFn(28,""+B.l.M(c8.cx*100)+"%",0.3,0.02,new C.cC_(c8),b6)
 b8=g?b7:h
 c1=A.i(6)
 c2=B.l.M(c8.cy*100)
-b8=A.r(A.a([D.dl7,B.cl,A.t(c9,A.c(""+c2+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b8,c9,c9,c1,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
+b8=A.r(A.a([D.dl8,B.cl,A.t(c9,A.c(""+c2+"%",c9,c9,c9,c9,c9,A.z(c9,c9,a0?t.c:d,c9,c9,c9,c9,c9,c9,c9,c9,12,c9,c9,B.w,c9,c9,!0,c9,c9,c9,c9,c9,c9,c9,c9),c9,c9,c9),B.m,c9,c9,new A.v(b8,c9,c9,c1,c9,c9,B.p),c9,c9,c9,c9,B.fM,c9,c9,c9)],s),B.k,B.f,B.i,0,c9,c9)
 c1=B.l.a5(c8.cy,0.4,1)
-B.h.B(b3,A.a([B.ab,c0,B.ab,b4,b6,D.cyW,b8,A.aFn(12,""+B.l.M(c8.cy*100)+"%",1,0.4,new C.cC_(c8),c1)],s))}d6=A.bW(new A.Q(B.eF,A.y(b3,B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(d6,1,B.V,-1)))
+B.h.B(b3,A.a([B.ab,c0,B.ab,b4,b6,D.cyW,b8,A.aFn(12,""+B.l.M(c8.cy*100)+"%",1,0.4,new C.cC0(c8),c1)],s))}d6=A.bW(new A.Q(B.eF,A.y(b3,B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(d6,1,B.V,-1)))
 v=A.i(16)
 if(j){k=t.C
 if(k==null)k=t.k3}k=k.k(0.6)
@@ -1320,18 +1320,18 @@ else{g=t.ry
 if(g==null){g=t.C
 if(g==null)g=t.k3}g=a5.bo(g)}g=A.r(A.a([j,B.a4,A.H(A.y(A.a([h,A.c("Display toggles, student code of conduct and footer",c9,c9,B.U,c9,c9,g,c9,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),1,c9)],s),B.k,B.f,B.i,0,c9,c9)
 h=u.h(0,d1)
-j=A.f9(B.a9,!0,new C.cC0(c8),c9,D.d9V,D.d6f,h!==!1)
+j=A.f9(B.a9,!0,new C.cC1(c8),c9,D.d9W,D.d6g,h!==!1)
 h=u.h(0,"Terms")
-h=A.f9(B.a9,!0,new C.cC1(c8),c9,D.db3,D.d2W,h!==!1)
+h=A.f9(B.a9,!0,new C.cC2(c8),c9,D.db4,D.d2X,h!==!1)
 d=u.h(0,d2)
-d=A.f9(B.a9,!0,new C.cC2(c8),c9,D.dez,D.dm1,d!==!1)
+d=A.f9(B.a9,!0,new C.cC3(c8),c9,D.deA,D.dm2,d!==!1)
 a0=u.h(0,"Logo")
-a0=A.f9(B.a9,!0,new C.cC4(c8),c9,D.d1H,D.d64,a0!==!1)
+a0=A.f9(B.a9,!0,new C.cC5(c8),c9,D.d1I,D.d65,a0!==!1)
 u=u.h(0,"Contact")
-u=A.f9(B.a9,!0,new C.cC5(c8),c9,D.dmZ,D.d0M,u!==!1)
+u=A.f9(B.a9,!0,new C.cC6(c8),c9,D.dn_,D.d0N,u!==!1)
 a1=A.c("Custom Terms & Policies (Optional)",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9)
-a2=A.bF(c9,B.af,!1,c9,!0,B.y,c9,A.bH(),c8.y,c9,c9,c9,c9,c9,2,D.b7N,B.G,!0,c9,!0,c9,!1,c9,B.as,c9,c9,c9,c9,c9,c9,c9,c9,4,c9,c9,!1,"\u2022",c9,new C.cC6(c8),c9,c9,c9,!1,c9,c9,!1,c9,!0,c9,B.aa,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,B.N,c9,B.P,c9,c9,c9,c9)
-v=A.bW(new A.Q(B.eF,A.y(A.a([g,B.ab,j,h,d,a0,u,B.eD,a1,B.aF,D.dk3,B.M,a2,B.Q,A.c("Receipt Footer Note",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9),B.M,A.c1(c9,!1,c9,a6,D.b8y,c9,!1,c9,c9,c9,c9,c9,c9,2,c9,!1,new C.cC7(c8),c9,c9,c9,!1,c9,c9,B.N,c9,B.P,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(k,1,B.V,-1)))
+a2=A.bF(c9,B.af,!1,c9,!0,B.y,c9,A.bH(),c8.y,c9,c9,c9,c9,c9,2,D.b7N,B.G,!0,c9,!0,c9,!1,c9,B.as,c9,c9,c9,c9,c9,c9,c9,c9,4,c9,c9,!1,"\u2022",c9,new C.cC7(c8),c9,c9,c9,!1,c9,c9,!1,c9,!0,c9,B.aa,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,c9,!0,B.N,c9,B.P,c9,c9,c9,c9)
+v=A.bW(new A.Q(B.eF,A.y(A.a([g,B.ab,j,h,d,a0,u,B.eD,a1,B.aF,D.dk4,B.M,a2,B.Q,A.c("Receipt Footer Note",c9,c9,c9,c9,c9,b9?c9:e.b1(B.w),c9,c9,c9),B.M,A.c1(c9,!1,c9,a6,D.b8y,c9,!1,c9,c9,c9,c9,c9,c9,2,c9,!1,new C.cC8(c8),c9,c9,c9,!1,c9,c9,B.N,c9,B.P,c9,c9)],s),B.x,c9,B.f,B.i,0,B.o),c9),c9,c9,0,c9,c9,new A.ar(v,new A.aK(k,1,B.V,-1)))
 u=(f?t.k2:a3).k(0.35)
 t=A.i(12)
 b7=A.X(B.dv,b7,c9,c9,c9,20)
@@ -1354,7 +1354,7 @@ Kg(d,e){return this.a1b(d,null,e,null,null)},
 byB(d,e,f){return this.a1b(null,d,e,null,f)},
 aFi(d,e,f){var x=null,w=A.eZ(d,x,x)
 if(w==null)return A.bk(x,f,f)
-return A.mF(B.a2,x,x,new C.cBi(f),B.dL,e,x,f,w,x,x,!1,B.dM,f)},
+return A.mF(B.a2,x,x,new C.cBj(f),B.dL,e,x,f,w,x,x,!1,B.dM,f)},
 aFh(d,e){return this.aFi(d,B.k7,e)},
 YX(d,e){var x,w=null,v=this.c
 v.toString
@@ -1486,16 +1486,16 @@ $1(d){var x=this.a.x
 x===$&&A.b()
 return A.e6(x,y.i)},
 $S:1896}
-C.dlb.prototype={
+C.dlc.prototype={
 $1(d){return C.lf(d.b,J.o(this.a,d.a))},
 $S:174}
-C.cAZ.prototype={
-$0(){return this.a.fy=!1},
-$S:0}
 C.cB_.prototype={
 $0(){return this.a.fy=!1},
 $S:0}
-C.cAY.prototype={
+C.cB0.prototype={
+$0(){return this.a.fy=!1},
+$S:0}
+C.cAZ.prototype={
 $0(){var x,w,v,u,t,s,r,q=null,p=this.a,o=this.b,n=A.E(o.h(0,"prefix"))
 if(n==null)n="REC"
 p.x.sai(n)
@@ -1534,95 +1534,95 @@ p.dx=v==="compact"?"classic":v
 u=A.E(o.h(0,"pageSize"))
 if(u==null)u="a4"
 p.dy=u.toLowerCase()==="a5"?"a4":u
-p.fr=A.dyb(A.E(o.h(0,"fontFamily")))
+p.fr=A.dyc(A.E(o.h(0,"fontFamily")))
 x=A.E(o.h(0,"primaryColor"))
 if(x!=null&&x.length!==0)try{w=A.d2("FF"+x,q,16)
 p.fx=A.bu(B.l.a6(w,24)&255,B.l.a6(w,16)&255,B.l.a6(w,8)&255,w&255)}catch(t){}for(n=p.w,s=new A.e3(n,n.r,n.e,A.D(n).i("e3<1>"));s.F();){r=s.d
 if(o.aq(r))n.j(0,r,A.io(o.h(0,r)))}p.Q=!1},
 $S:0}
-C.cB4.prototype={
-$1(d){var x=null,w=A.a([A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.aXR,x,x,x,x,new C.cB1(d),!1,x,x,x,x,x,x,x,x,D.dcC,x,x,x),A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.b5U,x,x,x,x,new C.cB2(d),!1,x,x,x,x,x,x,x,x,B.H3,x,x,x)],y.p),v=this.a,u=v.as
-if(u!=null&&u.length!==0)w.push(A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.aYl,x,x,x,x,new C.cB3(v,d),!1,x,x,x,x,x,x,x,x,D.dkN,x,x,x))
+C.cB5.prototype={
+$1(d){var x=null,w=A.a([A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.aXR,x,x,x,x,new C.cB2(d),!1,x,x,x,x,x,x,x,x,D.dcD,x,x,x),A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.b5U,x,x,x,x,new C.cB3(d),!1,x,x,x,x,x,x,x,x,B.H3,x,x,x)],y.p),v=this.a,u=v.as
+if(u!=null&&u.length!==0)w.push(A.c2(!1,x,x,x,!0,x,x,x,!0,x,x,D.aYl,x,x,x,x,new C.cB4(v,d),!1,x,x,x,x,x,x,x,x,D.dkO,x,x,x))
 return A.ef(!0,A.bL(B.R,w,B.aX,B.R,0,0),!0,!1,B.a9,!0,!0)},
 $S:40}
-C.cB1.prototype={
+C.cB2.prototype={
 $0(){A.a4(this.a,!1).P(B.jf)
 return null},
 $S:0}
-C.cB2.prototype={
+C.cB3.prototype={
 $0(){A.a4(this.a,!1).P(B.jR)
 return null},
 $S:0}
-C.cB3.prototype={
+C.cB4.prototype={
 $0(){A.a4(this.b,!1).P(null)
 var x=this.a
-x.t(new C.cB0(x))},
+x.t(new C.cB1(x))},
 $S:0}
-C.cB0.prototype={
+C.cB1.prototype={
 $0(){return this.a.as=null},
 $S:0}
-C.cB5.prototype={
+C.cB6.prototype={
 $0(){return this.a.k2=!0},
 $S:0}
-C.cB6.prototype={
+C.cB7.prototype={
 $0(){var x=this.a
 x.as=this.b
 x.at=!0},
 $S:0}
-C.cB7.prototype={
+C.cB8.prototype={
 $0(){return this.a.k2=!1},
 $S:0}
-C.cBd.prototype={
-$1(d){var x,w=null,v=A.a([A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.CB,w,w,w,w,new C.cB9(d),!1,w,w,w,w,w,w,w,w,B.RG,w,w,w),A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.xZ,w,w,w,w,new C.cBa(d),!1,w,w,w,w,w,w,w,w,D.d_V,w,w,w)],y.p),u=this.b
-if(u!=null&&u.length!==0)v.push(A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,D.b5y,w,w,w,w,new C.cBb(d),!1,w,w,w,w,w,D.dfg,w,w,D.d28,w,w,w))
+C.cBe.prototype={
+$1(d){var x,w=null,v=A.a([A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.CB,w,w,w,w,new C.cBa(d),!1,w,w,w,w,w,w,w,w,B.RG,w,w,w),A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.xZ,w,w,w,w,new C.cBb(d),!1,w,w,w,w,w,w,w,w,D.d_W,w,w,w)],y.p),u=this.b
+if(u!=null&&u.length!==0)v.push(A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,D.b5y,w,w,w,w,new C.cBc(d),!1,w,w,w,w,w,D.dfh,w,w,D.d29,w,w,w))
 u=this.a
 x=u.ch
-if(x!=null&&x.length!==0)v.push(A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.pl,w,w,w,w,new C.cBc(u,d),!1,w,w,w,w,w,w,w,w,D.d4D,w,w,w))
+if(x!=null&&x.length!==0)v.push(A.c2(!1,w,w,w,!0,w,w,w,!0,w,w,B.pl,w,w,w,w,new C.cBd(u,d),!1,w,w,w,w,w,w,w,w,D.d4E,w,w,w))
 return A.ef(!0,A.bL(B.R,v,B.aX,B.R,0,0),!0,!1,B.a9,!0,!0)},
 $S:40}
-C.cB9.prototype={
+C.cBa.prototype={
 $0(){A.a4(this.a,!1).P("gallery")
 return null},
 $S:0}
-C.cBa.prototype={
+C.cBb.prototype={
 $0(){A.a4(this.a,!1).P("camera")
 return null},
 $S:0}
-C.cBb.prototype={
+C.cBc.prototype={
 $0(){A.a4(this.a,!1).P("use_library_logo")
 return null},
 $S:0}
-C.cBc.prototype={
+C.cBd.prototype={
 $0(){A.a4(this.b,!1).P(null)
 var x=this.a
-x.t(new C.cB8(x))},
+x.t(new C.cB9(x))},
 $S:0}
-C.cB8.prototype={
+C.cB9.prototype={
 $0(){return this.a.ch=null},
 $S:0}
-C.cBe.prototype={
+C.cBf.prototype={
 $0(){var x=this.b
 x.ch=this.a.a
 x.CW=!0},
 $S:0}
-C.cBf.prototype={
+C.cBg.prototype={
 $0(){return this.a.k3=!0},
 $S:0}
-C.cBg.prototype={
+C.cBh.prototype={
 $0(){var x=this.a
 x.ch=this.b
 x.CW=!0},
 $S:0}
-C.cBh.prototype={
+C.cBi.prototype={
 $0(){return this.a.k3=!1},
 $S:0}
-C.cBk.prototype={
+C.cBl.prototype={
 $0(){return this.a.go=!0},
 $S:0}
-C.cBl.prototype={
+C.cBm.prototype={
 $0(){return this.a.go=!1},
 $S:0}
-C.cBj.prototype={
+C.cBk.prototype={
 $1(d){return this.aVI(d)},
 aVI(d){var x=0,w=A.n(y.F),v,u=this
 var $async$$1=A.j(function(e,f){if(e===1)return A.k(f,w)
@@ -1632,33 +1632,33 @@ break
 case 1:return A.l(v,w)}})
 return A.m($async$$1,w)},
 $S:240}
-C.cBR.prototype={
+C.cBS.prototype={
 $2(d,e){var x=e.gA(),w=this.a
 if(!w.fy&&!w.go&&!w.Q&&x!=null)w.avO(x)},
 $S:1897}
-C.cBS.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBJ(x))},
-$S:7}
-C.cBJ.prototype={
-$0(){return this.a.Q=!0},
-$S:0}
 C.cBT.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBI(x,d))},
+return x.t(new C.cBK(x))},
+$S:7}
+C.cBK.prototype={
+$0(){return this.a.Q=!0},
+$S:0}
+C.cBU.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBJ(x,d))},
 $S:2}
-C.cBI.prototype={
+C.cBJ.prototype={
 $0(){var x=this.a
 x.k1=this.b
 x.Q=!0},
 $S:0}
-C.cC3.prototype={
+C.cC4.prototype={
 $0(){var x=0,w=A.n(y.H),v=1,u=[],t=[],s=this,r,q,p,o,n,m,l,k,j
 var $async$$0=A.j(function(d,e){if(d===1){u.push(e)
 x=v}for(;;)switch(x){case 0:m=s.a
 l=m.gO().E($.aA(),y.T)
 k=l==null?A.dg():l
-m.t(new C.cBG(m))
+m.t(new C.cBH(m))
 v=3
 p=$.f
 o=(p==null?$.f=$.K():p).D("[DEFAULT]")
@@ -1682,226 +1682,226 @@ x=4
 break
 case 2:t=[1]
 case 4:v=1
-if(m.c!=null)m.t(new C.cBH(m))
+if(m.c!=null)m.t(new C.cBI(m))
 x=t.pop()
 break
 case 5:return A.l(null,w)
 case 1:return A.k(u.at(-1),w)}})
 return A.m($async$$0,w)},
 $S:1}
-C.cBG.prototype={
+C.cBH.prototype={
 $0(){return this.a.id=!0},
 $S:0}
-C.cBH.prototype={
+C.cBI.prototype={
 $0(){return this.a.id=!1},
 $S:0}
-C.cC8.prototype={
+C.cC9.prototype={
 $1(d){var x=null,w=this.a,v=A.a1(w.fx.q(0,d)?B.B:B.an,3),u=w.fx.q(0,d)?A.a([new A.b5(1,B.ah,d.k(0.5),B.a0,8)],y.V):x,t=w.fx.q(0,d)?D.aX0:x
-return A.fi(x,A.k1(t,x,B.bm,new A.v(d,x,v,x,u,x,B.at),B.jE,x,36,D.aKW,x,36),B.G,!1,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,new C.cBF(w,d),x,x,x,x,x,x,!1,B.ch)},
+return A.fi(x,A.k2(t,x,B.bm,new A.v(d,x,v,x,u,x,B.at),B.jE,x,36,D.aKW,x,36),B.G,!1,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,new C.cBG(w,d),x,x,x,x,x,x,!1,B.ch)},
 $S:1898}
-C.cBF.prototype={
+C.cBG.prototype={
 $0(){var x=this.a
-return x.t(new C.cBn(x,this.b))},
+return x.t(new C.cBo(x,this.b))},
 $S:0}
-C.cBn.prototype={
+C.cBo.prototype={
 $0(){var x=this.a
 x.fx=this.b
 x.Q=!0},
 $S:0}
-C.cC9.prototype={
+C.cCa.prototype={
 $0(){var x=0,w=A.n(y.H),v=this,u,t
 var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:u=v.a
 x=2
 return A.d(A.b3D(v.b,u.fx,"Pick Custom Receipt Accent Color"),$async$$0)
 case 2:t=e
-if(t!=null&&u.c!=null)u.t(new C.cBE(u,t))
+if(t!=null&&u.c!=null)u.t(new C.cBF(u,t))
 return A.l(null,w)}})
 return A.m($async$$0,w)},
 $S:1}
-C.cBE.prototype={
+C.cBF.prototype={
 $0(){var x=this.a
 x.fx=this.b
 x.Q=!0},
 $S:0}
-C.cCa.prototype={
+C.cCb.prototype={
 $1(d){var x=null,w=this.a,v=d.a,u=w.fr===v
-return A.eY(x,x,x,A.c(d.b,x,x,x,x,x,w.byB(v,12,u?B.w:B.aZ),x,x,x),x,x,new C.cBD(w,d),x,u,x,x,x)},
+return A.eY(x,x,x,A.c(d.b,x,x,x,x,x,w.byB(v,12,u?B.w:B.aZ),x,x,x),x,x,new C.cBE(w,d),x,u,x,x,x)},
 $S:1899}
-C.cBD.prototype={
+C.cBE.prototype={
 $1(d){var x=this.a
-x.t(new C.cBm(x,this.b))},
+x.t(new C.cBn(x,this.b))},
 $S:2}
-C.cBm.prototype={
+C.cBn.prototype={
 $0(){var x=this.a
 x.fr=this.b.a
 x.Q=!0},
 $S:0}
-C.cCb.prototype={
+C.cCc.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBC(x,d))},
+return x.t(new C.cBD(x,d))},
 $S:2}
-C.cBC.prototype={
+C.cBD.prototype={
 $0(){return this.a.at=this.b},
 $S:0}
-C.cCc.prototype={
+C.cCd.prototype={
 $0(){var x=0,w=A.n(y.H),v=[],u=this,t,s,r,q,p
 var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:p=u.a
-p.t(new C.cBy(p))
+p.t(new C.cBz(p))
 try{r=p.as
 r.toString
-t=A.dxh(r,225)
-p.t(new C.cBz(p,t))
+t=A.dxi(r,225)
+p.t(new C.cBA(p,t))
 if(p.c!=null)u.b.K(y.q).f.a1(D.cNs)}catch(o){s=A.ad(o)
-if(p.c!=null)u.b.K(y.q).f.a1(A.aR(null,null,null,null,null,B.y,null,A.c("Could not remove background: "+A.q(s),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}finally{if(p.c!=null)p.t(new C.cBA(p))}return A.l(null,w)}})
+if(p.c!=null)u.b.K(y.q).f.a1(A.aR(null,null,null,null,null,B.y,null,A.c("Could not remove background: "+A.q(s),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}finally{if(p.c!=null)p.t(new C.cBB(p))}return A.l(null,w)}})
 return A.m($async$$0,w)},
 $S:1}
-C.cBy.prototype={
+C.cBz.prototype={
 $0(){return this.a.k2=!0},
 $S:0}
-C.cBz.prototype={
+C.cBA.prototype={
 $0(){return this.a.as=this.b},
 $S:0}
-C.cBA.prototype={
+C.cBB.prototype={
 $0(){return this.a.k2=!1},
 $S:0}
-C.cCd.prototype={
+C.cCe.prototype={
 $0(){var x=this.a
-return x.t(new C.cBx(x))},
+return x.t(new C.cBy(x))},
 $S:0}
-C.cBx.prototype={
+C.cBy.prototype={
 $0(){return this.a.as=null},
 $S:0}
-C.cCe.prototype={
+C.cCf.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBw(x,d))},
+return x.t(new C.cBx(x,d))},
 $S:72}
-C.cBw.prototype={
+C.cBx.prototype={
 $0(){return this.a.ax=A.yx(B.l.N(this.b,1))},
-$S:0}
-C.cBU.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBv(x,this.b))},
-$S:2}
-C.cBv.prototype={
-$0(){return this.a.ax=this.b.a},
 $S:0}
 C.cBV.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBu(x,d))},
-$S:72}
-C.cBu.prototype={
-$0(){return this.a.ay=A.yx(B.l.N(this.b,2))},
+return x.t(new C.cBw(x,this.b))},
+$S:2}
+C.cBw.prototype={
+$0(){return this.a.ax=this.b.a},
 $S:0}
 C.cBW.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBt(x,d))},
-$S:2}
-C.cBt.prototype={
-$0(){return this.a.CW=this.b},
+return x.t(new C.cBv(x,d))},
+$S:72}
+C.cBv.prototype={
+$0(){return this.a.ay=A.yx(B.l.N(this.b,2))},
 $S:0}
 C.cBX.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBu(x,d))},
+$S:2}
+C.cBu.prototype={
+$0(){return this.a.CW=this.b},
+$S:0}
+C.cBY.prototype={
 $0(){var x=0,w=A.n(y.H),v=[],u=this,t,s,r,q
 var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:q=u.a
-q.t(new C.cBQ(q))
-try{t=A.dxh(u.b,225)
-q.t(new C.cBr(q,t))
+q.t(new C.cBR(q))
+try{t=A.dxi(u.b,225)
+q.t(new C.cBs(q,t))
 if(q.c!=null)u.c.K(y.q).f.a1(D.cPp)}catch(p){s=A.ad(p)
-if(q.c!=null)u.c.K(y.q).f.a1(A.aR(null,null,null,null,null,B.y,null,A.c("Could not remove background: "+A.q(s),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}finally{if(q.c!=null)q.t(new C.cBs(q))}return A.l(null,w)}})
+if(q.c!=null)u.c.K(y.q).f.a1(A.aR(null,null,null,null,null,B.y,null,A.c("Could not remove background: "+A.q(s),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}finally{if(q.c!=null)q.t(new C.cBt(q))}return A.l(null,w)}})
 return A.m($async$$0,w)},
 $S:1}
-C.cBQ.prototype={
+C.cBR.prototype={
 $0(){return this.a.k3=!0},
 $S:0}
-C.cBr.prototype={
+C.cBs.prototype={
 $0(){return this.a.ch=this.b},
 $S:0}
-C.cBs.prototype={
+C.cBt.prototype={
 $0(){return this.a.k3=!1},
 $S:0}
-C.cBY.prototype={
+C.cBZ.prototype={
 $0(){var x=this.a
-return x.t(new C.cBP(x))},
+return x.t(new C.cBQ(x))},
 $S:0}
-C.cBP.prototype={
+C.cBQ.prototype={
 $0(){return this.a.ch=null},
 $S:0}
-C.cBZ.prototype={
+C.cC_.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBP(x,d))},
+$S:72}
+C.cBP.prototype={
+$0(){return this.a.cx=A.yx(B.l.N(this.b,2))},
+$S:0}
+C.cC0.prototype={
 $1(d){var x=this.a
 return x.t(new C.cBO(x,d))},
 $S:72}
 C.cBO.prototype={
-$0(){return this.a.cx=A.yx(B.l.N(this.b,2))},
-$S:0}
-C.cC_.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBN(x,d))},
-$S:72}
-C.cBN.prototype={
 $0(){return this.a.cy=A.yx(B.l.N(this.b,2))},
 $S:0}
-C.cC0.prototype={
+C.cC1.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBN(x,d))},
+$S:2}
+C.cBN.prototype={
+$0(){var x=this.b
+this.a.w.j(0,"Seat Number",x)
+return x},
+$S:0}
+C.cC2.prototype={
 $1(d){var x=this.a
 return x.t(new C.cBM(x,d))},
 $S:2}
 C.cBM.prototype={
 $0(){var x=this.b
-this.a.w.j(0,"Seat Number",x)
+this.a.w.j(0,"Terms",x)
 return x},
 $S:0}
-C.cC1.prototype={
+C.cC3.prototype={
 $1(d){var x=this.a
 return x.t(new C.cBL(x,d))},
 $S:2}
 C.cBL.prototype={
 $0(){var x=this.b
-this.a.w.j(0,"Terms",x)
-return x},
-$S:0}
-C.cC2.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBK(x,d))},
-$S:2}
-C.cBK.prototype={
-$0(){var x=this.b
 this.a.w.j(0,"Signature",x)
-return x},
-$S:0}
-C.cC4.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBB(x,d))},
-$S:2}
-C.cBB.prototype={
-$0(){var x=this.b
-this.a.w.j(0,"Logo",x)
 return x},
 $S:0}
 C.cC5.prototype={
 $1(d){var x=this.a
-return x.t(new C.cBq(x,d))},
+return x.t(new C.cBC(x,d))},
 $S:2}
-C.cBq.prototype={
+C.cBC.prototype={
+$0(){var x=this.b
+this.a.w.j(0,"Logo",x)
+return x},
+$S:0}
+C.cC6.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBr(x,d))},
+$S:2}
+C.cBr.prototype={
 $0(){var x=this.b
 this.a.w.j(0,"Contact",x)
 return x},
 $S:0}
-C.cC6.prototype={
+C.cC7.prototype={
+$1(d){var x=this.a
+return x.t(new C.cBq(x))},
+$S:7}
+C.cBq.prototype={
+$0(){return this.a.Q=!0},
+$S:0}
+C.cC8.prototype={
 $1(d){var x=this.a
 return x.t(new C.cBp(x))},
 $S:7}
 C.cBp.prototype={
 $0(){return this.a.Q=!0},
 $S:0}
-C.cC7.prototype={
-$1(d){var x=this.a
-return x.t(new C.cBo(x))},
-$S:7}
-C.cBo.prototype={
-$0(){return this.a.Q=!0},
-$S:0}
-C.cBi.prototype={
+C.cBj.prototype={
 $3(d,e,f){var x=this.a
 return A.bk(null,x,x)},
 $S:1900};(function installTearOffs(){var x=a._static_1,w=a._instance_0u,v=a.installStaticTearOff
@@ -2027,23 +2027,23 @@ return C.hV(t,t,d,t,t,t,t,t,e,t,t,t,f,t,t,t,t,t,t)},function(d){var t=null
 return C.hV(t,t,t,t,t,t,t,d,t,t,t,t,t,t,t,t,t,t,t)}],1,0)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(C.Uv,A.avp)
 w(A.a0,[C.aac,C.aGq,C.Aw,C.Ny,C.Hj,C.Vi,C.a6K,C.Vn,C.a6Q,C.a6L,C.bfD])
-w(A.nM,[C.bLP,C.bLQ,C.bqz,C.bqA,C.bqC,C.dlb,C.cB4,C.cBd,C.cBj,C.cBS,C.cBT,C.cC8,C.cCa,C.cBD,C.cCb,C.cCe,C.cBU,C.cBV,C.cBW,C.cBZ,C.cC_,C.cC0,C.cC1,C.cC2,C.cC4,C.cC5,C.cC6,C.cC7,C.cBi])
+w(A.nM,[C.bLP,C.bLQ,C.bqz,C.bqA,C.bqC,C.dlc,C.cB5,C.cBe,C.cBk,C.cBT,C.cBU,C.cC9,C.cCb,C.cBE,C.cCc,C.cCf,C.cBV,C.cBW,C.cBX,C.cC_,C.cC0,C.cC1,C.cC2,C.cC3,C.cC5,C.cC6,C.cC7,C.cC8,C.cBj])
 x(C.aH8,C.aGq)
 x(C.a7U,A.avs)
 x(C.aAt,A.xO)
 x(C.bqy,A.aGr)
-w(A.ri,[C.bqB,C.cAZ,C.cB_,C.cAY,C.cB1,C.cB2,C.cB3,C.cB0,C.cB5,C.cB6,C.cB7,C.cB9,C.cBa,C.cBb,C.cBc,C.cB8,C.cBe,C.cBf,C.cBg,C.cBh,C.cBk,C.cBl,C.cBJ,C.cBI,C.cC3,C.cBG,C.cBH,C.cBF,C.cBn,C.cC9,C.cBE,C.cBm,C.cBC,C.cCc,C.cBy,C.cBz,C.cBA,C.cCd,C.cBx,C.cBw,C.cBv,C.cBu,C.cBt,C.cBX,C.cBQ,C.cBr,C.cBs,C.cBY,C.cBP,C.cBO,C.cBN,C.cBM,C.cBL,C.cBK,C.cBB,C.cBq,C.cBp,C.cBo])
+w(A.ri,[C.bqB,C.cB_,C.cB0,C.cAZ,C.cB2,C.cB3,C.cB4,C.cB1,C.cB6,C.cB7,C.cB8,C.cBa,C.cBb,C.cBc,C.cBd,C.cB9,C.cBf,C.cBg,C.cBh,C.cBi,C.cBl,C.cBm,C.cBK,C.cBJ,C.cC4,C.cBH,C.cBI,C.cBG,C.cBo,C.cCa,C.cBF,C.cBn,C.cBD,C.cCd,C.cBz,C.cBA,C.cBB,C.cCe,C.cBy,C.cBx,C.cBw,C.cBv,C.cBu,C.cBY,C.cBR,C.cBs,C.cBt,C.cBZ,C.cBQ,C.cBP,C.cBO,C.cBN,C.cBM,C.cBL,C.cBC,C.cBr,C.cBq,C.cBp])
 x(C.bqn,C.bqy)
 x(C.O0,A.nq)
 x(C.zB,A.E4)
-x(C.cxe,A.Yj)
+x(C.cxf,A.Yj)
 x(C.Ik,A.rk)
 x(C.ajA,A.q8)
-x(C.cBR,A.rj)})()
+x(C.cBS,A.rj)})()
 A.B1(b.typeUniverse,JSON.parse('{"aGq":{"at":["Aw"]},"aH8":{"at":["Aw"]},"aAt":{"xO":[]},"O0":{"nq":[]},"Ik":{"ak":[],"w":[]},"ajA":{"ap":["Ik"]}}'))
 var y=(function rtii(){var x=A.aC
 return{J:x("on"),P:x("cA<hE?>"),U:x("cA<ae<e,@>?>"),I:x("ig<a0?>"),Q:x("q5"),L:x("ck"),r:x("bX"),D:x("l2"),g:x("No"),Y:x("zB"),V:x("a7<b5>"),O:x("a7<U>"),R:x("a7<me>"),p:x("a7<w>"),j:x("T<@>"),W:x("T<a0?>"),f:x("ae<@,@>"),E:x("V<U,w>"),K:x("a0"),N:x("e"),h:x("Aw"),i:x("nq"),F:x("ek"),l:x("w"),M:x("bJ<nq>"),u:x("aS<nq>"),q:x("r0"),y:x("lA<@>"),v:x("a8"),z:x("@"),S:x("Vi?"),w:x("Hj?"),A:x("T<a0?>?"),n:x("ae<a0?,a0?>?"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.UA=new C.cxe()
+D.UA=new C.cxf()
 D.aZo=new A.A(B.xY,36,B.aO,null,null,null)
 D.aBX=new A.da(B.a2,null,null,D.aZo,null)
 D.b05=new A.A(B.ZB,36,B.aO,null,null,null)
@@ -2081,50 +2081,50 @@ D.cGc=new A.bh(12,"+12\xb0 (Right)")
 D.c_6=x([D.cGL,D.cGI,D.cGn,D.cGc],A.aC("a7<+(al,e)>"))
 D.chy=x([B.Rc,B.GM,B.GN,B.zu,B.Rd],A.aC("a7<DE>"))
 D.aN2=new A.ai(4,0,0,8)
-D.dbk=new A.h("Tip: Faint (6% - 10%) is recommended for clear reading of printed text without distraction.",null,B.kF,null,null,null,null,null,null,null,null)
-D.cyW=new A.Q(D.aN2,D.dbk,null)
+D.dbl=new A.h("Tip: Faint (6% - 10%) is recommended for clear reading of printed text without distraction.",null,B.kF,null,null,null,null,null,null,null,null)
+D.cyW=new A.Q(D.aN2,D.dbl,null)
 D.cMW=new A.cR(null,120,null,null)
-D.d3E=new A.h("\u2728 White paper background removed! Stamp is now a crisp transparent PNG.",null,null,null,null,null,null,null,null,null,null)
-D.cNs=new A.bK(D.d3E,B.W,null,null,null,null,null,null,null,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.dkn=new A.h("Receipt template settings saved!",null,null,null,null,null,null,null,null,null,null)
-D.cNU=new A.bK(D.dkn,B.W,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.djD=new A.h("\u2728 White paper background removed! Watermark is now a crisp transparent PNG.",null,null,null,null,null,null,null,null,null,null)
-D.cPp=new A.bK(D.djD,B.W,null,null,null,null,null,null,null,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.d_V=new A.h("Take Photo of Logo",null,null,null,null,null,null,null,null,null,null)
-D.d0M=new A.h("Show Helpline & Email",null,B.i6,null,null,null,null,null,null,null,null)
-D.d0N=new A.h("Stamp Rotation Angle",null,B.iw,null,null,null,null,null,null,null,null)
-D.d1H=new A.h("Renders transparent high-res logo alongside title",null,B.cT,null,null,null,null,null,null,null,null)
-D.d28=new A.h("Use Main Library Logo",null,null,null,null,null,null,null,null,null,null)
-D.d2W=new A.h("Show Terms & Conditions",null,B.i6,null,null,null,null,null,null,null,null)
-D.d4x=new A.h("Presets: ",null,B.q2,null,null,null,null,null,null,null,null)
-D.d4D=new A.h("Remove Custom Watermark",null,B.jr,null,null,null,null,null,null,null,null)
-D.d5u=new A.h("Background Watermark Logo",null,B.h6,null,null,null,null,null,null,null,null)
-D.d64=new A.h("Show Library Logo in Header",null,B.i6,null,null,null,null,null,null,null,null)
-D.d6f=new A.h("Show Allocated Seat & Hall",null,B.i6,null,null,null,null,null,null,null,null)
-D.d7_=new A.h("A4 Full Sheet",null,B.GX,null,null,null,null,null,null,null,null)
-D.d81=new A.h("Watermark Faintness / Opacity",null,B.iw,null,null,null,null,null,null,null,null)
-D.cT6=new A.S(!0,B.bw,null,null,null,null,12,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.d8l=new A.h("Revert to Main Logo",null,D.cT6,null,null,null,null,null,null,null,null)
-D.d9V=new A.h("Prints assigned seat number (e.g. Seat #2 (Main Hall))",null,B.cT,null,null,null,null,null,null,null,null)
-D.db3=new A.h("Includes non-refundable policy and silent decorum rules",null,B.cT,null,null,null,null,null,null,null,null)
-D.dcc=new A.h("Faintly prints your library logo in the center of every receipt to prevent forgery.",null,B.e9,null,null,null,null,null,null,null,null)
-D.dcC=new A.h("Take Photo of Stamp",null,null,null,null,null,null,null,null,null,null)
-D.dcJ=new A.h("Financial Year Series (Apr 1 \u2013 Mar 31)",null,B.i6,null,null,null,null,null,null,null,null)
-D.dez=new A.h("Includes authorized signature line below the official seal",null,B.cT,null,null,null,null,null,null,null,null)
-D.dfg=new A.h("Syncs watermark with library profile logo",null,null,null,null,null,null,null,null,null,null)
-D.dg6=new A.h("Full PDF",null,null,null,null,null,null,null,null,null,null)
+D.d3F=new A.h("\u2728 White paper background removed! Stamp is now a crisp transparent PNG.",null,null,null,null,null,null,null,null,null,null)
+D.cNs=new A.bK(D.d3F,B.W,null,null,null,null,null,null,null,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.dko=new A.h("Receipt template settings saved!",null,null,null,null,null,null,null,null,null,null)
+D.cNU=new A.bK(D.dko,B.W,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.djE=new A.h("\u2728 White paper background removed! Watermark is now a crisp transparent PNG.",null,null,null,null,null,null,null,null,null,null)
+D.cPp=new A.bK(D.djE,B.W,null,null,null,null,null,null,null,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.d_W=new A.h("Take Photo of Logo",null,null,null,null,null,null,null,null,null,null)
+D.d0N=new A.h("Show Helpline & Email",null,B.i6,null,null,null,null,null,null,null,null)
+D.d0O=new A.h("Stamp Rotation Angle",null,B.iw,null,null,null,null,null,null,null,null)
+D.d1I=new A.h("Renders transparent high-res logo alongside title",null,B.cT,null,null,null,null,null,null,null,null)
+D.d29=new A.h("Use Main Library Logo",null,null,null,null,null,null,null,null,null,null)
+D.d2X=new A.h("Show Terms & Conditions",null,B.i6,null,null,null,null,null,null,null,null)
+D.d4y=new A.h("Presets: ",null,B.q2,null,null,null,null,null,null,null,null)
+D.d4E=new A.h("Remove Custom Watermark",null,B.jr,null,null,null,null,null,null,null,null)
+D.d5v=new A.h("Background Watermark Logo",null,B.h6,null,null,null,null,null,null,null,null)
+D.d65=new A.h("Show Library Logo in Header",null,B.i6,null,null,null,null,null,null,null,null)
+D.d6g=new A.h("Show Allocated Seat & Hall",null,B.i6,null,null,null,null,null,null,null,null)
+D.d70=new A.h("A4 Full Sheet",null,B.GX,null,null,null,null,null,null,null,null)
+D.d82=new A.h("Watermark Faintness / Opacity",null,B.iw,null,null,null,null,null,null,null,null)
+D.cT7=new A.S(!0,B.bw,null,null,null,null,12,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.d8m=new A.h("Revert to Main Logo",null,D.cT7,null,null,null,null,null,null,null,null)
+D.d9W=new A.h("Prints assigned seat number (e.g. Seat #2 (Main Hall))",null,B.cT,null,null,null,null,null,null,null,null)
+D.db4=new A.h("Includes non-refundable policy and silent decorum rules",null,B.cT,null,null,null,null,null,null,null,null)
+D.dcd=new A.h("Faintly prints your library logo in the center of every receipt to prevent forgery.",null,B.e9,null,null,null,null,null,null,null,null)
+D.dcD=new A.h("Take Photo of Stamp",null,null,null,null,null,null,null,null,null,null)
+D.dcK=new A.h("Financial Year Series (Apr 1 \u2013 Mar 31)",null,B.i6,null,null,null,null,null,null,null,null)
+D.deA=new A.h("Includes authorized signature line below the official seal",null,B.cT,null,null,null,null,null,null,null,null)
+D.dfh=new A.h("Syncs watermark with library profile logo",null,null,null,null,null,null,null,null,null,null)
+D.dg7=new A.h("Full PDF",null,null,null,null,null,null,null,null,null,null)
 D.atj=new A.h("Auto-Remove Paper Background",null,B.bL,null,null,null,null,null,null,null,null)
-D.dis=new A.h("Remove Stamp",null,B.RB,null,null,null,null,null,null,null,null)
-D.dk3=new A.h("Leave blank to use the standard library non-refundable policy and silent study guidelines.",null,B.q2,null,null,null,null,null,null,null,null)
-D.dkN=new A.h("Remove Stamp",null,B.jr,null,null,null,null,null,null,null,null)
-D.dl7=new A.h("Watermark Size / Coverage",null,B.iw,null,null,null,null,null,null,null,null)
-D.dm1=new A.h("Show Authorized Signatory Line",null,B.i6,null,null,null,null,null,null,null,null)
-D.dmZ=new A.h("Prints official helpline and reception email under title",null,B.cT,null,null,null,null,null,null,null,null)
-D.dnc=new A.h("Stamp Size / Scale",null,B.iw,null,null,null,null,null,null,null,null)
-D.dpi=A.ce("Uv")
-D.dpH=A.ce("aac")
-D.dpP=A.ce("Aw")})();(function staticFields(){$.dwN=A.I(y.N,A.aC("Uv"))
+D.dit=new A.h("Remove Stamp",null,B.RB,null,null,null,null,null,null,null,null)
+D.dk4=new A.h("Leave blank to use the standard library non-refundable policy and silent study guidelines.",null,B.q2,null,null,null,null,null,null,null,null)
+D.dkO=new A.h("Remove Stamp",null,B.jr,null,null,null,null,null,null,null,null)
+D.dl8=new A.h("Watermark Size / Coverage",null,B.iw,null,null,null,null,null,null,null,null)
+D.dm2=new A.h("Show Authorized Signatory Line",null,B.i6,null,null,null,null,null,null,null,null)
+D.dn_=new A.h("Prints official helpline and reception email under title",null,B.cT,null,null,null,null,null,null,null,null)
+D.dnd=new A.h("Stamp Size / Scale",null,B.iw,null,null,null,null,null,null,null,null)
+D.dpj=A.ce("Uv")
+D.dpI=A.ce("aac")
+D.dpQ=A.ce("Aw")})();(function staticFields(){$.dwO=A.I(y.N,A.aC("Uv"))
 $.e7O=A.I(y.N,A.aC("a7U"))
-$.dJV=0})();(function lazyInitializers(){var x=a.lazyFinal
-x($,"exf","dCY",()=>new C.bfD(B.d.gcJ("")?".":""))})()};
-(a=>{a["90mmTeurDMpC5syDksYzGzRbhH8="]=a.current})($__dart_deferred_initializers__);
+$.dJW=0})();(function lazyInitializers(){var x=a.lazyFinal
+x($,"exf","dCZ",()=>new C.bfD(B.d.gcJ("")?".":""))})()};
+(a=>{a["dKsqLgOLnqS4StSkMuZb0wG6WM8="]=a.current})($__dart_deferred_initializers__);

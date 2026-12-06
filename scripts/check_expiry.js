@@ -448,6 +448,20 @@ async function runExpiryCheck() {
           const name = (s.name || 'Student').toString().trim();
           const humanLabel = seatId ? formatHumanSeatLabel(seatId, sectionId, s.seatLabel) : '';
 
+          const frontUrl = (s.govIdImageUrl || '').toString().trim();
+          const backUrl = (s.govIdBackImageUrl || '').toString().trim();
+          const frontData = (s.govIdDataUrl || '').toString().trim();
+          const backData = (s.govIdBackDataUrl || '').toString().trim();
+          if ((frontUrl && backUrl && frontUrl === backUrl) || (frontData && backData && frontData === backData)) {
+            await sDoc.ref.update({
+              govIdBackImageUrl: admin.firestore.FieldValue.delete(),
+              govIdBackDataUrl: admin.firestore.FieldValue.delete(),
+              govIdBackFileName: admin.firestore.FieldValue.delete(),
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log(`  Auto-cleaned duplicate Back Gov ID on student ${name} (${sDoc.id})`);
+          }
+
           if ((status === 'inactive' || status === 'expired' || status === 'archived' || status === 'deleted') && seatId) {
             discrepancies.push(`Stale Desk #${humanLabel} on ${status} student ${name}`);
           } else if ((status === 'active' || status === 'grace') && seatId) {

@@ -11,6 +11,7 @@ import 'package:study_library/features/registration/data/document_layout_classif
 import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/services/document_picker_service.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 
 class IdScanScreen extends ConsumerStatefulWidget {
   const IdScanScreen({super.key});
@@ -50,6 +51,30 @@ class _IdScanScreenState extends ConsumerState<IdScanScreen> {
 
     final bytes = doc.bytes;
     final dataUrl = doc.dataUrl;
+
+    if (isBackSide) {
+      final regData = ref.read(registrationNotifierProvider).formData;
+      final existingFrontUrl = (regData['govIdImageUrl'] ?? regData['govIdDataUrl'] ?? '').toString();
+      if (DuplicateDetectionService.isDuplicateBackDocument(
+        frontUrl: existingFrontUrl,
+        backUrl: dataUrl,
+        frontBytes: _scannedBytes,
+        backBytes: bytes,
+      )) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              DuplicateDetectionService.duplicateBackUserMessage(
+                docTypeName: _selectedType.displayName,
+              ),
+            ),
+            backgroundColor: Colors.amber.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
 
     if (doc.isPdf) {
       final updates = <String, dynamic>{

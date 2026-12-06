@@ -37,12 +37,17 @@ class WhatsAppService {
     Map<String, String>? multilingualMessages,
     String? defaultLanguage,
   }) async {
-    String finalMessage = message;
+    String enrichedMessage = message.trim();
+    if (enrichedMessage.isNotEmpty && !enrichedMessage.contains(TenantConfig.webHost)) {
+      enrichedMessage = '$enrichedMessage\n\n🌐 *Student Portal:*\n${TenantConfig.webBaseUrl}/app/';
+    }
+
+    String finalMessage = enrichedMessage;
     if (context != null && context.mounted) {
       final confirmed = await WhatsAppPreviewSheet.show(
         context,
         phone: phone,
-        message: message,
+        message: enrichedMessage,
         recipientName: recipientName,
         title: title,
         multilingualMessages: multilingualMessages,
@@ -1357,6 +1362,235 @@ class WhatsAppService {
       context: context,
       recipientName: studentName,
       title: 'Send Birthday Wish',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
+    );
+  }
+
+  /// Sends a polite notice when an admission/renewal/seat request is declined.
+  Future<bool> sendRequestRejected({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    required String requestType,
+    String? reason,
+    String? libraryHelpline,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final name = MessageTemplateService.toTitleCase(studentName);
+    final reasonText = (reason != null && reason.trim().isNotEmpty)
+        ? reason.trim()
+        : 'Please contact reception for details.';
+    final helplineLine = (libraryHelpline != null && libraryHelpline.trim().isNotEmpty)
+        ? '\n📞 *Helpline:* $libraryHelpline'
+        : '';
+
+    final en = '❌ *Request Update — $libraryName*\n\n'
+        'Dear $name,\n'
+        'Your *$requestType* request could not be approved at this time.\n\n'
+        '📝 *Reason:* $reasonText$helplineLine\n\n'
+        'You can re-submit your request anytime from your Student Portal.';
+
+    final mr = '❌ *विनंती अद्यतन — $libraryName*\n\n'
+        'सस्नेह नमस्कार $name,\n'
+        'आपली *$requestType* विनंती सध्या मंजूर होऊ शकली नाही.\n\n'
+        '📝 *कारण:* $reasonText$helplineLine\n\n'
+        'कृपया आवश्यक दुरुस्तीसह स्टुडंट पोर्टलवरून पुन्हा विनंती पाठवा.';
+
+    final hi = '❌ *अनुरोध अपडेट — $libraryName*\n\n'
+        'नमस्ते $name,\n'
+        'आपका *$requestType* अनुरोध अभी स्वीकृत नहीं किया जा सका।\n\n'
+        '📝 *कारण:* $reasonText$helplineLine\n\n'
+        'आप अपने स्टूडेंट पोर्टल से दोबारा अनुरोध भेज सकते हैं।';
+
+    final multi = {'en': en, 'mr': mr, 'hi': hi};
+    final defaultLang = language ?? 'en';
+    return await sendMessage(
+      phone,
+      multi[defaultLang] ?? en,
+      context: context,
+      recipientName: studentName,
+      title: 'Send Request Update',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
+    );
+  }
+
+  /// Sends a notice when a receipt/payment is voided or cancelled.
+  Future<bool> sendReceiptVoided({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    required String receiptNumber,
+    double? amount,
+    String? reason,
+    String? libraryHelpline,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final name = MessageTemplateService.toTitleCase(studentName);
+    final amtLine = amount != null ? ' (₹${amount.toStringAsFixed(0)})' : '';
+    final reasonLine = (reason != null && reason.trim().isNotEmpty)
+        ? '\n📝 *Reason:* ${reason.trim()}'
+        : '';
+    final helplineLine = (libraryHelpline != null && libraryHelpline.trim().isNotEmpty)
+        ? '\n📞 *Helpline:* $libraryHelpline'
+        : '';
+
+    final en = '🚫 *Receipt Cancelled / Voided — $libraryName*\n\n'
+        'Dear $name,\n'
+        'Receipt *$receiptNumber*$amtLine has been marked *VOID / CANCELLED* in our Cloud Ledger.$reasonLine$helplineLine\n\n'
+        'Please check your updated receipts in the Student Portal.';
+
+    final mr = '🚫 *पावती रद्द केली आहे — $libraryName*\n\n'
+        'सस्नेह नमस्कार $name,\n'
+        'पावती क्रमांक *$receiptNumber*$amtLine क्लाउड लेजरमध्ये *रद्द (VOID)* करण्यात आली आहे.$reasonLine$helplineLine\n\n'
+        'कृपया आपल्या स्टुडंट पोर्टलमध्ये अद्ययावत पावती तपासा.';
+
+    final hi = '🚫 *रसीद रद्द की गई — $libraryName*\n\n'
+        'नमस्ते $name,\n'
+        'रसीद क्रमांक *$receiptNumber*$amtLine क्लाउड लेजर में *रद्द (VOID)* कर दी गई है।$reasonLine$helplineLine\n\n'
+        'कृपया अपने स्टूडेंट पोर्टल में अपडेटेड रसीद देखें।';
+
+    final multi = {'en': en, 'mr': mr, 'hi': hi};
+    final defaultLang = language ?? 'en';
+    return await sendMessage(
+      phone,
+      multi[defaultLang] ?? en,
+      context: context,
+      recipientName: studentName,
+      title: 'Notify Voided Receipt',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
+    );
+  }
+
+  /// Sends a holiday / closure announcement to a student via WhatsApp.
+  Future<bool> sendHolidayNotice({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    required String holidayName,
+    required String holidayDate,
+    String? reason,
+    String? libraryHelpline,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final name = MessageTemplateService.toTitleCase(studentName);
+    final reasonLine = (reason != null && reason.trim().isNotEmpty) ? '\n📝 *Note:* ${reason.trim()}' : '';
+    final helplineLine = (libraryHelpline != null && libraryHelpline.trim().isNotEmpty)
+        ? '\n📞 *Helpline:* $libraryHelpline'
+        : '';
+
+    final en = '📅 *Holiday / Closure Notice — $libraryName*\n\n'
+        'Dear $name,\n'
+        'Please note that *$libraryName* will remain closed on *$holidayDate* for *$holidayName*.$reasonLine$helplineLine\n\n'
+        'Plan your study schedule accordingly. Thank you!';
+
+    final mr = '📅 *सुट्टीची सूचना — $libraryName*\n\n'
+        'सस्नेह नमस्कार $name,\n'
+        '*$holidayName* निमित्त *$holidayDate* रोजी *$libraryName* बंद राहील याची कृपया नोंद घ्यावी.$reasonLine$helplineLine';
+
+    final hi = '📅 *अवकाश सूचना — $libraryName*\n\n'
+        'नमस्ते $name,\n'
+        '*$holidayName* के कारण *$holidayDate* को *$libraryName* बंद रहेगा।$reasonLine$helplineLine';
+
+    final multi = {'en': en, 'mr': mr, 'hi': hi};
+    final defaultLang = language ?? 'en';
+    return await sendMessage(
+      phone,
+      multi[defaultLang] ?? en,
+      context: context,
+      recipientName: studentName,
+      title: 'Send Holiday Notice',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
+    );
+  }
+
+  /// Sends a counter cash / pending admission fee reminder using MessageTemplateService.
+  Future<bool> sendPendingAdmissionPayment({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    String? planName,
+    double? amount,
+    String? libraryUpiId,
+    String? libraryHelpline,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final defaultLang = language ?? 'en';
+    final template = MessageTemplateService.getTemplate(
+      type: 'pending_admission_payment',
+      language: defaultLang,
+    );
+    final finalMsg = MessageTemplateService.substitute(
+      template,
+      studentName: studentName,
+      libraryName: libraryName,
+      planName: planName ?? 'Study Membership',
+      amount: amount?.toStringAsFixed(0) ?? '',
+      libraryUpiId: libraryUpiId,
+      libraryHelpline: libraryHelpline,
+    );
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'pending_admission_payment',
+      studentName: studentName,
+      libraryName: libraryName,
+      planName: planName ?? 'Study Membership',
+      amount: amount?.toStringAsFixed(0) ?? '',
+      libraryUpiId: libraryUpiId,
+      libraryHelpline: libraryHelpline,
+    );
+    return await sendMessage(
+      phone,
+      finalMsg,
+      context: context,
+      recipientName: studentName,
+      title: 'Admission Payment Reminder',
+      multilingualMessages: multi,
+      defaultLanguage: defaultLang,
+    );
+  }
+
+  /// Sends a win-back / rejoin offer to an expired or archived student.
+  Future<bool> sendRejoinOffer({
+    required String phone,
+    required String studentName,
+    required String libraryName,
+    String? lastPlanName,
+    String? libraryHelpline,
+    String? language,
+    BuildContext? context,
+  }) async {
+    final defaultLang = language ?? 'en';
+    final template = MessageTemplateService.getTemplate(
+      type: 'rejoin_offer',
+      language: defaultLang,
+    );
+    final finalMsg = MessageTemplateService.substitute(
+      template,
+      studentName: studentName,
+      libraryName: libraryName,
+      planName: lastPlanName ?? 'Study Membership',
+      libraryHelpline: libraryHelpline,
+    );
+    final multi = MessageTemplateService.buildMultilingualMessages(
+      type: 'rejoin_offer',
+      studentName: studentName,
+      libraryName: libraryName,
+      planName: lastPlanName ?? 'Study Membership',
+      libraryHelpline: libraryHelpline,
+    );
+    return await sendMessage(
+      phone,
+      finalMsg,
+      context: context,
+      recipientName: studentName,
+      title: 'Send Rejoin Offer',
       multilingualMessages: multi,
       defaultLanguage: defaultLang,
     );

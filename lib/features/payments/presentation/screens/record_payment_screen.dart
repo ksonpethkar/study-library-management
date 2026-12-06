@@ -1262,7 +1262,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             final effectiveSeatId = _studentSeatId ?? _studentPreviousSeatId;
             final resolvedSeatLabel = (effectiveSeatId != null && effectiveSeatId.isNotEmpty)
                 ? SeatHelper.formatSeatLabel(seatId: effectiveSeatId)
-                : 'फ्लेक्सिबल (General Shift)';
+                : 'Assigned Desk Pending';
 
             // 2. Resolve informative plan name (clarifying advance cycle / prorated days)
             String displayPlanName = _selectedPlanName ?? 'Library Membership';

@@ -320,4 +320,59 @@ class DuplicateDetectionService {
       }
     }
   }
+
+  /// Computes a fast SHA-256 hex digest of raw image bytes for exact duplicate detection.
+  static String computeBytesSha256(Uint8List bytes) {
+    return sha256.convert(bytes).toString();
+  }
+
+  /// Returns true when the candidate Back ID matches the Front ID by bytes hash,
+  /// URL, or embedded data URL.
+  static bool isDuplicateBackDocument({
+    String? frontUrl,
+    String? backUrl,
+    String? frontDataUrl,
+    String? backDataUrl,
+    Uint8List? frontBytes,
+    Uint8List? backBytes,
+  }) {
+    final fUrl = (frontUrl ?? '').trim();
+    final bUrl = (backUrl ?? '').trim();
+    if (fUrl.isNotEmpty && bUrl.isNotEmpty && fUrl == bUrl) {
+      return true;
+    }
+
+    final fData = (frontDataUrl ?? '').trim();
+    final bData = (backDataUrl ?? '').trim();
+    if (fData.isNotEmpty && bData.isNotEmpty && fData == bData) {
+      return true;
+    }
+
+    if (frontBytes != null &&
+        backBytes != null &&
+        frontBytes.isNotEmpty &&
+        backBytes.isNotEmpty &&
+        computeBytesSha256(frontBytes) == computeBytesSha256(backBytes)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Returns null if [backUrl] is empty or identical to [frontUrl], preventing
+  /// duplicate Back ID URLs from being persisted.
+  static String? sanitizeBackUrl({
+    required String? frontUrl,
+    required String? backUrl,
+  }) {
+    final b = (backUrl ?? '').trim();
+    if (b.isEmpty) return null;
+    final f = (frontUrl ?? '').trim();
+    if (f.isNotEmpty && f == b) return null;
+    return b;
+  }
+
+  /// Friendly, user-facing explanation when the Back ID matches the Front ID.
+  static String duplicateBackUserMessage({String docTypeName = 'Government ID'}) {
+    return 'You selected the same image as your Front $docTypeName. Please upload or scan the Back side (address side).';
+  }
 }

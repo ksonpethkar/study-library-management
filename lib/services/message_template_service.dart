@@ -34,6 +34,7 @@ class MessageTemplateService {
     TemplateVariable(tag: '{libraryHelpline}', label: 'Helpline', example: '+91 91569 44773', description: 'Library phone / contact (alias: {helpline})'),
     TemplateVariable(tag: '{libraryUpiId}', label: 'UPI ID / VPA', example: '7276959070@upi', description: 'Library UPI ID for online fees (alias: {upi})'),
     TemplateVariable(tag: '{receiptUrl}', label: 'Receipt Link', example: '${TenantConfig.webBaseUrl}/receipts/REC-01', description: 'Direct link to online receipt'),
+    TemplateVariable(tag: '{portalUrl}', label: 'Portal Link', example: '${TenantConfig.webBaseUrl}/app/', description: 'Branded Student Portal link (enables WhatsApp preview card)'),
     TemplateVariable(tag: '{libraryAddress}', label: 'Address', example: 'Someshwar Nagar, Parli', description: 'Physical branch address (alias: {address})'),
     TemplateVariable(tag: '{daysRemaining}', label: 'Days Left', example: '3', description: 'Number of days left before expiry (alias: {days})'),
     TemplateVariable(tag: '{holdingHours}', label: 'Holding Window', example: '24', description: 'Seat reservation holding window in hours (alias: {holdHours})'),
@@ -68,6 +69,7 @@ class MessageTemplateService {
     String? libraryHelpline,
     String? receiptNumber,
     String? receiptUrl,
+    String? portalUrl,
     String? dueAmount,
     String? dueDate,
     String? shiftName,
@@ -152,10 +154,23 @@ class MessageTemplateService {
       cleanAmount = '';
     }
 
+    // Guard against raw Firestore auto-IDs leaking into {planName} (e.g. 'jqzFRhYNXpZ80tjtzzzx')
+    final rawPlan = planName?.trim() ?? '';
+    final looksLikeRawId = RegExp(r'^[A-Za-z0-9]{18,24}$').hasMatch(rawPlan) &&
+        RegExp(r'[A-Z]').hasMatch(rawPlan) &&
+        RegExp(r'[a-z]').hasMatch(rawPlan) &&
+        RegExp(r'[0-9]').hasMatch(rawPlan);
+    final cleanPlanName = looksLikeRawId ? 'Study Membership' : rawPlan;
+
+    final effectivePortalUrl = (portalUrl != null && portalUrl.trim().isNotEmpty)
+        ? portalUrl.trim()
+        : '${TenantConfig.webBaseUrl}/app/';
+
     // Substitute canonical tags
     result = result
         .replaceAll('{studentName}', cleanStudentName)
-        .replaceAll('{planName}', planName ?? '')
+        .replaceAll('{planName}', cleanPlanName)
+        .replaceAll('{portalUrl}', effectivePortalUrl)
         .replaceAll('{expiryDate}', expiryDate ?? '')
         .replaceAll('{validFromDate}', validFromDate ?? '')
         .replaceAll('{membershipId}', membershipId ?? '')
@@ -240,6 +255,14 @@ class MessageTemplateService {
 
     // Eliminate dangling currency symbol before parentheses e.g. "₹ (Cash)" -> "₹0 (Cash)" or "(Cash)"
     result = result.replaceAll(RegExp(r'₹\s*(?=\()'), hasDue ? '₹0 ' : (cleanAmount.isNotEmpty ? '₹$cleanAmount ' : ''));
+
+    // Ensure every WhatsApp message carries a branded portal URL so WhatsApp renders the Top Logo + Org Name + Website card
+    if (result.trim().isNotEmpty && !result.contains(TenantConfig.webHost)) {
+      final portalLabel = isMarathi
+          ? 'स्टुडंट पोर्टल लिंक'
+          : (isHindi ? 'स्टूडेंट पोर्टल लिंक' : 'Student Portal');
+      result = '${result.trim()}\n\n🌐 *$portalLabel:*\n$effectivePortalUrl';
+    }
 
     return result.trim();
   }
@@ -914,6 +937,7 @@ class MessageTemplateService {
     String? libraryHelpline,
     String? receiptNumber,
     String? receiptUrl,
+    String? portalUrl,
     String? dueAmount,
     String? dueDate,
     String? shiftName,

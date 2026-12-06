@@ -12,6 +12,7 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 
 class StudentProvisioningService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -187,7 +188,7 @@ class StudentProvisioningService {
                 '')
             .toString();
 
-        final extractedGovIdBack = (studentData['govIdBackImageUrl'] ??
+        final rawExtractedBack = (studentData['govIdBackImageUrl'] ??
                 studentData['govIdBackUrl'] ??
                 studentData['govIdBackImagePath'] ??
                 studentData['govIdBackDataUrl'] ??
@@ -200,6 +201,10 @@ class StudentProvisioningService {
                 data['govIdBackDataUrl'] ??
                 data['idProofBackUrl'])
             ?.toString();
+        final extractedGovIdBack = DuplicateDetectionService.sanitizeBackUrl(
+          frontUrl: extractedGovIdFront,
+          backUrl: rawExtractedBack,
+        );
 
         final rawCustom = studentData['customFields'] ?? data['customFields'];
         final Map<String, dynamic> extractedCustomFields = rawCustom is Map
@@ -217,7 +222,10 @@ class StudentProvisioningService {
           final effectiveFront = existingStudent.govIdImageUrl.isNotEmpty
               ? existingStudent.govIdImageUrl
               : extractedGovIdFront;
-          final effectiveBack = existingStudent.govIdBackImageUrl ?? extractedGovIdBack;
+          final effectiveBack = DuplicateDetectionService.sanitizeBackUrl(
+            frontUrl: effectiveFront,
+            backUrl: existingStudent.govIdBackImageUrl ?? extractedGovIdBack,
+          );
           final shouldVerifyKyc = !existingStudent.kycVerified &&
               (effectiveFront.isNotEmpty || (effectiveBack != null && effectiveBack.isNotEmpty));
 
@@ -934,7 +942,7 @@ class StudentProvisioningService {
             if (existingGovIdFront.isEmpty && reqGovIdFront.isNotEmpty) {
               await studentDoc.reference.update({
                 'govIdImageUrl': reqGovIdFront,
-                if (reqGovIdBack != null && reqGovIdBack.isNotEmpty)
+                if (DuplicateDetectionService.sanitizeBackUrl(frontUrl: reqGovIdFront, backUrl: reqGovIdBack) != null)
                   'govIdBackImageUrl': reqGovIdBack,
               });
             }

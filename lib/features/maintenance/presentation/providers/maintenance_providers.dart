@@ -75,7 +75,37 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
     }
 
     final service = ref.read(databaseDiagnosticsServiceProvider);
-    final report = await service.scanDatabaseIntegrity(libraryId);
+    var report = await service.scanDatabaseIntegrity(libraryId);
+
+    // Safe automatic elimination of duplicate Front/Back Gov ID copies
+    final dupBackIssues = report.issues.where((i) => i.type == 'duplicate_gov_id_back').toList();
+    if (dupBackIssues.isNotEmpty) {
+      try {
+        await service.autoHealIntegrityIssues(
+          libraryId,
+          IntegrityReport(
+            scannedAt: report.scannedAt,
+            totalSeatsScanned: report.totalSeatsScanned,
+            totalStudentsScanned: report.totalStudentsScanned,
+            issues: dupBackIssues,
+            staleNotificationsCount: 0,
+            expiredRecycleBinCount: 0,
+            oldAuditLogsCount: 0,
+          ),
+        );
+        report = IntegrityReport(
+          scannedAt: report.scannedAt,
+          totalSeatsScanned: report.totalSeatsScanned,
+          totalStudentsScanned: report.totalStudentsScanned,
+          issues: report.issues.where((i) => i.type != 'duplicate_gov_id_back').toList(),
+          staleNotificationsCount: report.staleNotificationsCount,
+          expiredRecycleBinCount: report.expiredRecycleBinCount,
+          oldAuditLogsCount: report.oldAuditLogsCount,
+        );
+      } catch (e) {
+        if (kDebugMode) debugPrint('[BackgroundHealthCheck] Auto-heal dup back skipped: $e');
+      }
+    }
 
     await prefs.setInt('last_health_scan_ms_$libraryId', nowMs);
     await prefs.setInt('last_health_issues_count_$libraryId', report.issues.length);

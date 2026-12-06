@@ -15074,5 +15074,34 @@ Gender: Female
       });
       expect(libModel.logoUrl, equals('https://example.com/logo.png'));
     });
+
+    test('Test 241: Branded WhatsApp Preview Cards, Raw Plan ID Guard & 5 Real-Time Triggers', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final webHtml = readProjFile('web/index.html');
+      final pubHtml = readProjFile('public/index.html');
+      expect(webHtml.contains('property="og:image"'), isTrue);
+      expect(pubHtml.contains('property="og:image"'), isTrue);
+
+      final tplSrc = readProjFile('lib/services/message_template_service.dart');
+      expect(tplSrc.contains("tag: '{portalUrl}'"), isTrue);
+      expect(tplSrc.contains('looksLikeRawId'), isTrue);
+
+      final waSrc = readProjFile('lib/services/whatsapp_service.dart');
+      expect(waSrc.contains('sendRequestRejected('), isTrue);
+      expect(waSrc.contains('sendReceiptVoided('), isTrue);
+      expect(waSrc.contains('sendHolidayNotice('), isTrue);
+      expect(waSrc.contains('sendPendingAdmissionPayment('), isTrue);
+      expect(waSrc.contains('sendRejoinOffer('), isTrue);
+
+      final recPaySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      final recPrevSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_preview_screen.dart');
+      expect(recPaySrc.contains('General Shift'), isFalse);
+      expect(recPrevSrc.contains('General Shift'), isFalse);
+    });
   });
 }

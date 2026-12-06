@@ -25,6 +25,7 @@ import 'package:study_library/services/document_picker_service.dart';
 import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/app_notification_service.dart';
+import 'package:study_library/services/duplicate_detection_service.dart';
 
 /// Professional Admin Document Studio for viewing, modifying, re-uploading,
 /// cropping/rotating, filtering, and watermarking Government IDs.
@@ -477,11 +478,17 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
 
     final dataUrl = doc.dataUrl;
 
-    if (isBackSide && _currentImageUrl.isNotEmpty && dataUrl == _currentImageUrl) {
+    if (isBackSide &&
+        DuplicateDetectionService.isDuplicateBackDocument(
+          frontUrl: _currentImageUrl,
+          backUrl: dataUrl,
+        )) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text(
-            'Same file is already attached as Front ID — skipped duplicate Back upload to save storage.',
+          content: Text(
+            DuplicateDetectionService.duplicateBackUserMessage(
+              docTypeName: _selectedType.displayName,
+            ),
           ),
           backgroundColor: Colors.amber.shade800,
           behavior: SnackBarBehavior.floating,

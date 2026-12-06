@@ -316,13 +316,23 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
       context,
       initialType: _govIdType,
       onScanned: (result) {
+        bool skippedDuplicateBack = false;
         setState(() {
           _govIdType = result.detectedType;
           if (result.frontImageBytes != null) {
             _govIdImageUrl = 'data:image/jpeg;base64,${base64Encode(result.frontImageBytes!)}';
           }
           if (result.backImageBytes != null) {
-            _govIdBackImageUrl = 'data:image/jpeg;base64,${base64Encode(result.backImageBytes!)}';
+            if (DuplicateDetectionService.isDuplicateBackDocument(
+              frontBytes: result.frontImageBytes,
+              backBytes: result.backImageBytes,
+              frontUrl: _govIdImageUrl,
+              backUrl: 'data:image/jpeg;base64,${base64Encode(result.backImageBytes!)}',
+            )) {
+              skippedDuplicateBack = true;
+            } else {
+              _govIdBackImageUrl = 'data:image/jpeg;base64,${base64Encode(result.backImageBytes!)}';
+            }
           }
           if (result.name?.isNotEmpty == true) _nameController.text = result.name!;
           if (result.fatherName?.isNotEmpty == true) _fatherNameController.text = result.fatherName!;
@@ -350,9 +360,13 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
           if (result.rollNumber?.isNotEmpty == true) _rollNumberController.text = result.rollNumber!;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('ID Scanned & details auto-filled successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              skippedDuplicateBack
+                  ? 'ID scanned! Duplicate Back image was auto-skipped — please capture the actual Back side if needed.'
+                  : 'ID Scanned & details auto-filled successfully!',
+            ),
+            backgroundColor: skippedDuplicateBack ? Colors.amber.shade800 : Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -641,7 +655,11 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
         govIdType: _govIdType,
         govIdNumber: _govIdNumberController.text.trim(),
         govIdImageUrl: _govIdImageUrl ?? '',
-        govIdBackImageUrl: _govIdBackImageUrl ?? '',
+        govIdBackImageUrl: DuplicateDetectionService.sanitizeBackUrl(
+              frontUrl: _govIdImageUrl,
+              backUrl: _govIdBackImageUrl,
+            ) ??
+            '',
         photoUrl: photoUrl,
         college: _collegeController.text.trim(),
         course: _courseController.text.trim(),
