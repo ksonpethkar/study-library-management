@@ -300,7 +300,7 @@
                 },
     "apkSize":  "54.4 MB",
     "arm64ApkSize":  "54.4 MB",
-    "releaseNotes":  "v1.5.75 (Build 4092): WhatsApp \u0026 Share receipt links now open the public /app/verify/receipt page and resolve human-readable Plan names • Global Search, local notifications, and audit logs display clean Desk labels",
+    "releaseNotes":  "v1.5.76 (Build 4093): Document Studio mobile header, Back ID studio wiring, 3-layer duplicate Gov ID auto-detection \u0026 SaaS org logo parity",
     "versionCode":  4092,
     "latestVersionCode":  4092,
     "latestBuild":  4092,

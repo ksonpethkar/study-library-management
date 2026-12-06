@@ -1,7 +1,7 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,C,E,B={
-eaE(){return new B.Il(null)},
-wo:function wo(d,e,f){this.a=d
+eaI(){return new B.Il(null)},
+wp:function wp(d,e,f){this.a=d
 this.b=e
 this.c=f},
 Il:function Il(d){this.a=d},
@@ -71,7 +71,7 @@ C=c[2]
 E=c[17]
 B=a.updateHolder(c[12],B)
 D=c[23]
-B.wo.prototype={
+B.wp.prototype={
 G(){return this.c.$0()},
 ga9(){return this.a}}
 B.Il.prototype={
@@ -270,7 +270,7 @@ break
 case 31:x=10
 break
 case 34:b0=s.c
-if(b0!=null)b0.K(y.q).f.a1(A.aR(null,null,null,C.W,C.a6,C.y,null,A.c("Restored "+r.toUpperCase()+" successfully! \u2713",null,null,null,null,null,null,null,null,null),null,C.K,null,null,null,null,null,null,null,null,null,null))
+if(b0!=null)b0.K(y.q).f.a1(A.aQ(null,null,null,C.W,C.a6,C.y,null,A.c("Restored "+r.toUpperCase()+" successfully! \u2713",null,null,null,null,null,null,null,null,null),null,C.K,null,null,null,null,null,null,null,null,null,null))
 u=2
 x=12
 break
@@ -410,7 +410,7 @@ break
 case 11:x=5
 break
 case 14:d=s.c
-if(d!=null)d.K(y.q).f.a1(D.cOO)
+if(d!=null)d.K(y.q).f.a1(D.cON)
 u=2
 x=7
 break
@@ -430,8 +430,8 @@ R(d){var x,w,v,u,t,s,r,q,p,o=this,n=null,m="Recycle Bin",l="[DEFAULT]",k="librar
 if(i==null)i=""
 if(i.length===0){x=A.aO(n,n,n,C.bY,n,n,new B.cFf(d),n,n,n,"Back",n)
 w=A.aG(d,C.ae,y.J)
-w=w==null?n:w.gWl()
-return A.ht(!1,A.cq(A.cX(n,n,n,!0,!0,n,n,1,n,n,n,!1,n,!1,n,n,x,n,!0,n,n,n,n,n,A.iu(C.a2,A.c(w==null?m:w,n,n,n,n,n,n,n,n,n),C.cv),n,n,n,1,n,!0),n,E.UR,n,!1,n,n),new B.cFg(d),y.K)}x=$.f
+w=w==null?n:w.gWm()
+return A.ht(!1,A.cq(A.cX(n,n,n,!0,!0,n,n,1,n,n,n,!1,n,!1,n,n,x,n,!0,n,n,n,n,n,A.iv(C.a2,A.c(w==null?m:w,n,n,n,n,n,n,n,n,n),C.cv),n,n,n,1,n,!0),n,E.UR,n,!1,n,n),new B.cFg(d),y.K)}x=$.f
 v=(x==null?$.f=$.K():x).D(l)
 x=$.a6()
 A.C(v,x,!0)
@@ -446,17 +446,17 @@ A.C(v,x,!0)
 s=A.a2(new A.J(v)).m(j).bd(0,"libraryId",i).dQ().iu(new B.cFh())
 x=A.aO(n,n,n,C.bY,n,n,new B.cFi(d),n,n,n,"Back",n)
 w=A.aG(d,C.ae,y.J)
-w=w==null?n:w.gWl()
-w=A.iu(C.a2,A.c(w==null?m:w,n,n,n,n,n,n,n,n,n),C.cv)
-r=A.a([A.dY(D.aZw,D.dmH,new B.cFj(o,i),n)],y.p)
+w=w==null?n:w.gWm()
+w=A.iv(C.a2,A.c(w==null?m:w,n,n,n,n,n,n,n,n,n),C.cv)
+r=A.a([A.dY(D.aZw,D.dmE,new B.cFj(o,i),n)],y.p)
 q=o.x
 p=A.af(q).i("V<1,iO>")
 q=A.Y(new A.V(q,new B.cFk(),p),p.i("aJ.E"))
-return A.ht(!1,A.aue(A.cq(A.cX(r,n,n,!0,!0,n,A.uF(n,n,n,2,!0,n,n,n,new B.cFl(o),n,C.kD,q,n,n),1,n,n,n,!1,n,!1,n,n,x,n,!0,n,n,n,n,n,w,n,n,n,1,n,!0),n,A.h9(new B.cFm(o,t,s),n,u,y.C),n,!1,n,n),0,6),new B.cFn(d),y.K)}}
-var z=a.updateTypes(["a8(wo)","L(wo,wo)"])
+return A.ht(!1,A.aue(A.cq(A.cX(r,n,n,!0,!0,n,A.uG(n,n,n,2,!0,n,n,n,new B.cFl(o),n,C.kD,q,n,n),1,n,n,n,!1,n,!1,n,n,x,n,!0,n,n,n,n,n,w,n,n,n,1,n,!0),n,A.h9(new B.cFm(o,t,s),n,u,y.C),n,!1,n,n),0,6),new B.cFn(d),y.K)}}
+var z=a.updateTypes(["a8(wp)","L(wp,wp)"])
 B.cEU.prototype={
 $1(d){var x=null,w=A.c('Desk "'+this.a+'" is currently assigned to active student "'+A.q(this.b)+'".\n\nTo prevent a double-booking collision, would you like to restore this student with an unassigned seat status?',x,x,x,x,x,x,x,x,x)
-return A.bV(A.a([A.b7(C.aY,x,x,x,new B.cES(d),x,x),A.c9(D.d28,new B.cET(d),x)],y.p),x,x,w,x,x,x,x,D.cHS,x)},
+return A.bV(A.a([A.b7(C.aY,x,x,x,new B.cES(d),x,x),A.c9(D.d27,new B.cET(d),x)],y.p),x,x,w,x,x,x,x,D.cHS,x)},
 $S:6}
 B.cES.prototype={
 $0(){A.a4(this.a,!1).P(!1)
@@ -476,7 +476,7 @@ s=A.y(A.a([A.c(u.d,t,t,t,t,t,t,t,t,t),C.Q,A.c('To confirm, please type "'+q+'" b
 x=u.e
 w=A.b7(C.aY,t,t,t,new B.cEX(x),t,t)
 v=A.b2(C.a5,t,t,t,t,t,t,t,t)
-return A.bV(A.a([w,A.c9(D.dmd,r.toUpperCase()===q?new B.cEY(x):t,v)],o),t,t,s,t,D.aWS,t,t,p,t)},
+return A.bV(A.a([w,A.c9(D.dma,r.toUpperCase()===q?new B.cEY(x):t,v)],o),t,t,s,t,D.aWS,t,t,p,t)},
 $S:29}
 B.cEW.prototype={
 $1(d){return this.a.$1(new B.cEV())},
@@ -541,10 +541,10 @@ B.cFm.prototype={
 $2(d,e){var x=null,w=e.c
 if(w!=null)return A.aE(new A.Q(C.bs,A.y(A.a([D.b0t,C.E,A.c(A.iF(w,x),x,x,x,x,x,C.H1,C.al,x,x)],y.p),C.k,x,C.f,C.C,0,C.o),x),x,x)
 return A.h9(new B.cFd(this.a,this.c,e),x,this.b,y.C)},
-$S:99}
+$S:94}
 B.cFd.prototype={
 $2(d,e){return A.h9(new B.cFc(this.a,this.c,e),null,this.b,y.C)},
-$S:348}
+$S:349}
 B.cFc.prototype={
 $2(d,a0){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i="originalData",h="type",g="name",f={},e=this.b
 if(e.a===C.fi&&e.b==null)return C.bk
@@ -554,16 +554,16 @@ e=e.b
 if(e!=null)for(e=e.ga2(),v=e.length,u=y.f,t=y.z,s=0;s<e.length;e.length===v||(0,A.Z)(e),++s){r=e[s]
 q=r.G()
 if(u.b(q.h(0,i))){p=u.a(q.h(0,i)).ia(0,x,t)
-o=A.qs(j,j,x,t)
+o=A.qt(j,j,x,t)
 o.B(0,p)
 o.B(0,q)
 n=o}else n=q
 p=n.h(0,h)
 p=J.B(p==null?"student":p)
-w.j(0,r.ga9(),new B.wo(r.ga9(),p.toLowerCase(),n))}e=this.c.b
+w.j(0,r.ga9(),new B.wp(r.ga9(),p.toLowerCase(),n))}e=this.c.b
 if(e!=null)for(e=e.ga2(),v=e.length,u=y.z,s=0;s<e.length;e.length===v||(0,A.Z)(e),++s){r=e[s]
 m=r.G()
-if(m.h(0,"deletedAt")!=null&&!w.aq(r.ga9())){t=A.qs(j,j,x,u)
+if(m.h(0,"deletedAt")!=null&&!w.aq(r.ga9())){t=A.qt(j,j,x,u)
 t.B(0,m)
 t.j(0,"id",r.ga9())
 t.j(0,h,"plan")
@@ -571,42 +571,42 @@ p=m.h(0,g)
 t.j(0,g,p==null?"Plan":p)
 p=m.h(0,g)
 t.j(0,"displayName",p==null?"Plan":p)
-w.j(0,r.ga9(),new B.wo(r.ga9(),"plan",t))}}e=a0.b
+w.j(0,r.ga9(),new B.wp(r.ga9(),"plan",t))}}e=a0.b
 if(e!=null)for(e=e.ga2(),v=e.length,u=y.f,t=y.z,s=0;s<e.length;e.length===v||(0,A.Z)(e),++s){r=e[s]
 if(!w.aq(r.ga9())){q=r.G()
 if(u.b(q.h(0,i))){p=u.a(q.h(0,i)).ia(0,x,t)
-o=A.qs(j,j,x,t)
+o=A.qt(j,j,x,t)
 o.B(0,p)
 o.B(0,q)
 n=o}else n=q
 p=n.h(0,h)
 p=J.B(p==null?"student":p)
-w.j(0,r.ga9(),new B.wo(r.ga9(),p.toLowerCase(),n))}}e=w.$ti.i("cZ<2>")
+w.j(0,r.ga9(),new B.wp(r.ga9(),p.toLowerCase(),n))}}e=w.$ti.i("cZ<2>")
 l=A.Y(new A.cZ(w,e),e.i("P.E"))
 C.h.dR(l,new B.cF3())
 f.a=null
 e=this.a
 x=e.w
-if(x==="Students"){x=A.af(l).i("ao<1>")
-k=A.Y(new A.ao(l,new B.cF4(),x),x.i("P.E"))
+if(x==="Students"){x=A.af(l).i("al<1>")
+k=A.Y(new A.al(l,new B.cF4(),x),x.i("P.E"))
 f.a=k
-x=k}else if(x==="Receipts & Payments"||x==="Receipts"||x==="Payments"){x=A.af(l).i("ao<1>")
-k=A.Y(new A.ao(l,new B.cF5(),x),x.i("P.E"))
+x=k}else if(x==="Receipts & Payments"||x==="Receipts"||x==="Payments"){x=A.af(l).i("al<1>")
+k=A.Y(new A.al(l,new B.cF5(),x),x.i("P.E"))
 f.a=k
-x=k}else if(x==="Plans"){x=A.af(l).i("ao<1>")
-k=A.Y(new A.ao(l,new B.cF6(),x),x.i("P.E"))
+x=k}else if(x==="Plans"){x=A.af(l).i("al<1>")
+k=A.Y(new A.al(l,new B.cF6(),x),x.i("P.E"))
 f.a=k
-x=k}else if(x==="Sections"){x=A.af(l).i("ao<1>")
-k=A.Y(new A.ao(l,new B.cF7(),x),x.i("P.E"))
+x=k}else if(x==="Sections"){x=A.af(l).i("al<1>")
+k=A.Y(new A.al(l,new B.cF7(),x),x.i("P.E"))
 f.a=k
-x=k}else if(x==="Announcements"){x=A.af(l).i("ao<1>")
-k=A.Y(new A.ao(l,new B.cF8(),x),x.i("P.E"))
+x=k}else if(x==="Announcements"){x=A.af(l).i("al<1>")
+k=A.Y(new A.al(l,new B.cF8(),x),x.i("P.E"))
 f.a=k
 x=k}else{f.a=l
 x=l}x=x.length
 if(x===0){e=e.w
 return new A.zh(C.jO,"No deleted "+(e==="All"?"items":e.toLowerCase())+" found!","Deleted items appear here for 30 days and can be restored anytime.",j,j,j)}return A.kI(A.lM(j,new B.cF9(f,e),x,C.hX,j,new B.cFa(),!1),new B.cFb(e))},
-$S:99}
+$S:94}
 B.cF3.prototype={
 $2(d,e){var x,w,v,u="deletedAt",t=d.c.h(0,u),s=e.c.h(0,u)
 if(t instanceof A.dM)x=A.eF(t.gbm())
@@ -649,7 +649,7 @@ $0(){},
 $S:0}
 B.cFa.prototype={
 $2(d,e){return C.c4},
-$S:95}
+$S:97}
 B.cF9.prototype={
 $2(a4,a5){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f=null,e="displayName",d="paymentMethod",a0="name",a1=this.a.a[a5],a2=a1.c,a3=a1.b
 switch(a3){case"receipt":x=a2.h(0,e)
@@ -659,7 +659,7 @@ w=w==null?f:C.l.N(w,0)
 w=A.q(w==null?0:w)
 v=a2.h(0,d)
 u="Amount: \u20b9"+w+" \u2022 Paid via: "+A.q(v==null?"Cash":v)
-t=C.d0
+t=C.d1
 s=C.bl
 break
 case"payment":x=a2.h(0,e)
@@ -678,7 +678,7 @@ v=A.q(a2.h(0,"duration"))
 r=a2.h(0,"durationUnit")
 u="Fee: \u20b9"+w+" \u2022 "+v+" "+A.q(r==null?"months":r)
 t=C.mG
-s=C.eT
+s=C.eU
 break
 case"section":x=a2.h(0,a0)
 if(x==null)x="Section / Hall"
@@ -692,7 +692,7 @@ if(x==null)x="Announcement"
 u=a2.h(0,"message")
 if(u==null)u=""
 t=C.hC
-s=C.eU
+s=C.eV
 break
 case"student":default:x=a2.h(0,a0)
 if(x==null)x="Student"
@@ -728,34 +728,34 @@ i.push(A.t(f,A.c(""+m+" days left",f,f,f,f,f,A.z(f,f,j?C.ft:C.bg,f,f,f,f,f,f,f,f
 k.push(A.r(i,C.k,C.f,C.i,0,f,f))
 i=this.b
 return A.c2(!1,f,f,f,!0,f,f,f,!0,f,f,w,f,f,f,f,f,!1,f,f,f,f,f,A.y(k,C.x,f,C.f,C.i,0,C.o),f,f,v,f,A.r(A.a([A.aO(f,f,f,C.a_H,f,f,new B.cF1(i,a1,a2),f,f,f,"Restore "+a3,f),A.aO(f,f,f,C.a0O,f,f,new B.cF2(i,a1),f,f,f,"Delete Forever",f)],r),C.k,C.f,C.C,0,f,f),f)},
-$S:96}
+$S:100}
 B.cF1.prototype={
 $0(){return this.a.x_(this.b.a,this.c)},
 $S:0}
 B.cF2.prototype={
 $0(){return this.a.JD(this.b.a)},
 $S:0};(function inheritance(){var x=a.inherit,w=a.inheritMany
-x(B.wo,A.a0)
+x(B.wp,A.a0)
 x(B.Il,A.rk)
-x(B.aSC,A.q8)
+x(B.aSC,A.q9)
 w(A.nM,[B.cEU,B.cF_,B.cEW,B.cFh,B.cFl,B.cFk,B.cF4,B.cF5,B.cF6,B.cF7,B.cF8])
 w(A.ri,[B.cES,B.cET,B.cEV,B.cEX,B.cEY,B.cFf,B.cFi,B.cFj,B.cFe,B.cFb,B.cF0,B.cF1,B.cF2])
 w(A.rj,[B.cEZ,B.cFg,B.cFn,B.cFm,B.cFd,B.cFc,B.cF3,B.cFa,B.cF9])})()
 A.B1(b.typeUniverse,JSON.parse('{"Il":{"ak":[],"w":[]},"aSC":{"ap":["Il"]}}'))
 var y=(function rtii(){var x=A.aC
-return{J:x("on"),s:x("a7<e>"),p:x("a7<w>"),j:x("T<@>"),P:x("ae<e,@>"),f:x("ae<@,@>"),K:x("a0"),C:x("df<ae<e,@>>"),N:x("e"),v:x("wo"),q:x("r0"),y:x("a8"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+return{J:x("on"),s:x("a7<e>"),p:x("a7<w>"),j:x("T<@>"),P:x("ae<e,@>"),f:x("ae<@,@>"),K:x("a0"),C:x("df<ae<e,@>>"),N:x("e"),v:x("wp"),q:x("r1"),y:x("a8"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 D.aWS=new A.A(C.cR,36,C.a5,null,null,null)
 D.aZw=new A.A(C.C5,null,C.a5,null,null,null)
 D.b0t=new A.A(C.iL,48,C.a5,null,null,null)
 D.aVW=new A.A(C.cR,null,C.bl,null,null,null)
-D.dac=new A.h("Seat Already Occupied",null,null,null,null,null,null,null,null,null,null)
-D.c4v=x([D.aVW,C.D,D.dac],y.p)
+D.dab=new A.h("Seat Already Occupied",null,null,null,null,null,null,null,null,null,null)
+D.c4v=x([D.aVW,C.D,D.dab],y.p)
 D.cHS=new A.c6(C.ai,C.f,C.i,C.k,null,C.o,null,0,D.c4v,null)
-D.dhg=new A.h("Permanently deleted.",null,null,null,null,null,null,null,null,null,null)
-D.cO_=new A.bK(D.dhg,null,null,null,null,null,null,null,null,null,null,null,null,C.K,!1,null,null,null,C.y,null)
-D.d0Y=new A.h("Recycle bin emptied.",null,null,null,null,null,null,null,null,null,null)
-D.cOO=new A.bK(D.d0Y,null,null,null,null,null,null,null,null,null,null,null,null,C.K,!1,null,null,null,C.y,null)
-D.d28=new A.h("Restore Without Seat",null,null,null,null,null,null,null,null,null,null)
-D.dmd=new A.h("Delete Permanently",null,null,null,null,null,null,null,null,null,null)
-D.dmH=new A.h("Empty All",null,C.jr,null,null,null,null,null,null,null,null)})()};
-(a=>{a["xlpP9LzZbQdU+vWhBVooMkDTJjI="]=a.current})($__dart_deferred_initializers__);
+D.dhe=new A.h("Permanently deleted.",null,null,null,null,null,null,null,null,null,null)
+D.cO_=new A.bK(D.dhe,null,null,null,null,null,null,null,null,null,null,null,null,C.K,!1,null,null,null,C.y,null)
+D.d0X=new A.h("Recycle bin emptied.",null,null,null,null,null,null,null,null,null,null)
+D.cON=new A.bK(D.d0X,null,null,null,null,null,null,null,null,null,null,null,null,C.K,!1,null,null,null,C.y,null)
+D.d27=new A.h("Restore Without Seat",null,null,null,null,null,null,null,null,null,null)
+D.dma=new A.h("Delete Permanently",null,null,null,null,null,null,null,null,null,null)
+D.dmE=new A.h("Empty All",null,C.jr,null,null,null,null,null,null,null,null)})()};
+(a=>{a["bsYO1afG/ljeJiRfKGJNRon7MEA="]=a.current})($__dart_deferred_initializers__);

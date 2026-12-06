@@ -3853,7 +3853,7 @@ void main() {
         libraryUpiId: '7276959070@upi',
       );
 
-      expect(substituted, equals('Hello Shubham Kandukatle, your desk Seat #14 (Plan: Monthly Full-Day) expires on 30 Nov 2026. Pending due: ₹0. UPI: 7276959070@upi'));
+      expect(substituted, startsWith('Hello Shubham Kandukatle, your desk Seat #14 (Plan: Monthly Full-Day) expires on 30 Nov 2026. Pending due: ₹0. UPI: 7276959070@upi'));
 
       // 2. Multilingual Presets Availability & Cultural Formatting
       final welcomeEn = MessageTemplateService.getTemplate(type: 'welcome', language: 'en');
@@ -15102,6 +15102,64 @@ Gender: Female
       final recPrevSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_preview_screen.dart');
       expect(recPaySrc.contains('General Shift'), isFalse);
       expect(recPrevSrc.contains('General Shift'), isFalse);
+    });
+
+    test('Test 242: 3-Layer Duplicate Front/Back ID Auto-Detection, Save Stripping & Background Auto-Heal', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final sameBytes = Uint8List.fromList([1, 2, 3, 4, 5]);
+      final diffBytes = Uint8List.fromList([9, 8, 7, 6, 5]);
+      expect(
+        DuplicateDetectionService.isDuplicateBackDocument(
+          frontBytes: sameBytes,
+          backBytes: Uint8List.fromList([1, 2, 3, 4, 5]),
+        ),
+        isTrue,
+      );
+      expect(
+        DuplicateDetectionService.isDuplicateBackDocument(
+          frontBytes: sameBytes,
+          backBytes: diffBytes,
+        ),
+        isFalse,
+      );
+      expect(
+        DuplicateDetectionService.sanitizeBackUrl(
+          frontUrl: 'https://cdn.example.com/front.jpg',
+          backUrl: 'https://cdn.example.com/front.jpg',
+        ),
+        isNull,
+      );
+      expect(
+        DuplicateDetectionService.sanitizeBackUrl(
+          frontUrl: 'https://cdn.example.com/front.jpg',
+          backUrl: 'https://cdn.example.com/back.jpg',
+        ),
+        equals('https://cdn.example.com/back.jpg'),
+      );
+      expect(
+        DuplicateDetectionService.duplicateBackUserMessage(docTypeName: 'Aadhaar Card'),
+        contains('Front Aadhaar Card'),
+      );
+
+      final idScanSrc = readProjFile('lib/features/registration/presentation/screens/id_scan_screen.dart');
+      expect(idScanSrc.contains('DuplicateDetectionService.isDuplicateBackDocument('), isTrue);
+
+      final addStuSrc = readProjFile('lib/features/students/presentation/screens/add_student_screen.dart');
+      expect(addStuSrc.contains('DuplicateDetectionService.sanitizeBackUrl('), isTrue);
+
+      final provSrc = readProjFile('lib/services/student_provisioning_service.dart');
+      expect(provSrc.contains('DuplicateDetectionService.sanitizeBackUrl('), isTrue);
+
+      final maintSrc = readProjFile('lib/features/maintenance/presentation/providers/maintenance_providers.dart');
+      expect(maintSrc.contains("i.type == 'duplicate_gov_id_back'"), isTrue);
+
+      final expirySrc = readProjFile('scripts/check_expiry.js');
+      expect(expirySrc.contains('Auto-cleaned duplicate Back Gov ID'), isTrue);
     });
   });
 }

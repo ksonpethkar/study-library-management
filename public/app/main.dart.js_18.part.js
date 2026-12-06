@@ -1,18 +1,18 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={
-e5P(){return new C.GU(null)},
-efN(){var x=A.fv(new A.V(B.fA,new C.cet(),y.M),!0,y.P)
+e5T(){return new C.GU(null)},
+efR(){var x=A.fv(new A.V(B.fA,new C.cet(),y.M),!0,y.P)
 return new C.ahh(x,new A.ay(B.au,$.ax()))},
-efP(d){switch(d){case"personal":return B.l3
+efT(d){switch(d){case"personal":return B.l3
 case"contact":return B.Zi
 case"govId":return B.hB
 case"academics":return B.r9
 case"custom":default:return B.f5}},
-efO(d){switch(d){case"personal":return B.ck
+efS(d){switch(d){case"personal":return B.ck
 case"contact":return B.bw
 case"govId":return B.jX
-case"academics":return B.eT
-case"custom":default:return B.fU}},
+case"academics":return B.eU
+case"custom":default:return B.fV}},
 GU:function GU(d){this.a=d},
 ahh:function ahh(d,e){var _=this
 _.w=d
@@ -259,17 +259,17 @@ ceh:function ceh(d,e){this.a=d
 this.b=e},
 cei:function cei(d,e){this.a=d
 this.b=e},
-dHZ(d){switch(d){case"personal":return"Personal Details"
+dI2(d){switch(d){case"personal":return"Personal Details"
 case"contact":return"Contact & Residence"
 case"govId":return"Government ID & KYC"
 case"academics":return"Academic & Competitive Goals"
 case"custom":default:return"Custom & Additional Fields"}},
-e5Q(d){switch(d){case"personal":return"Name, guardian, gender, birth date & blood group"
+e5U(d){switch(d){case"personal":return"Name, guardian, gender, birth date & blood group"
 case"contact":return"Phone, email, emergency contact & address"
 case"govId":return"Identity proof type, number & photo verification"
 case"academics":return"Target exam, college name, degree, year & roll no."
 case"custom":default:return"Library-specific custom questions and tags"}},
-e5M(d){var x,w,v,u,t,s=A.I(y.N,y.D)
+e5Q(d){var x,w,v,u,t,s=A.I(y.N,y.D)
 for(x=y.t,w=0;w<5;++w)s.j(0,B.yF[w],A.a([],x))
 for(x=d.length,w=0;w<d.length;d.length===x||(0,A.Z)(d),++w){v=d[w]
 u=v.h(0,"category")
@@ -277,7 +277,7 @@ t=u==null?null:J.B(u)
 if(t==null)t="custom"
 if(s.aq(t))s.h(0,t).push(v)
 else s.h(0,"custom").push(v)}return s},
-ph:function ph(d,e,f,g,h){var _=this
+pi:function pi(d,e,f,g,h){var _=this
 _.a=d
 _.b=e
 _.c=f
@@ -290,16 +290,16 @@ C=a.updateHolder(c[8],C)
 D=c[27]
 E=c[25]
 C.GU.prototype={
-aa(){return C.efN()}}
+aa(){return C.efR()}}
 C.ahh.prototype={
 u(){var x=this.at
 x.W$=$.ax()
 x.a_$=0
 this.aA()},
 av(){this.aF()
-this.a0i()},
-a0i(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
-var $async$a0i=A.j(function(d,e){if(d===1){t.push(e)
+this.a0j()},
+a0j(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
+var $async$a0j=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:k=r.gO().E($.aA(),y.T)
 if(k==null||k.length===0){r.t(new C.cev(r))
 x=1
@@ -308,7 +308,7 @@ n=$.f
 m=(n==null?$.f=$.K():n).D("[DEFAULT]")
 A.C(m,$.a6(),!0)
 x=7
-return A.d(A.a2(new A.J(m)).m("libraries").v(k).m("settings").v("form_config").Y(),$async$a0i)
+return A.d(A.a2(new A.J(m)).m("libraries").v(k).m("settings").v("form_config").Y(),$async$a0j)
 case 7:q=e
 if(q.gaT()&&r.c!=null){p=q.G()
 o=p!=null?y.g.a(p.h(0,"fields")):null
@@ -328,7 +328,7 @@ x=s.pop()
 break
 case 6:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$a0i,w)},
+return A.m($async$a0j,w)},
 RQ(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j
 var $async$RQ=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:k=r.gO().E($.aA(),y.T)
@@ -355,7 +355,7 @@ case 4:u=3
 j=t.pop()
 q=A.ad(j)
 if(r.c!=null){r.t(new C.ceD(r))
-r.c.K(y.q).f.a1(A.aR(null,null,null,B.a5,B.a6,B.y,null,A.c("Failed to save layout: "+A.q(q),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}s.push(6)
+r.c.K(y.q).f.a1(A.aQ(null,null,null,B.a5,B.a6,B.y,null,A.c("Failed to save layout: "+A.q(q),null,null,null,null,null,null,null,null,null),null,B.K,null,null,null,null,null,null,null,null,null,null))}s.push(6)
 x=5
 break
 case 3:s=[2]
@@ -387,20 +387,20 @@ q=x[d]
 x[d]=x[r]
 x[r]=q
 p.t(new C.ceA(p))}},
-Zr(){var x=0,w=A.n(y.H),v,u=this,t
-var $async$Zr=A.j(function(d,e){if(d===1)return A.k(e,w)
+Zs(){var x=0,w=A.n(y.H),v,u=this,t
+var $async$Zs=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:t=u.c
 t.toString
 x=3
-return A.d(A.bA(null,null,!0,null,new C.cer(),t,null,!0,!0,y.y),$async$Zr)
+return A.d(A.bA(null,null,!0,null,new C.cer(),t,null,!0,!0,y.y),$async$Zs)
 case 3:if(e!==!0||u.c==null){x=1
 break}u.t(new C.ces(u))
-u.c.K(y.q).f.a1(D.cOP)
+u.c.K(y.q).f.a1(D.cOO)
 case 1:return A.l(v,w)}})
-return A.m($async$Zr,w)},
-Zq(d){return this.bew(d)},
+return A.m($async$Zs,w)},
+Zr(d){return this.bew(d)},
 bew(d){var x=0,w=A.n(y.H),v,u=this,t,s,r
-var $async$Zq=A.j(function(e,f){if(e===1)return A.k(f,w)
+var $async$Zr=A.j(function(e,f){if(e===1)return A.k(f,w)
 for(;;)switch(x){case 0:if(d<0||d>=u.w.length){x=1
 break}t=u.w[d]
 if(J.p(t.h(0,"builtin"),!0)){x=1
@@ -409,11 +409,11 @@ r=J.B(s==null?"this custom field":s)
 s=u.c
 s.toString
 x=3
-return A.d(A.bA(null,null,!0,null,new C.cem(r),s,null,!0,!0,y.y),$async$Zq)
+return A.d(A.bA(null,null,!0,null,new C.cem(r),s,null,!0,!0,y.y),$async$Zr)
 case 3:if(f!==!0||u.c==null){x=1
 break}u.t(new C.cen(u,d))
 case 1:return A.l(v,w)}})
-return A.m($async$Zq,w)},
+return A.m($async$Zr,w)},
 ah3(b3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3=null,a4={},a5=b3!=null,a6=a5?this.w[b3]:a3,a7=a6==null,a8=J.p(a7?a3:a6.h(0,"builtin"),!0),a9=a7?a3:a6.h(0,"id"),b0=J.B(a9==null?"":a9),b1=b0==="name"||b0==="phone",b2=A.E(a7?a3:a6.h(0,"category"))
 a4.a=b2==null?"custom":b2
 a9=a7?a3:a6.h(0,"label")
@@ -489,7 +489,7 @@ x=this.c
 x.toString
 A.dO(null,new C.cfu(s,this,r),x,!0,B.jj,!1,!1,y.z).jt(new C.cfv(r))},
 awX(d,e){var x=null,w=e.k(0.12),v=A.i(6),u=A.a1(e.k(0.3),1)
-return A.t(x,A.c(d,x,x,x,x,x,A.z(x,x,e,x,x,x,x,x,x,x,x,10,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,x,B.fX,x,x,x)},
+return A.t(x,A.c(d,x,x,x,x,x,A.z(x,x,e,x,x,x,x,x,x,x,x,10,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,x,B.fY,x,x,x)},
 R(d){var x,w,v,u,t,s,r,q=this,p=null,o=A.G(d),n=q.z,m=A.aG(d,B.ae,y.J)
 m=m==null?p:m.gamD()
 m=A.c(m==null?"Form Fields":m,p,p,p,p,p,p,p,p,p)
@@ -500,7 +500,7 @@ u=v?p:q.gbBZ()
 if(v)v=B.lg
 else v=A.c(q.z?"Save *":"Save",p,p,p,p,p,p,p,p,p)
 t=y.p
-m=A.cX(A.a([x,w,new A.Q(B.Bo,A.pg(v,u,p),p)],t),p,p,!0,!0,p,p,1,p,p,p,!1,p,!1,p,p,p,p,!0,p,p,p,p,p,m,p,p,p,1,p,!0)
+m=A.cX(A.a([x,w,new A.Q(B.Bo,A.ph(v,u,p),p)],t),p,p,!0,!0,p,p,1,p,p,p,!1,p,!1,p,p,p,p,!0,p,p,p,p,p,m,p,p,p,1,p,!0)
 if(q.x)x=B.bk
 else{x=A.aH(d,p,y.w).w
 w=q.Q.length!==0?A.aO(p,p,p,B.y3,p,p,new C.cfG(q),p,p,p,p,p):p
@@ -509,8 +509,8 @@ v=A.a([],t)
 for(s=0;s<5;++s){r=D.bZO[s]
 B.h.B(v,A.a([A.iY(p,p,p,A.c(r,p,p,p,p,p,B.bL,p,p,p),p,new C.cfI(q,r),q.as===r,p,p,p,p,B.ac),B.ao],t))}w=A.a([w,B.M,A.bO(A.r(v,B.k,B.f,B.i,0,p,p),p,B.G,p,p,p,p,B.ai)],t)
 for(s=0;s<5;++s)B.h.B(w,A.a([new A.d_(new C.cfJ(q,B.yF[s],o),p)],t))
-x=A.fE(w,p,p,new A.ai(16,12,16,96+x.r.d),p,p,!1)}return A.ht(!n,A.cq(m,p,x,p,!1,A.Uz(p,p,B.ya,D.db1,new C.cfK(q)),p),new C.cfL(q,d),y.K)},
-Z8(d,e){var x=null,w=e.k(0.1),v=A.i(4),u=A.a1(e.k(0.28),0.6)
+x=A.fE(w,p,p,new A.ai(16,12,16,96+x.r.d),p,p,!1)}return A.ht(!n,A.cq(m,p,x,p,!1,A.Uz(p,p,B.ya,D.db0,new C.cfK(q)),p),new C.cfL(q,d),y.K)},
+Z9(d,e){var x=null,w=e.k(0.1),v=A.i(4),u=A.a1(e.k(0.28),0.6)
 return A.t(x,A.c(d,x,x,x,x,x,A.z(x,x,e,x,x,x,x,x,x,x,x,9,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.m,x,x,new A.v(w,x,u,v,x,x,B.p),x,x,x,D.aL8,B.nF,x,x,x)},
 baa(d,e,a0,a1,a2,a3){var x,w,v,u,t,s,r,q,p,o,n,m=this,l=null,k="id",j=J.p(a0.h(0,"visible"),!0),i=J.p(a0.h(0,"builtin"),!0),h=J.p(a0.h(0,"required"),!0),g=y.g.a(a0.h(0,"options")),f=g==null?l:J.ew(g,new C.cec(),y.N).dE(0)
 if(f==null)f=A.a([],y.s)
@@ -533,20 +533,20 @@ s=A.dd(s,l,A.X(r,j?v.b:B.aO,l,l,l,18),l,l,18)
 r=a0.h(0,"label")
 q=y.p
 r=A.a([new A.d7(1,B.bh,A.c(r,l,2,B.U,l,l,A.z(l,l,j?v.k3:B.aO,l,l,l,l,l,l,l,l,14,l,l,B.w,l,l,!0,l,l,l,l,l,l,l,l),l,l,l),l)],q)
-if(h)B.h.B(r,A.a([B.av,D.dco],q))
+if(h)B.h.B(r,A.a([B.av,D.dcm],q))
 r=A.r(r,B.k,B.f,B.i,0,l,l)
 p=h?"Required":"Optional"
 o=!j?" \u2022 Hidden":""
 n=f.length
 n=n!==0?" \u2022 "+n+" opts":""
 p=A.a([A.c(x+" \u2022 "+p+o+n,l,l,l,l,l,A.z(l,l,j?B.bF:B.aO,l,l,l,l,l,l,l,l,11,l,l,l,l,l,!0,l,l,l,l,l,l,l,l),l,l,l)],q)
-if(i)B.h.B(p,A.a([B.ao,A.t(l,D.dfq,B.m,l,l,new A.v(B.eO,l,l,A.i(4),l,l,B.p),l,l,l,l,B.nF,l,l,l)],q))
+if(i)B.h.B(p,A.a([B.ao,A.t(l,D.dfo,B.m,l,l,new A.v(B.eP,l,l,A.i(4),l,l,B.p),l,l,l,l,B.nF,l,l,l)],q))
 p=A.bL(B.R,p,B.cE,B.R,0,0)
 o=A.a([],q)
-if(!J.p(a0.h(0,"showOnProfile"),!1))o.push(m.Z8("Profile",B.ck))
-if(J.p(a0.h(0,"showOnIdCard"),!0))o.push(m.Z8("ID Card",B.fB))
-if(J.p(a0.h(0,"showOnReceipt"),!0))o.push(m.Z8("Receipt",B.eT))
-if(J.p(a0.h(0,"readOnlyForStudent"),!0))o.push(m.Z8("Locked",B.d3))
+if(!J.p(a0.h(0,"showOnProfile"),!1))o.push(m.Z9("Profile",B.ck))
+if(J.p(a0.h(0,"showOnIdCard"),!0))o.push(m.Z9("ID Card",B.fB))
+if(J.p(a0.h(0,"showOnReceipt"),!0))o.push(m.Z9("Receipt",B.eU))
+if(J.p(a0.h(0,"readOnlyForStudent"),!0))o.push(m.Z9("Locked",B.cX))
 r=A.H(A.y(A.a([r,B.aN,p,A.bL(B.R,o,B.aX,B.R,0,0)],q),B.x,l,B.f,B.C,0,B.o),1,l)
 p=a2?l:new C.ced(m,e)
 o=A.i(4)
@@ -559,24 +559,24 @@ v=A.a([s,B.a4,r,B.av,v,B.av,A.Az(B.a2,A.DC(l,l,l,l,!1,B.G,l,l,l,l,l,l,J.p(a0.h(0
 if(!i)B.h.B(v,A.a([A.aO(l,l,l,B.a_Y,l,l,new C.ceg(m,a0,e),l,l,l,"Duplicate field",B.ac),A.aO(l,l,l,A.X(B.jO,B.qI,l,l,l,18),l,l,new C.ceh(m,e),l,l,l,"Delete custom field",B.ac)],q))
 v.push(A.aO(l,l,l,B.CC,l,l,new C.cei(m,e),l,l,l,"Edit field",B.ac))
 return A.bW(A.bf(!1,t,!0,new A.Q(B.fL,A.r(v,B.k,B.f,B.i,0,l,l),l),l,!0,l,l,l,l,l,l,l,l,l,l,l,new C.cej(m,e),l,l,l,l,l,l,l),l,l,0,new A.dj(g,y.u),B.ih,new A.ar(w,new A.aK(u,1.2,B.V,-1)))}}
-C.ph.prototype={
+C.pi.prototype={
 ga9(){return this.a}}
-var z=a.updateTypes(["at<~>()","~()","be<e>(ph)","a8(ph)","ph()"])
+var z=a.updateTypes(["at<~>()","~()","be<e>(pi)","a8(pi)","pi()"])
 C.cet.prototype={
 $1(d){return A.d1(d,y.N,y.z)},
-$S:122}
+$S:127}
 C.cev.prototype={
 $0(){return this.a.x=!1},
 $S:0}
 C.cew.prototype={
-$0(){this.a.w=A.dwX(this.b)},
+$0(){this.a.w=A.dx0(this.b)},
 $S:0}
 C.cex.prototype={
 $0(){this.a.w=A.fv(new A.V(B.fA,new C.ceu(),y.M),!0,y.P)},
 $S:0}
 C.ceu.prototype={
 $1(d){return A.d1(d,y.N,y.z)},
-$S:122}
+$S:127}
 C.cey.prototype={
 $0(){return this.a.x=!1},
 $S:0}
@@ -600,7 +600,7 @@ $0(){return this.a.z=!0},
 $S:0}
 C.cer.prototype={
 $1(d){var x=null
-return A.bV(A.a([A.b7(B.aY,x,x,x,new C.cep(d),x,x),A.c9(B.ats,new C.ceq(d),A.b2(B.a5,x,x,x,x,x,x,x,x))],y.p),x,x,D.day,x,x,x,x,D.d2M,x)},
+return A.bV(A.a([A.b7(B.aY,x,x,x,new C.cep(d),x,x),A.c9(B.ats,new C.ceq(d),A.b2(B.a5,x,x,x,x,x,x,x,x))],y.p),x,x,D.dax,x,x,x,x,D.d2L,x)},
 $S:6}
 C.cep.prototype={
 $0(){A.a4(this.a,!1).P(!1)
@@ -617,10 +617,10 @@ x.z=!0},
 $S:0}
 C.ceo.prototype={
 $1(d){return A.d1(d,y.N,y.z)},
-$S:122}
+$S:127}
 C.cem.prototype={
 $1(d){var x=null,w=A.c('Remove "'+this.a+'" from the form?',x,x,x,x,x,x,x,x,x)
-return A.bV(A.a([A.b7(B.aY,x,x,x,new C.cek(d),x,x),A.c9(B.k2,new C.cel(d),A.b2(B.a5,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,x,D.de9,x)},
+return A.bV(A.a([A.b7(B.aY,x,x,x,new C.cek(d),x,x),A.c9(B.k2,new C.cel(d),A.b2(B.a5,x,x,x,x,x,x,x,x))],y.p),x,x,w,x,x,x,x,D.de7,x)},
 $S:6}
 C.cek.prototype={
 $0(){A.a4(this.a,!1).P(!1)
@@ -650,7 +650,7 @@ u=h.a
 t=u.Q
 if(t!=null){s=A.i(10)
 r=A.a1(B.j4,1)
-B.h.B(v,A.a([A.t(g,A.r(A.a([A.X(B.BZ,B.co,g,g,g,18),B.D,A.H(A.c(t,g,g,g,g,g,A.z(g,g,B.hh,g,g,g,g,g,g,g,g,12.5,g,g,B.X,g,g,!0,g,g,g,g,g,g,g,g),g,g,g),1,g)],w),B.k,B.f,B.i,0,g,g),B.m,g,g,new A.v(B.ic,g,r,s,g,g,B.p),g,g,g,B.ec,B.cg,g,g,g)],w))}t=h.e
+B.h.B(v,A.a([A.t(g,A.r(A.a([A.X(B.BZ,B.co,g,g,g,18),B.D,A.H(A.c(t,g,g,g,g,g,A.z(g,g,B.hi,g,g,g,g,g,g,g,g,12.5,g,g,B.X,g,g,!0,g,g,g,g,g,g,g,g),g,g,g),1,g)],w),B.k,B.f,B.i,0,g,g),B.m,g,g,new A.v(B.ic,g,r,s,g,g,B.p),g,g,g,B.ec,B.cg,g,g,g)],w))}t=h.e
 v.push(A.bF(g,B.af,!1,g,!0,B.y,g,A.bH(),t,g,g,g,g,g,2,D.b72,B.G,!0,g,!0,g,!1,g,B.as,g,g,g,g,g,g,g,g,1,g,g,!1,f,g,g,g,g,g,!1,g,g,!1,g,!0,g,B.aa,g,g,g,g,g,g,g,g,g,g,g,g,!0,B.N,g,B.P,g,g,g,g))
 v.push(B.E)
 s=h.f
@@ -691,7 +691,7 @@ k=B.h.de(m.w,new C.cf9(u,l))?u.b:""
 j=A.a([D.aJy],y.I)
 m=m.w
 i=A.af(m)
-B.h.B(j,new A.dD(new A.ao(m,new C.cfa(l),i.i("ao<1>")),new C.cfb(),i.i("dD<1,be<e>>")))
+B.h.B(j,new A.dD(new A.al(m,new C.cfa(l),i.i("al<1>")),new C.cfb(),i.i("dD<1,be<e>>")))
 o.push(A.f7(D.b7w,g,g,g,k,!0,!0,g,j,new C.cfc(u,a0),g,g,n))
 if(u.b.length!==0)B.h.B(o,A.a([B.ag,A.bF(g,B.af,!1,g,!0,B.y,g,A.bH(),h.CW,g,g,g,g,g,2,D.b6v,B.G,!0,g,!0,g,!1,g,B.as,g,g,g,g,g,g,g,g,1,g,g,!1,f,g,g,g,g,g,!1,g,g,!1,g,!0,g,B.aa,g,g,g,g,g,g,g,g,g,g,g,g,!0,B.N,g,B.P,g,g,g,g)],w))
 B.h.B(v,o)}v.push(B.ab)
@@ -701,16 +701,16 @@ o=A.G(d).ok.ax
 v.push(A.c("FIELD RULES & SURFACE VISIBILITY",g,g,g,g,g,o==null?g:o.CH(A.G(d).ax.b,B.w,0.6),g,g,g))
 o=h.cx
 n=o?!0:u.e
-v.push(A.lG(B.a9,g,!0,o?g:new C.cfd(u,a0),g,D.dlP,n,g))
+v.push(A.lG(B.a9,g,!0,o?g:new C.cfd(u,a0),g,D.dlM,n,g))
 n=o?!0:u.f
-v.push(A.lG(B.a9,g,!0,o?g:new C.cfe(u,a0),g,D.d6N,n,g))
+v.push(A.lG(B.a9,g,!0,o?g:new C.cfe(u,a0),g,D.d6M,n,g))
 n=u.r
-v.push(A.lG(B.a9,g,!0,o?g:new C.cff(u,a0),g,D.d6t,n,g))
+v.push(A.lG(B.a9,g,!0,o?g:new C.cff(u,a0),g,D.d6s,n,g))
 n=u.z
-v.push(A.lG(B.a9,g,!0,o?g:new C.cf1(u,a0),D.dcz,D.d0W,n,g))
-v.push(A.lG(B.a9,g,!0,new C.cf2(u,a0),g,D.d3_,u.w,g))
-v.push(A.lG(B.a9,g,!0,new C.cf3(u,a0),g,D.d62,u.x,g))
-v.push(A.lG(B.a9,g,!0,new C.cf4(u,a0),g,D.dlL,u.y,g))
+v.push(A.lG(B.a9,g,!0,o?g:new C.cf1(u,a0),D.dcx,D.d0V,n,g))
+v.push(A.lG(B.a9,g,!0,new C.cf2(u,a0),g,D.d2Z,u.w,g))
+v.push(A.lG(B.a9,g,!0,new C.cf3(u,a0),g,D.d61,u.x,g))
+v.push(A.lG(B.a9,g,!0,new C.cf4(u,a0),g,D.dlI,u.y,g))
 v=A.bO(A.y(v,B.x,g,B.f,B.C,0,B.o),g,B.G,g,g,g,g,B.am)
 w=A.a([],w)
 if(e&&q)w.push(A.b7(B.k2,g,g,g,new C.cf5(h.b,h.cy,h.db),g,A.dT(g,g,g,g,g,g,g,g,g,B.a5,g,g,g,g,g,g,g,g,g,g,g)))
@@ -852,8 +852,8 @@ if(y.j.b(t))v=A.fv(w.h(0,k),!0,y.N)}x=B.d.n(m.w.a.a)
 if(J.a9(x)!==0)try{A.ag(x,!0,!1,!1)}catch(s){m.d.$1(new C.ceS(u))
 return}r=A.cL(B.d.n(m.x.a.a),l)
 q=A.cL(B.d.n(m.y.a.a),l)
-p=A.dCa(B.d.n(m.z.a.a))
-o=A.dCa(B.d.n(m.Q.a.a))
+p=A.dCe(B.d.n(m.z.a.a))
+o=A.dCe(B.d.n(m.Q.a.a))
 w=A.I(y.N,y.z)
 t=m.as
 w.j(0,"id",t?m.r.h(0,"id"):"custom_"+Date.now())
@@ -922,11 +922,11 @@ C.cfu.prototype={
 $1(d){return new A.f3(new C.cft(this.a,this.b,this.c),null)},
 $S:16}
 C.cft.prototype={
-$2(d,e){var x,w,v,u,t,s,r,q,p,o,n=null,m=this.b,l=m.w,k=this.a,j=A.af(l).i("ao<1>"),i=A.Y(new A.ao(l,new C.cfn(k),j),j.i("P.E")),h=C.e5M(i)
+$2(d,e){var x,w,v,u,t,s,r,q,p,o,n=null,m=this.b,l=m.w,k=this.a,j=A.af(l).i("al<1>"),i=A.Y(new A.al(l,new C.cfn(k),j),j.i("P.E")),h=C.e5Q(i)
 l=A.aH(d,n,y.w).w
 j=A.aE(A.t(n,n,B.m,n,n,new A.v(B.bK,n,n,A.i(2),n,n,B.p),n,4,n,B.ec,n,n,n,40),n,n)
 x=y.p
-w=A.r(A.a([D.den,A.aO(n,n,n,B.mS,n,n,new C.cfo(d),n,n,n,n,n)],x),B.k,B.az,B.i,0,n,n)
+w=A.r(A.a([D.del,A.aO(n,n,n,B.mS,n,n,new C.cfo(d),n,n,n,n,n)],x),B.k,B.az,B.i,0,n,n)
 v=y.S
 v=A.Ah(new C.cfp(k,e),D.c3X,A.eG([k.a],v),!1,n,v)
 u=A.a([],x)
@@ -934,10 +934,10 @@ if(i.length===0){t=k.a===2
 s=A.X(t?B.hB:B.Zw,B.dU,n,n,n,36)
 t=t?"No fields are enabled for ID Card or Receipt yet.\nTap \u270f\ufe0f on any field to toggle Show on ID Card / Show on Receipt.":"No fields currently enabled for this view."
 t=A.a([s,B.ag,A.c(t,n,n,n,n,n,A.z(n,n,B.bF,n,n,n,n,n,n,n,n,13,n,n,n,n,1.4,!0,n,n,n,n,n,n,n,n),B.al,n,n)],x)
-if(k.a===2)B.h.B(t,A.a([B.ab,A.bY(E.a0K,D.di4,new C.cfq(m,e),n)],x))
+if(k.a===2)B.h.B(t,A.a([B.ab,A.bY(E.a0K,D.di2,new C.cfq(m,e),n)],x))
 u.push(new A.Q(D.aNd,A.y(t,B.k,n,B.f,B.C,0,B.o),n))}else for(t=y.t,s=this.c,r=0;r<5;++r){q=B.yF[r]
 p=h.h(0,q)
-if((p==null?A.a([],t):p).length!==0){p=C.dHZ(q)
+if((p==null?A.a([],t):p).length!==0){p=C.dI2(q)
 o=m.c
 o.toString
 o=A.G(o)
@@ -945,8 +945,8 @@ p=A.a([new A.Q(B.nA,A.c(p.toUpperCase(),n,n,n,n,n,new A.S(!0,o.ax.b,n,n,n,n,11.5
 o=h.h(0,q)
 o.toString
 B.h.B(p,new A.V(o,new C.cfr(k,m,s,e),A.af(o).i("V<1,w>")))
-B.h.B(u,p)}}return A.ef(!0,new A.cF(new A.aZ(0,1/0,0,l.a.b*0.85),new A.Q(D.aMo,A.y(A.a([j,w,B.M,v,B.ag,B.xc,new A.d7(1,B.bh,A.bO(A.y(u,B.b6,n,B.f,B.C,0,B.o),n,B.G,n,n,n,n,B.am),n),B.ab,A.c9(D.d0f,new C.cfs(d),A.b2(n,n,n,B.k0,n,new A.ar(A.i(14),B.F),n,n,n))],x),B.b6,n,B.f,B.C,0,B.o),n),n),!0,!1,B.a9,!0,!1)},
-$S:239}
+B.h.B(u,p)}}return A.ef(!0,new A.cF(new A.aZ(0,1/0,0,l.a.b*0.85),new A.Q(D.aMo,A.y(A.a([j,w,B.M,v,B.ag,B.xc,new A.d7(1,B.bh,A.bO(A.y(u,B.b6,n,B.f,B.C,0,B.o),n,B.G,n,n,n,n,B.am),n),B.ab,A.c9(D.d0e,new C.cfs(d),A.b2(n,n,n,B.k0,n,new A.ar(A.i(14),B.F),n,n,n))],x),B.b6,n,B.f,B.C,0,B.o),n),n),!0,!1,B.a9,!0,!1)},
+$S:255}
 C.cfn.prototype={
 $1(d){var x
 if(!J.p(d.h(0,"visible"),!0))return!1
@@ -961,7 +961,7 @@ return null},
 $S:0}
 C.cfp.prototype={
 $1(d){return this.b.$1(new C.cfm(this.a,d))},
-$S:600}
+$S:602}
 C.cfm.prototype={
 $0(){var x=this.b
 return this.a.a=x.ga7(x)},
@@ -1047,10 +1047,10 @@ return A.d(r.RQ(),$async$$2)
 case 9:if(t.e!=null&&!r.z)A.a4(t,!1).cM()
 case 8:case 5:case 1:return A.l(v,w)}})
 return A.m($async$$2,w)},
-$S:275}
+$S:343}
 C.cfz.prototype={
 $1(d){var x=null
-return A.bV(A.a([A.b7(B.asY,x,x,x,new C.cfw(d),x,x),A.b7(D.df9,x,x,x,new C.cfx(d),x,x),A.c9(D.d0B,new C.cfy(d),x)],y.p),x,x,D.d51,x,x,x,x,D.d4p,x)},
+return A.bV(A.a([A.b7(B.asY,x,x,x,new C.cfw(d),x,x),A.b7(D.df7,x,x,x,new C.cfx(d),x,x),A.c9(D.d0A,new C.cfy(d),x)],y.p),x,x,D.d50,x,x,x,x,D.d4o,x)},
 $S:6}
 C.cfw.prototype={
 $0(){A.a4(this.a,!1).P("stay")
@@ -1094,12 +1094,12 @@ $1(d){var x,w,v,u,t,s,r,q,p,o,n,m,l,k=null,j=this.a,i=j.w,h=this.b,g=new A.jC(i,
 if(g.length===0)i=h==="custom"||j.Q.length!==0||j.as!=="All"
 else i=!1
 if(i)return B.aT
-x=new A.ao(g,new C.cfC(),A.af(g).i("ao<1>")).gH(0)
+x=new A.al(g,new C.cfC(),A.af(g).i("al<1>")).gH(0)
 w=g.length
-v=C.dHZ(h)
-u=C.e5Q(h)
-t=C.efP(h)
-s=C.efO(h)
+v=C.dI2(h)
+u=C.e5U(h)
+t=C.efT(h)
+s=C.efS(h)
 i=s.k(0.12)
 h=A.i(8)
 h=A.t(k,A.X(t,s,k,k,k,16),B.m,k,k,new A.v(i,k,k,h,k,k,B.p),k,k,k,k,B.fw,k,k,k)
@@ -1121,7 +1121,7 @@ h=A.a([new A.Q(D.aN4,A.r(A.a([h,B.D,r,A.t(k,A.c(""+x+"/"+w+" active",k,k,k,k,k,A
 for(l=0;r=g.length,l<r;++l){q=g[l]
 h.push(j.baa(d,q.a,q.b,i,l===0,l===r-1))}h.push(B.aA)
 return A.y(h,B.x,k,B.f,B.i,0,B.o)},
-$S:136}
+$S:133}
 C.cfB.prototype={
 $1(d){var x,w,v,u=d.b,t=u.h(0,"category"),s=t==null?null:J.B(t)
 if(s==null)s="custom"
@@ -1137,10 +1137,10 @@ case"ID Card":return J.p(u.h(0,"showOnIdCard"),!0)
 case"Receipt":return J.p(u.h(0,"showOnReceipt"),!0)
 case"Custom":return!J.p(u.h(0,"builtin"),!0)
 default:return!0}},
-$S:620}
+$S:622}
 C.cfC.prototype={
 $1(d){return J.p(d.b.h(0,"visible"),!0)},
-$S:620}
+$S:622}
 C.cfK.prototype={
 $0(){return this.a.bE7()},
 $S:0}
@@ -1178,28 +1178,28 @@ B.h.iI(x.w,this.b+1,this.c)
 x.z=!0},
 $S:0}
 C.ceh.prototype={
-$0(){return this.a.Zq(this.b)},
+$0(){return this.a.Zr(this.b)},
 $S:0}
 C.cei.prototype={
 $0(){return this.a.ah3(this.b)},
 $S:0};(function installTearOffs(){var x=a._instance_0u
 var w
 x(w=C.ahh.prototype,"gbBZ","RQ",0)
-x(w,"gbeC","Zr",0)
+x(w,"gbeC","Zs",0)
 x(w,"gbEH","bEI",1)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(C.GU,A.rk)
-x(C.ahh,A.q8)
+x(C.ahh,A.q9)
 w(A.nM,[C.cet,C.ceu,C.cer,C.ceo,C.cem,C.cfh,C.ceZ,C.cf_,C.cf0,C.cf8,C.ceF,C.cf9,C.cfa,C.cfb,C.cfc,C.cfd,C.cfe,C.cff,C.cf1,C.cf2,C.cf3,C.cf4,C.ceI,C.ceJ,C.cfu,C.cfn,C.cfp,C.cfr,C.cfz,C.cfH,C.cfI,C.cfJ,C.cfB,C.cfC,C.cec,C.cef])
 w(A.ri,[C.cev,C.cew,C.cex,C.cey,C.ceB,C.ceC,C.ceD,C.ceE,C.cez,C.ceA,C.cep,C.ceq,C.ces,C.cek,C.cel,C.cen,C.ceQ,C.ceP,C.ceO,C.ceG,C.ceN,C.ceM,C.ceL,C.ceK,C.ceY,C.ceX,C.ceW,C.ceV,C.cf5,C.ceU,C.cf6,C.cf7,C.ceH,C.ceR,C.ceS,C.ceT,C.cfo,C.cfm,C.cfq,C.cfk,C.cfl,C.cfj,C.cfi,C.cfs,C.cfv,C.cfw,C.cfx,C.cfy,C.cfA,C.cfG,C.cfF,C.cfE,C.cfD,C.cfK,C.cej,C.ced,C.cee,C.ceb,C.ceg,C.cea,C.ceh,C.cei])
 w(A.rj,[C.cfg,C.cft,C.cfL])
-x(C.ph,A.a0)})()
+x(C.pi,A.a0)})()
 A.B1(b.typeUniverse,JSON.parse('{"GU":{"ak":[],"w":[]},"ahh":{"ap":["GU"]}}'))
 var y=(function rtii(){var x=A.aC
-return{J:x("on"),_:x("h3<L>"),r:x("be<e>"),I:x("a7<be<e>>"),t:x("a7<ae<e,@>>"),s:x("a7<e>"),p:x("a7<w>"),X:x("a7<L>"),D:x("T<ae<e,@>>"),j:x("T<@>"),P:x("ae<e,@>"),e:x("V<e,e>"),O:x("V<ph,be<e>>"),M:x("V<ae<e,@>,@>"),w:x("nY"),K:x("a0"),N:x("e"),c:x("ay"),u:x("dj<@>"),q:x("r0"),y:x("a8"),z:x("@"),S:x("L"),g:x("T<@>?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.dnK=new A.h("Custom Regex Pattern",null,null,null,null,null,null,null,null,null,null)
-D.aIN=new A.be("custom",D.dnK,B.aI,null,y.r)
-D.dmy=new A.h("Always Visible (No Condition)",null,null,null,null,null,null,null,null,null,null)
-D.aJy=new A.be("",D.dmy,B.aI,null,y.r)
+return{J:x("on"),_:x("h3<L>"),r:x("be<e>"),I:x("a7<be<e>>"),t:x("a7<ae<e,@>>"),s:x("a7<e>"),p:x("a7<w>"),X:x("a7<L>"),D:x("T<ae<e,@>>"),j:x("T<@>"),P:x("ae<e,@>"),e:x("V<e,e>"),O:x("V<pi,be<e>>"),M:x("V<ae<e,@>,@>"),w:x("nY"),K:x("a0"),N:x("e"),c:x("ay"),u:x("dj<@>"),q:x("r1"),y:x("a8"),z:x("@"),S:x("L"),g:x("T<@>?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+D.dnH=new A.h("Custom Regex Pattern",null,null,null,null,null,null,null,null,null,null)
+D.aIN=new A.be("custom",D.dnH,B.aI,null,y.r)
+D.dmv=new A.h("Always Visible (No Condition)",null,null,null,null,null,null,null,null,null,null)
+D.aJy=new A.be("",D.dmv,B.aI,null,y.r)
 D.aL8=new A.ai(0,3,4,0)
 D.aMo=new A.ai(20,14,20,20)
 D.aN4=new A.ai(4,14,4,8)
@@ -1228,91 +1228,91 @@ D.b8J=new A.aV(null,null,null,"Min Value",null,null,null,null,null,null,null,nul
 D.b8S=new A.aV(null,null,null,"Max Length",null,null,null,null,null,null,null,null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
 D.b97=new A.aV(null,null,null,"Placeholder / Hint Text (Optional)",null,null,null,null,null,null,"e.g. Enter 6-digit hall ticket number",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
 D.b9D=new A.aV(null,null,null,"Field Type",null,null,null,null,null,null,null,null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.aQa=new C.ph("none","None (Any input)","","","")
-D.aQd=new C.ph("indian_mobile","Indian Mobile (10 digits)","^[6-9]\\d{9}$","Enter a valid 10-digit mobile number starting with 6-9","e.g. 9823456789")
-D.aQb=new C.ph("pincode","Postal PIN Code (6 digits)","^[1-9]\\d{5}$","Enter a valid 6-digit PIN code","e.g. 431515")
-D.aQ9=new C.ph("alphanumeric_id","Alphanumeric ID / Roll No","^[A-Za-z0-9\\-/]{3,25}$","Use 3 to 25 letters, digits, hyphens, or slashes","e.g. 2026-CS-042")
-D.aQc=new C.ph("year_4d","Year (YYYY)","^(19|20)\\d{2}$","Enter a valid 4-digit year (e.g. 2026)","e.g. 2026")
-D.aQe=new C.ph("email","Email Format","^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$","Enter a valid email address","e.g. name@example.com")
-D.E8=x([D.aQa,D.aQd,D.aQb,D.aQ9,D.aQc,D.aQe],A.aC("a7<ph>"))
+D.aQa=new C.pi("none","None (Any input)","","","")
+D.aQd=new C.pi("indian_mobile","Indian Mobile (10 digits)","^[6-9]\\d{9}$","Enter a valid 10-digit mobile number starting with 6-9","e.g. 9823456789")
+D.aQb=new C.pi("pincode","Postal PIN Code (6 digits)","^[1-9]\\d{5}$","Enter a valid 6-digit PIN code","e.g. 431515")
+D.aQ9=new C.pi("alphanumeric_id","Alphanumeric ID / Roll No","^[A-Za-z0-9\\-/]{3,25}$","Use 3 to 25 letters, digits, hyphens, or slashes","e.g. 2026-CS-042")
+D.aQc=new C.pi("year_4d","Year (YYYY)","^(19|20)\\d{2}$","Enter a valid 4-digit year (e.g. 2026)","e.g. 2026")
+D.aQe=new C.pi("email","Email Format","^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$","Enter a valid email address","e.g. name@example.com")
+D.E8=x([D.aQa,D.aQd,D.aQb,D.aQ9,D.aQc,D.aQe],A.aC("a7<pi>"))
 D.bWV=x(["Text","LongText","Number","Phone","Email","URL","Dropdown","Radio","MultiSelect","Date","Time","Toggle","FileUpload","Signature","SectionHeader"],y.s)
 D.bZO=x(["All","Required","ID Card","Receipt","Custom"],y.s)
 D.c_Z=x(["Male","Female","Other"],y.s)
-D.dbd=new A.h("Registration",null,null,null,null,null,null,null,null,null,null)
-D.azE=new A.h3(0,null,D.dbd,y._)
-D.d3a=new A.h("Profile",null,null,null,null,null,null,null,null,null,null)
-D.azN=new A.h3(1,null,D.d3a,y._)
-D.diT=new A.h("ID & Receipt",null,null,null,null,null,null,null,null,null,null)
-D.azC=new A.h3(2,null,D.diT,y._)
+D.dbc=new A.h("Registration",null,null,null,null,null,null,null,null,null,null)
+D.azE=new A.h3(0,null,D.dbc,y._)
+D.d39=new A.h("Profile",null,null,null,null,null,null,null,null,null,null)
+D.azN=new A.h3(1,null,D.d39,y._)
+D.diR=new A.h("ID & Receipt",null,null,null,null,null,null,null,null,null,null)
+D.azC=new A.h3(2,null,D.diR,y._)
 D.c3X=x([D.azE,D.azN,D.azC],A.aC("a7<h3<L>>"))
-D.dek=new A.h("Short Text",null,null,null,null,null,null,null,null,null,null)
-D.aJJ=new A.be("Text",D.dek,B.aI,null,y.r)
-D.dj1=new A.h("Long Text (Multi-line)",null,null,null,null,null,null,null,null,null,null)
-D.aIQ=new A.be("LongText",D.dj1,B.aI,null,y.r)
-D.djC=new A.h("Numeric Number",null,null,null,null,null,null,null,null,null,null)
-D.aJP=new A.be("Number",D.djC,B.aI,null,y.r)
-D.d5W=new A.h("Phone Number (10-digit)",null,null,null,null,null,null,null,null,null,null)
-D.aJ7=new A.be("Phone",D.d5W,B.aI,null,y.r)
-D.dkK=new A.h("Email Address",null,null,null,null,null,null,null,null,null,null)
-D.aJI=new A.be("Email",D.dkK,B.aI,null,y.r)
-D.diY=new A.h("Website / URL Link",null,null,null,null,null,null,null,null,null,null)
-D.aJ1=new A.be("URL",D.diY,B.aI,null,y.r)
-D.d3l=new A.h("Dropdown Selection",null,null,null,null,null,null,null,null,null,null)
-D.aK1=new A.be("Dropdown",D.d3l,B.aI,null,y.r)
-D.d6K=new A.h("Single-Choice Chips (Radio)",null,null,null,null,null,null,null,null,null,null)
-D.aJn=new A.be("Radio",D.d6K,B.aI,null,y.r)
-D.d7i=new A.h("Multi-Select Tags",null,null,null,null,null,null,null,null,null,null)
-D.aK5=new A.be("MultiSelect",D.d7i,B.aI,null,y.r)
-D.d3u=new A.h("Date Picker",null,null,null,null,null,null,null,null,null,null)
-D.aIT=new A.be("Date",D.d3u,B.aI,null,y.r)
-D.d34=new A.h("Time Picker",null,null,null,null,null,null,null,null,null,null)
-D.aJx=new A.be("Time",D.d34,B.aI,null,y.r)
-D.d3s=new A.h("Yes / No Toggle Switch",null,null,null,null,null,null,null,null,null,null)
-D.aJs=new A.be("Toggle",D.d3s,B.aI,null,y.r)
-D.d6b=new A.h("File / Image Attachment",null,null,null,null,null,null,null,null,null,null)
-D.aK4=new A.be("FileUpload",D.d6b,B.aI,null,y.r)
-D.d1V=new A.h("Digital Signature Pad",null,null,null,null,null,null,null,null,null,null)
-D.aK7=new A.be("Signature",D.d1V,B.aI,null,y.r)
-D.df5=new A.h("Section Header / Divider",null,null,null,null,null,null,null,null,null,null)
-D.aJO=new A.be("SectionHeader",D.df5,B.aI,null,y.r)
+D.dei=new A.h("Short Text",null,null,null,null,null,null,null,null,null,null)
+D.aJJ=new A.be("Text",D.dei,B.aI,null,y.r)
+D.dj_=new A.h("Long Text (Multi-line)",null,null,null,null,null,null,null,null,null,null)
+D.aIQ=new A.be("LongText",D.dj_,B.aI,null,y.r)
+D.djA=new A.h("Numeric Number",null,null,null,null,null,null,null,null,null,null)
+D.aJP=new A.be("Number",D.djA,B.aI,null,y.r)
+D.d5V=new A.h("Phone Number (10-digit)",null,null,null,null,null,null,null,null,null,null)
+D.aJ7=new A.be("Phone",D.d5V,B.aI,null,y.r)
+D.dkI=new A.h("Email Address",null,null,null,null,null,null,null,null,null,null)
+D.aJI=new A.be("Email",D.dkI,B.aI,null,y.r)
+D.diW=new A.h("Website / URL Link",null,null,null,null,null,null,null,null,null,null)
+D.aJ1=new A.be("URL",D.diW,B.aI,null,y.r)
+D.d3k=new A.h("Dropdown Selection",null,null,null,null,null,null,null,null,null,null)
+D.aK1=new A.be("Dropdown",D.d3k,B.aI,null,y.r)
+D.d6J=new A.h("Single-Choice Chips (Radio)",null,null,null,null,null,null,null,null,null,null)
+D.aJn=new A.be("Radio",D.d6J,B.aI,null,y.r)
+D.d7h=new A.h("Multi-Select Tags",null,null,null,null,null,null,null,null,null,null)
+D.aK5=new A.be("MultiSelect",D.d7h,B.aI,null,y.r)
+D.d3t=new A.h("Date Picker",null,null,null,null,null,null,null,null,null,null)
+D.aIT=new A.be("Date",D.d3t,B.aI,null,y.r)
+D.d33=new A.h("Time Picker",null,null,null,null,null,null,null,null,null,null)
+D.aJx=new A.be("Time",D.d33,B.aI,null,y.r)
+D.d3r=new A.h("Yes / No Toggle Switch",null,null,null,null,null,null,null,null,null,null)
+D.aJs=new A.be("Toggle",D.d3r,B.aI,null,y.r)
+D.d6a=new A.h("File / Image Attachment",null,null,null,null,null,null,null,null,null,null)
+D.aK4=new A.be("FileUpload",D.d6a,B.aI,null,y.r)
+D.d1U=new A.h("Digital Signature Pad",null,null,null,null,null,null,null,null,null,null)
+D.aK7=new A.be("Signature",D.d1U,B.aI,null,y.r)
+D.df3=new A.h("Section Header / Divider",null,null,null,null,null,null,null,null,null,null)
+D.aJO=new A.be("SectionHeader",D.df3,B.aI,null,y.r)
 D.c4w=x([D.aJJ,D.aIQ,D.aJP,D.aJ7,D.aJI,D.aJ1,D.aK1,D.aJn,D.aK5,D.aIT,D.aJx,D.aJs,D.aK4,D.aK7,D.aJO],y.I)
-D.ddJ=new A.h("Personal Details",null,null,null,null,null,null,null,null,null,null)
-D.aJ3=new A.be("personal",D.ddJ,B.aI,null,y.r)
-D.dah=new A.h("Contact & Residence",null,null,null,null,null,null,null,null,null,null)
-D.aJo=new A.be("contact",D.dah,B.aI,null,y.r)
-D.d8P=new A.h("Government ID & KYC",null,null,null,null,null,null,null,null,null,null)
-D.aJl=new A.be("govId",D.d8P,B.aI,null,y.r)
-D.dft=new A.h("Academic & Competitive Goals",null,null,null,null,null,null,null,null,null,null)
-D.aJe=new A.be("academics",D.dft,B.aI,null,y.r)
-D.dnC=new A.h("Custom & Additional Fields",null,null,null,null,null,null,null,null,null,null)
-D.aJC=new A.be("custom",D.dnC,B.aI,null,y.r)
+D.ddH=new A.h("Personal Details",null,null,null,null,null,null,null,null,null,null)
+D.aJ3=new A.be("personal",D.ddH,B.aI,null,y.r)
+D.dag=new A.h("Contact & Residence",null,null,null,null,null,null,null,null,null,null)
+D.aJo=new A.be("contact",D.dag,B.aI,null,y.r)
+D.d8O=new A.h("Government ID & KYC",null,null,null,null,null,null,null,null,null,null)
+D.aJl=new A.be("govId",D.d8O,B.aI,null,y.r)
+D.dfr=new A.h("Academic & Competitive Goals",null,null,null,null,null,null,null,null,null,null)
+D.aJe=new A.be("academics",D.dfr,B.aI,null,y.r)
+D.dnz=new A.h("Custom & Additional Fields",null,null,null,null,null,null,null,null,null,null)
+D.aJC=new A.be("custom",D.dnz,B.aI,null,y.r)
 D.coR=x([D.aJ3,D.aJo,D.aJl,D.aJe,D.aJC],y.I)
 D.cpX=x(["A+","A-","B+","B-","AB+","AB-","O+","O-"],y.s)
-D.d05=new A.h("Registration form layout saved!",null,null,null,null,null,null,null,null,null,null)
-D.cO7=new A.bK(D.d05,B.W,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.d3b=new A.h("Fields reset to defaults. Tap Save to apply.",null,null,null,null,null,null,null,null,null,null)
-D.cOP=new A.bK(D.d3b,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
-D.d0f=new A.h("Looks Good",null,null,null,null,null,null,null,null,null,null)
-D.d0B=new A.h("Save & Exit",null,null,null,null,null,null,null,null,null,null)
-D.d0W=new A.h("Lock from Student Self-Edit (Read-Only)",null,null,null,null,null,null,null,null,null,null)
-D.d2M=new A.h("Reset to Default Fields?",null,null,null,null,null,null,null,null,null,null)
-D.d3_=new A.h("Show on Digital & Printed ID Card",null,null,null,null,null,null,null,null,null,null)
-D.d4p=new A.h("Unsaved Changes",null,null,null,null,null,null,null,null,null,null)
-D.d51=new A.h("You have unsaved form field changes. Save before leaving?",null,null,null,null,null,null,null,null,null,null)
-D.d62=new A.h("Show on Payment Receipt",null,null,null,null,null,null,null,null,null,null)
-D.d6t=new A.h("Show on Student Profile & Admin Dossier",null,null,null,null,null,null,null,null,null,null)
-D.d6N=new A.h("Visible on Admission & Registration Forms",null,null,null,null,null,null,null,null,null,null)
-D.day=new A.h("This restores all standard fields to factory defaults and removes custom fields. Tap Save afterward to apply.",null,null,null,null,null,null,null,null,null,null)
-D.db1=new A.h("Add Custom Field",null,null,null,null,null,null,null,null,null,null)
-D.cTZ=new A.S(!0,B.a5,null,null,null,null,15,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.dco=new A.h("*",null,D.cTZ,null,null,null,null,null,null,null,null)
-D.dcz=new A.h("Admin can still edit; students view only",null,B.c3,null,null,null,null,null,null,null,null)
-D.de9=new A.h("Delete Custom Field?",null,null,null,null,null,null,null,null,null,null)
-D.den=new A.h("Live Form Preview",null,B.de,null,null,null,null,null,null,null,null)
-D.df9=new A.h("Discard",null,B.jr,null,null,null,null,null,null,null,null)
-D.cWW=new A.S(!0,B.ce,null,null,null,null,9.5,B.X,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.dfq=new A.h("Standard",null,D.cWW,null,null,null,null,null,null,null,null)
-D.di4=new A.h("Enable Default ID & Receipt Fields",null,null,null,null,null,null,null,null,null,null)
-D.dlL=new A.h("Include in CSV / Excel Exports",null,null,null,null,null,null,null,null,null,null)
-D.dlP=new A.h("Mandatory (Required)",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["7CMd/o82pG6sA/PReYwr8e4WrgA="]=a.current})($__dart_deferred_initializers__);
+D.d04=new A.h("Registration form layout saved!",null,null,null,null,null,null,null,null,null,null)
+D.cO7=new A.bK(D.d04,B.W,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.d3a=new A.h("Fields reset to defaults. Tap Save to apply.",null,null,null,null,null,null,null,null,null,null)
+D.cOO=new A.bK(D.d3a,null,null,null,null,null,null,null,B.a6,null,null,null,null,B.K,!1,null,null,null,B.y,null)
+D.d0e=new A.h("Looks Good",null,null,null,null,null,null,null,null,null,null)
+D.d0A=new A.h("Save & Exit",null,null,null,null,null,null,null,null,null,null)
+D.d0V=new A.h("Lock from Student Self-Edit (Read-Only)",null,null,null,null,null,null,null,null,null,null)
+D.d2L=new A.h("Reset to Default Fields?",null,null,null,null,null,null,null,null,null,null)
+D.d2Z=new A.h("Show on Digital & Printed ID Card",null,null,null,null,null,null,null,null,null,null)
+D.d4o=new A.h("Unsaved Changes",null,null,null,null,null,null,null,null,null,null)
+D.d50=new A.h("You have unsaved form field changes. Save before leaving?",null,null,null,null,null,null,null,null,null,null)
+D.d61=new A.h("Show on Payment Receipt",null,null,null,null,null,null,null,null,null,null)
+D.d6s=new A.h("Show on Student Profile & Admin Dossier",null,null,null,null,null,null,null,null,null,null)
+D.d6M=new A.h("Visible on Admission & Registration Forms",null,null,null,null,null,null,null,null,null,null)
+D.dax=new A.h("This restores all standard fields to factory defaults and removes custom fields. Tap Save afterward to apply.",null,null,null,null,null,null,null,null,null,null)
+D.db0=new A.h("Add Custom Field",null,null,null,null,null,null,null,null,null,null)
+D.cTY=new A.S(!0,B.a5,null,null,null,null,15,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.dcm=new A.h("*",null,D.cTY,null,null,null,null,null,null,null,null)
+D.dcx=new A.h("Admin can still edit; students view only",null,B.c3,null,null,null,null,null,null,null,null)
+D.de7=new A.h("Delete Custom Field?",null,null,null,null,null,null,null,null,null,null)
+D.del=new A.h("Live Form Preview",null,B.de,null,null,null,null,null,null,null,null)
+D.df7=new A.h("Discard",null,B.jr,null,null,null,null,null,null,null,null)
+D.cWV=new A.S(!0,B.ce,null,null,null,null,9.5,B.X,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.dfo=new A.h("Standard",null,D.cWV,null,null,null,null,null,null,null,null)
+D.di2=new A.h("Enable Default ID & Receipt Fields",null,null,null,null,null,null,null,null,null,null)
+D.dlI=new A.h("Include in CSV / Excel Exports",null,null,null,null,null,null,null,null,null,null)
+D.dlM=new A.h("Mandatory (Required)",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["ieJ/Fd0muNVaP13YnhbuiylEwKU="]=a.current})($__dart_deferred_initializers__);

@@ -53,7 +53,7 @@ class _IdScanScreenState extends ConsumerState<IdScanScreen> {
     final dataUrl = doc.dataUrl;
 
     if (isBackSide) {
-      final regData = ref.read(registrationNotifierProvider).formData;
+      final regData = ref.read(registrationNotifierProvider);
       final existingFrontUrl = (regData['govIdImageUrl'] ?? regData['govIdDataUrl'] ?? '').toString();
       if (DuplicateDetectionService.isDuplicateBackDocument(
         frontUrl: existingFrontUrl,
