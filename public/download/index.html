@@ -919,10 +919,11 @@
           }
 
           // 3. Organization Logo
-          if (lib.logoUrl && lib.logoUrl.trim().length > 0) {
+          var resolvedLogo = (lib.logoUrl || lib.logoDataUrl || lib.brandLogoUrl || lib.logo || '').trim();
+          if (resolvedLogo.length > 0) {
             var logoDiv = document.getElementById('appLogo');
             if (logoDiv) {
-              logoDiv.innerHTML = '<img src="' + lib.logoUrl + '" alt="' + (lib.name || 'Library') + ' Logo">';
+              logoDiv.innerHTML = '<img src="' + resolvedLogo + '" alt="' + (lib.name || 'Library') + ' Logo" onerror="this.onerror=null;this.src=\'/app/favicon.png\';">';
             }
           }
 

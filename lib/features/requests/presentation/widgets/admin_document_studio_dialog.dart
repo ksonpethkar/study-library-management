@@ -41,6 +41,7 @@ class AdminDocumentStudioDialog extends StatefulWidget {
   final bool? initialShowWatermark;
   final int? initialQuarterTurns;
   final bool initialKycVerified;
+  final bool initialShowBackSide;
   final VoidCallback? onDocumentUpdated;
 
   const AdminDocumentStudioDialog({
@@ -57,6 +58,7 @@ class AdminDocumentStudioDialog extends StatefulWidget {
     this.initialShowWatermark,
     this.initialQuarterTurns,
     this.initialKycVerified = false,
+    this.initialShowBackSide = false,
     this.onDocumentUpdated,
   });
 
@@ -74,6 +76,7 @@ class AdminDocumentStudioDialog extends StatefulWidget {
     bool? initialShowWatermark,
     int? initialQuarterTurns,
     bool initialKycVerified = false,
+    bool initialShowBackSide = false,
     VoidCallback? onDocumentUpdated,
   }) {
     return showDialog(
@@ -92,6 +95,7 @@ class AdminDocumentStudioDialog extends StatefulWidget {
         initialShowWatermark: initialShowWatermark,
         initialQuarterTurns: initialQuarterTurns,
         initialKycVerified: initialKycVerified,
+        initialShowBackSide: initialShowBackSide,
         onDocumentUpdated: onDocumentUpdated,
       ),
     );
@@ -134,6 +138,7 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
     super.initState();
     _currentImageUrl = widget.imageUrl;
     _currentBackImageUrl = widget.backImageUrl;
+    _showingBackSide = widget.initialShowBackSide && (_currentBackImageUrl?.isNotEmpty == true);
 
     if (widget.initialFilterMode != null) {
       _filterMode = _parseFilterMode(widget.initialFilterMode);
@@ -910,77 +915,145 @@ class _AdminDocumentStudioDialogState extends State<AdminDocumentStudioDialog> {
             children: [
             // Studio Header
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              padding: EdgeInsets.symmetric(horizontal: isMobileViewport ? 12 : 20, vertical: 12),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(isMobileViewport ? 0 : 20)),
                 border: Border(bottom: BorderSide(color: isDark ? const Color(0xFF334155) : Colors.grey.shade200)),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.document_scanner_rounded, color: Color(0xFF2563EB), size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Admin Document Studio',
-                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        Text(
-                          widget.documentTitle,
-                          style: TextStyle(fontSize: 12, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                        child: const Icon(Icons.document_scanner_rounded, color: Color(0xFF2563EB), size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Admin Document Studio',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              widget.documentTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
 
-                  // Front / Back toggle (if back side exists)
-                  if (_currentBackImageUrl != null && _currentBackImageUrl!.isNotEmpty) ...[
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('Front')),
-                        ButtonSegment(value: true, label: Text('Back')),
+                      // Front / Back toggle inline on wide viewports only
+                      if (!isMobileViewport && _currentBackImageUrl != null && _currentBackImageUrl!.isNotEmpty) ...[
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(value: false, label: Text('Front')),
+                            ButtonSegment(value: true, label: Text('Back')),
+                          ],
+                          selected: {_showingBackSide},
+                          onSelectionChanged: (set) => setState(() => _showingBackSide = set.first),
+                          style: ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            foregroundColor: WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.selected)) {
+                                return Colors.white;
+                              }
+                              return isDark ? Colors.white70 : Colors.black87;
+                            }),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
                       ],
-                      selected: {_showingBackSide},
-                      onSelectionChanged: (set) => setState(() => _showingBackSide = set.first),
-                      style: ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: WidgetStateProperty.resolveWith((states) {
-                          if (states.contains(WidgetState.selected)) {
-                            return Colors.white;
-                          }
-                          return isDark ? Colors.white70 : Colors.black87;
-                        }),
+
+                      // Tools Collapse/Expand & Fullscreen toggles
+                      IconButton(
+                        icon: Icon(_isToolsExpanded ? Icons.tune_rounded : Icons.build_circle_outlined, size: 20),
+                        tooltip: _isToolsExpanded ? 'Hide Studio Tools' : 'Show Studio Tools',
+                        onPressed: () => setState(() => _isToolsExpanded = !_isToolsExpanded),
+                      ),
+                      IconButton(
+                        icon: Icon(_isFullscreenPreview ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, size: 22),
+                        tooltip: _isFullscreenPreview ? 'Exit Fullscreen' : 'Fullscreen Preview',
+                        onPressed: () => setState(() => _isFullscreenPreview = !_isFullscreenPreview),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        tooltip: 'Close Studio',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  if (isMobileViewport && _currentBackImageUrl != null && _currentBackImageUrl!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('Front ID')),
+                          ButtonSegment(value: true, label: Text('Back ID')),
+                        ],
+                        selected: {_showingBackSide},
+                        onSelectionChanged: (set) => setState(() => _showingBackSide = set.first),
+                        style: ButtonStyle(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: WidgetStateProperty.resolveWith((states) {
+                            if (states.contains(WidgetState.selected)) {
+                              return Colors.white;
+                            }
+                            return isDark ? Colors.white70 : Colors.black87;
+                          }),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
                   ],
-
-                  // Tools Collapse/Expand & Fullscreen toggles
-                  IconButton(
-                    icon: Icon(_isToolsExpanded ? Icons.tune_rounded : Icons.build_circle_outlined, size: 20),
-                    tooltip: _isToolsExpanded ? 'Hide Studio Tools' : 'Show Studio Tools',
-                    onPressed: () => setState(() => _isToolsExpanded = !_isToolsExpanded),
-                  ),
-                  IconButton(
-                    icon: Icon(_isFullscreenPreview ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, size: 22),
-                    tooltip: _isFullscreenPreview ? 'Exit Fullscreen' : 'Fullscreen Preview',
-                    onPressed: () => setState(() => _isFullscreenPreview = !_isFullscreenPreview),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Close Studio',
-                    onPressed: () => Navigator.pop(context),
-                  ),
+                  if (_currentBackImageUrl != null &&
+                      _currentBackImageUrl!.isNotEmpty &&
+                      _currentImageUrl.isNotEmpty &&
+                      _currentBackImageUrl!.trim() == _currentImageUrl.trim()) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.amber.shade600.withValues(alpha: 0.5)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.warning_amber_rounded, size: 16, color: Colors.amber.shade700),
+                          const SizedBox(width: 6),
+                          const Expanded(
+                            child: Text(
+                              'Back ID is identical to Front ID',
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _isUploadingNewImage ? null : () => _deleteDocument(isBackSide: true, skipConfirm: true),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            ),
+                            child: const Text('Remove Duplicate', style: TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

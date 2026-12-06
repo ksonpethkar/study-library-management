@@ -15039,5 +15039,40 @@ Gender: Female
       final routerSrc = readProjFile('lib/core/router/app_router.dart');
       expect(routerSrc.contains('Routes.verifyReceipt}?id='), isTrue);
     });
+
+    test('Test 225: Document Studio mobile header, Back ID studio wiring, duplicate detection & SaaS org logo parity', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final studioSrc = readProjFile('lib/features/requests/presentation/widgets/admin_document_studio_dialog.dart');
+      expect(studioSrc.contains('this.initialShowBackSide = false'), isTrue);
+      expect(studioSrc.contains('overflow: TextOverflow.ellipsis'), isTrue);
+      expect(studioSrc.contains('Back ID is identical to Front ID'), isTrue);
+
+      final detailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detailSrc.contains('initialShowBackSide: front.isNotEmpty'), isTrue);
+
+      final diagSrc = readProjFile('lib/features/maintenance/data/services/database_diagnostics_service.dart');
+      expect(diagSrc.contains('frontData == backData'), isTrue);
+
+      final consentSrc = readProjFile('lib/features/legal/presentation/screens/onboarding_consent_screen.dart');
+      expect(consentSrc.contains('ImageService.getImageProvider(logoUrl)'), isTrue);
+
+      final downloadSrc = readProjFile('public/download/index.html');
+      expect(downloadSrc.contains('lib.logoUrl || lib.logoDataUrl || lib.brandLogoUrl || lib.logo'), isTrue);
+
+      final libModel = LibraryModel.fromJson({
+        'id': 'lib_test',
+        'name': 'Test Org',
+        'address': 'Addr',
+        'logoDataUrl': 'https://example.com/logo.png',
+        'contact': '9999999999',
+        'ownerId': 'owner_1',
+      });
+      expect(libModel.logoUrl, equals('https://example.com/logo.png'));
+    });
   });
 }

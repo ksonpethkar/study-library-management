@@ -183,7 +183,7 @@ class LibraryModel {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       address: json['address'] as String? ?? '',
-      logoUrl: json['logoUrl'] as String? ?? '',
+      logoUrl: (json['logoUrl'] ?? json['logoDataUrl'] ?? json['brandLogoUrl'] ?? json['logo'] ?? '').toString(),
       contact: json['contact'] as String? ?? json['phone'] as String? ?? '',
       email: json['email'] as String? ?? '',
       ownerId: json['ownerId'] as String? ?? '',

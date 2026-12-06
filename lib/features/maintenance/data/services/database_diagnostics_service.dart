@@ -495,7 +495,14 @@ class DatabaseDiagnosticsService {
       final s = entry.value;
       final frontUrl = (s['govIdImageUrl'] ?? '').toString().trim();
       final backUrl = (s['govIdBackImageUrl'] ?? '').toString().trim();
-      if (frontUrl.isNotEmpty && backUrl.isNotEmpty && frontUrl == backUrl) {
+      final frontData = (s['govIdDataUrl'] ?? '').toString().trim();
+      final backData = (s['govIdBackDataUrl'] ?? '').toString().trim();
+      final frontPath = (s['govIdImagePath'] ?? '').toString().trim();
+      final backPath = (s['govIdBackImagePath'] ?? '').toString().trim();
+      final isDuplicate = (frontUrl.isNotEmpty && backUrl.isNotEmpty && frontUrl == backUrl) ||
+          (frontData.isNotEmpty && backData.isNotEmpty && frontData == backData) ||
+          (frontPath.isNotEmpty && backPath.isNotEmpty && frontPath == backPath);
+      if (isDuplicate) {
         issues.add(IntegrityIssue(
           id: 'dup_gov_id_back_${entry.key}',
           type: 'duplicate_gov_id_back',

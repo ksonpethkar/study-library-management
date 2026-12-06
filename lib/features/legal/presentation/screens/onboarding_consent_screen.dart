@@ -5,6 +5,7 @@ import 'package:study_library/core/router/app_router.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_library/services/image_service.dart';
 
 class OnboardingConsentScreen extends ConsumerStatefulWidget {
   const OnboardingConsentScreen({super.key});
@@ -28,6 +29,8 @@ class _OnboardingConsentScreenState extends ConsumerState<OnboardingConsentScree
     final theme = Theme.of(context);
     final lib = ref.watch(currentLibraryProvider).value;
     final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Library';
+    final logoUrl = lib?.logoUrl ?? '';
+    final logoProvider = logoUrl.isNotEmpty ? ImageService.getImageProvider(logoUrl) : null;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -35,8 +38,30 @@ class _OnboardingConsentScreenState extends ConsumerState<OnboardingConsentScree
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.local_library_rounded,
-                  size: 72, color: theme.colorScheme.primary),
+              if (logoProvider != null)
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: theme.colorScheme.outlineVariant),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image(
+                      image: logoProvider,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.local_library_rounded,
+                        size: 52,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Icon(Icons.local_library_rounded,
+                    size: 72, color: theme.colorScheme.primary),
               const SizedBox(height: 24),
               Text('Welcome to $libName',
                   style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),

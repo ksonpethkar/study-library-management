@@ -11,6 +11,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>The Cozy Corner Study Centre — Smart Study Library</title>
   <meta name="description" content="Official portal & Android app for The Cozy Corner Study Centre. Real-time seat allocation, digital student pass, and membership services.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Cozy Corner Study Centre">
+  <meta property="og:title" content="The Cozy Corner Study Centre">
+  <meta property="og:description" content="The Cozy Corner Study Centre — Smart Study Library Management Platform">
+  <meta property="og:image" content="https://study-lib-mgmt-2026.web.app/app/favicon.png">
+  <meta property="og:url" content="https://study-lib-mgmt-2026.web.app/">
   <link rel="icon" type="image/png" href="/app/favicon.png">
   <link rel="apple-touch-icon" href="/app/icons/Icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -881,10 +887,11 @@
           }
 
           // 3. Organization Logo
-          if (lib.logoUrl && lib.logoUrl.trim().length > 0) {
+          var resolvedLogo = (lib.logoUrl || lib.logoDataUrl || lib.brandLogoUrl || lib.logo || '').trim();
+          if (resolvedLogo.length > 0) {
             var logoDiv = document.getElementById('appLogo');
             if (logoDiv) {
-              logoDiv.innerHTML = '<img src="' + lib.logoUrl + '" alt="' + (lib.name || 'Library') + ' Logo">';
+              logoDiv.innerHTML = '<img src="' + resolvedLogo + '" alt="' + (lib.name || 'Library') + ' Logo" onerror="this.onerror=null;this.parentElement.textContent=\'📚\';">';
             }
           }
 

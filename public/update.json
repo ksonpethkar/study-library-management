@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.75",
-                "buildNumber":  4092,
-                "buildDate":  "2026-12-05"
+                "version":  "1.5.76",
+                "buildNumber":  4093,
+                "buildDate":  "2026-12-06"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,

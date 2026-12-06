@@ -8898,9 +8898,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       onTap: () {
                         AdminDocumentStudioDialog.show(
                           context,
-                          documentTitle: '${s.name} - Back ID',
-                          imageUrl: back.isNotEmpty ? back : "",
+                          documentTitle: '${s.name} - ${s.govIdType.displayName}',
+                          imageUrl: front.isNotEmpty ? front : back,
                           backImageUrl: back,
+                          initialShowBackSide: front.isNotEmpty,
                           initialGovIdType: s.govIdType.name,
                           initialGovIdNumber: EncryptionService.safeDecryptGovId(s.govIdNumber, effectiveLibId),
                           libraryId: effectiveLibId,
