@@ -287,7 +287,7 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.76 (Build 4093): Smart Pass \u0026 Crashlytics fixes, 30s Ergonomic Micro-Break Guide, 1-Tap Restore Previous Occupant, Export PDF/WhatsApp Share \u0026 GST/Expiring/Audit Reports, Birthday Wish Studio \u0026 Spark-tier automations.",
+                    "releaseNotes":  "v1.5.77 (Build 4094): Unified Database Integrity Auto-Healer in System Health, hydrated Live Sync feed, and clean diagnostics labels",
                     "apkSize":  "57.1 MB",
                     "arm64ApkSize":  "57.1 MB",
                     "versionCode":  4093,
@@ -300,7 +300,7 @@
                 },
     "apkSize":  "57.1 MB",
     "arm64ApkSize":  "57.1 MB",
-    "releaseNotes":  "v1.5.76 (Build 4093): Smart Pass \u0026 Crashlytics fixes, 30s Ergonomic Micro-Break Guide, 1-Tap Restore Previous Occupant, Export PDF/WhatsApp Share \u0026 GST/Expiring/Audit Reports, Birthday Wish Studio \u0026 Spark-tier automations.",
+    "releaseNotes":  "v1.5.77 (Build 4094): Unified Database Integrity Auto-Healer in System Health, hydrated Live Sync feed, and clean diagnostics labels",
     "versionCode":  4093,
     "latestVersionCode":  4093,
     "latestBuild":  4093,
