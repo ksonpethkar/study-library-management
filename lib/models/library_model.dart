@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 import 'package:study_library/services/message_template_service.dart';
 
 enum WaitingListMode { waitingList, noSeatsMessage, contactAdmin }
@@ -38,6 +38,9 @@ class LibraryModel {
   final String whatsappDueReminderTemplate;
   final String whatsappExpiryReminderTemplate;
   final String whatsappBirthdayTemplate;
+  final Map<String, Map<String, String>> whatsappTemplates;
+  final String whatsappPendingAdmissionTemplate;
+  final String whatsappRejoinOfferTemplate;
   final String templateLanguage;
   final String receiptFooterText;
   final int renewalReminderDays;
@@ -104,6 +107,27 @@ class LibraryModel {
           ? whatsappBirthdayTemplate.trim()
           : MessageTemplateService.getTemplate(type: 'birthday_wish', language: templateLanguage);
 
+  String? customTemplateFor(String type, String lang) {
+    final byLang = whatsappTemplates[type]?[lang]?.trim();
+    if (byLang != null && byLang.isNotEmpty) return byLang;
+    switch (type) {
+      case 'welcome':
+        return whatsappWelcomeTemplate.trim().isNotEmpty ? whatsappWelcomeTemplate.trim() : null;
+      case 'receipt':
+        return whatsappReceiptTemplate.trim().isNotEmpty ? whatsappReceiptTemplate.trim() : null;
+      case 'due_reminder':
+        return whatsappDueReminderTemplate.trim().isNotEmpty ? whatsappDueReminderTemplate.trim() : null;
+      case 'expiry_reminder':
+        return whatsappExpiryReminderTemplate.trim().isNotEmpty ? whatsappExpiryReminderTemplate.trim() : null;
+      case 'waitlist_offer':
+        return waitingListNotificationTemplate.trim().isNotEmpty ? waitingListNotificationTemplate.trim() : null;
+      case 'birthday_wish':
+        return whatsappBirthdayTemplate.trim().isNotEmpty ? whatsappBirthdayTemplate.trim() : null;
+      default:
+        return null;
+    }
+  }
+
   String get effectiveWaitlistTemplate =>
       waitingListNotificationTemplate.trim().isNotEmpty
           ? waitingListNotificationTemplate.trim()
@@ -138,6 +162,9 @@ class LibraryModel {
     this.whatsappDueReminderTemplate = '',
     this.whatsappExpiryReminderTemplate = '',
     this.whatsappBirthdayTemplate = '',
+    this.whatsappTemplates = const {},
+    this.whatsappPendingAdmissionTemplate = '',
+    this.whatsappRejoinOfferTemplate = '',
     this.templateLanguage = 'en',
     this.receiptFooterText = '',
     this.renewalReminderDays = 7,
@@ -174,78 +201,84 @@ class LibraryModel {
         const <Map<String, dynamic>>[];
 
     final parsedFacilities = json['facilities'] is List
-        ? (json['facilities'] as List<dynamic>).map((e) => e.toString()).toList()
+        ? FirestoreParse.stringList(json['facilities'])
         : (parsedAmenities.isNotEmpty
             ? AmenityCatalog.toCanonicalLabels(parsedAmenities)
             : AmenityCatalog.safeDefaultLabels);
 
+    final socialLinksMap = FirestoreParse.map(json['socialLinks']);
+
     return LibraryModel(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      address: json['address'] as String? ?? '',
-      logoUrl: (json['logoUrl'] ?? json['logoDataUrl'] ?? json['brandLogoUrl'] ?? json['logo'] ?? '').toString(),
-      contact: json['contact'] as String? ?? json['phone'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      ownerId: json['ownerId'] as String? ?? '',
-      accentColor: json['accentColor'] as int? ?? 0xFF5D4037,
-      welcomeMessage: json['welcomeMessage'] as String? ?? '',
-      operatingHours: json['operatingHours'] as String? ?? '',
-      socialLinks: (json['socialLinks'] is Map)
-          ? (json['socialLinks'] as Map).map(
-              (k, e) => MapEntry(k.toString(), e?.toString() ?? ''),
-            )
-          : {},
-      rulesText: json['rulesText'] as String? ?? '',
-      adminPhotoUrl: json['adminPhotoUrl'] as String? ?? '',
-      helplineNumber: json['helplineNumber'] as String? ?? '',
-      waitingListMode: _parseWaitingListMode(json['waitingListMode'] as String?),
-      waitingListHoldingHours: json['waitingListHoldingHours'] as int? ?? 24,
-      waitingListAutoNotify: json['waitingListAutoNotify'] as bool? ?? true,
-      waitingListNotificationTemplate: json['waitingListNotificationTemplate'] as String? ?? '',
-      createdAt: _parseDate(json['createdAt']),
-      updatedAt: _parseDate(json['updatedAt']),
-      whatsappNumber: json['whatsappNumber'] as String? ?? '',
-      membershipPrefix: json['membershipPrefix'] as String? ?? 'CC',
-      tagline: json['tagline'] as String? ?? '',
-      whatsappWelcomeTemplate: json['whatsappWelcomeTemplate'] as String? ?? '',
-      whatsappReceiptTemplate: json['whatsappReceiptTemplate'] as String? ?? '',
-      whatsappDueReminderTemplate: json['whatsappDueReminderTemplate'] as String? ?? '',
-      whatsappExpiryReminderTemplate: json['whatsappExpiryReminderTemplate'] as String? ?? '',
-      whatsappBirthdayTemplate: json['whatsappBirthdayTemplate'] as String? ?? '',
-      templateLanguage: json['templateLanguage'] as String? ?? 'en',
-      receiptFooterText: json['receiptFooterText'] as String? ?? '',
-      renewalReminderDays: (json['renewalReminderDays'] is int
-          ? json['renewalReminderDays'] as int
-          : int.tryParse(json['renewalReminderDays']?.toString() ?? '7') ?? 7),
-      upiId: json['upiId'] as String? ?? '',
-      enabledPaymentMethods: (json['enabledPaymentMethods'] as List<dynamic>?)
-              ?.map((e) => e.toString().toLowerCase())
-              .toList() ??
-          const ['cash', 'upi'],
-      adminName: json['adminName'] as String? ?? json['ownerName'] as String? ?? json['contactPerson'] as String? ?? '',
+      id: FirestoreParse.str(json['id']),
+      name: FirestoreParse.str(json['name']),
+      address: FirestoreParse.str(json['address']),
+      logoUrl: FirestoreParse.str(
+        json['logoUrl'] ?? json['logoDataUrl'] ?? json['brandLogoUrl'] ?? json['logo'],
+      ),
+      contact: FirestoreParse.nullableStr(json['contact']) ?? FirestoreParse.str(json['phone']),
+      email: FirestoreParse.str(json['email']),
+      ownerId: FirestoreParse.str(json['ownerId']),
+      accentColor: FirestoreParse.intVal(json['accentColor'], 0xFF5D4037),
+      welcomeMessage: FirestoreParse.str(json['welcomeMessage']),
+      operatingHours: FirestoreParse.str(json['operatingHours']),
+      socialLinks: socialLinksMap.map((k, e) => MapEntry(k, e?.toString() ?? '')),
+      rulesText: FirestoreParse.str(json['rulesText']),
+      adminPhotoUrl: FirestoreParse.str(json['adminPhotoUrl']),
+      helplineNumber: FirestoreParse.str(json['helplineNumber']),
+      waitingListMode: _parseWaitingListMode(FirestoreParse.nullableStr(json['waitingListMode'])),
+      waitingListHoldingHours: FirestoreParse.intVal(json['waitingListHoldingHours'], 24),
+      waitingListAutoNotify: FirestoreParse.boolVal(json['waitingListAutoNotify'], true),
+      waitingListNotificationTemplate: FirestoreParse.str(json['waitingListNotificationTemplate']),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      updatedAt: FirestoreParse.date(json['updatedAt']) ?? DateTime.now(),
+      whatsappNumber: FirestoreParse.str(json['whatsappNumber']),
+      membershipPrefix: FirestoreParse.str(json['membershipPrefix'], 'CC'),
+      tagline: FirestoreParse.str(json['tagline']),
+      whatsappWelcomeTemplate: FirestoreParse.str(json['whatsappWelcomeTemplate']),
+      whatsappReceiptTemplate: FirestoreParse.str(json['whatsappReceiptTemplate']),
+      whatsappDueReminderTemplate: FirestoreParse.str(json['whatsappDueReminderTemplate']),
+      whatsappExpiryReminderTemplate: FirestoreParse.str(json['whatsappExpiryReminderTemplate']),
+      whatsappBirthdayTemplate: FirestoreParse.str(json['whatsappBirthdayTemplate']),
+      whatsappTemplates: _parseTemplatesMap(json['whatsappTemplates']),
+      whatsappPendingAdmissionTemplate: FirestoreParse.str(json['whatsappPendingAdmissionTemplate']),
+      whatsappRejoinOfferTemplate: FirestoreParse.str(json['whatsappRejoinOfferTemplate']),
+      templateLanguage: FirestoreParse.str(json['templateLanguage'], 'en'),
+      receiptFooterText: FirestoreParse.str(json['receiptFooterText']),
+      renewalReminderDays: FirestoreParse.intVal(json['renewalReminderDays'], 7),
+      upiId: FirestoreParse.str(json['upiId']),
+      enabledPaymentMethods: FirestoreParse.stringList(
+        json['enabledPaymentMethods'],
+        const ['cash', 'upi'],
+      ).map((e) => e.toLowerCase()).toList(),
+      adminName: FirestoreParse.nullableStr(json['adminName']) ??
+          FirestoreParse.nullableStr(json['ownerName']) ??
+          FirestoreParse.str(json['contactPerson']),
       facilities: parsedFacilities,
       amenities: parsedAmenities,
-      ownerName: json['ownerName'] as String? ?? '',
-      ownerContact: json['ownerContact'] as String? ?? '',
-      managerName: json['managerName'] as String? ?? '',
-      managerContact: json['managerContact'] as String? ?? '',
-      adminContact: json['adminContact'] as String? ?? '',
-      googleMapsUrl: json['googleMapsUrl']?.toString() ?? json['mapsUrl']?.toString() ?? (json['socialLinks'] is Map ? (json['socialLinks']['maps']?.toString() ?? '') : ''),
-      wifiSsid: json['wifiSsid'] as String? ?? json['wifiName'] as String? ?? '',
-      wifiPassword: json['wifiPassword'] as String? ?? json['wifiPass'] as String? ?? '',
-      lastAutomationRunAt: json['lastAutomationRunAt'] as String?,
+      ownerName: FirestoreParse.str(json['ownerName']),
+      ownerContact: FirestoreParse.str(json['ownerContact']),
+      managerName: FirestoreParse.str(json['managerName']),
+      managerContact: FirestoreParse.str(json['managerContact']),
+      adminContact: FirestoreParse.str(json['adminContact']),
+      googleMapsUrl: FirestoreParse.nullableStr(json['googleMapsUrl']) ??
+          FirestoreParse.nullableStr(json['mapsUrl']) ??
+          FirestoreParse.str(socialLinksMap['maps']),
+      wifiSsid: FirestoreParse.nullableStr(json['wifiSsid']) ?? FirestoreParse.str(json['wifiName']),
+      wifiPassword: FirestoreParse.nullableStr(json['wifiPassword']) ?? FirestoreParse.str(json['wifiPass']),
+      lastAutomationRunAt: FirestoreParse.nullableStr(json['lastAutomationRunAt']),
       lastMaintenanceReport: json['lastMaintenanceReport'] is Map
-          ? Map<String, dynamic>.from(json['lastMaintenanceReport'] as Map)
+          ? FirestoreParse.map(json['lastMaintenanceReport'])
           : null,
-      enableGstBilling: json['enableGstBilling'] == true || json['isGstEnabled'] == true,
-      gstin: (json['gstin'] ?? json['gstNumber'] ?? '').toString().trim(),
-      gstLegalName: (json['gstLegalName'] ?? json['legalName'] ?? '').toString().trim(),
-      gstRate: (json['gstRate'] as num?)?.toDouble() ?? 18.0,
-      sacCode: (json['sacCode'] ?? '999293').toString().trim(),
-      policyUpdatedAt: _parseNullableDate(json['policyUpdatedAt']),
-      seatHoldMinutes: ((json['seatHoldMinutes'] as num?)?.toInt() ?? 10).clamp(5, 30),
+      enableGstBilling: FirestoreParse.boolVal(json['enableGstBilling']) ||
+          FirestoreParse.boolVal(json['isGstEnabled']),
+      gstin: FirestoreParse.str(json['gstin'] ?? json['gstNumber']).trim(),
+      gstLegalName: FirestoreParse.str(json['gstLegalName'] ?? json['legalName']).trim(),
+      gstRate: FirestoreParse.doubleVal(json['gstRate'], 18.0),
+      sacCode: FirestoreParse.str(json['sacCode'], '999293').trim(),
+      policyUpdatedAt: FirestoreParse.date(json['policyUpdatedAt']),
+      seatHoldMinutes: FirestoreParse.intVal(json['seatHoldMinutes'], 10).clamp(5, 30),
       reminderOffsets: json['reminderOffsets'] is List
-          ? (json['reminderOffsets'] as List).map((e) => (e as num?)?.toInt() ?? 0).toSet().toList()
+          ? (json['reminderOffsets'] as List).map((e) => FirestoreParse.intVal(e)).toSet().toList()
           : const [3, 1, 0],
     );
   }
@@ -281,6 +314,9 @@ class LibraryModel {
       'whatsappDueReminderTemplate': whatsappDueReminderTemplate,
       'whatsappExpiryReminderTemplate': whatsappExpiryReminderTemplate,
       'whatsappBirthdayTemplate': whatsappBirthdayTemplate,
+      if (whatsappTemplates.isNotEmpty) 'whatsappTemplates': whatsappTemplates,
+      'whatsappPendingAdmissionTemplate': whatsappPendingAdmissionTemplate,
+      'whatsappRejoinOfferTemplate': whatsappRejoinOfferTemplate,
       'templateLanguage': templateLanguage,
       'receiptFooterText': receiptFooterText,
       'renewalReminderDays': renewalReminderDays,
@@ -339,6 +375,9 @@ class LibraryModel {
     String? whatsappDueReminderTemplate,
     String? whatsappExpiryReminderTemplate,
     String? whatsappBirthdayTemplate,
+    Map<String, Map<String, String>>? whatsappTemplates,
+    String? whatsappPendingAdmissionTemplate,
+    String? whatsappRejoinOfferTemplate,
     String? templateLanguage,
     String? receiptFooterText,
     int? renewalReminderDays,
@@ -396,6 +435,9 @@ class LibraryModel {
       whatsappDueReminderTemplate: whatsappDueReminderTemplate ?? this.whatsappDueReminderTemplate,
       whatsappExpiryReminderTemplate: whatsappExpiryReminderTemplate ?? this.whatsappExpiryReminderTemplate,
       whatsappBirthdayTemplate: whatsappBirthdayTemplate ?? this.whatsappBirthdayTemplate,
+      whatsappTemplates: whatsappTemplates ?? this.whatsappTemplates,
+      whatsappPendingAdmissionTemplate: whatsappPendingAdmissionTemplate ?? this.whatsappPendingAdmissionTemplate,
+      whatsappRejoinOfferTemplate: whatsappRejoinOfferTemplate ?? this.whatsappRejoinOfferTemplate,
       templateLanguage: templateLanguage ?? this.templateLanguage,
       receiptFooterText: receiptFooterText ?? this.receiptFooterText,
       renewalReminderDays: renewalReminderDays ?? this.renewalReminderDays,
@@ -492,6 +534,25 @@ class LibraryModel {
     return list;
   }
 
+  static Map<String, Map<String, String>> _parseTemplatesMap(dynamic raw) {
+    if (raw is! Map) return const {};
+    final out = <String, Map<String, String>>{};
+    raw.forEach((typeKey, langMap) {
+      if (langMap is Map) {
+        final inner = <String, String>{};
+        langMap.forEach((langKey, val) {
+          if (val != null && val.toString().isNotEmpty) {
+            inner[langKey.toString()] = val.toString();
+          }
+        });
+        if (inner.isNotEmpty) {
+          out[typeKey.toString()] = inner;
+        }
+      }
+    });
+    return out;
+  }
+
   static WaitingListMode _parseWaitingListMode(String? mode) {
     switch (mode) {
       case 'noSeatsMessage':
@@ -507,27 +568,4 @@ class LibraryModel {
     }
   }
 
-  static DateTime? _parseNullableDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
-  }
-
-  static DateTime _parseDate(dynamic date) {
-    if (date == null) return DateTime.now();
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date) ?? DateTime.now();
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return DateTime.now();
-  }
 }

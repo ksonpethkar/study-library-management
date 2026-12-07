@@ -121,8 +121,9 @@ class PlanRepository {
 
   Future<String> duplicatePlan(String libraryId, String planId) async {
     final docSnap = await _plansRef(libraryId).doc(planId).get();
-    if (!docSnap.exists) throw Exception('Plan not found.');
-    final original = PlanModel.fromJson(docSnap.data()!);
+    final docData = docSnap.data();
+    if (!docSnap.exists || docData == null) throw Exception('Plan not found.');
+    final original = PlanModel.fromJson(docData);
     final newDoc = _plansRef(libraryId).doc();
     final duplicate = original.copyWith(
       id: newDoc.id,

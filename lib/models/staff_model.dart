@@ -1,3 +1,5 @@
+import 'package:study_library/core/utils/firestore_parse.dart';
+
 enum StaffRole { owner, admin, manager, operator, viewer }
 
 class StaffModel {
@@ -147,34 +149,46 @@ class StaffModel {
   }
 
   factory StaffModel.fromJson(Map<String, dynamic> json) {
-    final role = _parseRole(json['role'] as String?);
+    final role = _parseRole(FirestoreParse.nullableStr(json['role']));
     return StaffModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      userId: json['userId'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      name: json['name'] as String? ?? '',
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      userId: FirestoreParse.str(json['userId']),
+      email: FirestoreParse.str(json['email']),
+      name: FirestoreParse.str(json['name']),
       role: role,
-      canManageSeats: json['canManageSeats'] as bool? ?? true,
-      canRecordPayments: json['canRecordPayments'] as bool? ?? true,
-      canManageStudents: json['canManageStudents'] as bool? ?? true,
-      canDeleteStudents: json['canDeleteStudents'] as bool? ?? false,
-      canViewRevenue: json['canViewRevenue'] as bool? ?? false,
-      canManageSettings: json['canManageSettings'] as bool? ?? false,
-      canManagePlans: json['canManagePlans'] as bool? ??
-          (role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager),
-      canExportData: json['canExportData'] as bool? ??
-          (role == StaffRole.owner || role == StaffRole.admin),
-      canManageRequests: json['canManageRequests'] as bool? ??
-          (role != StaffRole.operator),
-      canViewAuditLog: json['canViewAuditLog'] as bool? ??
-          (role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager || role == StaffRole.viewer),
-      canVoidReceipts: json['canVoidReceipts'] as bool? ??
-          (role == StaffRole.owner || role == StaffRole.admin),
-      canEditAdmissionDates: json['canEditAdmissionDates'] as bool? ??
-          (role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager),
-      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
-      updatedAt: _parseDate(json['updatedAt']),
+      canManageSeats: FirestoreParse.boolVal(json['canManageSeats'], true),
+      canRecordPayments: FirestoreParse.boolVal(json['canRecordPayments'], true),
+      canManageStudents: FirestoreParse.boolVal(json['canManageStudents'], true),
+      canDeleteStudents: FirestoreParse.boolVal(json['canDeleteStudents']),
+      canViewRevenue: FirestoreParse.boolVal(json['canViewRevenue']),
+      canManageSettings: FirestoreParse.boolVal(json['canManageSettings']),
+      canManagePlans: FirestoreParse.boolVal(
+        json['canManagePlans'],
+        role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager,
+      ),
+      canExportData: FirestoreParse.boolVal(
+        json['canExportData'],
+        role == StaffRole.owner || role == StaffRole.admin,
+      ),
+      canManageRequests: FirestoreParse.boolVal(
+        json['canManageRequests'],
+        role != StaffRole.operator,
+      ),
+      canViewAuditLog: FirestoreParse.boolVal(
+        json['canViewAuditLog'],
+        role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager || role == StaffRole.viewer,
+      ),
+      canVoidReceipts: FirestoreParse.boolVal(
+        json['canVoidReceipts'],
+        role == StaffRole.owner || role == StaffRole.admin,
+      ),
+      canEditAdmissionDates: FirestoreParse.boolVal(
+        json['canEditAdmissionDates'],
+        role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager,
+      ),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      updatedAt: FirestoreParse.date(json['updatedAt']),
     );
   }
 
@@ -265,9 +279,4 @@ class StaffModel {
     }
   }
 
-  static DateTime? _parseDate(dynamic val) {
-    if (val == null) return null;
-    if (val is String) return DateTime.tryParse(val);
-    return null;
-  }
 }

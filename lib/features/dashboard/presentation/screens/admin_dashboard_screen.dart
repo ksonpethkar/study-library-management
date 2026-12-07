@@ -2352,21 +2352,49 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.18),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '1-Tap Wish',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+              if (birthdayScholars.length > 1)
+                FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: const Color(0xFF16A34A).withValues(alpha: 0.14),
+                    foregroundColor: const Color(0xFF15803D),
+                  ),
+                  onPressed: () async {
+                    final customTpl = lib?.customTemplateFor('birthday_wish', defaultLang);
+                    for (final bStudent in birthdayScholars) {
+                      if (bStudent.phone.trim().isEmpty || !mounted) continue;
+                      final bDesk = (bStudent.seatId != null && bStudent.seatId!.isNotEmpty)
+                          ? SeatHelper.formatDeskLabel(seatId: bStudent.seatId)
+                          : 'No Desk';
+                      await ref.read(whatsappServiceProvider).sendBirthdayWish(
+                            phone: bStudent.phone,
+                            studentName: bStudent.name,
+                            libraryName: libName,
+                            seatLabel: bDesk,
+                            language: defaultLang,
+                            customTemplate: customTpl,
+                          );
+                    }
+                  },
+                  icon: const Icon(Icons.send_rounded, size: 13),
+                  label: const Text('Wish All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.25 : 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '1-Tap Wish',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -2420,7 +2448,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             libraryName: libName,
                             seatLabel: deskLabel,
                             language: defaultLang,
-                            customTemplate: ref.read(currentLibraryProvider).value?.whatsappBirthdayTemplate,
+                            customTemplate: lib?.customTemplateFor('birthday_wish', defaultLang),
                             context: context,
                           );
                     },

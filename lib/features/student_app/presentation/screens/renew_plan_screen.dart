@@ -460,6 +460,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         'isContinuousGraceRenewal': isContinuousGrace,
         'isGapRenewal': isGapRenewal,
         'isBridgeBundle': _isBridgeSelected,
+        'isFirstActivation': student.membershipStatus == MembershipStatus.inactive && student.planEndDate == null,
         'renewalType': renewalCalc.type.name,
         'renewalExplanation': renewalCalc.explanation,
         'cycleStartDate': Timestamp.fromDate(startDate),
@@ -474,10 +475,15 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
       });
 
       // Dispatch admin in-app notification
+      final isFirstActivation = student.membershipStatus == MembershipStatus.inactive && student.planEndDate == null;
       AppNotificationService.sendNotification(
         libraryId: libraryId,
-        title: 'Plan Renewal Submitted • ₹${amount.toStringAsFixed(0)}',
-        body: '${student.name} requested renewal for ${selectedPlan.name} ($paymentLabelStr).',
+        title: isFirstActivation
+            ? 'Initial Membership Fee Submitted • ₹${amount.toStringAsFixed(0)}'
+            : 'Plan Renewal Submitted • ₹${amount.toStringAsFixed(0)}',
+        body: isFirstActivation
+            ? '${student.name} submitted initial fee for ${selectedPlan.name} ($paymentLabelStr).'
+            : '${student.name} requested renewal for ${selectedPlan.name} ($paymentLabelStr).',
         type: 'renewal',
         targetRole: 'admin',
         actionRoute: '${Routes.adminRequests}/${reqRef.id}',
@@ -542,7 +548,12 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.studentHome),
         ),
-        title: Text(AppLocalizations.of(context)?.renewMembership ?? 'Renew Membership'),
+        title: Text(
+          (studentAsync.value?.membershipStatus == MembershipStatus.inactive &&
+                  studentAsync.value?.planEndDate == null)
+              ? 'Activate Membership'
+              : (AppLocalizations.of(context)?.renewMembership ?? 'Renew Membership'),
+        ),
         centerTitle: true,
       ),
       body: studentAsync.when(
@@ -2207,13 +2218,18 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            effectiveDeskId != null && _keepSeat
-                                                ? 'Lock In ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} ('
-                                                : (activeMode == RenewalPaymentMode.deskCash
-                                                    ? 'Submit Desk Renewal ('
-                                                    : (activeMode == RenewalPaymentMode.bank
-                                                        ? 'Submit Bank Renewal ('
-                                                        : 'Submit Renewal (')),
+                                            (student.membershipStatus == MembershipStatus.inactive &&
+                                                    student.planEndDate == null)
+                                                ? (activeMode == RenewalPaymentMode.deskCash
+                                                    ? 'Pay at Desk & Activate ('
+                                                    : 'Pay & Activate Pass (')
+                                                : (effectiveDeskId != null && _keepSeat
+                                                    ? 'Lock In ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} ('
+                                                    : (activeMode == RenewalPaymentMode.deskCash
+                                                        ? 'Submit Desk Renewal ('
+                                                        : (activeMode == RenewalPaymentMode.bank
+                                                            ? 'Submit Bank Renewal ('
+                                                            : 'Submit Renewal ('))),
                                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                           ),
                                           AnimatedRollingPrice(

@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/config/tenant_config.dart';
@@ -13,6 +14,9 @@ import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
+import 'package:study_library/features/audit_log/presentation/providers/audit_log_provider.dart';
+import 'package:study_library/features/maintenance/data/services/database_diagnostics_service.dart';
+import 'package:study_library/features/maintenance/presentation/providers/maintenance_providers.dart';
 import 'package:study_library/features/maintenance/presentation/screens/maintenance_diagnostics_screen.dart';
 import '../providers/sentinel_providers.dart';
 
@@ -79,6 +83,8 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
           seats: seats,
           students: students,
         );
+    ref.invalidate(integrityReportProvider);
+    ref.invalidate(backgroundIntegrityCheckProvider);
     await _checkCacheHealth();
 
     if (mounted) {
@@ -199,6 +205,48 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     }
   }
 
+  Future<void> _handleAutoHealDbIssues(IntegrityReport dbReport) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+
+    setState(() => _isAutoHealing = true);
+    AppHaptics.medium();
+
+    try {
+      final service = ref.read(databaseDiagnosticsServiceProvider);
+      final result = await service.autoHealIntegrityIssues(libraryId, dbReport);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('last_health_issues_count_$libraryId', 0);
+      await prefs.setString('last_health_issues_summary_$libraryId', '');
+
+      ref.invalidate(integrityReportProvider);
+      ref.invalidate(backgroundIntegrityCheckProvider);
+      ref.invalidate(studentsStreamProvider);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✓ Auto-healed ${result.totalHealed} database invariant issue(s)!'),
+            backgroundColor: const Color(0xFF059669),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Database auto-heal failed: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAutoHealing = false);
+    }
+  }
+
   Future<void> _shareWhatsAppReport(
     SentinelHealthMetrics metrics,
     List<SentinelAnomaly> anomalies,
@@ -260,8 +308,14 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     final metrics = ref.watch(sentinelMetricsProvider);
     final anomalies = ref.watch(sentinelAnomaliesProvider);
     final echoEvents = ref.watch(sentinelEchoEventsProvider);
+    final dbReportAsync = ref.watch(integrityReportProvider);
+    final dbReport = dbReportAsync.value;
+    final dbIssues = dbReport?.issues ?? const <IntegrityIssue>[];
+    final auditLogs = ref.watch(auditLogStreamProvider).value ?? const <Map<String, dynamic>>[];
     final service = ref.watch(sentinelServiceProvider);
     final aiSummary = service.aiDiagnostic.generateExecutiveSummary(metrics, anomalies);
+    final totalIssueCount = dbIssues.length + anomalies.length;
+    final liveSyncCount = echoEvents.isNotEmpty ? echoEvents.length : auditLogs.take(20).length;
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -319,7 +373,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               tabs: [
                 Tab(
                   icon: const Icon(Icons.health_and_safety_outlined, size: 20),
-                  text: 'Issues (${anomalies.length})',
+                  text: 'Issues ($totalIssueCount)',
                 ),
                 const Tab(
                   icon: Icon(Icons.speed_rounded, size: 20),
@@ -331,7 +385,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                 ),
                 Tab(
                   icon: const Icon(Icons.sync_alt_rounded, size: 20),
-                  text: 'Live Sync (${echoEvents.length})',
+                  text: 'Live Sync ($liveSyncCount)',
                 ),
               ],
             ),
@@ -344,6 +398,8 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                 context,
                 metrics: metrics,
                 anomalies: anomalies,
+                dbReport: dbReport,
+                dbIssues: dbIssues,
                 aiSummary: aiSummary,
                 isDark: isDark,
               ),
@@ -359,6 +415,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               _buildEchoFeedTab(
                 context,
                 echoEvents: echoEvents,
+                auditLogs: auditLogs,
                 isDark: isDark,
               ),
             ],
@@ -372,6 +429,8 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     BuildContext context, {
     required SentinelHealthMetrics metrics,
     required List<SentinelAnomaly> anomalies,
+    required IntegrityReport? dbReport,
+    required List<IntegrityIssue> dbIssues,
     required String aiSummary,
     required bool isDark,
   }) {
@@ -405,9 +464,49 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               _buildIntegrityQuickChecksCard(
                 context,
                 anomalies: anomalies,
+                dbIssues: dbIssues,
                 isDark: isDark,
               ),
               const SizedBox(height: 24),
+
+              // Database Invariant Issues & 1-Tap Auto-Healer (from DatabaseDiagnosticsService)
+              if (dbIssues.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Database Integrity Issues (${dbIssues.length})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                    if (dbReport != null && dbReport.healableCount > 0)
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF059669),
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: _isAutoHealing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.auto_fix_high_rounded, size: 18),
+                        label: Text('Auto-Heal All (${dbReport.healableCount})'),
+                        onPressed: _isAutoHealing ? null : () => _handleAutoHealDbIssues(dbReport),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ...dbIssues.map((issue) => _buildDbIssueCard(context, issue: issue, isDark: isDark)),
+                const SizedBox(height: 20),
+              ],
 
               // Anomalies Section Header
               Wrap(
@@ -417,7 +516,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    'Detected Issues (${anomalies.length})',
+                    'System Advisories & Checks (${anomalies.length})',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                   Wrap(
@@ -459,13 +558,97 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     );
   }
 
+  Widget _buildDbIssueCard(
+    BuildContext context, {
+    required IntegrityIssue issue,
+    required bool isDark,
+  }) {
+    final color = issue.severity == IssueSeverity.error
+        ? const Color(0xFFEF4444)
+        : (issue.severity == IssueSeverity.warning ? Colors.amber.shade700 : Colors.blue);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                issue.severity == IssueSeverity.error ? Icons.error_outline_rounded : Icons.warning_amber_rounded,
+                color: color,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          issue.severity.name.toUpperCase(),
+                          style: TextStyle(color: color, fontSize: 9.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          issue.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    issue.description,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white70 : const Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildIntegrityQuickChecksCard(
     BuildContext context, {
     required List<SentinelAnomaly> anomalies,
+    required List<IntegrityIssue> dbIssues,
     required bool isDark,
   }) {
+    final dbSeatIssues = dbIssues.where((i) =>
+        i.type == 'orphaned_seat' ||
+        i.type == 'expired_holding_seat' ||
+        i.type == 'stale_seat_pointer' ||
+        i.type == 'duplicate_seat_allocation' ||
+        i.type == 'inactive_student_seat_ref' ||
+        i.type == 'ghost_student_id').length;
     final seatIssues =
-        anomalies.where((a) => a.domain == SentinelDomain.seats).length;
+        anomalies.where((a) => a.domain == SentinelDomain.seats).length + dbSeatIssues;
     final dueIssues =
         anomalies.where((a) => a.domain == SentinelDomain.payments).length;
 
@@ -708,7 +891,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'AI Diagnostic Summary (बुद्धिमत्ता विश्लेषण)',
+                  'AI Diagnostic Summary',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
@@ -737,7 +920,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Active System Watchers (सक्रिय सुरक्षा घटक)',
+          'Active System Watchers',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
         const SizedBox(height: 8),
@@ -1017,7 +1200,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
                         : const Icon(Icons.auto_fix_high_rounded, size: 16),
-                    label: Text(aiInsights['actionLabel'] ?? 'Auto-Heal (स्वयं-दुरुस्ती)'),
+                    label: Text(aiInsights['actionLabel'] ?? 'Auto-Heal'),
                     onPressed: _isAutoHealing ? null : () => _handleAutoHeal(anomaly),
                   ),
                 OutlinedButton(
@@ -1027,7 +1210,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                   onPressed: () {
                     ref.read(sentinelServiceProvider).clearAnomaly(anomaly.id);
                   },
-                  child: const Text('Dismiss (दुर्लक्ष करा)'),
+                  child: const Text('Dismiss'),
                 ),
               ],
             ),
@@ -1074,9 +1257,10 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
   Widget _buildEchoFeedTab(
     BuildContext context, {
     required List<SentinelEchoEvent> echoEvents,
+    required List<Map<String, dynamic>> auditLogs,
     required bool isDark,
   }) {
-    if (echoEvents.isEmpty) {
+    if (echoEvents.isEmpty && auditLogs.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1094,6 +1278,56 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
             ),
           ],
         ),
+      );
+    }
+
+    if (echoEvents.isEmpty) {
+      final recent = auditLogs.take(20).toList();
+      return ListView.builder(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: 80 + MediaQuery.of(context).padding.bottom,
+        ),
+        itemCount: recent.length,
+        itemBuilder: (context, index) {
+          final log = recent[index];
+          final summary = (log['summary'] ?? log['action'] ?? 'System Mutation').toString();
+          final entity = (log['entityType'] ?? 'record').toString().toUpperCase();
+          final rawTs = log['timestamp'];
+          DateTime? ts;
+          if (rawTs is Timestamp) ts = rawTs.toDate();
+          if (rawTs is String) ts = DateTime.tryParse(rawTs);
+          final timeStr = ts != null ? DateFormat('dd MMM • hh:mm a').format(ts) : 'Live';
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6)),
+            ),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: Color(0x1F059669),
+                child: Icon(Icons.sync_rounded, color: Color(0xFF059669), size: 20),
+              ),
+              title: Text(summary, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+              subtitle: Text('$entity • $timeStr', style: const TextStyle(fontSize: 11.5)),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF059669).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'SYNCED',
+                  style: TextStyle(color: Color(0xFF059669), fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          );
+        },
       );
     }
 

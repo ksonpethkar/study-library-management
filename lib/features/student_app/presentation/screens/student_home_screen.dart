@@ -976,6 +976,73 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         ],
                       );
                     }
+                    if (student.membershipStatus == MembershipStatus.inactive &&
+                        student.planEndDate == null) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: theme.brightness == Brightness.dark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFEFF6FF),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.verified_user_rounded, size: 20, color: Color(0xFF2563EB)),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Admission Approved — Pay Fee to Activate',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Your profile is approved. Complete your first plan payment to activate your Digital Pass${seatLabel.isNotEmpty ? " & confirm $seatLabel" : ""}.',
+                                        style: TextStyle(fontSize: 12.5, color: theme.colorScheme.onSurfaceVariant),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: FilledButton.icon(
+                                          onPressed: () => context.push(Routes.studentRenew),
+                                          icon: const Icon(Icons.bolt_rounded, size: 17),
+                                          label: const Text('Pay & Activate Pass'),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: const Color(0xFF2563EB),
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                      );
+                    }
                     if (student.isExpired ||
                         (student.daysRemaining != null && student.daysRemaining! <= 7) ||
                         student.effectiveStatusWithGrace(_gracePeriodDays) == MembershipStatus.grace) {
@@ -4238,9 +4305,15 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
         onTap: () => context.push(Routes.studentIdCard),
       ),
       _CompactQuickAction(
-        icon: Icons.autorenew_rounded,
-        label: l10n?.renewLabel ?? 'Renew',
-        color: const Color(0xFFEA580C),
+        icon: (student?.membershipStatus == MembershipStatus.inactive && student?.planEndDate == null)
+            ? Icons.verified_user_rounded
+            : Icons.autorenew_rounded,
+        label: (student?.membershipStatus == MembershipStatus.inactive && student?.planEndDate == null)
+            ? 'Activate'
+            : (l10n?.renewLabel ?? 'Renew'),
+        color: (student?.membershipStatus == MembershipStatus.inactive && student?.planEndDate == null)
+            ? const Color(0xFF2563EB)
+            : const Color(0xFFEA580C),
         onTap: () => context.push(Routes.studentRenew),
       ),
       _CompactQuickAction(

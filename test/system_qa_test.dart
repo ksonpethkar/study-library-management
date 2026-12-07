@@ -23,6 +23,7 @@ import 'package:study_library/core/utils/gov_id_cross_check.dart';
 import 'package:study_library/models/waiting_list_model.dart';
 import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/features/registration/data/ocr_parser.dart';
+import 'package:study_library/features/students/presentation/screens/bulk_import_screen.dart';
 import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/core/utils/app_validators.dart';
@@ -13752,12 +13753,12 @@ Gender: Female
 
       // 3. AppNotificationModel uses safe type-checked parsing
       final notifModelSrc = readProjFile('lib/models/app_notification_model.dart');
-      expect(notifModelSrc.contains('rawRead is bool'), isTrue);
-      expect(notifModelSrc.contains('rawMeta is Map'), isTrue);
+      expect(notifModelSrc.contains('FirestoreParse.boolVal') || notifModelSrc.contains('rawRead is bool'), isTrue);
+      expect(notifModelSrc.contains('FirestoreParse.map') || notifModelSrc.contains('rawMeta is Map'), isTrue);
 
-      // 4. Crashlytics symbol upload in release script
+      // 4. Readable Crashlytics symbols (non-obfuscated arm64 build) in release script
       final pubScript = readProjFile('scripts/publish_latest_build.ps1');
-      expect(pubScript.contains('crashlytics:symbols:upload'), isTrue);
+      expect(pubScript.contains('flutter build apk --release --target-platform android-arm64'), isTrue);
     });
   });
 
@@ -14316,7 +14317,7 @@ Gender: Female
       expect(lockSrc.contains('with WidgetsBindingObserver'), isTrue);
       expect(lockSrc.contains('_scheduleBiometricPrompt()'), isTrue);
       expect(lockSrc.contains('biometricOnly: _hasPin'), isTrue);
-      expect(lockSrc.contains('Unlock with Fingerprint / Face ID'), isTrue);
+      expect(lockSrc.contains('Tap to Scan Fingerprint'), isTrue);
     });
   });
 
@@ -15160,6 +15161,208 @@ Gender: Female
 
       final expirySrc = readProjFile('scripts/check_expiry.js');
       expect(expirySrc.contains('Auto-cleaned duplicate Back Gov ID'), isTrue);
+    });
+  });
+
+  group('77. Inactive Filter Separation, First-Activation UX & Contextual WhatsApp Templates', () {
+    test('StudentListScreen separates Inactive from Archived, StudentHome/RenewPlan show Activate UX, and Template Studio exposes both', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final listSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(listSrc.contains("'Inactive',"), isTrue);
+      expect(listSrc.contains("case 'Inactive':"), isTrue);
+      expect(listSrc.contains("return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.inactive;"), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('Admission Approved — Pay Fee to Activate'), isTrue);
+      expect(homeSrc.contains("'Activate'"), isTrue);
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains("'Activate Membership'"), isTrue);
+      expect(renewSrc.contains("'isFirstActivation':"), isTrue);
+
+      final detailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detailSrc.contains('if (isStatusPending || (isStatusInactive && s.planEndDate == null))'), isTrue);
+      expect(detailSrc.contains('if ((isStatusInactive && s.planEndDate != null) || isStatusArchived)'), isTrue);
+
+      final studioSrc = readProjFile('lib/features/settings/presentation/screens/message_template_studio_screen.dart');
+      expect(studioSrc.contains('pendingAdmission,'), isTrue);
+      expect(studioSrc.contains('rejoinOffer,'), isTrue);
+      expect(studioSrc.contains("'Unpaid Admission'"), isTrue);
+      expect(studioSrc.contains("'Inactive / Re-Join'"), isTrue);
+    });
+
+    test('Test 222: FirestoreParse, ReceiptTemplateSettings, Spark-tier backup & seat self-healer, genderPreference, per-language templates & Wish All', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(File('lib/core/utils/firestore_parse.dart').existsSync() || File('study_library/lib/core/utils/firestore_parse.dart').existsSync(), isTrue);
+      expect(File('lib/models/receipt_template_model.dart').existsSync() || File('study_library/lib/models/receipt_template_model.dart').existsSync(), isTrue);
+
+      final payModelSrc = readProjFile('lib/models/payment_model.dart');
+      expect(payModelSrc.contains('double get netAmount'), isTrue);
+      expect(payModelSrc.contains('FirestoreParse.'), isTrue);
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains('_healSeatStudentSymmetry('), isTrue);
+      expect(autoSrc.contains('_ensureDailyCloudSnapshot('), isTrue);
+
+      final fnSrc = readProjFile('functions/index.js');
+      expect(fnSrc.contains('genderRestriction'), isTrue);
+
+      final libSrc = readProjFile('lib/models/library_model.dart');
+      expect(libSrc.contains('whatsappTemplates'), isTrue);
+      expect(libSrc.contains('customTemplateFor('), isTrue);
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains("Text('Wish All'"), isTrue);
+    });
+
+    test('Test 223: ReportPreviewDialog PDF/WhatsApp share, hardened Seat/Section/WaitingList/Holiday models & Spark birthday auto-alert', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final dlgSrc = readProjFile('lib/features/settings/presentation/widgets/report_preview_dialog.dart');
+      expect(dlgSrc.contains('_handleExportPdf'), isTrue);
+      expect(dlgSrc.contains('_handleShareSummaryWhatsApp'), isTrue);
+
+      for (final m in [
+        'lib/models/seat_model.dart',
+        'lib/models/section_model.dart',
+        'lib/models/waiting_list_model.dart',
+        'lib/models/holiday_model.dart',
+      ]) {
+        expect(readProjFile(m).contains('FirestoreParse.'), isTrue, reason: '$m should use FirestoreParse');
+      }
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains('_sendBirthdayAlertsIfToday('), isTrue);
+    });
+
+    test('Test 224: Remaining 8 models migrated to FirestoreParse & high-risk null-check operators hardened', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      for (final m in [
+        'lib/models/expense_model.dart',
+        'lib/models/feedback_model.dart',
+        'lib/models/announcement_model.dart',
+        'lib/models/staff_model.dart',
+        'lib/models/user_model.dart',
+        'lib/models/plan_model.dart',
+        'lib/models/app_notification_model.dart',
+        'lib/models/library_model.dart',
+      ]) {
+        expect(readProjFile(m).contains('FirestoreParse.'), isTrue, reason: '$m should use FirestoreParse');
+      }
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains('snapshot.data!.data()!'), isFalse);
+
+      final receiptPreviewSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_preview_screen.dart');
+      expect(receiptPreviewSrc.contains('pDoc!.data()!'), isFalse);
+      expect(receiptPreviewSrc.contains('secDoc.data()!'), isFalse);
+
+      final regSrc = readProjFile('lib/features/registration/presentation/screens/registration_form_screen.dart');
+      expect(regSrc.contains('currentUser!.displayName!'), isFalse);
+
+      final planRepoSrc = readProjFile('lib/features/plans/data/repositories/plan_repository.dart');
+      expect(planRepoSrc.contains('docSnap.data()!'), isFalse);
+    });
+  });
+
+  group('78. Crisp High-DPI Receipt Preview & Matched Stamp Rotation', () {
+    test('ReceiptPreviewScreen sets dpi: 200, PdfService negates stampRotation for Y-up PDF, and ReceiptTemplateScreen matches Stack preview & 512px maxDim', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final previewSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_preview_screen.dart');
+      expect(previewSrc.contains('dpi: 200,'), isTrue);
+
+      final pdfSrc = readProjFile('lib/services/pdf_service.dart');
+      expect(pdfSrc.contains('angle: -stampRotation * 3.14159 / 180,'), isTrue);
+
+      final tmplSrc = readProjFile('lib/features/settings/presentation/screens/receipt_template_screen.dart');
+      expect(tmplSrc.contains('_compressBase64Image(safeStamp, maxDim: 512)'), isTrue);
+      expect(tmplSrc.contains('_compressBase64Image(safeWatermark, maxDim: 512)'), isTrue);
+      expect(tmplSrc.contains('alignment: Alignment.bottomCenter,'), isTrue);
+    });
+
+    test('Test 243: SentinelDiagnosticScreen unifies DB Integrity Auto-Healer, hydrates Live Sync & cleans labels', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final sentinelSrc = readProjFile('lib/features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart');
+      expect(sentinelSrc.contains('ref.watch(integrityReportProvider)'), isTrue);
+      expect(sentinelSrc.contains('Database Integrity Issues ('), isTrue);
+      expect(sentinelSrc.contains('_handleAutoHealDbIssues('), isTrue);
+      expect(sentinelSrc.contains('ref.invalidate(backgroundIntegrityCheckProvider);'), isTrue);
+      expect(sentinelSrc.contains('ref.watch(auditLogStreamProvider)'), isTrue);
+      expect(sentinelSrc.contains('AI Diagnostic Summary ('), isFalse);
+      expect(sentinelSrc.contains('Dismiss ('), isFalse);
+    });
+
+    test('Test 244: BulkImportScreen BOM header normalization, phone normalization, date validation & Wrap layout', () {
+      // 1. UTF-8 BOM and asterisk header normalization
+      expect(BulkImportScreen.normalizeHeader('\uFEFFName *'), 'name');
+      expect(BulkImportScreen.normalizeHeader('  Mobile * '), 'mobile');
+
+      // 2. +91 / 0 prefix phone normalization
+      expect(BulkImportScreen.normalizePhone('+91 98765-43210'), '9876543210');
+      expect(BulkImportScreen.normalizePhone('09876543210'), '9876543210');
+      expect(BulkImportScreen.normalizePhone('9876543210'), '9876543210');
+
+      // 3. Strict date parsing rejects rollover dates like 30/02/2026
+      expect(BulkImportScreen.tryParseFlexibleDate('30/02/2026'), isNull);
+      expect(BulkImportScreen.tryParseFlexibleDate('15/09/2026'), DateTime(2026, 9, 15));
+
+      // 4. Exact 30-day expiry vs calendar month-end
+      final jan31 = DateTime(2026, 1, 31);
+      expect(
+        BulkImportScreen.computePlanEndDate(jan31, alignWithCalendarMonth: false),
+        DateTime(2026, 3, 2, 23, 59, 59),
+      );
+      expect(
+        BulkImportScreen.computePlanEndDate(jan31, alignWithCalendarMonth: true),
+        DateTime(2026, 1, 31, 23, 59, 59),
+      );
+    });
+
+    test('Test 230: LOCK SCREEN 5-ATTEMPT BIOMETRIC-FIRST FLOW & 2-MODE ARRANGEMENT', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final bioSvcSrc = readProjFile('lib/services/biometric_service.dart');
+      expect(bioSvcSrc.contains('enum BiometricAuthOutcome'), isTrue);
+      expect(bioSvcSrc.contains('authenticateDetailed'), isTrue);
+
+      final lockSrc = readProjFile('lib/features/auth/presentation/screens/biometric_lock_screen.dart');
+      expect(lockSrc.contains('_maxBiometricAttempts = 5'), isTrue);
+      expect(lockSrc.contains('_isBiometricHeroMode'), isTrue);
+      expect(lockSrc.contains('Try Fingerprint Again'), isTrue);
+      expect(lockSrc.contains('Use 4-Digit PIN Instead'), isTrue);
     });
   });
 }

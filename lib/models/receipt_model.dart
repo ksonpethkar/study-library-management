@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum ReceiptStatus { active, voided }
 
@@ -69,30 +70,32 @@ class ReceiptModel {
     this.deletedAt,
   });
 
+  bool get isVoided => status == ReceiptStatus.voided || deletedAt != null;
+
   factory ReceiptModel.fromJson(Map<String, dynamic> json) {
     return ReceiptModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      receiptNumber: json['receiptNumber'] as String? ?? '',
-      studentId: json['studentId'] as String? ?? '',
-      studentUserId: json['studentUserId'] as String?,
-      planId: json['planId'] as String? ?? '',
-      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
-      totalFee: (json['totalFee'] as num?)?.toDouble(),
-      paidAmount: (json['paidAmount'] as num?)?.toDouble(),
-      remainingDue: (json['remainingDue'] as num?)?.toDouble(),
-      installmentNumber: json['installmentNumber'] as int?,
-      securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? (json['securityDepositAmount'] as num?)?.toDouble(),
-      isDepositRefunded: json['isDepositRefunded'] as bool? ?? false,
-      depositRefundedAt: _parseDate(json['depositRefundedAt']),
-      isGstInvoice: json['isGstInvoice'] == true || json['isTaxInvoice'] == true,
-      gstin: json['gstin'] as String?,
-      sacCode: json['sacCode'] as String?,
-      taxableAmount: (json['taxableAmount'] as num?)?.toDouble(),
-      cgstAmount: (json['cgstAmount'] as num?)?.toDouble(),
-      sgstAmount: (json['sgstAmount'] as num?)?.toDouble(),
-      igstAmount: (json['igstAmount'] as num?)?.toDouble(),
-      gstRate: (json['gstRate'] as num?)?.toDouble(),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      receiptNumber: FirestoreParse.str(json['receiptNumber']),
+      studentId: FirestoreParse.str(json['studentId']),
+      studentUserId: FirestoreParse.nullableStr(json['studentUserId']),
+      planId: FirestoreParse.str(json['planId']),
+      amount: FirestoreParse.doubleVal(json['amount']),
+      totalFee: FirestoreParse.nullableDouble(json['totalFee']),
+      paidAmount: FirestoreParse.nullableDouble(json['paidAmount']),
+      remainingDue: FirestoreParse.nullableDouble(json['remainingDue']),
+      installmentNumber: FirestoreParse.nullableInt(json['installmentNumber']),
+      securityDeposit: FirestoreParse.nullableDouble(json['securityDeposit'] ?? json['securityDepositAmount']),
+      isDepositRefunded: FirestoreParse.boolVal(json['isDepositRefunded']),
+      depositRefundedAt: FirestoreParse.date(json['depositRefundedAt']),
+      isGstInvoice: FirestoreParse.boolVal(json['isGstInvoice']) || FirestoreParse.boolVal(json['isTaxInvoice']),
+      gstin: FirestoreParse.nullableStr(json['gstin']),
+      sacCode: FirestoreParse.nullableStr(json['sacCode']),
+      taxableAmount: FirestoreParse.nullableDouble(json['taxableAmount']),
+      cgstAmount: FirestoreParse.nullableDouble(json['cgstAmount']),
+      sgstAmount: FirestoreParse.nullableDouble(json['sgstAmount']),
+      igstAmount: FirestoreParse.nullableDouble(json['igstAmount']),
+      gstRate: FirestoreParse.nullableDouble(json['gstRate']),
       paymentMethod: json['paymentMethod'] as String? ?? '',
       validFrom: _parseDate(json['validFrom']) ?? DateTime.now(),
       validTo: _parseDate(json['validTo']) ?? DateTime.now(),

@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 class FeedbackModel {
   final String id;
@@ -35,20 +35,20 @@ class FeedbackModel {
 
   factory FeedbackModel.fromJson(Map<String, dynamic> json) {
     return FeedbackModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      studentId: json['studentId'] as String? ?? '',
-      studentName: json['studentName'] as String?,
-      studentPhone: json['studentPhone'] as String?,
-      seatNumber: json['seatNumber'] as String?,
-      message: json['message'] as String? ?? '',
-      category: json['category'] as String?,
-      feedbackType: json['feedbackType'] as String?,
-      rating: json['rating'] as int?,
-      adminReply: json['adminReply'] as String? ?? json['reply'] as String?,
-      status: json['status'] as String? ?? 'pending',
-      createdAt: _parseDate(json['createdAt']),
-      repliedAt: _parseDate(json['repliedAt']),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      studentId: FirestoreParse.str(json['studentId']),
+      studentName: FirestoreParse.nullableStr(json['studentName']),
+      studentPhone: FirestoreParse.nullableStr(json['studentPhone']),
+      seatNumber: FirestoreParse.nullableStr(json['seatNumber']),
+      message: FirestoreParse.str(json['message']),
+      category: FirestoreParse.nullableStr(json['category']),
+      feedbackType: FirestoreParse.nullableStr(json['feedbackType']),
+      rating: FirestoreParse.nullableInt(json['rating']),
+      adminReply: FirestoreParse.nullableStr(json['adminReply']) ?? FirestoreParse.nullableStr(json['reply']),
+      status: FirestoreParse.str(json['status'], 'pending'),
+      createdAt: FirestoreParse.date(json['createdAt']),
+      repliedAt: FirestoreParse.date(json['repliedAt']),
     );
   }
 
@@ -103,15 +103,4 @@ class FeedbackModel {
     );
   }
 
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
-  }
 }

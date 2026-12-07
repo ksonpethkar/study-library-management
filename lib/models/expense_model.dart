@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum ExpenseCategory {
   rent,
@@ -110,28 +111,21 @@ class ExpenseModel {
   });
 
   factory ExpenseModel.fromJson(Map<String, dynamic> json) {
-    DateTime parseDate(dynamic d) {
-      if (d is Timestamp) return d.toDate();
-      if (d is String) return DateTime.tryParse(d) ?? DateTime.now();
-      if (d is int) return DateTime.fromMillisecondsSinceEpoch(d);
-      return DateTime.now();
-    }
-
     return ExpenseModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      category: ExpenseCategory.fromString(json['category'] as String?),
-      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
-      date: parseDate(json['date']),
-      paymentMethod: json['paymentMethod'] as String? ?? 'Cash',
-      paidTo: json['paidTo'] as String? ?? '',
-      receiptUrl: json['receiptUrl'] as String?,
-      notes: json['notes'] as String?,
-      createdBy: json['createdBy'] as String?,
-      createdAt: parseDate(json['createdAt']),
-      updatedAt: json['updatedAt'] != null ? parseDate(json['updatedAt']) : null,
-      isDeleted: json['isDeleted'] as bool? ?? false,
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      title: FirestoreParse.str(json['title']),
+      category: ExpenseCategory.fromString(FirestoreParse.nullableStr(json['category'])),
+      amount: FirestoreParse.doubleVal(json['amount']),
+      date: FirestoreParse.date(json['date']) ?? DateTime.now(),
+      paymentMethod: FirestoreParse.str(json['paymentMethod'], 'Cash'),
+      paidTo: FirestoreParse.str(json['paidTo']),
+      receiptUrl: FirestoreParse.nullableStr(json['receiptUrl']),
+      notes: FirestoreParse.nullableStr(json['notes']),
+      createdBy: FirestoreParse.nullableStr(json['createdBy']),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      updatedAt: FirestoreParse.date(json['updatedAt']),
+      isDeleted: FirestoreParse.boolVal(json['isDeleted']),
     );
   }
 

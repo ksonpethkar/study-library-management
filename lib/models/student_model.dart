@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum Gender { male, female, other }
 enum GovIdType {
@@ -336,18 +337,18 @@ class StudentModel {
 
   factory StudentModel.fromJson(Map<String, dynamic> json) {
     return StudentModel(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      fatherName: json['fatherName'] as String? ?? '',
-      phone: json['phone'] as String? ?? '',
-      email: json['email'] as String? ?? '',
+      id: FirestoreParse.str(json['id']),
+      name: FirestoreParse.str(json['name']),
+      fatherName: FirestoreParse.str(json['fatherName']),
+      phone: FirestoreParse.str(json['phone']),
+      email: FirestoreParse.str(json['email']),
       dob: _parseDate(json['dob']),
-      gender: _parseGender(json['gender'] as String?),
-      address: json['address'] as String? ?? '',
-      pincode: json['pincode'] as String? ?? '',
-      govIdType: _parseGovIdType(json['govIdType'] as String?),
-      govIdNumber: json['govIdNumber'] as String? ?? '',
-      govIdImageUrl: (json['govIdImageUrl'] ??
+      gender: _parseGender(FirestoreParse.nullableStr(json['gender'])),
+      address: FirestoreParse.str(json['address']),
+      pincode: FirestoreParse.str(json['pincode']),
+      govIdType: _parseGovIdType(FirestoreParse.nullableStr(json['govIdType'])),
+      govIdNumber: FirestoreParse.str(json['govIdNumber']),
+      govIdImageUrl: FirestoreParse.str(json['govIdImageUrl'] ??
               json['govIdDataUrl'] ??
               json['govIdImagePath'] ??
               json['govIdFrontUrl'] ??
@@ -359,25 +360,22 @@ class StudentModel {
               json['idCardFrontUrl'] ??
               json['panCardUrl'] ??
               json['aadhaarUrl'] ??
-              json['idCardUrl']) as String? ??
-          '',
-      govIdBackImageUrl: (json['govIdBackImageUrl'] ??
+              json['idCardUrl']),
+      govIdBackImageUrl: FirestoreParse.nullableStr(json['govIdBackImageUrl'] ??
               json['govIdBackDataUrl'] ??
               json['govIdBackImagePath'] ??
               json['govIdBackUrl'] ??
               json['idProofBackUrl'] ??
               json['documentBackUrl'] ??
               json['idCardBackUrl'] ??
-              json['aadhaarBackUrl']) as String?,
-      govIdFilterMode: json['govIdFilterMode'] as String?,
-      govIdShowWatermark: json['govIdShowWatermark'] as bool?,
-      govIdRotation: (json['govIdRotation'] as num?)?.toInt(),
-      kycVerified: json['kycVerified'] as bool? ?? false,
-      kycVerifiedAt: json['kycVerifiedAt'] != null
-          ? DateTime.tryParse(json['kycVerifiedAt'].toString())
-          : null,
-      kycVerifiedBy: json['kycVerifiedBy'] as String?,
-      photoUrl: (json['photoUrl'] ??
+              json['aadhaarBackUrl']),
+      govIdFilterMode: FirestoreParse.nullableStr(json['govIdFilterMode']),
+      govIdShowWatermark: FirestoreParse.nullableBool(json['govIdShowWatermark']),
+      govIdRotation: FirestoreParse.nullableInt(json['govIdRotation']),
+      kycVerified: FirestoreParse.boolVal(json['kycVerified']),
+      kycVerifiedAt: FirestoreParse.date(json['kycVerifiedAt']),
+      kycVerifiedBy: FirestoreParse.nullableStr(json['kycVerifiedBy']),
+      photoUrl: FirestoreParse.str(json['photoUrl'] ??
               json['photo'] ??
               json['avatarUrl'] ??
               json['avatar'] ??
@@ -387,12 +385,11 @@ class StudentModel {
               json['studentPhotoUrl'] ??
               json['imageUrl'] ??
               json['image'] ??
-              json['userPhoto']) as String? ??
-          '',
-      college: json['college'] as String? ?? '',
-      course: json['course'] as String? ?? '',
-      year: json['year'] as String? ?? '',
-      emergencyContact: json['emergencyContact'] as String? ?? '',
+              json['userPhoto']),
+      college: FirestoreParse.str(json['college']),
+      course: FirestoreParse.str(json['course']),
+      year: FirestoreParse.str(json['year']),
+      emergencyContact: FirestoreParse.str(json['emergencyContact']),
       seatId: () {
         final raw = json.containsKey('seatId')
             ? json['seatId']

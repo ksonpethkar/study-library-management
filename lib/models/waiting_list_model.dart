@@ -1,3 +1,5 @@
+import 'package:study_library/core/utils/firestore_parse.dart';
+
 class WaitingListEntry {
   final String id;
   final String libraryId;
@@ -42,34 +44,26 @@ class WaitingListEntry {
   });
 
   factory WaitingListEntry.fromJson(Map<String, dynamic> json) {
-    DateTime? parseDate(dynamic d) {
-      if (d == null) return null;
-      if (d is DateTime) return d;
-      if (d is String) return DateTime.tryParse(d);
-      try { return (d as dynamic).toDate(); } catch (_) {}
-      return null;
-    }
-
     return WaitingListEntry(
-      id: json['id'] ?? '',
-      libraryId: json['libraryId'] ?? '',
-      studentId: json['studentId'] ?? '',
-      studentName: json['studentName'] ?? '',
-      studentPhone: json['studentPhone'] ?? '',
-      preferredSectionId: json['preferredSectionId'],
-      genderPreference: json['genderPreference'] ?? 'none',
-      position: json['position'] ?? 0,
-      createdAt: parseDate(json['createdAt']),
-      notifiedAt: parseDate(json['notifiedAt']),
-      status: json['status'] ?? 'waiting',
-      reservationExpiresAt: parseDate(json['reservationExpiresAt']),
-      suggestedSeatId: json['suggestedSeatId'] as String?,
-      suggestedSectionId: json['suggestedSectionId'] as String?,
-      suggestedSeatLabel: json['suggestedSeatLabel'] as String?,
-      offeredSeatId: json['offeredSeatId'] as String?,
-      offeredSectionId: json['offeredSectionId'] as String?,
-      offeredSeatLabel: json['offeredSeatLabel'] as String?,
-      notes: json['notes'] as String?,
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      studentId: FirestoreParse.str(json['studentId']),
+      studentName: FirestoreParse.str(json['studentName']),
+      studentPhone: FirestoreParse.str(json['studentPhone']),
+      preferredSectionId: FirestoreParse.nullableStr(json['preferredSectionId']),
+      genderPreference: FirestoreParse.str(json['genderPreference'], 'none'),
+      position: FirestoreParse.intVal(json['position']),
+      createdAt: FirestoreParse.date(json['createdAt']),
+      notifiedAt: FirestoreParse.date(json['notifiedAt']),
+      status: FirestoreParse.str(json['status'], 'waiting'),
+      reservationExpiresAt: FirestoreParse.date(json['reservationExpiresAt']),
+      suggestedSeatId: FirestoreParse.nullableStr(json['suggestedSeatId']),
+      suggestedSectionId: FirestoreParse.nullableStr(json['suggestedSectionId']),
+      suggestedSeatLabel: FirestoreParse.nullableStr(json['suggestedSeatLabel']),
+      offeredSeatId: FirestoreParse.nullableStr(json['offeredSeatId']),
+      offeredSectionId: FirestoreParse.nullableStr(json['offeredSectionId']),
+      offeredSeatLabel: FirestoreParse.nullableStr(json['offeredSeatLabel']),
+      notes: FirestoreParse.nullableStr(json['notes']),
     );
   }
 

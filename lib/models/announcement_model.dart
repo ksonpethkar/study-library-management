@@ -1,5 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum AnnouncementType { broadcast, banner }
 
@@ -82,19 +82,19 @@ class AnnouncementModel {
 
   factory AnnouncementModel.fromJson(Map<String, dynamic> json) {
     return AnnouncementModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      message: json['message'] as String? ?? '',
-      type: _parseType(json['type'] as String?),
-      priority: _parsePriority(json['priority'] as String?),
-      targetAudience: json['targetAudience'] as String? ?? 'all',
-      isActive: json['isActive'] as bool? ?? true,
-      isPinned: json['isPinned'] as bool? ?? false,
-      readBy: (json['readBy'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
-      acknowledgedBy: (json['acknowledgedBy'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
-      createdAt: _parseDate(json['createdAt']),
-      expiresAt: _parseDate(json['expiresAt']),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      title: FirestoreParse.str(json['title']),
+      message: FirestoreParse.str(json['message']),
+      type: _parseType(FirestoreParse.nullableStr(json['type'])),
+      priority: _parsePriority(FirestoreParse.nullableStr(json['priority'])),
+      targetAudience: FirestoreParse.str(json['targetAudience'], 'all'),
+      isActive: FirestoreParse.boolVal(json['isActive'], true),
+      isPinned: FirestoreParse.boolVal(json['isPinned']),
+      readBy: FirestoreParse.stringList(json['readBy']),
+      acknowledgedBy: FirestoreParse.stringList(json['acknowledgedBy']),
+      createdAt: FirestoreParse.date(json['createdAt']),
+      expiresAt: FirestoreParse.date(json['expiresAt']),
     );
   }
 
@@ -172,15 +172,4 @@ class AnnouncementModel {
     }
   }
 
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
-  }
 }

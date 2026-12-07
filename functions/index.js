@@ -1093,22 +1093,41 @@ async function triggerWaitlistHoldForFreedSeat(libraryId, sectionId, seatId, sea
       .orderBy('createdAt', 'asc')
       .get();
 
+    const seatRef = db
+      .collection(`libraries/${libraryId}/sections/${sectionId}/seats`)
+      .doc(seatId);
+
+    // Resolve seat/section gender restriction so waitlist matching honors gender rules
+    let seatGender = 'any';
+    try {
+      const [seatSnap, secSnap] = await Promise.all([
+        seatRef.get(),
+        db.collection(`libraries/${libraryId}/sections`).doc(sectionId).get(),
+      ]);
+      const rawSeatGender = (seatSnap.data()?.genderRestriction || secSnap.data()?.genderRestriction || 'any').toString().toLowerCase();
+      if (rawSeatGender && rawSeatGender !== 'none' && rawSeatGender !== 'any') {
+        seatGender = rawSeatGender;
+      }
+    } catch (_) {}
+
     let candidate = null;
     for (const doc of waitSnap.docs) {
       const w = doc.data();
       const st = (w.status || 'waiting').toLowerCase();
-      if (st === 'offered' || st === 'admitted' || st === 'cancelled') continue;
+      if (st === 'offered' || st === 'admitted' || st === 'cancelled' || st === 'offer_expired') continue;
 
       // Section match check
       if (w.preferredSectionId && w.preferredSectionId !== sectionId) continue;
 
+      // Gender preference check
+      const candGender = (w.genderPreference || 'none').toString().toLowerCase();
+      if (seatGender !== 'any' && candGender !== 'none' && candGender !== 'any' && candGender !== seatGender) {
+        continue;
+      }
+
       candidate = { id: doc.id, ...w };
       break;
     }
-
-    const seatRef = db
-      .collection(`libraries/${libraryId}/sections/${sectionId}/seats`)
-      .doc(seatId);
 
     if (candidate) {
       // Dynamic reservation hold (read from library settings, default 24 hours)

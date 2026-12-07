@@ -752,6 +752,15 @@ class MembershipAutomationService {
         if (kDebugMode) debugPrint('Spark-tier request SLA check error: $e');
       }
 
+      // Seat <-> Student Symmetry Self-Healer (clears orphan occupied seats)
+      await _healSeatStudentSymmetry(libRef, now);
+
+      // Spark-Tier Daily Cloud Backup Snapshot (1x/day, 30-day rolling retention)
+      await _ensureDailyCloudSnapshot(libRef, now);
+
+      // Spark-Tier Daily Birthday In-App Alerts (1x/day)
+      await _sendBirthdayAlertsIfToday(libRef, data, now);
+
       return AutomationResult(
         checkedCount: checked,
         enteredGraceCount: enteredGrace,
@@ -763,6 +772,159 @@ class MembershipAutomationService {
       return const AutomationResult();
     } finally {
       _isRunning = false;
+    }
+  }
+
+  /// Releases orphan `occupied` seats whose `studentId` is missing, archived,
+  /// or no longer points back to the same seat.
+  static Future<void> _healSeatStudentSymmetry(
+    DocumentReference<Map<String, dynamic>> libRef,
+    DateTime now,
+  ) async {
+    try {
+      final studentsSnap = await libRef.collection('students').get();
+      final activeStudentSeats = <String, String?>{};
+      for (final sDoc in studentsSnap.docs) {
+        final sData = sDoc.data();
+        final st = (sData['membershipStatus'] ?? '').toString().toLowerCase();
+        if (st == 'archived' || st == 'expired' || st == 'blocked') continue;
+        activeStudentSeats[sDoc.id] = sData['seatId'] as String?;
+      }
+
+      final sectionsSnap = await libRef.collection('sections').get();
+      for (final secDoc in sectionsSnap.docs) {
+        final occSeats = await secDoc.reference
+            .collection('seats')
+            .where('status', isEqualTo: SeatStatus.occupied.name)
+            .get();
+        for (final seatDoc in occSeats.docs) {
+          final seatData = seatDoc.data();
+          final sId = (seatData['studentId'] ?? '').toString();
+          final matchesStudent =
+              sId.isNotEmpty && activeStudentSeats[sId] == seatDoc.id;
+          if (!matchesStudent) {
+            await seatDoc.reference.update({
+              'status': SeatStatus.available.name,
+              'studentId': null,
+              'studentName': FieldValue.delete(),
+              'assignedAt': FieldValue.delete(),
+              'vacatedAt': FieldValue.serverTimestamp(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+            await libRef.collection('audit_log').add({
+              'action': 'auto_heal_orphan_seat',
+              'entityType': 'seat',
+              'entityId': seatDoc.id,
+              'userId': 'system_automation',
+              'timestamp': FieldValue.serverTimestamp(),
+              'details': {
+                'previousStudentId': sId,
+                'healedAt': now.toIso8601String(),
+              },
+            });
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Seat symmetry self-healer error: $e');
+    }
+  }
+
+  /// Ensures one daily cloud backup snapshot metadata record exists for today
+  /// and prunes snapshots older than 30 days (Spark-tier safe).
+  static Future<void> _ensureDailyCloudSnapshot(
+    DocumentReference<Map<String, dynamic>> libRef,
+    DateTime now,
+  ) async {
+    try {
+      final dateKey = DateFormat('yyyy-MM-dd').format(now);
+      final todayRef = libRef.collection('daily_backups').doc(dateKey);
+      final existing = await todayRef.get();
+      if (existing.exists) return;
+
+      final studentsSnap = await libRef.collection('students').get();
+      final paymentsSnap = await libRef.collection('payments').get();
+      final receiptsSnap = await libRef.collection('receipts').get();
+      final plansSnap = await libRef.collection('plans').get();
+
+      await todayRef.set({
+        'dateKey': dateKey,
+        'createdAt': FieldValue.serverTimestamp(),
+        'source': 'spark_client_daily_auto',
+        'counts': {
+          'students': studentsSnap.size,
+          'payments': paymentsSnap.size,
+          'receipts': receiptsSnap.size,
+          'plans': plansSnap.size,
+        },
+      });
+
+      final cutoff = now.subtract(const Duration(days: 30));
+      final oldSnap = await libRef
+          .collection('daily_backups')
+          .where('createdAt', isLessThan: Timestamp.fromDate(cutoff))
+          .get();
+      for (final oldDoc in oldSnap.docs) {
+        await oldDoc.reference.delete().catchError((_) {});
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Spark-tier daily backup error: $e');
+    }
+  }
+
+  /// Sends a 1x/day in-app birthday wish notification to enrolled students
+  /// whose birthday matches today (Spark-tier safe).
+  static Future<void> _sendBirthdayAlertsIfToday(
+    DocumentReference<Map<String, dynamic>> libRef,
+    Map<String, dynamic> libData,
+    DateTime now,
+  ) async {
+    try {
+      final dateKey = DateFormat('yyyy-MM-dd').format(now);
+      if (libData['lastBirthdayAlertDate'] == dateKey) return;
+
+      final libName = (libData['name'] ?? 'Cozy Corner').toString();
+      final studentsSnap = await libRef.collection('students').get();
+      int wishedCount = 0;
+
+      for (final sDoc in studentsSnap.docs) {
+        final sData = sDoc.data();
+        final status = (sData['membershipStatus'] ?? '').toString().toLowerCase();
+        if (status == 'archived' || status == 'blocked') continue;
+
+        final rawDob = sData['dob'];
+        DateTime? dob;
+        if (rawDob is Timestamp) {
+          dob = rawDob.toDate();
+        } else if (rawDob is String) {
+          dob = DateTime.tryParse(rawDob);
+        } else if (rawDob is int) {
+          dob = DateTime.fromMillisecondsSinceEpoch(rawDob);
+        }
+        if (dob == null) continue;
+        if (dob.month == now.month && dob.day == now.day) {
+          wishedCount++;
+          final name = (sData['name'] ?? 'Scholar').toString();
+          final uid = (sData['userId'] ?? sDoc.id).toString();
+          await libRef.collection('notifications').add({
+            'title': '🎂 Happy Birthday, $name!',
+            'body': 'Wishing you health, focus, and success in your exams — $libName',
+            'targetRole': 'student',
+            'targetUserId': uid,
+            'type': 'birthday_wish',
+            'actionRoute': '/student',
+            'read': false,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      await libRef.set({
+        'lastBirthdayAlertDate': dateKey,
+        'lastBirthdayAlertCount': wishedCount,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      if (kDebugMode) debugPrint('Birthday alert error: $e');
     }
   }
 }

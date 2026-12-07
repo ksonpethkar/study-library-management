@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 class SectionModel {
   final String id;
@@ -47,27 +47,25 @@ class SectionModel {
 
   factory SectionModel.fromJson(Map<String, dynamic> json) {
     return SectionModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      rows: json['rows'] as int? ?? 1,
-      cols: json['cols'] as int? ?? 1,
-      color: json['color'] as int? ?? 0xFF5D4037,
-      order: json['order'] as int? ?? 0,
-      isActive: json['isActive'] as bool? ?? true,
-      notes: json['notes'] as String?,
-      sectionType: json['sectionType'] as String? ?? 'normal',
-      genderRestriction: json['genderRestriction'] as String? ?? 'any',
-      floor: json['floor'] as String?,
-      amenities: json['amenities'] is List
-          ? (json['amenities'] as List).map((e) => e.toString()).toList()
-          : const [],
-      inheritLibraryAmenities: json['inheritLibraryAmenities'] as bool? ?? true,
-      totalSeats: json['totalSeats'] as int? ?? json['seatCount'] as int? ?? json['capacity'] as int?,
-      priceModifier: (json['priceModifier'] as num?)?.toDouble() ?? 0.0,
-      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
-      updatedAt: _parseDate(json['updatedAt']) ?? DateTime.now(),
-      deletedAt: _parseDate(json['deletedAt']),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      name: FirestoreParse.str(json['name']),
+      rows: FirestoreParse.intVal(json['rows'], 1),
+      cols: FirestoreParse.intVal(json['cols'], 1),
+      color: FirestoreParse.intVal(json['color'], 0xFF5D4037),
+      order: FirestoreParse.intVal(json['order']),
+      isActive: FirestoreParse.boolVal(json['isActive'], true),
+      notes: FirestoreParse.nullableStr(json['notes']),
+      sectionType: FirestoreParse.str(json['sectionType'], 'normal'),
+      genderRestriction: FirestoreParse.str(json['genderRestriction'], 'any'),
+      floor: FirestoreParse.nullableStr(json['floor']),
+      amenities: FirestoreParse.stringList(json['amenities']),
+      inheritLibraryAmenities: FirestoreParse.boolVal(json['inheritLibraryAmenities'], true),
+      totalSeats: FirestoreParse.nullableInt(json['totalSeats'] ?? json['seatCount'] ?? json['capacity']),
+      priceModifier: FirestoreParse.doubleVal(json['priceModifier']),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      updatedAt: FirestoreParse.date(json['updatedAt']) ?? DateTime.now(),
+      deletedAt: FirestoreParse.date(json['deletedAt']),
     );
   }
 
@@ -137,17 +135,5 @@ class SectionModel {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
     );
-  }
-
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
   }
 }

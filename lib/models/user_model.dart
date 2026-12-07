@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum UserRole { admin, student }
 
@@ -31,17 +31,17 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'] as String? ?? '',
-      email: json['email'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      photoUrl: json['photoUrl'] as String? ?? '',
-      role: _parseUserRole(json['role'] as String?),
-      libraryId: json['libraryId'] as String?,
-      studentId: json['studentId'] as String?,
-      biometricEnabled: json['biometricEnabled'] as bool? ?? false,
-      pinHash: json['pinHash'] as String?,
-      fcmTokens: (json['fcmTokens'] as List<dynamic>?)?.map((e) => e as String).toList() ?? [],
-      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
+      id: FirestoreParse.str(json['id']),
+      email: FirestoreParse.str(json['email']),
+      name: FirestoreParse.str(json['name']),
+      photoUrl: FirestoreParse.str(json['photoUrl']),
+      role: _parseUserRole(FirestoreParse.nullableStr(json['role'])),
+      libraryId: FirestoreParse.nullableStr(json['libraryId']),
+      studentId: FirestoreParse.nullableStr(json['studentId']),
+      biometricEnabled: FirestoreParse.boolVal(json['biometricEnabled']),
+      pinHash: FirestoreParse.nullableStr(json['pinHash']),
+      fcmTokens: FirestoreParse.stringList(json['fcmTokens']),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
     );
   }
 
@@ -101,15 +101,4 @@ class UserModel {
     }
   }
 
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
-  }
 }

@@ -80,6 +80,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     'Expired',
     'Grace',
     'Pending',
+    'Inactive',
     'Archived',
   ];
 
@@ -99,6 +100,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     if (lower == 'expired') return 'Expired';
     if (lower == 'grace') return 'Grace';
     if (lower == 'pending') return 'Pending';
+    if (lower == 'inactive') return 'Inactive';
     if (lower == 'archived' || lower == 'blocked') return 'Archived';
     return 'All';
   }
@@ -130,11 +132,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.grace;
       case 'Pending':
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.pending;
+      case 'Inactive':
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.inactive;
       case 'Archived':
         final eff = s.effectiveStatusWithGrace(_graceDaysFor(s));
         return eff == MembershipStatus.archived ||
-            eff == MembershipStatus.blocked ||
-            eff == MembershipStatus.inactive;
+            eff == MembershipStatus.blocked;
       default:
         return s.effectiveStatusWithGrace(_graceDaysFor(s)).name.toLowerCase() == filter.toLowerCase();
     }
@@ -3101,6 +3104,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return const Color(0xFFF59E0B);
       case 'Pending':
         return const Color(0xFF0284C7);
+      case 'Inactive':
+        return const Color(0xFF78716C);
       case 'Archived':
         return const Color(0xFF64748B);
       default:

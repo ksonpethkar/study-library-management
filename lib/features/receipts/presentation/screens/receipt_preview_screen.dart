@@ -270,6 +270,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
                 section: section,
               ),
               useActions: false, // Disables internal unlabeled action bar with duplicate icons
+              dpi: 200, // High-DPI rasterization so small text, stamps & watermarks stay crisp
               canChangeOrientation: false,
               canChangePageFormat: false,
               canDebug: false,
@@ -692,11 +693,12 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
           .doc(receiptId)
           .get();
 
-      if (!receiptDoc.exists) {
+      final receiptData = receiptDoc.data();
+      if (!receiptDoc.exists || receiptData == null) {
         throw Exception('Receipt document not found');
       }
 
-      receipt = ReceiptModel.fromJson({...receiptDoc.data()!, 'id': receiptDoc.id});
+      receipt = ReceiptModel.fromJson({...receiptData, 'id': receiptDoc.id});
     }
 
     final effectiveLibId = receipt.libraryId.isNotEmpty ? receipt.libraryId : libraryId;
@@ -753,8 +755,9 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         ? resolvedStudentData
         : (sDoc?.data() ?? <String, dynamic>{});
     PlanModel? resolvedPlan = planPreloaded;
-    if (resolvedPlan == null && pDoc?.exists == true) {
-      resolvedPlan = PlanModel.fromJson({...pDoc!.data()!, 'id': pDoc.id});
+    final pData = pDoc?.data();
+    if (resolvedPlan == null && pDoc?.exists == true && pData != null) {
+      resolvedPlan = PlanModel.fromJson({...pData, 'id': pDoc!.id});
     } else if (resolvedPlan == null && (receipt.planId == 'custom' || studentData['planId'] == 'custom')) {
       final customName = (receipt.customFields['planName'] ??
               receipt.customFields['customPlanName'] ??
@@ -814,12 +817,14 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         }
       }
 
-      if (secDoc?.exists == true) {
-        sectionCols = (secDoc!.data()?['cols'] as num?)?.toInt();
-        resolvedSection = SectionModel.fromJson({...secDoc.data()!, 'id': secDoc.id});
+      final secData = secDoc?.data();
+      if (secDoc?.exists == true && secData != null) {
+        sectionCols = (secData['cols'] as num?)?.toInt();
+        resolvedSection = SectionModel.fromJson({...secData, 'id': secDoc!.id});
       }
-      if (seatDoc?.exists == true) {
-        resolvedSeatLabel = seatDoc!.data()?['label'] as String?;
+      final seatData = seatDoc?.data();
+      if (seatDoc?.exists == true && seatData != null) {
+        resolvedSeatLabel = seatData['label'] as String?;
       }
     }
 

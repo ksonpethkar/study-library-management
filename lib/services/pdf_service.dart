@@ -483,7 +483,7 @@ class PdfService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Text(label, style: pw.TextStyle(fontSize: 8.5, color: PdfColor.fromHex('#64748B'))),
+                  pw.Text(label, style: pw.TextStyle(fontSize: 8.5, color: PdfColor.fromHex('#475569'))),
                   valueWidget,
                 ],
               ),
@@ -1048,7 +1048,7 @@ class PdfService {
                             child: pw.Column(
                               crossAxisAlignment: pw.CrossAxisAlignment.start,
                               children: [
-                                pw.Text('AMOUNT IN WORDS', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#94A3B8'), letterSpacing: 0.6)),
+                                pw.Text('AMOUNT IN WORDS', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#475569'), letterSpacing: 0.6)),
                                 pw.SizedBox(height: 2),
                                 pw.Text(wordsText, style: pw.TextStyle(fontSize: 8.5, fontStyle: pw.FontStyle.italic, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#1E293B'))),
                                 if (isGstInvoice) ...[
@@ -1070,7 +1070,7 @@ class PdfService {
                               pw.Column(
                                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                                 children: [
-                                  pw.Text('BALANCE DUE', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#94A3B8'), letterSpacing: 0.6)),
+                                  pw.Text('BALANCE DUE', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#475569'), letterSpacing: 0.6)),
                                   pw.SizedBox(height: 2),
                                   pw.Text(balanceText, style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: balanceColor)),
                                   if (showNextDueDate) ...[
@@ -1136,7 +1136,7 @@ class PdfService {
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text('TERMS & ADMISSION POLICY', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#64748B'), letterSpacing: 0.6)),
+                            pw.Text('TERMS & ADMISSION POLICY', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#475569'), letterSpacing: 0.6)),
                             pw.SizedBox(height: 3),
                             if (customTerms.isNotEmpty)
                               pw.Text(sanitizePdfText(customTerms), style: pw.TextStyle(fontSize: 7.2, color: PdfColor.fromHex('#475569'), lineSpacing: 1.2))
@@ -1199,7 +1199,8 @@ class PdfService {
                                     pw.Padding(
                                       padding: const pw.EdgeInsets.only(bottom: 12),
                                       child: pw.Transform.rotate(
-                                        angle: stampRotation * 3.14159 / 180,
+                                        // Negated so PDF Y-up coordinate space matches Flutter Y-down preview
+                                        angle: -stampRotation * 3.14159 / 180,
                                         child: pw.Image(
                                           stampImage,
                                           width: 62 * stampScale,

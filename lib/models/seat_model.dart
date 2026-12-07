@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum SeatStatus { available, occupied, reserved, maintenance }
 enum GenderRestriction { male, female, any }
@@ -84,25 +85,23 @@ class SeatModel {
 
   factory SeatModel.fromJson(Map<String, dynamic> json) {
     return SeatModel(
-      id: json['id'] as String? ?? '',
-      sectionId: json['sectionId'] as String? ?? '',
-      row: json['row'] as int? ?? 0,
-      col: json['col'] as int? ?? 0,
-      label: json['label'] as String? ?? '',
-      status: _parseSeatStatus(json['status'] as String?),
-      genderRestriction: _parseGenderRestriction(json['genderRestriction'] as String?),
-      studentId: json['studentId'] as String?,
-      studentName: json['studentName'] as String?,
-      reservationType: json['reservationType'] as String?,
-      reservedCandidateId: json['reservedCandidateId'] as String?,
-      reservedCandidateName: json['reservedCandidateName'] as String?,
-      reservationExpiresAt: _parseDate(json['reservationExpiresAt']),
-      amenities: json['amenities'] is List
-          ? (json['amenities'] as List).map((e) => e.toString()).toList()
-          : const [],
-      statusReason: json['statusReason'] as String?,
-      assignedAt: _parseDate(json['assignedAt']),
-      createdAt: _parseDate(json['createdAt']),
+      id: FirestoreParse.str(json['id']),
+      sectionId: FirestoreParse.str(json['sectionId']),
+      row: FirestoreParse.intVal(json['row']),
+      col: FirestoreParse.intVal(json['col']),
+      label: FirestoreParse.str(json['label']),
+      status: _parseSeatStatus(FirestoreParse.nullableStr(json['status'])),
+      genderRestriction: _parseGenderRestriction(FirestoreParse.nullableStr(json['genderRestriction'])),
+      studentId: FirestoreParse.nullableStr(json['studentId']),
+      studentName: FirestoreParse.nullableStr(json['studentName']),
+      reservationType: FirestoreParse.nullableStr(json['reservationType']),
+      reservedCandidateId: FirestoreParse.nullableStr(json['reservedCandidateId']),
+      reservedCandidateName: FirestoreParse.nullableStr(json['reservedCandidateName']),
+      reservationExpiresAt: FirestoreParse.date(json['reservationExpiresAt']),
+      amenities: FirestoreParse.stringList(json['amenities']),
+      statusReason: FirestoreParse.nullableStr(json['statusReason']),
+      assignedAt: FirestoreParse.date(json['assignedAt']),
+      createdAt: FirestoreParse.date(json['createdAt']),
       updatedAt: _parseDate(json['updatedAt']),
       deletedAt: _parseDate(json['deletedAt']),
     );

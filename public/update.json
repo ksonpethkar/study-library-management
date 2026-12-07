@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.76",
-                "buildNumber":  4093,
-                "buildDate":  "2026-12-06"
+                "version":  "1.5.77",
+                "buildNumber":  4094,
+                "buildDate":  "2026-12-07"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -287,25 +287,25 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.70 (Build 4087): Full Student Birthday Experience (Midnight IST birthday wishes \u0026 Admin briefing, 1-tap multilingual WhatsApp birthday wishes on Dashboard \u0026 Student Detail, Student Home birthday greeting card \u0026 Profile Birthday Scholar badge) + directory card layout polish.",
-                    "apkSize":  "54.4 MB",
-                    "arm64ApkSize":  "54.4 MB",
-                    "versionCode":  4092,
-                    "versionName":  "1.5.75+4092",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.75/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.75/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.75/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.75",
-                    "releasedAt":  "2026-12-05T07:43:12Z"
+                    "releaseNotes":  "v1.5.76 (Build 4093): Smart Pass \u0026 Crashlytics fixes, 30s Ergonomic Micro-Break Guide, 1-Tap Restore Previous Occupant, Export PDF/WhatsApp Share \u0026 GST/Expiring/Audit Reports, Birthday Wish Studio \u0026 Spark-tier automations.",
+                    "apkSize":  "57.1 MB",
+                    "arm64ApkSize":  "57.1 MB",
+                    "versionCode":  4093,
+                    "versionName":  "1.5.76+4093",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.76",
+                    "releasedAt":  "2026-12-06T07:15:54Z"
                 },
-    "apkSize":  "54.4 MB",
-    "arm64ApkSize":  "54.4 MB",
-    "releaseNotes":  "v1.5.76 (Build 4093): Document Studio mobile header, Back ID studio wiring, 3-layer duplicate Gov ID auto-detection \u0026 SaaS org logo parity",
-    "versionCode":  4092,
-    "latestVersionCode":  4092,
-    "latestBuild":  4092,
-    "latestVersion":  "1.5.75",
-    "versionName":  "1.5.75+4092",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.75/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.75/StudyLibrary-arm64-v8a.apk"
+    "apkSize":  "57.1 MB",
+    "arm64ApkSize":  "57.1 MB",
+    "releaseNotes":  "v1.5.76 (Build 4093): Smart Pass \u0026 Crashlytics fixes, 30s Ergonomic Micro-Break Guide, 1-Tap Restore Previous Occupant, Export PDF/WhatsApp Share \u0026 GST/Expiring/Audit Reports, Birthday Wish Studio \u0026 Spark-tier automations.",
+    "versionCode":  4093,
+    "latestVersionCode":  4093,
+    "latestBuild":  4093,
+    "latestVersion":  "1.5.76",
+    "versionName":  "1.5.76+4093",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk"
 }

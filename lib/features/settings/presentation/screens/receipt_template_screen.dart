@@ -446,7 +446,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
       String? safeWatermark = _watermarkUrl;
       if (safeWatermark != null && safeWatermark.isNotEmpty) {
         if (safeWatermark.startsWith('data:image') || safeWatermark.length > 2000) {
-          safeWatermark = _compressBase64Image(safeWatermark, maxDim: 250);
+          safeWatermark = _compressBase64Image(safeWatermark, maxDim: 512);
           _watermarkUrl = safeWatermark;
         }
         if (safeWatermark.length > 250 * 1024) {
@@ -458,7 +458,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
       String? safeStamp = _stampUrl;
       if (safeStamp != null && safeStamp.isNotEmpty) {
         if (safeStamp.startsWith('data:image') || safeStamp.length > 2000) {
-          safeStamp = _compressBase64Image(safeStamp, maxDim: 250);
+          safeStamp = _compressBase64Image(safeStamp, maxDim: 512);
           _stampUrl = safeStamp;
         }
         if (safeStamp.length > 250 * 1024) {
@@ -1068,10 +1068,10 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                               alignment: Alignment.center,
                               children: [
                                 if (_stampUrl != null && _stampUrl!.isNotEmpty)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(9),
+                                  Padding(
+                                    padding: const EdgeInsets.all(6),
                                     child: Transform.scale(
-                                      scale: _stampScale.clamp(0.6, 1.6),
+                                      scale: (_stampScale * 0.85).clamp(0.55, 1.15),
                                       child: Transform.rotate(
                                         angle: _stampRotation * 3.14159 / 180,
                                         child: ImageService.buildImageWidget(_stampUrl!, fit: BoxFit.contain),
@@ -2002,27 +2002,29 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                               ),
                               if (_stampEnabled || showSignature) ...[
                                 const SizedBox(width: 8),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                Stack(
+                                  alignment: Alignment.bottomCenter,
                                   children: [
                                     if (_stampEnabled && _stampUrl != null && _stampUrl!.isNotEmpty)
-                                      Transform.rotate(
-                                        angle: _stampRotation * 3.14159 / 180,
-                                        child: Transform.scale(
-                                          scale: (_stampScale * 0.55).clamp(0.35, 0.9),
-                                          child: _previewImage(_stampUrl!, size: 42),
+                                      Padding(
+                                        padding: EdgeInsets.only(bottom: showSignature ? 10 : 0),
+                                        child: Transform.rotate(
+                                          angle: _stampRotation * 3.14159 / 180,
+                                          child: Transform.scale(
+                                            scale: (_stampScale * 0.80).clamp(0.45, 1.15),
+                                            child: _previewImage(_stampUrl!, size: 44),
+                                          ),
                                         ),
                                       ),
-                                    if (showSignature) ...[
-                                      const SizedBox(width: 6),
+                                    if (showSignature)
                                       Column(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Container(width: 56, height: 1, color: Colors.grey.shade500),
+                                          Container(width: 72, height: 1, color: Colors.grey.shade600),
                                           const SizedBox(height: 2),
-                                          Text('Authorized', style: _previewFontStyle(fontSize: 7.5, color: Colors.grey.shade700)),
+                                          Text('Authorized', style: _previewFontStyle(fontSize: 7.5, color: Colors.grey.shade800)),
                                         ],
                                       ),
-                                    ],
                                   ],
                                 ),
                               ],

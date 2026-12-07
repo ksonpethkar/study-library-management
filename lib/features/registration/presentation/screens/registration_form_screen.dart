@@ -1069,7 +1069,7 @@ class _RegistrationFormScreenState
                     if (FirebaseAuth.instance.currentUser?.displayName != null &&
                         _nameController.text.trim().isNotEmpty &&
                         _nameController.text.trim().toLowerCase() !=
-                            FirebaseAuth.instance.currentUser!.displayName!.trim().toLowerCase() &&
+                            (FirebaseAuth.instance.currentUser?.displayName ?? '').trim().toLowerCase() &&
                         _autoFilledKeys.contains('name')) ...[
                       const SizedBox(height: 6),
                       Container(
@@ -1085,7 +1085,7 @@ class _RegistrationFormScreenState
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Using legal name from ID for official library pass (Google: ${FirebaseAuth.instance.currentUser!.displayName})',
+                                'Using legal name from ID for official library pass (Google: ${FirebaseAuth.instance.currentUser?.displayName ?? ''})',
                                 style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF), fontWeight: FontWeight.w500),
                               ),
                             ),

@@ -1,5 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/services/data_export_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 
@@ -43,6 +48,7 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
   String _searchQuery = '';
   bool _isCardView = false;
   bool _isExporting = false;
+  bool _isExportingPdf = false;
   String? _exportSuccessMessage;
 
   @override
@@ -115,6 +121,113 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
       if (mounted) {
         setState(() => _isExporting = false);
       }
+    }
+  }
+
+  Future<void> _handleExportPdf() async {
+    setState(() {
+      _isExportingPdf = true;
+      _exportSuccessMessage = null;
+    });
+    try {
+      final doc = pw.Document();
+      final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
+      final previewRows = widget.data.rows.take(250).toList();
+
+      doc.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4.landscape,
+          margin: const pw.EdgeInsets.all(24),
+          build: (ctx) => [
+            pw.Text(
+              widget.libraryName,
+              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              '${widget.data.title}  •  Generated $dateStr',
+              style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),
+            ),
+            pw.SizedBox(height: 12),
+            if (widget.data.kpis.isNotEmpty) ...[
+              pw.Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: widget.data.kpis
+                    .map(
+                      (k) => pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: pw.BoxDecoration(
+                          border: pw.Border.all(color: PdfColors.grey400),
+                          borderRadius: pw.BorderRadius.circular(6),
+                        ),
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(k.label, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                            pw.Text(k.value, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              pw.SizedBox(height: 14),
+            ],
+            pw.TableHelper.fromTextArray(
+              headers: widget.data.headers,
+              data: previewRows,
+              headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.teal700),
+              cellStyle: const pw.TextStyle(fontSize: 8),
+              cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+            ),
+          ],
+        ),
+      );
+
+      final bytes = await doc.save();
+      final safeLib = widget.libraryName.replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_');
+      final safeKey = widget.data.reportKey.replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_');
+      final fileName = '${safeLib}_${safeKey}_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+
+      await FileDownloadHelper.downloadFile(
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'application/pdf',
+      );
+
+      if (mounted) {
+        setState(() {
+          _exportSuccessMessage = '✅ PDF report ready ($fileName).';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('PDF export failed: $e'), backgroundColor: Colors.red.shade700),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExportingPdf = false);
+    }
+  }
+
+  Future<void> _handleShareSummaryWhatsApp() async {
+    final buf = StringBuffer()
+      ..writeln('*${widget.libraryName}*')
+      ..writeln('📊 *${widget.data.title}*')
+      ..writeln('📅 ${DateFormat('dd MMM yyyy').format(DateTime.now())} • ${widget.data.totalCount} records')
+      ..writeln('');
+    for (final k in widget.data.kpis) {
+      buf.writeln('• *${k.label}:* ${k.value} (${k.subtitle})');
+    }
+    final summary = buf.toString().trim();
+    final uri = kIsWeb
+        ? Uri.https('api.whatsapp.com', '/send', {'text': summary})
+        : Uri.https('wa.me', '/', {'text': summary});
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -784,8 +897,31 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
               ),
             ],
           ),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
             children: [
+              OutlinedButton.icon(
+                onPressed: _handleShareSummaryWhatsApp,
+                icon: const Icon(Icons.share_rounded, size: 15, color: Color(0xFF16A34A)),
+                label: const Text('WhatsApp', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _isExportingPdf ? null : _handleExportPdf,
+                icon: _isExportingPdf
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.picture_as_pdf_rounded, size: 15, color: Colors.red),
+                label: const Text('PDF', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                ),
+              ),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: OutlinedButton.styleFrom(
@@ -794,8 +930,7 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
                 ),
                 child: const Text('Close', style: TextStyle(fontSize: 12)),
               ),
-              if (isMobile) ...[
-                const SizedBox(width: 8),
+              if (isMobile)
                 FilledButton.icon(
                   onPressed: _isExporting ? null : _handleExport,
                   icon: _isExporting
@@ -807,7 +942,6 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                 ),
-              ],
             ],
           ),
         ],

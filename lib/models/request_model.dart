@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum RequestType { newRegistration, renewal, seatChange }
 enum RequestStatus { pending, approved, rejected }
@@ -30,16 +30,16 @@ class RequestModel {
 
   factory RequestModel.fromJson(Map<String, dynamic> json) {
     return RequestModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      type: _parseRequestType(json['type'] as String?),
-      studentData: (json['studentData'] as Map<String, dynamic>?) ?? {},
-      seatId: json['seatId'] as String?,
-      planId: json['planId'] as String?,
-      status: _parseRequestStatus(json['status'] as String?),
-      rejectionReason: json['rejectionReason'] as String?,
-      createdAt: _parseDate(json['createdAt']),
-      processedAt: _parseDate(json['processedAt']),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      type: _parseRequestType(FirestoreParse.nullableStr(json['type'])),
+      studentData: FirestoreParse.map(json['studentData']),
+      seatId: FirestoreParse.nullableStr(json['seatId']),
+      planId: FirestoreParse.nullableStr(json['planId']),
+      status: _parseRequestStatus(FirestoreParse.nullableStr(json['status'])),
+      rejectionReason: FirestoreParse.nullableStr(json['rejectionReason']),
+      createdAt: FirestoreParse.date(json['createdAt']),
+      processedAt: FirestoreParse.date(json['processedAt']),
     );
   }
 
@@ -106,17 +106,5 @@ class RequestModel {
       default:
         return RequestStatus.pending;
     }
-  }
-
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
   }
 }

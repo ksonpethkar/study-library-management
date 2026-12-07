@@ -63,6 +63,87 @@ class ParsedImportRow {
 class BulkImportScreen extends ConsumerStatefulWidget {
   const BulkImportScreen({super.key});
 
+  /// Strips UTF-8 BOM and normalizes CSV header text (e.g., `"Name *"` -> `"name"`).
+  static String normalizeHeader(dynamic raw) {
+    return raw
+        .toString()
+        .replaceAll('\uFEFF', '')
+        .replaceAll('*', '')
+        .trim()
+        .toLowerCase();
+  }
+
+  /// Normalizes Indian mobile numbers to canonical 10 digits for duplicate checks and storage.
+  static String normalizePhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length == 12 && digits.startsWith('91')) {
+      return digits.substring(2);
+    }
+    if (digits.length == 11 && digits.startsWith('0')) {
+      return digits.substring(1);
+    }
+    return digits;
+  }
+
+  /// Computes plan end date matching the UI setting (calendar month-end or exact +30 days).
+  static DateTime computePlanEndDate(
+    DateTime admissionDate, {
+    required bool alignWithCalendarMonth,
+  }) {
+    if (alignWithCalendarMonth) {
+      return DateTime(admissionDate.year, admissionDate.month + 1, 0, 23, 59, 59);
+    }
+    final plus30 = admissionDate.add(const Duration(days: 30));
+    return DateTime(plus30.year, plus30.month, plus30.day, 23, 59, 59);
+  }
+
+  static DateTime? tryParseFlexibleDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(trimmed)) {
+      final standard = DateTime.tryParse(trimmed);
+      if (standard != null) return standard;
+    }
+
+    final separator = trimmed.contains('/')
+        ? '/'
+        : (trimmed.contains('-') ? '-' : (trimmed.contains('.') ? '.' : null));
+    if (separator == null) return null;
+
+    final parts = trimmed.split(separator);
+    if (parts.length != 3) return null;
+
+    int? d, m, y;
+    if (parts[0].length == 4) {
+      // yyyy-MM-dd
+      y = int.tryParse(parts[0]);
+      m = int.tryParse(parts[1]);
+      d = int.tryParse(parts[2]);
+    } else if (parts[2].length == 4) {
+      // dd-MM-yyyy
+      d = int.tryParse(parts[0]);
+      m = int.tryParse(parts[1]);
+      y = int.tryParse(parts[2]);
+    }
+
+    if (y != null &&
+        m != null &&
+        d != null &&
+        y >= 1900 &&
+        y <= 2100 &&
+        m >= 1 &&
+        m <= 12 &&
+        d >= 1 &&
+        d <= 31) {
+      final candidate = DateTime(y, m, d);
+      if (candidate.year == y && candidate.month == m && candidate.day == d) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   @override
   ConsumerState<BulkImportScreen> createState() => _BulkImportScreenState();
 }
@@ -82,7 +163,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
   // Batch Admission & Billing Cycle Alignment
   DateTime _batchAdmissionDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
   bool _alignWithCalendarMonth = true;
-  bool _suppressNotifications = true;
+  final bool _suppressNotifications = true;
 
   int _importedSuccessCount = 0;
   int _skippedDuplicateCount = 0;
@@ -119,44 +200,6 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     'admission',
     'doj'
   ];
-
-  static DateTime? _tryParseFlexibleDate(String raw) {
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
-
-    final standard = DateTime.tryParse(trimmed);
-    if (standard != null) return standard;
-
-    final separator = trimmed.contains('/')
-        ? '/'
-        : (trimmed.contains('-') ? '-' : (trimmed.contains('.') ? '.' : null));
-    if (separator == null) return null;
-
-    final parts = trimmed.split(separator);
-    if (parts.length != 3) return null;
-
-    int? d, m, y;
-    if (parts[0].length == 4) {
-      // yyyy-MM-dd
-      y = int.tryParse(parts[0]);
-      m = int.tryParse(parts[1]);
-      d = int.tryParse(parts[2]);
-    } else if (parts[2].length == 4) {
-      // dd-MM-yyyy or MM-dd-yyyy
-      d = int.tryParse(parts[0]);
-      m = int.tryParse(parts[1]);
-      y = int.tryParse(parts[2]);
-    }
-
-    if (y != null && m != null && d != null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      try {
-        return DateTime(y, m, d);
-      } catch (_) {
-        return null;
-      }
-    }
-    return null;
-  }
 
   Future<void> _pickBatchAdmissionDate() async {
     final picked = await showDatePicker(
@@ -247,7 +290,9 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         return;
       }
 
-      final content = utf8.decode(bytes, allowMalformed: true);
+      final content = utf8
+          .decode(bytes, allowMalformed: true)
+          .replaceFirst(RegExp(r'^\uFEFF'), '');
       final csvTable = const CsvDecoder().convert(content);
 
       if (csvTable.length < 2) {
@@ -288,7 +333,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     }
 
     // 1. Map columns from header row
-    final headers = csv[0].map((h) => h.toString().trim().toLowerCase()).toList();
+    final headers = csv[0].map(BulkImportScreen.normalizeHeader).toList();
 
     final nameIdx = _findColumnIndex(headers, _nameKeys);
     final phoneIdx = _findColumnIndex(headers, _phoneKeys);
@@ -319,7 +364,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         .get();
 
     final existingPhones = existingSnap.docs
-        .map((d) => (d.data()['phone'] ?? '').toString().replaceAll(RegExp(r'\D'), ''))
+        .map((d) => BulkImportScreen.normalizePhone((d.data()['phone'] ?? '').toString()))
         .where((p) => p.isNotEmpty)
         .toSet();
 
@@ -343,7 +388,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
       final rawAddress = _getCell(row, addressIdx);
       final rawBloodGroup = _getCell(row, bloodGroupIdx).toUpperCase();
       final rawAdmissionDate = _getCell(row, admissionDateIdx);
-      final rowAdmissionDate = _tryParseFlexibleDate(rawAdmissionDate);
+      final rowAdmissionDate = BulkImportScreen.tryParseFlexibleDate(rawAdmissionDate);
 
       final parsedRow = ParsedImportRow(
         rowIndex: i,
@@ -359,6 +404,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         bloodGroup: rawBloodGroup,
         admissionDate: rowAdmissionDate,
       );
+
+      // Validation Step 0: Explicit AdmissionDate format if provided
+      if (rawAdmissionDate.isNotEmpty && rowAdmissionDate == null) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason =
+            'Invalid AdmissionDate "$rawAdmissionDate" (use DD/MM/YYYY)';
+        rows.add(parsedRow);
+        continue;
+      }
 
       // Validation Step 1: Name
       final nameErr = AppValidators.name(rawName, required: true);
@@ -378,7 +432,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         continue;
       }
 
-      final cleanDigits = rawPhone.replaceAll(RegExp(r'\D'), '');
+      final cleanDigits = BulkImportScreen.normalizePhone(rawPhone);
 
       // Validation Step 3: Duplicate in File
       if (seenPhonesInFile.contains(cleanDigits)) {
@@ -441,9 +495,21 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         }
       }
 
+      // Validation Step 9: Optional Emergency Contact
+      if (rawEmergency.isNotEmpty) {
+        final emErr = AppValidators.phone(rawEmergency, required: false);
+        if (emErr != null) {
+          parsedRow.status = ImportRowStatus.error;
+          parsedRow.errorReason = 'Emergency contact: $emErr';
+          rows.add(parsedRow);
+          continue;
+        }
+      }
+
       rows.add(parsedRow);
     }
 
+    if (!mounted) return;
     setState(() {
       _parsedRows = rows;
     });
@@ -457,9 +523,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
       return;
     }
 
-    final toImport = _skipInvalid
-        ? _parsedRows.where((r) => r.isValid).toList()
-        : _parsedRows;
+    final invalidOrDupCount = _parsedRows.where((r) => !r.isValid).length;
+    if (!_skipInvalid && invalidOrDupCount > 0) {
+      _showError(
+        'Please enable "Skip invalid rows" or fix the $invalidOrDupCount invalid/duplicate rows in your CSV before importing.',
+      );
+      return;
+    }
+
+    final toImport = _parsedRows.where((r) => r.isValid).toList();
 
     if (toImport.isEmpty) {
       _showError('No valid student rows to import.');
@@ -515,15 +587,16 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
 
           final effectiveAdmDate = row.admissionDate ?? _batchAdmissionDate;
           final effectivePlanStart = effectiveAdmDate;
-          final effectivePlanEnd = _alignWithCalendarMonth
-              ? DateTime(effectiveAdmDate.year, effectiveAdmDate.month + 1, 0, 23, 59, 59)
-              : DateTime(effectiveAdmDate.year, effectiveAdmDate.month + 1, effectiveAdmDate.day, 23, 59, 59);
+          final effectivePlanEnd = BulkImportScreen.computePlanEndDate(
+            effectiveAdmDate,
+            alignWithCalendarMonth: _alignWithCalendarMonth,
+          );
 
           final student = StudentModel(
             id: docRef.id,
             name: row.name,
             fatherName: '',
-            phone: row.phone.replaceAll(RegExp(r'\D'), ''),
+            phone: BulkImportScreen.normalizePhone(row.phone),
             email: row.email,
             gender: row.gender == 'female' ? Gender.female : Gender.male,
             address: row.address,
@@ -535,7 +608,9 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
             college: row.college,
             course: row.course,
             year: row.year,
-            emergencyContact: row.emergencyContact,
+            emergencyContact: row.emergencyContact.isNotEmpty
+                ? BulkImportScreen.normalizePhone(row.emergencyContact)
+                : '',
             membershipStatus: MembershipStatus.active,
             customFields: {},
             membershipNumber: admissionId,
@@ -553,6 +628,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         await batch.commit();
         processed += chunk.length;
 
+        if (!mounted) return;
         setState(() {
           _importedSuccessCount = processed;
           _importProgress = processed / toImport.length;
@@ -576,6 +652,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         },
       ).ignore();
 
+      if (!mounted) return;
       setState(() {
         _importDone = true;
       });
@@ -636,21 +713,16 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
             onPressed: handleBack,
           ),
           title: const Text('Bulk Student Import'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: 'Download Sample CSV',
-            onPressed: _downloadSampleCsv,
-          ),
-          IconButton(
-            icon: const Icon(Icons.copy_rounded),
-            tooltip: 'Copy Header Columns',
-            onPressed: _copySampleHeader,
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        body: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              80 + MediaQuery.of(context).padding.bottom,
+            ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -711,7 +783,9 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
@@ -721,7 +795,6 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                           label: const Text('Download Sample CSV'),
                           onPressed: _downloadSampleCsv,
                         ),
-                        const SizedBox(width: 8),
                         TextButton.icon(
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
@@ -927,13 +1000,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                     const SizedBox(height: 12),
 
                     // Date Selector
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Batch Admission Date: ${DateFormat('dd MMM yyyy').format(_batchAdmissionDate)}',
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                          ),
+                        Text(
+                          'Batch Admission Date: ${DateFormat('dd MMM yyyy').format(_batchAdmissionDate)}',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         OutlinedButton.icon(
                           onPressed: _pickBatchAdmissionDate,
@@ -988,17 +1063,21 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                       ),
                     ),
 
-                    // Silent import switch
-                    SwitchListTile(
-                      value: _suppressNotifications,
-                      onChanged: (val) => setState(() => _suppressNotifications = val),
+                    // Silent import info
+                    ListTile(
                       contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: Icon(
+                        Icons.notifications_off_outlined,
+                        size: 20,
+                        color: theme.colorScheme.primary,
+                      ),
                       title: const Text(
-                        'Silent Migration (Suppress Welcome Alerts)',
+                        'Silent Migration Enabled',
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                       ),
                       subtitle: const Text(
-                        'Recommended for existing students so they are not spammed with welcome notifications during bulk data onboarding.',
+                        'Welcome alerts are automatically suppressed during bulk CSV import so existing students are not spammed.',
                         style: TextStyle(fontSize: 11),
                       ),
                     ),
@@ -1096,6 +1175,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
           ],
         ),
       ),
+        ),
     ),
   );
 }
@@ -1177,6 +1257,8 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
           title: Text(
             '#${r.rowIndex} · ${r.name}',
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           subtitle: Text(
             r.isValid
@@ -1186,6 +1268,8 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
               fontSize: 11.5,
               color: r.isValid ? Colors.grey.shade600 : Colors.red.shade700,
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           trailing: _statusBadge(r),
         );

@@ -28,9 +28,11 @@ class MessageTemplateStudioScreen extends ConsumerStatefulWidget {
 
 enum _TemplateType {
   welcome,
+  pendingAdmission,
   receipt,
   dueReminder,
   expiryReminder,
+  rejoinOffer,
   waitlistOffer,
   birthdayWish,
 }
@@ -45,20 +47,25 @@ class _MessageTemplateStudioScreenState
   bool _isSaving = false;
   bool _simulatePartialPayment = false;
   String? _selectedPreviewStudentId;
+  final Map<String, Map<String, String>> _perLanguageTemplates = {};
 
   // Controllers for each template type
   final _welcomeController = TextEditingController();
+  final _pendingAdmissionController = TextEditingController();
   final _receiptController = TextEditingController();
   final _dueReminderController = TextEditingController();
   final _expiryReminderController = TextEditingController();
+  final _rejoinOfferController = TextEditingController();
   final _waitlistController = TextEditingController();
   final _birthdayController = TextEditingController();
 
   // Focus nodes
   final _welcomeFocus = FocusNode();
+  final _pendingAdmissionFocus = FocusNode();
   final _receiptFocus = FocusNode();
   final _dueFocus = FocusNode();
   final _expiryFocus = FocusNode();
+  final _rejoinOfferFocus = FocusNode();
   final _waitlistFocus = FocusNode();
   final _birthdayFocus = FocusNode();
 
@@ -83,16 +90,20 @@ class _MessageTemplateStudioScreenState
   void dispose() {
     _tabController.dispose();
     _welcomeController.dispose();
+    _pendingAdmissionController.dispose();
     _receiptController.dispose();
     _dueReminderController.dispose();
     _expiryReminderController.dispose();
+    _rejoinOfferController.dispose();
     _waitlistController.dispose();
     _birthdayController.dispose();
 
     _welcomeFocus.dispose();
+    _pendingAdmissionFocus.dispose();
     _receiptFocus.dispose();
     _dueFocus.dispose();
     _expiryFocus.dispose();
+    _rejoinOfferFocus.dispose();
     _waitlistFocus.dispose();
     _birthdayFocus.dispose();
     super.dispose();
@@ -102,12 +113,16 @@ class _MessageTemplateStudioScreenState
     switch (_selectedType) {
       case _TemplateType.welcome:
         return _welcomeController;
+      case _TemplateType.pendingAdmission:
+        return _pendingAdmissionController;
       case _TemplateType.receipt:
         return _receiptController;
       case _TemplateType.dueReminder:
         return _dueReminderController;
       case _TemplateType.expiryReminder:
         return _expiryReminderController;
+      case _TemplateType.rejoinOffer:
+        return _rejoinOfferController;
       case _TemplateType.waitlistOffer:
         return _waitlistController;
       case _TemplateType.birthdayWish:
@@ -119,12 +134,16 @@ class _MessageTemplateStudioScreenState
     switch (_selectedType) {
       case _TemplateType.welcome:
         return _welcomeFocus;
+      case _TemplateType.pendingAdmission:
+        return _pendingAdmissionFocus;
       case _TemplateType.receipt:
         return _receiptFocus;
       case _TemplateType.dueReminder:
         return _dueFocus;
       case _TemplateType.expiryReminder:
         return _expiryFocus;
+      case _TemplateType.rejoinOffer:
+        return _rejoinOfferFocus;
       case _TemplateType.waitlistOffer:
         return _waitlistFocus;
       case _TemplateType.birthdayWish:
@@ -136,12 +155,16 @@ class _MessageTemplateStudioScreenState
     switch (_selectedType) {
       case _TemplateType.welcome:
         return 'welcome';
+      case _TemplateType.pendingAdmission:
+        return 'pending_admission_payment';
       case _TemplateType.receipt:
         return 'receipt';
       case _TemplateType.dueReminder:
         return 'due_reminder';
       case _TemplateType.expiryReminder:
         return 'expiry_reminder';
+      case _TemplateType.rejoinOffer:
+        return 'rejoin_offer';
       case _TemplateType.waitlistOffer:
         return 'waitlist_offer';
       case _TemplateType.birthdayWish:
@@ -153,10 +176,16 @@ class _MessageTemplateStudioScreenState
     final library = ref.read(currentLibraryProvider).value;
     if (library != null) {
       _activeLanguage = library.templateLanguage.isNotEmpty ? library.templateLanguage : 'en';
+      for (final entry in library.whatsappTemplates.entries) {
+        _perLanguageTemplates[entry.key] = Map<String, String>.from(entry.value);
+      }
 
-      _welcomeController.text = library.whatsappWelcomeTemplate.isNotEmpty
-          ? library.whatsappWelcomeTemplate
-          : MessageTemplateService.getTemplate(type: 'welcome', language: _activeLanguage);
+      _welcomeController.text = library.customTemplateFor('welcome', _activeLanguage) ??
+          MessageTemplateService.getTemplate(type: 'welcome', language: _activeLanguage);
+
+      _pendingAdmissionController.text = library.whatsappPendingAdmissionTemplate.isNotEmpty
+          ? library.whatsappPendingAdmissionTemplate
+          : MessageTemplateService.getTemplate(type: 'pending_admission_payment', language: _activeLanguage);
 
       _receiptController.text = library.whatsappReceiptTemplate.isNotEmpty
           ? library.whatsappReceiptTemplate
@@ -170,18 +199,23 @@ class _MessageTemplateStudioScreenState
           ? library.whatsappExpiryReminderTemplate
           : MessageTemplateService.getTemplate(type: 'expiry_reminder', language: _activeLanguage);
 
+      _rejoinOfferController.text = library.whatsappRejoinOfferTemplate.isNotEmpty
+          ? library.whatsappRejoinOfferTemplate
+          : MessageTemplateService.getTemplate(type: 'rejoin_offer', language: _activeLanguage);
+
       _waitlistController.text = library.waitingListNotificationTemplate.isNotEmpty
           ? library.waitingListNotificationTemplate
           : MessageTemplateService.getTemplate(type: 'waitlist_offer', language: _activeLanguage);
 
-      _birthdayController.text = library.whatsappBirthdayTemplate.isNotEmpty
-          ? library.whatsappBirthdayTemplate
-          : MessageTemplateService.getTemplate(type: 'birthday_wish', language: _activeLanguage);
+      _birthdayController.text = library.customTemplateFor('birthday_wish', _activeLanguage) ??
+          MessageTemplateService.getTemplate(type: 'birthday_wish', language: _activeLanguage);
     } else {
       _welcomeController.text = MessageTemplateService.defaultWelcomeTemplate;
+      _pendingAdmissionController.text = MessageTemplateService.getTemplate(type: 'pending_admission_payment', language: _activeLanguage);
       _receiptController.text = MessageTemplateService.defaultPaymentReceiptTemplate;
       _dueReminderController.text = MessageTemplateService.defaultDueReminderTemplate;
       _expiryReminderController.text = MessageTemplateService.defaultExpiryReminderTemplate;
+      _rejoinOfferController.text = MessageTemplateService.getTemplate(type: 'rejoin_offer', language: _activeLanguage);
       _waitlistController.text = MessageTemplateService.defaultWaitlistOfferTemplate;
       _birthdayController.text = MessageTemplateService.defaultBirthdayWishTemplate;
     }
@@ -359,13 +393,23 @@ class _MessageTemplateStudioScreenState
     try {
       final firestore = FirebaseFirestore.instance;
 
+      _perLanguageTemplates.putIfAbsent('welcome', () => {})[_activeLanguage] = _welcomeController.text.trim();
+      _perLanguageTemplates.putIfAbsent('receipt', () => {})[_activeLanguage] = _receiptController.text.trim();
+      _perLanguageTemplates.putIfAbsent('due_reminder', () => {})[_activeLanguage] = _dueReminderController.text.trim();
+      _perLanguageTemplates.putIfAbsent('expiry_reminder', () => {})[_activeLanguage] = _expiryReminderController.text.trim();
+      _perLanguageTemplates.putIfAbsent('waitlist_offer', () => {})[_activeLanguage] = _waitlistController.text.trim();
+      _perLanguageTemplates.putIfAbsent('birthday_wish', () => {})[_activeLanguage] = _birthdayController.text.trim();
+
       final dataToUpdate = {
         'whatsappWelcomeTemplate': _welcomeController.text.trim(),
+        'whatsappPendingAdmissionTemplate': _pendingAdmissionController.text.trim(),
         'whatsappReceiptTemplate': _receiptController.text.trim(),
         'whatsappDueReminderTemplate': _dueReminderController.text.trim(),
         'whatsappExpiryReminderTemplate': _expiryReminderController.text.trim(),
+        'whatsappRejoinOfferTemplate': _rejoinOfferController.text.trim(),
         'waitingListNotificationTemplate': _waitlistController.text.trim(),
         'whatsappBirthdayTemplate': _birthdayController.text.trim(),
+        'whatsappTemplates': _perLanguageTemplates,
         'templateLanguage': _activeLanguage,
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -416,12 +460,16 @@ class _MessageTemplateStudioScreenState
     switch (type) {
       case _TemplateType.welcome:
         return 'Admission Welcome';
+      case _TemplateType.pendingAdmission:
+        return 'Unpaid Admission';
       case _TemplateType.receipt:
         return 'Fee Receipt';
       case _TemplateType.dueReminder:
         return 'Due Balance';
       case _TemplateType.expiryReminder:
         return 'Plan Renewal';
+      case _TemplateType.rejoinOffer:
+        return 'Inactive / Re-Join';
       case _TemplateType.waitlistOffer:
         return 'Seat Available';
       case _TemplateType.birthdayWish:
@@ -433,12 +481,16 @@ class _MessageTemplateStudioScreenState
     switch (type) {
       case _TemplateType.welcome:
         return Icons.waving_hand_rounded;
+      case _TemplateType.pendingAdmission:
+        return Icons.payments_rounded;
       case _TemplateType.receipt:
         return Icons.receipt_long_rounded;
       case _TemplateType.dueReminder:
         return Icons.warning_amber_rounded;
       case _TemplateType.expiryReminder:
         return Icons.alarm_rounded;
+      case _TemplateType.rejoinOffer:
+        return Icons.restart_alt_rounded;
       case _TemplateType.waitlistOffer:
         return Icons.event_seat_rounded;
       case _TemplateType.birthdayWish:

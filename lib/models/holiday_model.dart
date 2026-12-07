@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 class HolidayModel {
   final String id;
@@ -23,14 +23,14 @@ class HolidayModel {
 
   factory HolidayModel.fromJson(Map<String, dynamic> json) {
     return HolidayModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      date: _parseDate(json['date']) ?? DateTime.now(),
-      reason: json['reason'] as String? ?? '',
-      isFullDay: json['isFullDay'] as bool? ?? true,
-      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
-      membershipExtended: json['membershipExtended'] as bool? ?? false,
-      extensionDays: (json['extensionDays'] as num?)?.toInt() ?? 0,
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      date: FirestoreParse.date(json['date']) ?? DateTime.now(),
+      reason: FirestoreParse.str(json['reason']),
+      isFullDay: FirestoreParse.boolVal(json['isFullDay'], true),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      membershipExtended: FirestoreParse.boolVal(json['membershipExtended']),
+      extensionDays: FirestoreParse.intVal(json['extensionDays']),
     );
   }
 
@@ -67,17 +67,5 @@ class HolidayModel {
       membershipExtended: membershipExtended ?? this.membershipExtended,
       extensionDays: extensionDays ?? this.extensionDays,
     );
-  }
-
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
   }
 }

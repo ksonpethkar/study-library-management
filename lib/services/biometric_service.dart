@@ -9,6 +9,13 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 
+enum BiometricAuthOutcome {
+  success,
+  failedOrCancelled,
+  lockedOut,
+  notAvailable,
+}
+
 class BiometricService {
   static final LocalAuthentication _auth = LocalAuthentication();
 
@@ -33,27 +40,42 @@ class BiometricService {
   }
 
   /// Trigger biometric authentication prompt
-  static Future<bool> authenticate({
+  static Future<BiometricAuthOutcome> authenticateDetailed({
     String reason = 'Scan fingerprint or Face ID to unlock the app',
     bool biometricOnly = false,
   }) async {
     try {
       final available = await isBiometricAvailable();
-      if (!available) return false;
+      if (!available) return BiometricAuthOutcome.notAvailable;
 
-      return await _auth.authenticate(
+      final ok = await _auth.authenticate(
         localizedReason: reason,
         biometricOnly: biometricOnly,
         persistAcrossBackgrounding: true,
       );
+      return ok ? BiometricAuthOutcome.success : BiometricAuthOutcome.failedOrCancelled;
     } on PlatformException catch (e) {
-      if (e.code == 'NotAvailable' || e.code == 'PasscodeNotSet') {
-        return false;
+      if (e.code == 'LockedOut' || e.code == 'PermanentlyLockedOut') {
+        return BiometricAuthOutcome.lockedOut;
       }
-      return false;
+      if (e.code == 'NotAvailable' || e.code == 'PasscodeNotSet' || e.code == 'NotEnrolled') {
+        return BiometricAuthOutcome.notAvailable;
+      }
+      return BiometricAuthOutcome.failedOrCancelled;
     } catch (_) {
-      return false;
+      return BiometricAuthOutcome.failedOrCancelled;
     }
+  }
+
+  static Future<bool> authenticate({
+    String reason = 'Scan fingerprint or Face ID to unlock the app',
+    bool biometricOnly = false,
+  }) async {
+    final outcome = await authenticateDetailed(
+      reason: reason,
+      biometricOnly: biometricOnly,
+    );
+    return outcome == BiometricAuthOutcome.success;
   }
 
   static bool _verifyStoredHash(String stored, String pin) {

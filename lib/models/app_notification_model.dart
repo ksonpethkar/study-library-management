@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 class AppNotificationModel {
   final String id;
@@ -27,37 +28,18 @@ class AppNotificationModel {
   });
 
   factory AppNotificationModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = doc.data() ?? {};
-    DateTime created;
-    final rawDate = data['createdAt'];
-    if (rawDate is Timestamp) {
-      created = rawDate.toDate();
-    } else if (rawDate is String) {
-      created = DateTime.tryParse(rawDate) ?? DateTime.now();
-    } else {
-      created = DateTime.now();
-    }
-
-    final rawRead = data['read'];
-    final parsedRead = rawRead is bool
-        ? rawRead
-        : (rawRead is String ? rawRead.toLowerCase() == 'true' : (rawRead is num ? rawRead != 0 : false));
-    final rawMeta = data['metadata'];
-    final parsedMeta = rawMeta is Map
-        ? Map<String, dynamic>.from(rawMeta)
-        : <String, dynamic>{};
-
+    final data = doc.data() ?? const <String, dynamic>{};
     return AppNotificationModel(
       id: doc.id,
-      title: data['title']?.toString() ?? 'Notice',
-      body: data['body']?.toString() ?? '',
-      type: data['type']?.toString() ?? 'general',
-      read: parsedRead,
-      createdAt: created,
-      targetRole: data['targetRole']?.toString() ?? 'all',
-      targetUserId: data['targetUserId']?.toString(),
-      actionRoute: data['actionRoute']?.toString(),
-      metadata: parsedMeta,
+      title: FirestoreParse.str(data['title'], 'Notice'),
+      body: FirestoreParse.str(data['body']),
+      type: FirestoreParse.str(data['type'], 'general'),
+      read: FirestoreParse.boolVal(data['read']),
+      createdAt: FirestoreParse.date(data['createdAt']) ?? DateTime.now(),
+      targetRole: FirestoreParse.str(data['targetRole'], 'all'),
+      targetUserId: FirestoreParse.nullableStr(data['targetUserId']),
+      actionRoute: FirestoreParse.nullableStr(data['actionRoute']),
+      metadata: FirestoreParse.map(data['metadata']),
     );
   }
 

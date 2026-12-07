@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum DurationUnit { days, weeks, months }
 
@@ -46,26 +46,33 @@ class PlanModel {
   });
 
   factory PlanModel.fromJson(Map<String, dynamic> json) {
+    final depositAmt = FirestoreParse.nullableDouble(json['securityDepositAmount']) ??
+        FirestoreParse.nullableDouble(json['securityDeposit']);
     return PlanModel(
-      id: json['id'] as String? ?? '',
-      libraryId: json['libraryId'] as String? ?? '',
-      name: json['name'] as String? ?? '',
-      duration: json['duration'] as int? ?? 1,
-      durationUnit: _parseDurationUnit(json['durationUnit'] as String?),
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
-      originalPrice: (json['originalPrice'] as num?)?.toDouble() ?? (json['cutPrice'] as num?)?.toDouble() ?? (json['mrp'] as num?)?.toDouble(),
-      hasSecurityDeposit: json['hasSecurityDeposit'] as bool? ?? (((json['securityDepositAmount'] as num?)?.toDouble() ?? 0.0) > 0),
-      securityDepositAmount: (json['securityDepositAmount'] as num?)?.toDouble() ?? (json['securityDeposit'] as num?)?.toDouble(),
-      description: json['description'] as String? ?? '',
-      gracePeriodDays: json['gracePeriodDays'] as int? ?? 0,
-      isActive: json['isActive'] as bool? ?? true,
-      isFeatured: json['isFeatured'] as bool? ?? false,
-      availableFrom: _parseDate(json['availableFrom']),
-      availableTo: _parseDate(json['availableTo']),
-      displayOrder: json['displayOrder'] as int? ?? 0,
-      createdAt: _parseDate(json['createdAt']),
-      updatedAt: _parseDate(json['updatedAt']),
-      deletedAt: _parseDate(json['deletedAt']),
+      id: FirestoreParse.str(json['id']),
+      libraryId: FirestoreParse.str(json['libraryId']),
+      name: FirestoreParse.str(json['name']),
+      duration: FirestoreParse.intVal(json['duration'], 1),
+      durationUnit: _parseDurationUnit(FirestoreParse.nullableStr(json['durationUnit'])),
+      price: FirestoreParse.doubleVal(json['price']),
+      originalPrice: FirestoreParse.nullableDouble(json['originalPrice']) ??
+          FirestoreParse.nullableDouble(json['cutPrice']) ??
+          FirestoreParse.nullableDouble(json['mrp']),
+      hasSecurityDeposit: FirestoreParse.boolVal(
+        json['hasSecurityDeposit'],
+        (depositAmt ?? 0.0) > 0,
+      ),
+      securityDepositAmount: depositAmt,
+      description: FirestoreParse.str(json['description']),
+      gracePeriodDays: FirestoreParse.intVal(json['gracePeriodDays']),
+      isActive: FirestoreParse.boolVal(json['isActive'], true),
+      isFeatured: FirestoreParse.boolVal(json['isFeatured']),
+      availableFrom: FirestoreParse.date(json['availableFrom']),
+      availableTo: FirestoreParse.date(json['availableTo']),
+      displayOrder: FirestoreParse.intVal(json['displayOrder']),
+      createdAt: FirestoreParse.date(json['createdAt']),
+      updatedAt: FirestoreParse.date(json['updatedAt']),
+      deletedAt: FirestoreParse.date(json['deletedAt']),
     );
   }
 
@@ -209,15 +216,4 @@ class PlanModel {
     }
   }
 
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
-  }
 }

@@ -747,8 +747,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   },
                 ),
 
-              // OPTION B1: Inactive / Archived Re-Join & Reactivation Offer
-              if (isStatusInactive || isStatusArchived)
+              // OPTION B1: Inactive (with past membership) / Archived Re-Join & Reactivation Offer
+              if ((isStatusInactive && s.planEndDate != null) || isStatusArchived)
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFE0F2FE),
@@ -791,6 +791,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       membershipId: friendlyMemberId,
                       libraryUpiId: upiId,
                       libraryHelpline: helplinePhone,
+                      customTemplate: library?.whatsappRejoinOfferTemplate,
                     );
                     whatsapp.sendMessage(
                       s.phone,
@@ -803,8 +804,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   },
                 ),
 
-              // OPTION B2: Pending Admission Payment & Verification Notice
-              if (isStatusPending) ...[
+              // OPTION B2: Pending or Newly Approved Unpaid Inactive Admission Payment Link
+              if (isStatusPending || (isStatusInactive && s.planEndDate == null)) ...[
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFDBEAFE),
@@ -845,6 +846,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       membershipId: friendlyMemberId,
                       libraryUpiId: upiId,
                       libraryHelpline: helplinePhone,
+                      customTemplate: library?.whatsappPendingAdmissionTemplate,
                     );
                     whatsapp.sendMessage(
                       s.phone,
@@ -856,6 +858,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     );
                   },
                 ),
+                if (isStatusPending)
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFEDE9FE),

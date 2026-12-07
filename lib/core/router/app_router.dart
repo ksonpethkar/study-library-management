@@ -550,10 +550,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Scaffold(body: Center(child: CircularProgressIndicator()));
               }
-              if (!snapshot.hasData || !snapshot.data!.exists) {
+              final snapDoc = snapshot.data;
+              final snapData = snapDoc?.data();
+              if (snapDoc == null || !snapDoc.exists || snapData == null) {
                 return const Scaffold(body: Center(child: Text('Plan not found')));
               }
-              final plan = PlanModel.fromJson({...snapshot.data!.data()!, 'id': snapshot.data!.id});
+              final plan = PlanModel.fromJson({...snapData, 'id': snapDoc.id});
               return AddPlanScreen(plan: plan);
             },
           );
@@ -892,8 +894,9 @@ class _PaymentRouteWrapperState extends ConsumerState<_PaymentRouteWrapper> {
       final doc = await FirebaseFirestore.instance
           .collection('libraries').doc(libraryId)
           .collection('students').doc(widget.studentId).get();
-      if (doc.exists && mounted) {
-        final student = StudentModel.fromJson({...doc.data()!, 'id': doc.id});
+      final docData = doc.data();
+      if (doc.exists && docData != null && mounted) {
+        final student = StudentModel.fromJson({...docData, 'id': doc.id});
         double planPrice = 0.0;
         if (student.planId != null && student.planId!.isNotEmpty) {
           try {

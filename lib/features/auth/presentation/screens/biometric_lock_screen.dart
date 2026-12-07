@@ -33,11 +33,24 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
   bool _hasBiometric = false;
   bool _hasPin = false;
   bool _isVerifying = false;
+  static const int _maxBiometricAttempts = 5;
   bool _isBiometricPromptActive = false;
   bool _userDismissedBiometricForPin = false;
+  int _biometricAttempts = 0;
+  bool _biometricLockedOut = false;
+  bool _showPinFallback = false;
+  String? _biometricStatusMessage;
   int _failedAttempts = 0;
   String? _errorMessage;
   String _enteredPin = '';
+
+  bool get _canTryBiometric =>
+      _hasBiometric &&
+      !_biometricLockedOut &&
+      _biometricAttempts < _maxBiometricAttempts &&
+      (_lockoutUntil == null || _remainingSeconds <= 0);
+
+  bool get _isBiometricHeroMode => _canTryBiometric && !_showPinFallback;
 
   DateTime? _lockoutUntil;
   Timer? _countdownTimer;
@@ -663,20 +676,26 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         mounted &&
-        _hasBiometric &&
+        _canTryBiometric &&
+        !_showPinFallback &&
         !_isBiometricPromptActive &&
-        !_userDismissedBiometricForPin &&
-        (_lockoutUntil == null || _remainingSeconds <= 0)) {
+        !_userDismissedBiometricForPin) {
       _scheduleBiometricPrompt();
     }
   }
 
   Future<void> _handleBiometric({bool isAutoPrompt = false}) async {
-    if (_lockoutUntil != null && _remainingSeconds > 0) return;
+    if (!_canTryBiometric) {
+      if (mounted) {
+        setState(() => _showPinFallback = true);
+      }
+      return;
+    }
     if (_isBiometricPromptActive) return;
 
     if (!isAutoPrompt) {
       _userDismissedBiometricForPin = false;
+      _showPinFallback = false;
     }
 
     final isAdmin = _isAdminLock;
@@ -687,17 +706,18 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     setState(() {
       _isBiometricPromptActive = true;
       _errorMessage = null;
+      _biometricStatusMessage = null;
     });
     final reason = isAdmin
         ? 'Scan fingerprint or Face ID to unlock Admin Console'
         : 'Scan fingerprint or Face ID to unlock your Student Pass';
 
     try {
-      final authenticated = await BiometricService.authenticate(
+      final outcome = await BiometricService.authenticateDetailed(
         reason: reason,
         biometricOnly: _hasPin,
       );
-      if (authenticated) {
+      if (outcome == BiometricAuthOutcome.success) {
         await BiometricService.resetFailedAttempts(
           userId: isAdmin ? null : studentId,
           authUid: isAdmin ? null : authUid,
@@ -705,18 +725,63 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
           isAdmin: isAdmin,
         );
         _unlockApp();
-      } else {
-        // Biometric was dismissed or cancelled — fall back gracefully to App PIN
+      } else if (outcome == BiometricAuthOutcome.lockedOut) {
         if (mounted) {
           setState(() {
+            _biometricLockedOut = true;
+            _biometricAttempts = _maxBiometricAttempts;
+            _showPinFallback = true;
             _userDismissedBiometricForPin = true;
-            _errorMessage = null;
+            _biometricStatusMessage =
+                'Biometric sensor locked by device — enter your 4-digit PIN to unlock.';
+          });
+        }
+      } else if (outcome == BiometricAuthOutcome.notAvailable) {
+        if (mounted) {
+          setState(() {
+            _hasBiometric = false;
+            _showPinFallback = true;
+            _biometricStatusMessage = 'Biometric unavailable — enter your 4-digit PIN to unlock.';
+          });
+        }
+      } else {
+        if (!mounted) return;
+        final nextAttempts = _biometricAttempts + 1;
+        final exhausted = nextAttempts >= _maxBiometricAttempts;
+        setState(() {
+          _biometricAttempts = nextAttempts;
+          if (exhausted) {
+            _showPinFallback = true;
+            _userDismissedBiometricForPin = true;
+            _biometricStatusMessage =
+                'Fingerprint failed $_maxBiometricAttempts times — enter your 4-digit PIN to unlock.';
+          } else {
+            final left = _maxBiometricAttempts - nextAttempts;
+            _biometricStatusMessage =
+                'Fingerprint not recognized • $left of $_maxBiometricAttempts ${left == 1 ? 'try' : 'tries'} left';
+          }
+        });
+        // Give 1 automatic re-prompt on the very first auto-prompt failure so a quick accidental miss retries smoothly
+        if (isAutoPrompt && nextAttempts == 1 && !_showPinFallback) {
+          Future.delayed(const Duration(milliseconds: 420), () {
+            if (mounted && _canTryBiometric && !_showPinFallback && !_isBiometricPromptActive) {
+              _handleBiometric(isAutoPrompt: false);
+            }
           });
         }
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _userDismissedBiometricForPin = true);
+        final nextAttempts = _biometricAttempts + 1;
+        setState(() {
+          _biometricAttempts = nextAttempts;
+          if (nextAttempts >= _maxBiometricAttempts) {
+            _showPinFallback = true;
+            _userDismissedBiometricForPin = true;
+            _biometricStatusMessage =
+                'Fingerprint failed $_maxBiometricAttempts times — enter your 4-digit PIN to unlock.';
+          }
+        });
       }
     } finally {
       if (mounted) {
@@ -1544,15 +1609,15 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Left Action Key: Fingerprint trigger when available, or Clear ('C')
-            if (_hasBiometric)
+            // Left Action Key: Fingerprint trigger when attempts remain, or Clear ('C')
+            if (_canTryBiometric)
               _buildKeypadButton(
-                onTap: (_lockoutUntil != null && _remainingSeconds > 0) ? null : _handleBiometric,
+                onTap: _isBiometricPromptActive ? null : () => _handleBiometric(),
                 backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
                 child: Icon(
                   Icons.fingerprint_rounded,
                   size: 28,
-                  color: (_lockoutUntil != null && _remainingSeconds > 0)
+                  color: _isBiometricPromptActive
                       ? Colors.grey
                       : theme.colorScheme.primary,
                 ),
@@ -1790,55 +1855,177 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
                         const SizedBox(height: 20),
                       ],
 
-                      // Permanent Clean Keypad Substrate (Google Pay / PhonePe standard)
-                      // PIN Indicator Circles
-                      _buildPinIndicators(theme),
-                      if (_hasBiometric && (_lockoutUntil == null || _remainingSeconds <= 0)) ...[
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: _isBiometricPromptActive ? null : () => _handleBiometric(),
-                          icon: const Icon(Icons.fingerprint_rounded, size: 18),
-                          label: Text(
-                            _isBiometricPromptActive
-                                ? 'Waiting for Biometric...'
-                                : 'Unlock with Fingerprint / Face ID',
+                      if (_biometricStatusMessage != null) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: (_biometricAttempts >= _maxBiometricAttempts || _biometricLockedOut)
+                                ? theme.colorScheme.errorContainer.withValues(alpha: 0.75)
+                                : theme.colorScheme.primaryContainer.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: _isAdminLock ? Colors.amber.shade800 : theme.colorScheme.primary,
-                            side: BorderSide(
-                              color: (_isAdminLock ? Colors.amber.shade700 : theme.colorScheme.primary)
-                                  .withValues(alpha: 0.45),
+                          child: Text(
+                            _biometricStatusMessage!,
+                            style: TextStyle(
+                              color: (_biometricAttempts >= _maxBiometricAttempts || _biometricLockedOut)
+                                  ? theme.colorScheme.error
+                                  : theme.colorScheme.onPrimaryContainer,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            textAlign: TextAlign.center,
                           ),
                         ),
+                        const SizedBox(height: 16),
                       ],
-                      const SizedBox(height: 20),
 
-                      // On-Screen Numeric Dial Pad (with integrated fingerprint key when available)
-                      _buildNumericDialPad(theme),
-                      const SizedBox(height: 20),
-
-                      // Manual Submit Button (active when 4 digits typed)
-                      if (_enteredPin.length == 4) ...[
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _isAdminLock ? Colors.amber.shade800 : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      if (_isBiometricHeroMode) ...[
+                        // Clean Mode 1: Biometric-First Hero Card (PIN keypad hidden until 5 fails or user taps Use PIN)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: (_isAdminLock ? Colors.amber.shade600 : theme.colorScheme.primary)
+                                  .withValues(alpha: 0.28),
+                            ),
                           ),
-                          icon: _isVerifying
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : const Icon(Icons.lock_open_rounded, size: 18),
-                          label: Text(_isVerifying ? 'Verifying...' : 'Unlock with PIN'),
-                          onPressed: (_lockoutUntil != null && _remainingSeconds > 0) || _isVerifying ? null : _verifyPin,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              InkWell(
+                                onTap: _isBiometricPromptActive ? null : () => _handleBiometric(),
+                                borderRadius: BorderRadius.circular(48),
+                                child: Container(
+                                  width: 88,
+                                  height: 88,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: (_isAdminLock ? Colors.amber.shade100 : theme.colorScheme.primaryContainer)
+                                        .withValues(alpha: 0.7),
+                                    border: Border.all(
+                                      color: _isAdminLock ? Colors.amber.shade700 : theme.colorScheme.primary,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.fingerprint_rounded,
+                                    size: 46,
+                                    color: _isAdminLock ? Colors.amber.shade900 : theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                _isBiometricPromptActive
+                                    ? 'Waiting for Biometric...'
+                                    : 'Tap to Scan Fingerprint',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'Attempts left: ${_maxBiometricAttempts - _biometricAttempts} of $_maxBiometricAttempts',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              FilledButton.icon(
+                                onPressed: _isBiometricPromptActive ? null : () => _handleBiometric(),
+                                icon: const Icon(Icons.fingerprint_rounded, size: 18),
+                                label: Text(
+                                  _biometricAttempts > 0 ? 'Try Fingerprint Again' : 'Scan Fingerprint',
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: _isAdminLock ? Colors.amber.shade800 : null,
+                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                              ),
+                              if (_hasPin) ...[
+                                const SizedBox(height: 10),
+                                TextButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _showPinFallback = true;
+                                      _userDismissedBiometricForPin = true;
+                                    });
+                                  },
+                                  icon: const Icon(Icons.dialpad_rounded, size: 16),
+                                  label: const Text('Use 4-Digit PIN Instead'),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                      ],
+                        const SizedBox(height: 20),
+                      ] else ...[
+                        // Clean Mode 2: PIN Keypad Mode
+                        _buildPinIndicators(theme),
+                        if (_canTryBiometric) ...[
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: _isBiometricPromptActive
+                                ? null
+                                : () {
+                                    setState(() => _showPinFallback = false);
+                                    _handleBiometric();
+                                  },
+                            icon: const Icon(Icons.fingerprint_rounded, size: 18),
+                            label: Text(
+                              _isBiometricPromptActive
+                                  ? 'Waiting for Biometric...'
+                                  : 'Try Fingerprint (${_maxBiometricAttempts - _biometricAttempts} left)',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _isAdminLock ? Colors.amber.shade800 : theme.colorScheme.primary,
+                              side: BorderSide(
+                                color: (_isAdminLock ? Colors.amber.shade700 : theme.colorScheme.primary)
+                                    .withValues(alpha: 0.45),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
 
-                      const SizedBox(height: 20),
+                        // On-Screen Numeric Dial Pad (with integrated fingerprint key when available)
+                        _buildNumericDialPad(theme),
+                        const SizedBox(height: 20),
+
+                        // Manual Submit Button (active when 4 digits typed)
+                        if (_enteredPin.length == 4) ...[
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _isAdminLock ? Colors.amber.shade800 : null,
+                              padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            icon: _isVerifying
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.lock_open_rounded, size: 18),
+                            label: Text(_isVerifying ? 'Verifying...' : 'Unlock with PIN'),
+                            onPressed: (_lockoutUntil != null && _remainingSeconds > 0) || _isVerifying ? null : _verifyPin,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        const SizedBox(height: 16),
+                      ],
 
                       // Clean, Secure Sign Out / Switch Account Button
                       OutlinedButton.icon(

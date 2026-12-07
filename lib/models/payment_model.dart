@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/utils/firestore_parse.dart';
 
 enum PaymentStatus { paid, partial, pending, overdue, refunded, voided, cancelled }
 
@@ -49,29 +49,38 @@ class PaymentModel {
     required this.createdAt,
   });
 
+  bool get isVoided =>
+      status == PaymentStatus.voided || status == PaymentStatus.cancelled;
+  bool get isRefunded => status == PaymentStatus.refunded;
+  double get netAmount {
+    if (isVoided) return 0.0;
+    if (isRefunded) return -amount.abs();
+    return amount;
+  }
+
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
     return PaymentModel(
-      id: json['id'] as String? ?? '',
-      studentId: json['studentId'] as String? ?? '',
-      studentUserId: json['studentUserId'] as String?,
-      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
-      totalPlanFee: (json['totalPlanFee'] as num?)?.toDouble(),
-      powerSurchargeAmount: (json['powerSurchargeAmount'] as num?)?.toDouble(),
-      remainingDue: (json['remainingDue'] as num?)?.toDouble(),
-      installmentNumber: json['installmentNumber'] as int?,
-      method: (json['paymentMethod'] ?? json['method']) as String? ?? '',
-      methodDetails: json['methodDetails'] as String?,
-      date: _parseDate(json['date']) ?? DateTime.now(),
-      referenceNumber: json['referenceNumber'] as String?,
-      screenshotUrl: json['screenshotUrl'] as String?,
-      screenshotCompressed: json['screenshotCompressed'] as String?,
-      notes: json['notes'] as String?,
-      receiptId: json['receiptId'] as String?,
-      receiptNumber: (json['receiptNumber'] ?? json['receiptNo']) as String?,
-      status: _parsePaymentStatus(json['status'] as String?),
-      cancellationReason: json['cancellationReason'] as String? ?? json['voidReason'] as String?,
-      aggregateSyncedByClient: json['aggregateSyncedByClient'] == true,
-      createdAt: _parseDate(json['createdAt']) ?? DateTime.now(),
+      id: FirestoreParse.str(json['id']),
+      studentId: FirestoreParse.str(json['studentId']),
+      studentUserId: FirestoreParse.nullableStr(json['studentUserId']),
+      amount: FirestoreParse.doubleVal(json['amount']),
+      totalPlanFee: FirestoreParse.nullableDouble(json['totalPlanFee']),
+      powerSurchargeAmount: FirestoreParse.nullableDouble(json['powerSurchargeAmount']),
+      remainingDue: FirestoreParse.nullableDouble(json['remainingDue']),
+      installmentNumber: FirestoreParse.nullableInt(json['installmentNumber']),
+      method: FirestoreParse.str(json['paymentMethod'] ?? json['method']),
+      methodDetails: FirestoreParse.nullableStr(json['methodDetails']),
+      date: FirestoreParse.date(json['date']) ?? DateTime.now(),
+      referenceNumber: FirestoreParse.nullableStr(json['referenceNumber']),
+      screenshotUrl: FirestoreParse.nullableStr(json['screenshotUrl']),
+      screenshotCompressed: FirestoreParse.nullableStr(json['screenshotCompressed']),
+      notes: FirestoreParse.nullableStr(json['notes']),
+      receiptId: FirestoreParse.nullableStr(json['receiptId']),
+      receiptNumber: FirestoreParse.nullableStr(json['receiptNumber'] ?? json['receiptNo']),
+      status: _parsePaymentStatus(FirestoreParse.nullableStr(json['status'])),
+      cancellationReason: FirestoreParse.nullableStr(json['cancellationReason'] ?? json['voidReason']),
+      aggregateSyncedByClient: FirestoreParse.boolVal(json['aggregateSyncedByClient']),
+      createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
     );
   }
 
@@ -168,17 +177,5 @@ class PaymentModel {
       default:
         return PaymentStatus.paid;
     }
-  }
-
-  static DateTime? _parseDate(dynamic date) {
-    if (date == null) return null;
-    if (date is DateTime) return date;
-    if (date is Timestamp) return date.toDate();
-    if (date is int) return DateTime.fromMillisecondsSinceEpoch(date);
-    if (date is String) return DateTime.tryParse(date);
-    try {
-      return (date as dynamic).toDate();
-    } catch (_) { /* intentionally silent */ }
-    return null;
   }
 }

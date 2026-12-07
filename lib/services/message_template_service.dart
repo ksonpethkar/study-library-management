@@ -946,10 +946,12 @@ class MessageTemplateService {
     String? paymentDate,
     String? daysRemaining,
     String? holdingHours,
+    String? customTemplate,
   }) {
     final result = <String, String>{};
+    final hasCustom = customTemplate != null && customTemplate.trim().isNotEmpty;
     for (final lang in const ['en', 'mr', 'hi']) {
-      final raw = getTemplate(type: type, language: lang);
+      final raw = hasCustom ? customTemplate.trim() : getTemplate(type: type, language: lang);
       result[lang] = substitute(
         raw,
         studentName: studentName,
