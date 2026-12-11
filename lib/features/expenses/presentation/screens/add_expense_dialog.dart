@@ -271,6 +271,7 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
 
       ref.invalidate(expensesStreamProvider);
       ref.invalidate(unifiedFinancialLedgerProvider);
+      ref.invalidate(netProfitProvider);
 
       if (mounted) {
         Navigator.of(context).pop();

@@ -4,8 +4,8 @@ class AppConstants {
   static const String appName = TenantConfig.appName;
   // Note: Use PackageInfo.fromPlatform() for runtime version display.
   // This constant is kept as a compile-time fallback only.
-  static const String appVersion = '1.5.77';
-  static const int buildNumber = 4094;
+  static const String appVersion = '1.5.84';
+  static const int buildNumber = 4101;
 
   // Default values
   static const int minAge = 14;

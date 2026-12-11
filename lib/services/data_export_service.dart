@@ -179,6 +179,23 @@ class DataExportService {
         (date.isBefore(range.end) || date.isAtSameMomentAs(range.end));
   }
 
+  Map<String, String> _buildHumanSeatLabelMap(List<Map<String, dynamic>> allSeats) {
+    final map = <String, String>{};
+    for (final d in allSeats) {
+      final id = (d['id'] ?? '').toString();
+      if (id.isEmpty) continue;
+      final rawLabel = d['label']?.toString();
+      map[id] = SeatHelper.formatSeatLabel(seatId: id, rawLabel: rawLabel);
+    }
+    return map;
+  }
+
+  String _formatFallbackSeat(dynamic rawSeatId, Map<String, String> seatLabels) {
+    final s = (rawSeatId ?? '').toString().trim();
+    if (s.isEmpty) return 'Unassigned';
+    return seatLabels[s] ?? SeatHelper.formatSeatLabel(seatId: s);
+  }
+
   /// Fetches all seats across both section subcollections (libraries/{libId}/sections/{secId}/seats)
   /// and direct seats (libraries/{libId}/seats), ensuring 100% comprehensive coverage.
   Future<List<Map<String, dynamic>>> _fetchAllSeats(String libraryId) async {
@@ -257,13 +274,13 @@ class DataExportService {
     try {
       // 1. Auxiliary maps for seats, sections, and plans
       final allSeats = await _fetchAllSeats(libraryId);
-      final seatLabels = {for (var d in allSeats) (d['id'] as String): (d['label'] as String? ?? d['id'] as String)};
+      final seatLabels = _buildHumanSeatLabelMap(allSeats);
 
       final sectionsSnap = await _firestore.collection('libraries').doc(libraryId).collection('sections').get();
-      final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+      final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? 'General'};
 
       final plansSnap = await _firestore.collection('libraries').doc(libraryId).collection('plans').get();
-      final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+      final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? 'Custom Plan'};
 
       // 2. Fetch students
       final snap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
@@ -329,9 +346,9 @@ class DataExportService {
         if (exportVisible('gender'))
           (header: headerLabel('gender', 'Gender'), value: (d, _) => d['gender'] ?? ''),
         (header: 'Membership Status', value: (d, _) => d['membershipStatus'] ?? ''),
-        (header: 'Assigned Seat', value: (d, _) => seatLabels[d['seatId']] ?? d['seatId'] ?? 'Unassigned'),
-        (header: 'Hall / Section', value: (d, _) => sectionNames[d['sectionId']] ?? d['sectionId'] ?? 'General'),
-        (header: 'Current Plan', value: (d, _) => planNames[d['planId']] ?? d['planId'] ?? 'None'),
+        (header: 'Assigned Seat', value: (d, _) => _formatFallbackSeat(d['seatId'], seatLabels)),
+        (header: 'Hall / Section', value: (d, _) => sectionNames[d['sectionId']] ?? 'General'),
+        (header: 'Current Plan', value: (d, _) => planNames[d['planId']] ?? d['customPlanName'] ?? 'Custom / Archived Plan'),
         (header: 'Plan Start Date', value: (d, _) => _formatDate(d['planStartDate'], includeTime: false)),
         (header: 'Plan End Date', value: (d, _) => _formatDate(d['planEndDate'], includeTime: false)),
         (header: 'Grace End Date', value: (d, _) => _formatDate(d['graceEndDate'], includeTime: false)),
@@ -559,13 +576,13 @@ class DataExportService {
   }) async {
     try {
       final allSeats = await _fetchAllSeats(libraryId);
-      final seatLabels = {for (var d in allSeats) (d['id'] as String): (d['label'] as String? ?? d['id'] as String)};
+      final seatLabels = _buildHumanSeatLabelMap(allSeats);
 
       final sectionsSnap = await _firestore.collection('libraries').doc(libraryId).collection('sections').get();
-      final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+      final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? 'General'};
 
       final plansSnap = await _firestore.collection('libraries').doc(libraryId).collection('plans').get();
-      final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+      final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? 'Custom Plan'};
 
       final studentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
       final now = DateTime.now();
@@ -618,9 +635,9 @@ class DataExportService {
           d['name'] ?? '',
           d['phone'] ?? '',
           d['emergencyContact'] ?? '',
-          seatLabels[d['seatId']] ?? d['seatId'] ?? 'Unassigned',
-          sectionNames[d['sectionId']] ?? d['sectionId'] ?? 'General',
-          planNames[d['planId']] ?? d['planId'] ?? 'None',
+          _formatFallbackSeat(d['seatId'], seatLabels),
+          sectionNames[d['sectionId']] ?? 'General',
+          planNames[d['planId']] ?? d['customPlanName'] ?? 'Custom / Archived Plan',
           d['membershipStatus'] ?? '',
           _formatDate(d['planEndDate'], includeTime: false),
           daysOverdue > 0 ? '$daysOverdue days' : 'Current',
@@ -1324,13 +1341,13 @@ class DataExportService {
     required String libraryId,
   }) async {
     final allSeats = await _fetchAllSeats(libraryId);
-    final seatLabels = {for (var d in allSeats) (d['id'] as String): (d['label'] as String? ?? d['id'] as String)};
+    final seatLabels = _buildHumanSeatLabelMap(allSeats);
 
     final sectionsSnap = await _firestore.collection('libraries').doc(libraryId).collection('sections').get();
-    final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+    final sectionNames = {for (var d in sectionsSnap.docs) d.id: d.data()['name'] as String? ?? 'General'};
 
     final plansSnap = await _firestore.collection('libraries').doc(libraryId).collection('plans').get();
-    final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? d.id};
+    final planNames = {for (var d in plansSnap.docs) d.id: d.data()['name'] as String? ?? 'Custom Plan'};
 
     final studentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
     final now = DateTime.now();
@@ -1371,13 +1388,13 @@ class DataExportService {
 
       final name = (d['name'] as String?) ?? 'Student';
       final phone = (d['phone'] as String?) ?? '';
-      final planName = planNames[d['planId']] ?? d['planId'] ?? 'General Plan';
+      final planName = planNames[d['planId']] ?? d['customPlanName'] ?? 'General Plan';
 
       rows.add([
         name,
         phone.isNotEmpty ? phone : '—',
-        seatLabels[d['seatId']] ?? d['seatId'] ?? 'Unassigned',
-        sectionNames[d['sectionId']] ?? d['sectionId'] ?? 'General',
+        _formatFallbackSeat(d['seatId'], seatLabels),
+        sectionNames[d['sectionId']] ?? 'General',
         planName,
         _formatDate(d['planEndDate'], includeTime: false),
         daysOverdue > 0 ? '$daysOverdue Days' : 'Due Today',
@@ -1981,7 +1998,7 @@ class DataExportService {
     required String libraryId,
   }) async {
     final allSeats = await _fetchAllSeats(libraryId);
-    final seatLabels = {for (var d in allSeats) (d['id'] as String): (d['label'] as String? ?? d['id'] as String)};
+    final seatLabels = _buildHumanSeatLabelMap(allSeats);
     final studentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
     final now = DateTime.now();
     final todayMid = DateTime(now.year, now.month, now.day);
@@ -2015,7 +2032,7 @@ class DataExportService {
       rows.add([
         (d['name'] ?? 'Student').toString(),
         (d['phone'] ?? '').toString(),
-        seatLabels[d['seatId']] ?? d['seatId']?.toString() ?? 'Unassigned',
+        _formatFallbackSeat(d['seatId'], seatLabels),
         isFrozen ? 'FROZEN' : (daysLeft == 0 ? 'EXPIRES TODAY' : 'IN ${daysLeft}D'),
         isFrozen
             ? _formatDate(d['freezeEndDate'], includeTime: false)
@@ -2081,25 +2098,97 @@ class DataExportService {
     required String libraryId,
     DateTimeRange? dateRange,
   }) async {
-    final snap = await _firestore
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('audit_log')
-        .orderBy('timestamp', descending: true)
-        .limit(500)
-        .get();
+    final libRef = _firestore.collection('libraries').doc(libraryId);
+    final results = await Future.wait<dynamic>([
+      libRef.collection('audit_log').orderBy('timestamp', descending: true).limit(500).get(),
+      libRef.collection('staff').get(),
+      libRef.collection('students').get(),
+      libRef.get(),
+      _fetchAllSeats(libraryId),
+    ]);
+
+    final snap = results[0] as QuerySnapshot<Map<String, dynamic>>;
+    final staffSnap = results[1] as QuerySnapshot<Map<String, dynamic>>;
+    final studentsSnap = results[2] as QuerySnapshot<Map<String, dynamic>>;
+    final libDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>;
+    final allSeats = results[4] as List<Map<String, dynamic>>;
+
+    final seatLabels = _buildHumanSeatLabelMap(allSeats);
+    final studentNames = <String, String>{};
+    for (final sDoc in studentsSnap.docs) {
+      final sName = (sDoc.data()['name'] ?? '').toString().trim();
+      if (sName.isNotEmpty) studentNames[sDoc.id] = sName;
+    }
+
+    final actorNames = <String, String>{};
+    final libData = libDoc.data();
+    final ownerId = (libData?['ownerId'] ?? '').toString().trim();
+    final ownerName = (libData?['ownerName'] ?? libData?['adminName'] ?? '').toString().trim();
+    if (ownerId.isNotEmpty) {
+      actorNames[ownerId] = ownerName.isNotEmpty ? '$ownerName (Owner)' : 'Library Owner';
+    }
+    for (final stDoc in staffSnap.docs) {
+      final stData = stDoc.data();
+      final uid = (stData['userId'] ?? stDoc.id).toString().trim();
+      final name = (stData['name'] ?? stData['email'] ?? '').toString().trim();
+      if (uid.isNotEmpty && name.isNotEmpty) actorNames[uid] = name;
+    }
+
+    bool looksLikeRawId(String val) {
+      final v = val.trim();
+      if (v.isEmpty) return true;
+      if (v.contains('_r') && v.contains('_c')) return true;
+      if (RegExp(r'^[A-Za-z0-9]{18,}$').hasMatch(v) && !v.contains(' ')) return true;
+      return false;
+    }
 
     final rows = <List<String>>[];
     for (final doc in snap.docs) {
       final d = doc.data();
       final dt = _parseDate(d['timestamp'] ?? d['createdAt']);
       if (!_isWithinRange(dt, dateRange)) continue;
+
+      final entityType = (d['entityType'] ?? '').toString().trim();
+      final entityId = (d['entityId'] ?? '').toString().trim();
+      final details = d['details'] is Map ? Map<String, dynamic>.from(d['details'] as Map) : const <String, dynamic>{};
+      final rawEntityName = (d['entityName'] ?? '').toString().trim();
+
+      String target;
+      if (entityType.toLowerCase() == 'seat') {
+        target = seatLabels[entityId] ??
+            SeatHelper.formatSeatLabel(
+              seatId: entityId.isNotEmpty ? entityId : rawEntityName,
+              rawLabel: rawEntityName.isNotEmpty ? rawEntityName : null,
+            );
+      } else if (rawEntityName.isNotEmpty && !looksLikeRawId(rawEntityName)) {
+        target = rawEntityName;
+      } else if ((details['studentName'] ?? '').toString().trim().isNotEmpty) {
+        target = details['studentName'].toString().trim();
+      } else if (studentNames.containsKey(entityId)) {
+        target = studentNames[entityId]!;
+      } else if (seatLabels.containsKey(entityId)) {
+        target = seatLabels[entityId]!;
+      } else if ((d['summary'] ?? '').toString().trim().isNotEmpty) {
+        target = d['summary'].toString().trim();
+      } else if (entityId.isNotEmpty && !looksLikeRawId(entityId)) {
+        target = entityId;
+      } else {
+        target = entityType.isNotEmpty ? '${entityType[0].toUpperCase()}${entityType.substring(1)} Record' : 'System Event';
+      }
+
+      final rawUid = (d['userId'] ?? '').toString().trim();
+      final rawActor = (d['actorName'] ?? d['actor'] ?? d['performedBy'] ?? '').toString().trim();
+      final rawEmail = (d['userEmail'] ?? '').toString().trim();
+      final actor = (rawActor.isNotEmpty && !looksLikeRawId(rawActor))
+          ? rawActor
+          : (actorNames[rawUid] ?? (rawEmail.isNotEmpty ? rawEmail : 'Admin'));
+
       rows.add([
         _formatDate(d['timestamp'] ?? d['createdAt']),
         (d['action'] ?? '').toString().toUpperCase(),
-        (d['entityType'] ?? '').toString(),
-        (d['entityName'] ?? d['entityId'] ?? '').toString(),
-        (d['actor'] ?? d['performedBy'] ?? d['userId'] ?? 'System').toString(),
+        entityType,
+        target,
+        actor,
       ]);
     }
 

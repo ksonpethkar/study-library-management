@@ -761,6 +761,9 @@ class MembershipAutomationService {
       // Spark-Tier Daily Birthday In-App Alerts (1x/day)
       await _sendBirthdayAlertsIfToday(libRef, data, now);
 
+      // Spark-Tier Storage Hygiene: strip >90d payment_proof screenshots (keep UTR & receipt metadata)
+      await _purgeOldPaymentScreenshots(libRef, now);
+
       return AutomationResult(
         checkedCount: checked,
         enteredGraceCount: enteredGrace,
@@ -870,6 +873,44 @@ class MembershipAutomationService {
     } catch (e) {
       if (kDebugMode) debugPrint('Spark-tier daily backup error: $e');
     }
+  }
+
+  /// Spark-tier storage hygiene: clears heavy Base64 payment screenshots from
+  /// processed `requests` older than 90 days while keeping UTR, amount & metadata.
+  static Future<int> _purgeOldPaymentScreenshots(
+    DocumentReference<Map<String, dynamic>> libRef,
+    DateTime now,
+  ) async {
+    int cleaned = 0;
+    try {
+      final cutoff = now.subtract(const Duration(days: 90));
+      final oldReqs = await libRef
+          .collection('requests')
+          .where('status', whereIn: ['approved', 'rejected'])
+          .where('updatedAt', isLessThan: Timestamp.fromDate(cutoff))
+          .limit(25)
+          .get();
+
+      for (final doc in oldReqs.docs) {
+        final d = doc.data();
+        final hasHeavyBlob = (d['screenshotUrl'] is String && (d['screenshotUrl'] as String).startsWith('data:image')) ||
+            (d['paymentScreenshot'] is String && (d['paymentScreenshot'] as String).startsWith('data:image')) ||
+            (d['proofImageUrl'] is String && (d['proofImageUrl'] as String).startsWith('data:image'));
+        if (!hasHeavyBlob) continue;
+
+        await doc.reference.update({
+          if (d['screenshotUrl'] is String && (d['screenshotUrl'] as String).startsWith('data:image'))
+            'screenshotUrl': FieldValue.delete(),
+          if (d['paymentScreenshot'] is String && (d['paymentScreenshot'] as String).startsWith('data:image'))
+            'paymentScreenshot': FieldValue.delete(),
+          if (d['proofImageUrl'] is String && (d['proofImageUrl'] as String).startsWith('data:image'))
+            'proofImageUrl': FieldValue.delete(),
+          'screenshotPurgedAt': FieldValue.serverTimestamp(),
+        }).catchError((_) {});
+        cleaned++;
+      }
+    } catch (_) { /* best-effort hygiene; never block sweep */ }
+    return cleaned;
   }
 
   /// Sends a 1x/day in-app birthday wish notification to enrolled students

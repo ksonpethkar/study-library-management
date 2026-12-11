@@ -68,6 +68,28 @@ class LibraryModel {
   final DateTime? policyUpdatedAt;
   final int seatHoldMinutes;
   final List<int> reminderOffsets;
+  // SaaS Multi-Tenant Subscription, Quota & Lifecycle Fields
+  final String saasPlan; // 'founder', 'basic', 'pro', 'dedicated'
+  final String subscriptionStatus; // 'trialing', 'active', 'grace', 'suspended'
+  final DateTime? trialEndsAt;
+  final DateTime? nextDueDate;
+  final int maxSeats; // 0 = unlimited
+  final int maxStudents; // 0 = unlimited
+  final int maxStaff; // 0 = unlimited
+  final int maxBranches; // 0 = unlimited
+  final String slug;
+  final String joinCode;
+  final Map<String, bool> enabledFeatures;
+  final DateTime? forceLogoutAt;
+  final DateTime? provisionalUnlockUntil;
+  final DateTime? lastProvisionalUnlockAt;
+
+  bool get isGrandfathered => id == 'aPSMq8xSAjuZQh2fTtuY' || saasPlan == 'founder';
+  bool isFeatureEnabled(String key) {
+    if (isGrandfathered) return true;
+    if (enabledFeatures.containsKey(key)) return enabledFeatures[key] == true;
+    return true;
+  }
 
   String get effectiveGstin => gstin.trim().toUpperCase();
   double get effectiveGstRate => gstRate > 0 ? gstRate : 18.0;
@@ -191,6 +213,20 @@ class LibraryModel {
     this.policyUpdatedAt,
     this.seatHoldMinutes = 10,
     this.reminderOffsets = const [3, 1, 0],
+    this.saasPlan = 'founder',
+    this.subscriptionStatus = 'active',
+    this.trialEndsAt,
+    this.nextDueDate,
+    this.maxSeats = 0,
+    this.maxStudents = 0,
+    this.maxStaff = 0,
+    this.maxBranches = 1,
+    this.slug = '',
+    this.joinCode = '',
+    this.enabledFeatures = const {},
+    this.forceLogoutAt,
+    this.provisionalUnlockUntil,
+    this.lastProvisionalUnlockAt,
   });
 
   factory LibraryModel.fromJson(Map<String, dynamic> json) {
@@ -280,6 +316,24 @@ class LibraryModel {
       reminderOffsets: json['reminderOffsets'] is List
           ? (json['reminderOffsets'] as List).map((e) => FirestoreParse.intVal(e)).toSet().toList()
           : const [3, 1, 0],
+      saasPlan: FirestoreParse.str(json['saasPlan'], 'founder'),
+      subscriptionStatus: FirestoreParse.str(json['subscriptionStatus'], 'active'),
+      trialEndsAt: FirestoreParse.date(json['trialEndsAt']),
+      nextDueDate: FirestoreParse.date(json['nextDueDate']),
+      maxSeats: FirestoreParse.intVal(json['maxSeats']),
+      maxStudents: FirestoreParse.intVal(json['maxStudents']),
+      maxStaff: FirestoreParse.intVal(json['maxStaff']),
+      maxBranches: json.containsKey('maxBranches')
+          ? FirestoreParse.intVal(json['maxBranches'], 1)
+          : 1,
+      slug: FirestoreParse.str(json['slug']),
+      joinCode: FirestoreParse.str(json['joinCode']),
+      enabledFeatures: FirestoreParse.map(json['enabledFeatures']).map(
+        (k, v) => MapEntry(k, FirestoreParse.boolVal(v, true)),
+      ),
+      forceLogoutAt: FirestoreParse.date(json['forceLogoutAt']),
+      provisionalUnlockUntil: FirestoreParse.date(json['provisionalUnlockUntil']),
+      lastProvisionalUnlockAt: FirestoreParse.date(json['lastProvisionalUnlockAt']),
     );
   }
 
@@ -343,6 +397,18 @@ class LibraryModel {
       if (policyUpdatedAt != null) 'policyUpdatedAt': policyUpdatedAt!.toIso8601String(),
       'seatHoldMinutes': seatHoldMinutes,
       'reminderOffsets': reminderOffsets,
+      'saasPlan': saasPlan,
+      'subscriptionStatus': subscriptionStatus,
+      if (trialEndsAt != null) 'trialEndsAt': trialEndsAt!.toIso8601String(),
+      if (nextDueDate != null) 'nextDueDate': nextDueDate!.toIso8601String(),
+      'maxSeats': maxSeats,
+      'maxStudents': maxStudents,
+      'maxStaff': maxStaff,
+      'maxBranches': maxBranches,
+      if (slug.isNotEmpty) 'slug': slug,
+      if (joinCode.isNotEmpty) 'joinCode': joinCode,
+      if (enabledFeatures.isNotEmpty) 'enabledFeatures': enabledFeatures,
+      if (forceLogoutAt != null) 'forceLogoutAt': forceLogoutAt!.toIso8601String(),
     };
   }
 
@@ -405,6 +471,18 @@ class LibraryModel {
     bool clearPolicyUpdatedAt = false,
     int? seatHoldMinutes,
     List<int>? reminderOffsets,
+    String? saasPlan,
+    String? subscriptionStatus,
+    DateTime? trialEndsAt,
+    DateTime? nextDueDate,
+    int? maxSeats,
+    int? maxStudents,
+    int? maxStaff,
+    int? maxBranches,
+    String? slug,
+    String? joinCode,
+    Map<String, bool>? enabledFeatures,
+    DateTime? forceLogoutAt,
   }) {
     return LibraryModel(
       id: id ?? this.id,
@@ -464,6 +542,18 @@ class LibraryModel {
       policyUpdatedAt: clearPolicyUpdatedAt ? null : (policyUpdatedAt ?? this.policyUpdatedAt),
       seatHoldMinutes: seatHoldMinutes ?? this.seatHoldMinutes,
       reminderOffsets: reminderOffsets ?? this.reminderOffsets,
+      saasPlan: saasPlan ?? this.saasPlan,
+      subscriptionStatus: subscriptionStatus ?? this.subscriptionStatus,
+      trialEndsAt: trialEndsAt ?? this.trialEndsAt,
+      nextDueDate: nextDueDate ?? this.nextDueDate,
+      maxSeats: maxSeats ?? this.maxSeats,
+      maxStudents: maxStudents ?? this.maxStudents,
+      maxStaff: maxStaff ?? this.maxStaff,
+      maxBranches: maxBranches ?? this.maxBranches,
+      slug: slug ?? this.slug,
+      joinCode: joinCode ?? this.joinCode,
+      enabledFeatures: enabledFeatures ?? this.enabledFeatures,
+      forceLogoutAt: forceLogoutAt ?? this.forceLogoutAt,
     );
   }
 

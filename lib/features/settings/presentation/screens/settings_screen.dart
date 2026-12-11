@@ -17,12 +17,15 @@ import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
 import 'package:study_library/core/utils/web_reload_helper.dart';
+import 'package:study_library/core/services/demo_library_seeder.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/force_update_service.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/badge_service.dart';
 import 'package:study_library/services/quick_actions_service.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:study_library/services/remote_config_service.dart';
@@ -102,9 +105,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final staff = ref.watch(currentUserStaffProvider).value;
     final canViewAudit = staff?.canViewAuditLog ?? true;
     final isOwner = staff == null || staff.role == StaffRole.owner;
+    final activeLib = ref.watch(currentLibraryProvider).value;
     final featureMap = ref.watch(libraryFeaturesStreamProvider).value ?? const <String, dynamic>{};
-    bool isFeatureEnabled(String key, bool remoteDefault) =>
-        featureMap[key] is bool ? featureMap[key] as bool : remoteDefault;
+    bool isFeatureEnabled(String key, bool remoteDefault) {
+      if (activeLib != null && !activeLib.isGrandfathered && activeLib.enabledFeatures.containsKey(key)) {
+        return activeLib.enabledFeatures[key] == true;
+      }
+      return featureMap[key] is bool ? featureMap[key] as bool : remoteDefault;
+    }
     final enableRevenue = isFeatureEnabled('enableRevenueDashboard', RemoteConfigService.enableRevenueDashboard);
     final enableBulkImport = isFeatureEnabled('enableBulkImport', RemoteConfigService.enableBulkImport);
     final enableQrScan = isFeatureEnabled('enableQrScan', RemoteConfigService.enableQrScan);
@@ -616,6 +624,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: 'Bulk Import Students (CSV)',
                   subtitle: 'Import student roster & desk assignments from CSV',
                   onTap: () => context.push(Routes.adminStudentImport),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (isOwner) ...[
+                _buildSettingsTile(
+                  icon: Icons.add_business_rounded,
+                  iconColor: const Color(0xFF0D9488),
+                  title: 'Add New Branch',
+                  subtitle: 'Create another study centre branch & switch to it',
+                  onTap: () {
+                    if (!isFeatureEnabled('enableMultiBranch', true)) {
+                      showSaasGateSnack(
+                        context,
+                        'Multi-Branch is disabled on your plan. Contact Super-Admin to enable.',
+                      );
+                      return;
+                    }
+                    final owned = ref.read(ownedBranchesProvider).value ?? const [];
+                    if (activeLib != null &&
+                        !activeLib.isGrandfathered &&
+                        activeLib.maxBranches > 0 &&
+                        owned.length >= activeLib.maxBranches) {
+                      showSaasGateSnack(
+                        context,
+                        'Branch quota reached (${activeLib.maxBranches} max on ${activeLib.saasPlan.toUpperCase()} plan). Upgrade to add more.',
+                      );
+                      return;
+                    }
+                    _showAddBranchDialog(context, activeLib);
+                  },
+                ),
+                const Divider(height: 1),
+                _buildSettingsTile(
+                  icon: Icons.science_outlined,
+                  iconColor: const Color(0xFF7C3AED),
+                  title: 'Setup / Reset DEMO01 Library',
+                  subtitle: 'Seed 40 desks, 3 plans & 10 sample students for sales demos',
+                  onTap: () async {
+                    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                    final email = FirebaseAuth.instance.currentUser?.email ?? 'thecozycornersc@gmail.com';
+                    if (uid.isEmpty) return;
+                    await DemoLibrarySeeder.seedOrResetDemoLibrary(
+                      ownerUid: uid,
+                      ownerEmail: email,
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('DEMO01 library seeded ✓ Use Join Code DEMO01 on Login screen'),
+                          backgroundColor: Color(0xFF059669),
+                        ),
+                      );
+                    }
+                  },
                 ),
                 const CozySettingsDivider(),
               ],
@@ -2701,6 +2763,209 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             FilledButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddBranchDialog(BuildContext context, LibraryModel? activeLib) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final nameCtrl = TextEditingController();
+    final codeSuffix = (DateTime.now().millisecondsSinceEpoch % 900 + 100).toString();
+    final joinCodeCtrl = TextEditingController(text: 'BR$codeSuffix');
+    final addressCtrl = TextEditingController(text: activeLib?.address ?? '');
+    final phoneCtrl = TextEditingController(text: activeLib?.contact ?? '');
+    bool seedStarterPlans = true;
+    bool saving = false;
+    String? errorMsg;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add New Branch'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (errorMsg != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Text(
+                        errorMsg!,
+                        style: TextStyle(color: Colors.red.shade800, fontSize: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Branch Name *',
+                      hintText: 'e.g. Cozy Corner — Branch 2',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: joinCodeCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Branch Join Code *',
+                      hintText: 'e.g. COZY02',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: addressCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Branch Address',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Helpline Phone',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: seedStarterPlans,
+                    onChanged: saving
+                        ? null
+                        : (v) => setDialogState(() => seedStarterPlans = v ?? true),
+                    title: const Text(
+                      'Create starter plans (Monthly, 3-Month, 6-Month)',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final name = nameCtrl.text.trim();
+                      final joinCode = joinCodeCtrl.text.trim().toUpperCase();
+                      if (name.isEmpty || joinCode.length < 3) {
+                        setDialogState(() {
+                          errorMsg = 'Please enter a branch name and join code (min 3 chars).';
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        saving = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        final db = FirebaseFirestore.instance;
+                        final docRef = db.collection('libraries').doc();
+                        final branchId = docRef.id;
+                        final slug = name
+                            .toLowerCase()
+                            .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+                            .replaceAll(RegExp(r'^_+|_+$'), '');
+
+                        await docRef.set({
+                          'id': branchId,
+                          'name': name,
+                          'address': addressCtrl.text.trim(),
+                          'contact': phoneCtrl.text.trim(),
+                          'phone': phoneCtrl.text.trim(),
+                          'email': user.email ?? '',
+                          'ownerId': user.uid,
+                          'joinCode': joinCode,
+                          'slug': slug.isNotEmpty ? slug : branchId,
+                          'saasPlan': activeLib?.saasPlan ?? 'pro',
+                          'subscriptionStatus': activeLib?.subscriptionStatus ?? 'active',
+                          'maxSeats': activeLib?.maxSeats ?? 0,
+                          'maxStudents': activeLib?.maxStudents ?? 0,
+                          'maxStaff': activeLib?.maxStaff ?? 0,
+                          'maxBranches': activeLib?.maxBranches ?? 1,
+                          if (activeLib != null && activeLib.enabledFeatures.isNotEmpty)
+                            'enabledFeatures': activeLib.enabledFeatures,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        });
+
+                        if (seedStarterPlans) {
+                          final batch = db.batch();
+                          final plansCol = docRef.collection('plans');
+                          batch.set(plansCol.doc('1m'), {
+                            'id': '1m',
+                            'name': 'Monthly Full-Day',
+                            'durationMonths': 1,
+                            'durationDays': 30,
+                            'price': 1000,
+                            'isActive': true,
+                          });
+                          batch.set(plansCol.doc('3m'), {
+                            'id': '3m',
+                            'name': 'Quarterly Pass',
+                            'durationMonths': 3,
+                            'durationDays': 90,
+                            'price': 2700,
+                            'isActive': true,
+                          });
+                          batch.set(plansCol.doc('6m'), {
+                            'id': '6m',
+                            'name': 'Half-Yearly Pass',
+                            'durationMonths': 6,
+                            'durationDays': 180,
+                            'price': 5100,
+                            'isActive': true,
+                          });
+                          await batch.commit();
+                        }
+
+                        ref.read(currentLibraryIdProvider.notifier).set(branchId);
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Branch "$name" created & activated!'),
+                            backgroundColor: const Color(0xFF0D9488),
+                          ),
+                        );
+                      } catch (e) {
+                        setDialogState(() {
+                          saving = false;
+                          errorMsg = 'Failed to create branch: $e';
+                        });
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Create Branch'),
             ),
           ],
         ),

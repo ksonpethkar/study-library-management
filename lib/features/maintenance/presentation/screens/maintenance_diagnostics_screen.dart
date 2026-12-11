@@ -207,7 +207,13 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     final reportText = service.generateDiagnosticTextReport(metrics, report);
     final bytes = utf8.encode(reportText);
 
-    final fileName = 'cozy_corner_diagnostics_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.txt';
+    final libName = ref.read(currentLibraryProvider).value?.name ?? 'library';
+    final safeSlug = libName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final prefix = safeSlug.isNotEmpty ? safeSlug : 'library';
+    final fileName = '${prefix}_diagnostics_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.txt';
 
     await FileDownloadHelper.downloadFile(
       fileName: fileName,

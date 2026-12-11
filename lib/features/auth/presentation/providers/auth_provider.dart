@@ -89,6 +89,16 @@ class CurrentLibraryNotifier extends Notifier<String?> {
     } catch (_) { /* intentionally silent */ }
   }
 
+  Future<void> _backfillUserLibraryId(String uid, String libraryId) async {
+    if (uid.isEmpty || libraryId.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'libraryId': libraryId,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) { /* silent non-blocking backfill */ }
+  }
+
   Future<void> _autoResolve(String uid) async {
     try {
       // 1. Check if user is an enrolled student first (Student Precedence)
@@ -102,23 +112,53 @@ class CurrentLibraryNotifier extends Notifier<String?> {
         final libId = doc.reference.parent.parent?.id;
         if (libId != null && libId.isNotEmpty) {
           set(libId);
+          _backfillUserLibraryId(uid, libId);
           return;
         }
         set(defaultLibraryId);
         return;
       }
 
-      // 2. Check if user is the official owner of the default library
+      // 2. Check if user owns ANY library (multi-tenant SaaS owner support)
+      final ownedLibs = await FirebaseFirestore.instance
+          .collection('libraries')
+          .where('ownerId', isEqualTo: uid)
+          .limit(1)
+          .get();
+      if (ownedLibs.docs.isNotEmpty) {
+        final ownedId = ownedLibs.docs.first.id;
+        set(ownedId);
+        _backfillUserLibraryId(uid, ownedId);
+        return;
+      }
+
+      // 3. Check if user is active staff of ANY library
+      final staffDocs = await FirebaseFirestore.instance
+          .collectionGroup('staff')
+          .where('userId', isEqualTo: uid)
+          .limit(1)
+          .get();
+      if (staffDocs.docs.isNotEmpty) {
+        final staffLibId = staffDocs.docs.first.reference.parent.parent?.id;
+        if (staffLibId != null && staffLibId.isNotEmpty) {
+          set(staffLibId);
+          _backfillUserLibraryId(uid, staffLibId);
+          return;
+        }
+      }
+
+      // 4. Check if user is the official owner of the default library
       final officialLib = await FirebaseFirestore.instance
           .collection('libraries')
           .doc(defaultLibraryId)
           .get();
       if (officialLib.exists && officialLib.data()?['ownerId'] == uid) {
         set(defaultLibraryId);
+        _backfillUserLibraryId(uid, defaultLibraryId);
         return;
       }
 
-      // 3. Fallback: try public config, then Remote Config default
+      // 5. Fallback: try public config, then Remote Config default
       await _fetchPublicDefault();
       if (state == null || state!.isEmpty) {
         set(defaultLibraryId);

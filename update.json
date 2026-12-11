@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.77",
-                "buildNumber":  4094,
-                "buildDate":  "2026-12-07"
+                "version":  "1.5.84",
+                "buildNumber":  4101,
+                "buildDate":  "2026-12-11"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -287,25 +287,25 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.77 (Build 4094): Unified Database Integrity Auto-Healer in System Health, hydrated Live Sync feed, and clean diagnostics labels",
-                    "apkSize":  "57.1 MB",
-                    "arm64ApkSize":  "57.1 MB",
-                    "versionCode":  4093,
-                    "versionName":  "1.5.76+4093",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.76",
-                    "releasedAt":  "2026-12-06T07:15:54Z"
+                    "releaseNotes":  "v1.5.82 (Build 4099): Clean rebuild with DEMO01 full-feature sales demo seeder, SaaS SubscriptionGateBanner, 48h UTR unlock (30d cooldown), Multi-Branch Switcher, and tier quotas",
+                    "apkSize":  "54.4 MB",
+                    "arm64ApkSize":  "54.4 MB",
+                    "versionCode":  4101,
+                    "versionName":  "1.5.84+4101",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.84",
+                    "releasedAt":  "2026-12-11T12:02:09Z"
                 },
-    "apkSize":  "57.1 MB",
-    "arm64ApkSize":  "57.1 MB",
-    "releaseNotes":  "v1.5.77 (Build 4094): Unified Database Integrity Auto-Healer in System Health, hydrated Live Sync feed, and clean diagnostics labels",
-    "versionCode":  4093,
-    "latestVersionCode":  4093,
-    "latestBuild":  4093,
-    "latestVersion":  "1.5.76",
-    "versionName":  "1.5.76+4093",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.76/StudyLibrary-arm64-v8a.apk"
+    "apkSize":  "54.4 MB",
+    "arm64ApkSize":  "54.4 MB",
+    "releaseNotes":  "v1.5.82 (Build 4099): Clean rebuild with DEMO01 full-feature sales demo seeder, SaaS SubscriptionGateBanner, 48h UTR unlock (30d cooldown), Multi-Branch Switcher, and tier quotas",
+    "versionCode":  4101,
+    "latestVersionCode":  4101,
+    "latestBuild":  4101,
+    "latestVersion":  "1.5.84",
+    "versionName":  "1.5.84+4101",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk"
 }

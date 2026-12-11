@@ -580,7 +580,12 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
               controller: _searchController,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Search by student name, phone, seat, reference, or category...',
+                hintText: switch (widget.data.reportKey) {
+                  'audit_log' => 'Search by action, target, or actor...',
+                  'expenses' => 'Search by title, category, vendor, or mode...',
+                  'seats' => 'Search by seat, section, status, or occupant...',
+                  _ => 'Search by student name, phone, seat, reference, or category...',
+                },
                 hintStyle: TextStyle(fontSize: 12, color: theme.colorScheme.outline),
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -882,70 +887,90 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
   Widget _buildFooter(BuildContext context, ThemeData theme, bool isMobile) {
     final nowStr = DateFormat('hh:mm a').format(DateTime.now());
 
+    final syncRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.sync_rounded, size: 14, color: theme.colorScheme.outline),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Synced $nowStr • ${widget.data.totalCount} total entries',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: theme.colorScheme.outline),
+          ),
+        ),
+      ],
+    );
+
+    final actionsWrap = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: isMobile ? WrapAlignment.start : WrapAlignment.end,
+      children: [
+        OutlinedButton.icon(
+          onPressed: _handleShareSummaryWhatsApp,
+          icon: const Icon(Icons.share_rounded, size: 15, color: Color(0xFF16A34A)),
+          label: const Text('WhatsApp', style: TextStyle(fontSize: 12)),
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          ),
+        ),
+        OutlinedButton.icon(
+          onPressed: _isExportingPdf ? null : _handleExportPdf,
+          icon: _isExportingPdf
+              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf_rounded, size: 15, color: Colors.red),
+          label: const Text('PDF', style: TextStyle(fontSize: 12)),
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          ),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.of(context).pop(),
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          ),
+          child: const Text('Close', style: TextStyle(fontSize: 12)),
+        ),
+        if (isMobile)
+          FilledButton.icon(
+            onPressed: _isExporting ? null : _handleExport,
+            icon: _isExporting
+                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Icon(Icons.download_rounded, size: 16),
+            label: const Text('CSV', style: TextStyle(fontSize: 12)),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+          ),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.sync_rounded, size: 14, color: theme.colorScheme.outline),
-              const SizedBox(width: 6),
-              Text(
-                'Synced $nowStr • ${widget.data.totalCount} total entries',
-                style: TextStyle(fontSize: 11, color: theme.colorScheme.outline),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.end,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _handleShareSummaryWhatsApp,
-                icon: const Icon(Icons.share_rounded, size: 15, color: Color(0xFF16A34A)),
-                label: const Text('WhatsApp', style: TextStyle(fontSize: 12)),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: _isExportingPdf ? null : _handleExportPdf,
-                icon: _isExportingPdf
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.picture_as_pdf_rounded, size: 15, color: Colors.red),
-                label: const Text('PDF', style: TextStyle(fontSize: 12)),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                ),
-              ),
-              OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                ),
-                child: const Text('Close', style: TextStyle(fontSize: 12)),
-              ),
-              if (isMobile)
-                FilledButton.icon(
-                  onPressed: _isExporting ? null : _handleExport,
-                  icon: _isExporting
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.download_rounded, size: 16),
-                  label: const Text('CSV', style: TextStyle(fontSize: 12)),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+      child: isMobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                syncRow,
+                const SizedBox(height: 8),
+                actionsWrap,
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(child: syncRow),
+                const SizedBox(width: 12),
+                actionsWrap,
+              ],
+            ),
     );
   }
 }

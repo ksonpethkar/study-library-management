@@ -56,6 +56,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
         await ref.read(expenseRepositoryProvider).deleteExpense(libraryId, expense.id);
         ref.invalidate(expensesStreamProvider);
         ref.invalidate(unifiedFinancialLedgerProvider);
+        ref.invalidate(netProfitProvider);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Expense deleted')),
@@ -175,6 +176,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                   onPressed: () {
                     ref.invalidate(expensesStreamProvider);
                     ref.invalidate(unifiedFinancialLedgerProvider);
+                    ref.invalidate(netProfitProvider);
                   },
                 ),
               ],

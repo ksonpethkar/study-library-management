@@ -90,6 +90,8 @@ import '../../features/settings/presentation/screens/account_deletion_screen.dar
 import 'package:study_library/features/legal/presentation/screens/onboarding_consent_screen.dart';
 import 'package:study_library/features/legal/presentation/screens/terms_screen.dart';
 import 'package:study_library/features/legal/presentation/screens/privacy_policy_screen.dart';
+import 'package:study_library/features/onboarding/presentation/screens/public_library_micro_site_screen.dart';
+import 'package:study_library/features/onboarding/presentation/screens/live_demo_preview_screen.dart';
 import '../widgets/not_found_screen.dart';
 
 class Routes {
@@ -101,6 +103,8 @@ class Routes {
   static const accessRestricted = '/access-restricted';
   static const terms = '/terms';
   static const privacyPolicy = '/privacy-policy';
+  static const exploreLibrary = '/explore';
+  static const liveDemo = '/demo';
   static const notFound = '/404';
 
   // Admin routes
@@ -239,6 +243,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         Routes.login,
         Routes.terms,
         Routes.privacyPolicy,
+        Routes.exploreLibrary,
+        Routes.liveDemo,
         Routes.biometricLock,
         Routes.accessRestricted,
         Routes.studentRegister,
@@ -412,6 +418,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: PrivacyPolicyScreen(
             libraryId: (state.extra as String?) ?? state.uri.queryParameters['libraryId'],
           ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.exploreLibrary,
+        pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+          state: state,
+          child: const PublicLibraryMicroSiteScreen(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.liveDemo,
+        pageBuilder: (context, state) => AppPageTransitions.slideUp(
+          state: state,
+          child: const LiveDemoPreviewScreen(),
         ),
       ),
 

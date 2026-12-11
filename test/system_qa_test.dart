@@ -15282,6 +15282,166 @@ Gender: Female
       final planRepoSrc = readProjFile('lib/features/plans/data/repositories/plan_repository.dart');
       expect(planRepoSrc.contains('docSnap.data()!'), isFalse);
     });
+
+    test('Test 225: Phase 1 SaaS foundation (TenantFirebase, screenshot hygiene, white-label slug, multi-tenant auth resolution & user backfill)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final tfSrc = readProjFile('lib/core/services/tenant_firebase.dart');
+      expect(tfSrc.contains('class TenantFirebase'), isTrue);
+      expect(tfSrc.contains('tenantFirestoreProvider'), isTrue);
+      expect(tfSrc.contains('tenantAuthProvider'), isTrue);
+
+      final autoSrc = readProjFile('lib/services/membership_automation_service.dart');
+      expect(autoSrc.contains('_purgeOldPaymentScreenshots('), isTrue);
+
+      final diagSrc = readProjFile('lib/features/maintenance/presentation/screens/maintenance_diagnostics_screen.dart');
+      expect(diagSrc.contains('cozy_corner_diagnostics_'), isFalse);
+      expect(diagSrc.contains('_diagnostics_'), isTrue);
+
+      final authSrc = readProjFile('lib/features/auth/presentation/providers/auth_provider.dart');
+      expect(authSrc.contains('_backfillUserLibraryId('), isTrue);
+      expect(authSrc.contains(".where('ownerId', isEqualTo: uid)"), isTrue);
+      expect(authSrc.contains("collectionGroup('staff')"), isTrue);
+
+      final wlSrc = readProjFile('lib/features/auth/services/admin_whitelist_service.dart');
+      expect(wlSrc.contains(".where('email', isEqualTo: normalized)"), isTrue);
+    });
+
+    test('Test 226: Phase 2 SaaS LibraryModel fields, SaasLicenseService, RuntimeTenantResolver, SubscriptionGateBanner & tightened rules', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final libSrc = readProjFile('lib/models/library_model.dart');
+      expect(libSrc.contains('saasPlan'), isTrue);
+      expect(libSrc.contains('subscriptionStatus'), isTrue);
+      expect(libSrc.contains('isGrandfathered'), isTrue);
+      expect(libSrc.contains('forceLogoutAt'), isTrue);
+
+      final licSrc = readProjFile('lib/core/services/saas_license_service.dart');
+      expect(licSrc.contains('offlineGraceHours = 72'), isTrue);
+      expect(licSrc.contains('SaasLicenseService'), isTrue);
+
+      final rtSrc = readProjFile('lib/core/services/runtime_tenant_resolver.dart');
+      expect(rtSrc.contains('detectCustomWebHost'), isTrue);
+      expect(rtSrc.contains('RuntimeTenantResolver'), isTrue);
+
+      final bannerSrc = readProjFile('lib/core/widgets/subscription_gate_banner.dart');
+      expect(bannerSrc.contains('Submit UTR (48h Unlock)'), isTrue);
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains('function isLibraryMemberOrDefault(libraryId)'), isTrue);
+      expect(rulesSrc.contains('allow read: if isLibraryMemberOrDefault(libraryId);'), isTrue);
+
+      final storageSrc = readProjFile('storage.rules');
+      expect(storageSrc.contains("match /libraries/{libraryId}/stamps/{fileName}"), isTrue);
+      expect(storageSrc.contains("libraryId == 'aPSMq8xSAjuZQh2fTtuY'"), isTrue);
+    });
+
+    test('Test 227: Phase 4 Public Micro-Site (/explore), Live Demo Sandbox (/demo), Login CTAs & Canary deploy_fleet.ps1', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final microSiteSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
+      expect(microSiteSrc.contains('class PublicLibraryMicroSiteScreen'), isTrue);
+      expect(microSiteSrc.contains('Apply for Seat Now'), isTrue);
+
+      final demoSrc = readProjFile('lib/features/onboarding/presentation/screens/live_demo_preview_screen.dart');
+      expect(demoSrc.contains('class LiveDemoPreviewScreen'), isTrue);
+      expect(demoSrc.contains('Interactive SaaS Demo'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains("exploreLibrary = '/explore'"), isTrue);
+      expect(routerSrc.contains("liveDemo = '/demo'"), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains('Routes.exploreLibrary'), isTrue);
+      expect(loginSrc.contains('Routes.liveDemo'), isTrue);
+
+      final fleetScript = readProjFile('scripts/deploy_fleet.ps1');
+      expect(fleetScript.contains('Deploying Canary Tenant'), isTrue);
+      expect(File('scripts/tenants.sample.json').existsSync() || File('study_library/scripts/tenants.sample.json').existsSync(), isTrue);
+    });
+
+    test('Test 228: SaaS AdminShell SubscriptionGateBanner, 48h UTR unlock, forceLogoutAt, Branch Switcher, Login Join Code & Settings feature gate', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final saasProv = readProjFile('lib/core/providers/saas_providers.dart');
+      expect(saasProv.contains('saasLicenseProvider'), isTrue);
+      expect(saasProv.contains('ownedBranchesProvider'), isTrue);
+
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('SubscriptionGateBanner'), isTrue);
+      expect(shellSrc.contains('_showSubmitRentUtrDialog'), isTrue);
+      expect(shellSrc.contains('forceLogoutAt'), isTrue);
+      expect(shellSrc.contains('ownedBranchesProvider'), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains('_showJoinCodeDialog'), isTrue);
+      expect(loginSrc.contains('Join by Code'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('activeLib.enabledFeatures.containsKey(key)'), isTrue);
+    });
+
+    test('Test 229: Security & Quota Pack (firestore.rules SaaS field locks, 30d UTR cooldown, maxStudents/maxSeats/maxStaff guards)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains("'saasPlan'"), isTrue);
+      expect(rulesSrc.contains("'lastProvisionalUnlockAt'"), isTrue);
+      expect(rulesSrc.contains('duration.value(30, \'d\')'), isTrue);
+
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('lastProvisionalUnlockAt'), isTrue);
+
+      final addStuSrc = readProjFile('lib/features/students/presentation/screens/add_student_screen.dart');
+      expect(addStuSrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+
+      final addSecSrc = readProjFile('lib/features/seats/presentation/screens/add_section_screen.dart');
+      expect(addSecSrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+
+      final staffSrc = readProjFile('lib/features/staff/presentation/screens/staff_list_screen.dart');
+      expect(staffSrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+    });
+
+    test('Test 230: DemoLibrarySeeder (DEMO01) wired in SettingsScreen and hinted in LiveDemoPreviewScreen', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains("demoJoinCode = 'DEMO01'"), isTrue);
+      expect(seederSrc.contains('seedOrResetDemoLibrary'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('DemoLibrarySeeder.seedOrResetDemoLibrary'), isTrue);
+
+      final demoSrc = readProjFile('lib/features/onboarding/presentation/screens/live_demo_preview_screen.dart');
+      expect(demoSrc.contains('DEMO01'), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains("code == 'COZY01'"), isTrue);
+    });
   });
 
   group('78. Crisp High-DPI Receipt Preview & Matched Stamp Rotation', () {
@@ -15363,6 +15523,84 @@ Gender: Female
       expect(lockSrc.contains('_isBiometricHeroMode'), isTrue);
       expect(lockSrc.contains('Try Fingerprint Again'), isTrue);
       expect(lockSrc.contains('Use 4-Digit PIN Instead'), isTrue);
+    });
+
+    test('Test 240: Multi-Branch Quota (maxBranches) & Add New Branch Admin Setup', () {
+      final defaultLib = LibraryModel.fromJson(const {'id': 'lib1', 'name': 'Main'});
+      expect(defaultLib.maxBranches, 1);
+
+      final multiLib = LibraryModel.fromJson(const {
+        'id': 'lib2',
+        'name': 'Multi',
+        'maxBranches': 3,
+      });
+      expect(multiLib.maxBranches, 3);
+      expect(multiLib.toJson()['maxBranches'], 3);
+      expect(multiLib.copyWith(maxBranches: 5).maxBranches, 5);
+
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('Add New Branch'), isTrue);
+      expect(settingsSrc.contains('_showAddBranchDialog'), isTrue);
+      expect(settingsSrc.contains("isFeatureEnabled('enableMultiBranch', true)"), isTrue);
+    });
+
+    test('Test 241: AdminShell top banners & Branch Switcher wrapped in SafeArea(bottom: false)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('SafeArea(\n                  bottom: false,') || shellSrc.contains('SafeArea(\r\n                  bottom: false,'), isTrue);
+      expect(shellSrc.contains('isExpanded: true,'), isTrue);
+    });
+
+    test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains('Try Live Demo'), isFalse);
+      expect(loginSrc.contains('Join by Code'), isFalse);
+      expect(loginSrc.contains('Library Info & Plans'), isTrue);
+    });
+
+    test('Test 245: Finance, Expenses & Reports fixes (human seat/actor/target IDs, mobile footer, contextual search, TabBar, netProfit invalidation)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final exportSrc = readProjFile('lib/services/data_export_service.dart');
+      expect(exportSrc.contains('_buildHumanSeatLabelMap'), isTrue);
+      expect(exportSrc.contains('_formatFallbackSeat'), isTrue);
+      expect(exportSrc.contains('actorNames'), isTrue);
+      expect(exportSrc.contains('looksLikeRawId'), isTrue);
+
+      final dialogSrc = readProjFile('lib/features/settings/presentation/widgets/report_preview_dialog.dart');
+      expect(dialogSrc.contains('Search by action, target, or actor...'), isTrue);
+      expect(dialogSrc.contains('if (isMobile)'), isTrue);
+      expect(dialogSrc.contains('actionsWrap'), isTrue);
+
+      final hubSrc = readProjFile('lib/features/dashboard/presentation/screens/finance_hub_screen.dart');
+      expect(hubSrc.contains('isScrollable: false'), isTrue);
+
+      final addExpSrc = readProjFile('lib/features/expenses/presentation/screens/add_expense_dialog.dart');
+      expect(addExpSrc.contains('ref.invalidate(netProfitProvider);'), isTrue);
+
+      final expListSrc = readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart');
+      expect(expListSrc.contains('ref.invalidate(netProfitProvider);'), isTrue);
     });
   });
 }

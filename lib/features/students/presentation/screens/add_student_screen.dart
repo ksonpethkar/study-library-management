@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
@@ -560,6 +561,16 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No active library found. Please sign in again.')),
       );
+      return;
+    }
+
+    final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: ref.read(currentLibraryProvider).value,
+      currentStudents: ref.read(studentsStreamProvider).value?.length ?? 0,
+    );
+    if (quotaMsg != null) {
+      showSaasGateSnack(context, quotaMsg);
       return;
     }
 

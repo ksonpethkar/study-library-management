@@ -74,9 +74,13 @@ service firebase.storage {
     }
 
     // ── Admin official stamps ─────────────────────────────────────────────────
-    // Only owner or staff can write official stamps
+    // Only owner/staff/enrolled library members can read; owner/staff can write
     match /libraries/{libraryId}/stamps/{fileName} {
-      allow read: if isAuth();
+      allow read: if isOwnerOrStaff(libraryId) ||
+                     libraryId == 'aPSMq8xSAjuZQh2fTtuY' ||
+                     (isAuth() &&
+                      firestore.exists(/databases/(default)/documents/users/$(uid())) &&
+                      firestore.get(/databases/(default)/documents/users/$(uid())).data.get('libraryId', '') == libraryId);
       allow write: if isOwnerOrStaff(libraryId) && isImage() && isUnder2MB();
     }
 

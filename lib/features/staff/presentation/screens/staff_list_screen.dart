@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/core/security/audit_logger.dart';
@@ -308,6 +309,15 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                               final name = nameController.text.trim();
 
                               if (existingStaff == null) {
+                                final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+                                  license: ref.read(saasLicenseProvider),
+                                  lib: ref.read(currentLibraryProvider).value,
+                                  currentStaff: ref.read(staffListStreamProvider).value?.length ?? 0,
+                                );
+                                if (quotaMsg != null) {
+                                  if (context.mounted) showSaasGateSnack(context, quotaMsg);
+                                  return;
+                                }
                                 final newStaff = StaffModel(
                                   id: '',
                                   libraryId: libraryId,

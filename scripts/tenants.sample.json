@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Cozy Corner Canary / Staging",
+    "projectId": "study-lib-mgmt-2026",
+    "canary": true,
+    "healthUrl": "https://study-lib-mgmt-2026.web.app/app/"
+  },
+  {
+    "name": "Client #2 Example",
+    "projectId": "client-org-2-project-id",
+    "canary": false,
+    "healthUrl": "https://client-org-2-project-id.web.app/app/"
+  }
+]

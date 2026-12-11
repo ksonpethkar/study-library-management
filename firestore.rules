@@ -62,14 +62,56 @@ service cloud.firestore {
       return isOwner(libraryId) || isActiveStaff(libraryId);
     }
 
+    // Tenant member check with safe Cozy Corner default transition fallback
+    function isLibraryMemberOrDefault(libraryId) {
+      return isAuth() && (
+        isOwnerOrStaff(libraryId) ||
+        libraryId == 'aPSMq8xSAjuZQh2fTtuY' ||
+        (exists(/databases/$(database)/documents/users/$(uid())) &&
+         get(/databases/$(database)/documents/users/$(uid())).data.get('libraryId', '') == libraryId) ||
+        exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(uid()))
+      );
+    }
+
     // ── Libraries ────────────────────────────────────────────────────────────
     match /libraries/{libraryId} {
       // Public read for student web portal / seat map (library name, logo, hours)
       allow read: if true;
       allow create: if isAuth() &&
                        request.resource.data.get('ownerId', '') == uid() &&
-                       request.resource.data.ownerId is string;
-      allow update: if isOwner(libraryId) || staffCan(libraryId, 'canManageSettings');
+                       request.resource.data.ownerId is string &&
+                       (
+                         isMasterAdmin() ||
+                         !exists(/databases/$(database)/documents/users/$(uid())) ||
+                         get(/databases/$(database)/documents/users/$(uid())).data.get('role', 'student') != 'student'
+                       );
+      allow update: if isMasterAdmin() || (
+                       (isOwner(libraryId) || staffCan(libraryId, 'canManageSettings')) &&
+                       !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                         'saasPlan',
+                         'trialEndsAt',
+                         'nextDueDate',
+                         'maxSeats',
+                         'maxStudents',
+                         'maxStaff',
+                         'maxBranches',
+                         'enabledFeatures'
+                       ]) &&
+                       (
+                         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                           'subscriptionStatus',
+                           'provisionalUnlockUntil',
+                           'lastProvisionalUnlockAt'
+                         ]) ||
+                         (
+                           request.resource.data.get('subscriptionStatus', '') == 'active' &&
+                           request.resource.data.get('pendingRentUtr', '') is string &&
+                           request.resource.data.get('pendingRentUtr', '').size() > 0 &&
+                           request.resource.data.provisionalUnlockUntil is string &&
+                           resource.data.get('lastProvisionalUnlockAt', timestamp.value(0)) < request.time - duration.value(30, 'd')
+                         )
+                       )
+                     );
       allow delete: if isOwner(libraryId);
 
       // ── Seats (direct subcollection) ──────────────────────────────────────
@@ -267,10 +309,9 @@ service cloud.firestore {
       }
 
       // ── Metadata (counters, sync tokens) ──────────────────────────────────
-      // SEC-H2 FIX: Students can read metadata but only owner/staff can write
-      // (prevents counter manipulation by students)
+      // SEC-H2 FIX: Tenant-scoped read; only owner/staff can write
       match /metadata/{docId} {
-        allow read: if isAuth();
+        allow read: if isLibraryMemberOrDefault(libraryId);
         allow write: if isOwner(libraryId) || isActiveStaff(libraryId);
       }
 
@@ -288,18 +329,18 @@ service cloud.firestore {
       }
 
       // ── Announcements ────────────────────────────────────────────────────
-      // Enrolled students and staff can read all announcements
+      // Enrolled students and staff of this library can read announcements
       match /announcements/{id} {
-        allow read: if isAuth();
+        allow read: if isLibraryMemberOrDefault(libraryId);
         allow update: if ownerOrStaffCan(libraryId, 'canManageStudents') ||
-                         (isAuth() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
+                         (isLibraryMemberOrDefault(libraryId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
         allow create, delete: if ownerOrStaffCan(libraryId, 'canManageStudents');
       }
 
       // ── Holidays ─────────────────────────────────────────────────────────
-      // Require auth to read — no public access to library schedule data
+      // Tenant-scoped read — no cross-library schedule access
       match /holidays/{id} {
-        allow read: if isAuth();
+        allow read: if isLibraryMemberOrDefault(libraryId);
         allow write: if ownerOrStaffCan(libraryId, 'canManageSettings');
       }
 
@@ -525,7 +566,7 @@ service cloud.firestore {
       }
 
       match /settings/{id} {
-        allow read: if isAuth() && id != 'messaging' && id != 'webhooks';
+        allow read: if isLibraryMemberOrDefault(libraryId) && id != 'messaging' && id != 'webhooks';
         allow write: if isOwner(libraryId) || staffCan(libraryId, 'canManageSettings');
       }
 

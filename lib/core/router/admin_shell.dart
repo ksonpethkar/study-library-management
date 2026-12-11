@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'app_router.dart';
 import 'package:study_library/features/search/presentation/screens/global_search_screen.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -28,6 +29,10 @@ import 'package:study_library/services/backup_service.dart';
 import 'package:study_library/core/widgets/pulsing_glow_container.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/core/widgets/offline_status_banner.dart';
+import 'package:study_library/core/widgets/subscription_gate_banner.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/core/services/saas_license_service.dart';
+import 'package:study_library/models/library_model.dart';
 
 /// Stream provider for pending request count shown in the bottom nav badge.
 final _pendingCountProvider = StreamProvider.autoDispose<int>((ref) {
@@ -57,10 +62,77 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   DateTime? _shellStartTime;
   DateTime? _lastBackPressTime;
   final Set<String> _seenNotificationIds = {};
+  bool _handlingForceLogout = false;
+
+  Future<void> _showSubmitRentUtrDialog(BuildContext context, LibraryModel lib) async {
+    if (lib.lastProvisionalUnlockAt != null &&
+        DateTime.now().difference(lib.lastProvisionalUnlockAt!).inDays < 30) {
+      final daysLeft = 30 - DateTime.now().difference(lib.lastProvisionalUnlockAt!).inDays;
+      showSaasGateSnack(
+        context,
+        '48h self-serve unlock already used this cycle. Try again in $daysLeft day(s) or contact support.',
+      );
+      return;
+    }
+
+    final utrCtrl = TextEditingController();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Submit Rent UTR (48h Unlock)'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Enter your UPI / Bank UTR reference to get an immediate 48-hour provisional unlock while the operator verifies payment.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: utrCtrl,
+              decoration: const InputDecoration(
+                labelText: 'UTR / Reference Number',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Unlock 48h')),
+        ],
+      ),
+    );
+
+    if (submitted == true && utrCtrl.text.trim().isNotEmpty) {
+      final unlockUntil = DateTime.now().add(const Duration(hours: 48)).toIso8601String();
+      try {
+        await FirebaseFirestore.instance.collection('libraries').doc(lib.id).set({
+          'pendingRentUtr': utrCtrl.text.trim(),
+          'subscriptionStatus': 'active',
+          'provisionalUnlockUntil': unlockUntil,
+          'lastProvisionalUnlockAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('48-hour provisional unlock activated ✓'),
+              backgroundColor: Color(0xFF059669),
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) showSaasGateSnack(context, 'Failed to submit UTR: $e');
+      }
+    }
+    utrCtrl.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    _shellStartTime = DateTime.now();
     WidgetsBinding.instance.addObserver(this);
     // Guarantee Admin Portal is NEVER screenshot-locked (protection applies to Student Portal only)
     applyNativeSecureFlag(false);
@@ -287,15 +359,76 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
             builder: (context) {
               final isDesktop = MediaQuery.of(context).size.width >= 900;
               final showRail = isMainTab && isDesktop;
+              final activeLib = ref.watch(currentLibraryProvider).value;
+              final licenseState = ref.watch(saasLicenseProvider);
+              final branches = ref.watch(ownedBranchesProvider).value ?? const <LibraryModel>[];
+
+              // Honor remote forceLogoutAt triggered by Super-Admin
+              if (!_handlingForceLogout &&
+                  activeLib?.forceLogoutAt != null &&
+                  _shellStartTime != null &&
+                  activeLib!.forceLogoutAt!.isAfter(_shellStartTime!)) {
+                _handlingForceLogout = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  try {
+                    await FirebaseAuth.instance.signOut();
+                  } catch (_) {}
+                  if (context.mounted) context.go(Routes.login);
+                });
+              }
+
               final bodyContent = Listener(
                 onPointerDown: (_) => InactivityLockService.recordInteraction(),
-                child: Column(
-                  children: [
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
                     const OfflineStatusBanner(),
+                    if (activeLib != null && licenseState.level != SaasAccessLevel.active)
+                      SubscriptionGateBanner(
+                        license: licenseState,
+                        onSubmitUtrTap: () => _showSubmitRentUtrDialog(context, activeLib),
+                      ),
+                    if (branches.length > 1)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.account_tree_outlined, size: 16),
+                            const SizedBox(width: 8),
+                            const Text('Branch:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: DropdownButton<String>(
+                                isExpanded: true,
+                                value: branches.any((b) => b.id == activeLib?.id)
+                                    ? activeLib?.id
+                                    : branches.first.id,
+                                isDense: true,
+                                underline: const SizedBox.shrink(),
+                                items: branches
+                                    .map((b) => DropdownMenuItem(
+                                          value: b.id,
+                                          child: Text(b.name.isNotEmpty ? b.name : b.id, overflow: TextOverflow.ellipsis),
+                                        ))
+                                    .toList(),
+                                onChanged: (newLibId) {
+                                  if (newLibId != null && newLibId.isNotEmpty) {
+                                    ref.read(currentLibraryIdProvider.notifier).set(newLibId);
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     Expanded(
                       child: widget.navigationShell ?? widget.child ?? const SizedBox.shrink(),
                     ),
                   ],
+                ),
                 ),
               );
 
@@ -414,6 +547,10 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                         heroTag: 'admin_fab',
                         onPressed: () {
                           AppHaptics.medium();
+                          if (ref.read(saasLicenseProvider).isReadOnlyAdmin) {
+                            showSaasGateSnack(context, 'Subscription suspended: Admin is in Read-Only / CSV Export mode.');
+                            return;
+                          }
                           _showQuickActions(context);
                         },
                         child: const Icon(Icons.add_rounded),

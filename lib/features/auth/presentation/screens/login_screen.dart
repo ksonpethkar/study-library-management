@@ -911,6 +911,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => context.push(Routes.exploreLibrary),
+                      icon: const Icon(Icons.storefront_outlined, size: 17),
+                      label: const Text('Library Info & Plans'),
+                    ),
+                  ],
+                ),
 
                 const SizedBox(height: 24),
 

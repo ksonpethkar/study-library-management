@@ -65,12 +65,11 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
           ),
           bottom: TabBar(
             controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
+            isScrollable: false,
             tabs: const [
-              Tab(icon: Icon(Icons.trending_up_rounded, size: 18), text: 'Revenue & Profit'),
-              Tab(icon: Icon(Icons.receipt_long_rounded, size: 18), text: 'Expenses Ledger'),
-              Tab(icon: Icon(Icons.file_download_outlined, size: 18), text: 'Reports & Export'),
+              Tab(icon: Icon(Icons.trending_up_rounded, size: 18), text: 'Revenue'),
+              Tab(icon: Icon(Icons.receipt_long_rounded, size: 18), text: 'Expenses'),
+              Tab(icon: Icon(Icons.file_download_outlined, size: 18), text: 'Reports'),
             ],
           ),
         ),

@@ -10,6 +10,7 @@ import '../providers/seat_providers.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
 class AddSectionScreen extends ConsumerStatefulWidget {
@@ -255,6 +256,21 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
           content: Text('Library not loaded yet. Please go back and try again.'),
         ),
       );
+      return;
+    }
+
+    final (qRows, qCols) = _computeRowsCols();
+    final seatsToAdd = widget.section == null
+        ? (qRows * qCols)
+        : (int.tryParse(_addSeatsController.text.trim()) ?? 0);
+    final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: ref.read(currentLibraryProvider).value,
+      currentSeats: ref.read(allSeatsProvider).length,
+      seatsToAdd: seatsToAdd,
+    );
+    if (quotaMsg != null) {
+      showSaasGateSnack(context, quotaMsg);
       return;
     }
 

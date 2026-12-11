@@ -65,6 +65,26 @@ class AdminWhitelistService {
         }
       }
 
+      // 1c. Multi-tenant check: email belongs to ANY library's official email or active staff
+      final matchingLibs = await _firestore
+          .collection('libraries')
+          .where('email', isEqualTo: normalized)
+          .limit(1)
+          .get();
+      if (matchingLibs.docs.isNotEmpty) {
+        return true;
+      }
+
+      final matchingStaff = await _firestore
+          .collectionGroup('staff')
+          .where('email', isEqualTo: normalized)
+          .where('isActive', isEqualTo: true)
+          .limit(1)
+          .get();
+      if (matchingStaff.docs.isNotEmpty) {
+        return true;
+      }
+
       return false;
     } catch (e) {
       // If permission error or offline, fallback safely
