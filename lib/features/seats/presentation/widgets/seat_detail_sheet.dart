@@ -291,8 +291,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
 
               if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text('Seat renamed to "$newName"')),
                 );
               }
@@ -409,8 +410,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
           await _showWaitingListPromotionDialog(libraryId, candidate);
         }
         if (mounted) {
+          final messenger = ScaffoldMessenger.of(context);
           Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
+          messenger.showSnackBar(
             SnackBar(
               content: Text('Seat ${widget.seat.label} → ${newStatus.name}'),
             ),
@@ -1334,8 +1336,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
             studentUserId: student.userId,
           );
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('${student.name} restored to $deskLabel!'),
             backgroundColor: const Color(0xFF10B981),
@@ -1401,8 +1404,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                   'updatedAt': FieldValue.serverTimestamp(),
                 });
                 if (mounted) {
+                  final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     const SnackBar(content: Text('Desk amenities updated.')),
                   );
                 }
@@ -1573,9 +1577,10 @@ class _SeatTransferSheetState extends ConsumerState<_SeatTransferSheet> {
       );
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
         widget.onTransferred();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               'Transferred to Seat ${targetSeat.label} (${targetSection.name})',
@@ -2326,9 +2331,10 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
       );
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
         widget.onAssigned();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('${student.name} assigned to Desk #${widget.seat.label}!'),
             backgroundColor: const Color(0xFF10B981),

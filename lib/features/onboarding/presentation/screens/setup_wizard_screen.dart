@@ -80,6 +80,13 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
         'amenities': AmenityCatalog.toStructuredAmenities(AmenityCatalog.safeDefaultLabels),
         'createdAt': FieldValue.serverTimestamp(),
         'seatNumberingFormat': 'numeric',
+        'saasPlan': 'trial',
+        'subscriptionStatus': 'trialing',
+        'trialEndsAt': DateTime.now().add(const Duration(days: 14)).toIso8601String(),
+        'maxSeats': 50,
+        'maxStudents': 50,
+        'maxStaff': 2,
+        'maxBranches': 1,
       });
 
       // 2. Section Document

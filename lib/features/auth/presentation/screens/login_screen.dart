@@ -339,8 +339,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final reqByRawEmail = discoveryResults[6] as QuerySnapshot?;
       final staffByEmail = discoveryResults[7] as QuerySnapshot?;
 
-      // Check Owner match (Strictly restricted to the official default library)
-      if (ownedLibrary != null && ownedLibrary.id == defaultLibId) {
+      // Check Owner match (Supports both default library and multi-tenant SaaS library owners)
+      if (ownedLibrary != null) {
         await _goAdmin(user: user, libId: ownedLibrary.id);
         return;
       }

@@ -61,55 +61,59 @@ final currentUserStaffProvider = StreamProvider<StaffModel?>((ref) {
 // Unknown users (null staff) default to false for destructive actions,
 // and true for read-only/data entry to avoid locking out admins during setup.
 
+bool _evalStaffPerm(Ref ref, bool Function(StaffModel s) selector) {
+  final staffAsync = ref.watch(currentUserStaffProvider);
+  final staff = staffAsync.value;
+  if (staff != null) return staff.isActive && selector(staff);
+  final lib = ref.watch(currentLibraryProvider).value;
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (lib != null && uid != null && lib.ownerId == uid) return true;
+  if (staffAsync.isLoading) return false;
+  return ref.watch(userRoleProvider) == AppUserRole.admin;
+}
+
 /// Can view revenue dashboard and financial data.
-final canViewRevenueProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true; // owner / pre-load: allow
-  return staff.canViewRevenue;
-});
+final canViewRevenueProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canViewRevenue));
 
 /// Can add, edit, or change student records.
-final canManageStudentsProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true;
-  return staff.canManageStudents;
-});
+final canManageStudentsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canManageStudents));
 
 /// Can permanently delete a student (destructive).
 final canDeleteStudentsProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) {
-    final role = ref.watch(userRoleProvider);
-    return role == AppUserRole.admin;
-  }
-  return staff.canDeleteStudents;
+  final staffAsync = ref.watch(currentUserStaffProvider);
+  final staff = staffAsync.value;
+  if (staff != null) return staff.isActive && staff.canDeleteStudents;
+  final lib = ref.watch(currentLibraryProvider).value;
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (lib != null && uid != null && lib.ownerId == uid) return true;
+  if (staffAsync.isLoading) return false;
+  return ref.watch(userRoleProvider) == AppUserRole.admin;
 });
 
 /// Can manage seats and sections.
-final canManageSeatsProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true;
-  return staff.canManageSeats;
-});
+final canManageSeatsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canManageSeats));
 
 /// Can record and manage payments and receipts.
-final canRecordPaymentsProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true;
-  return staff.canRecordPayments;
-});
+final canRecordPaymentsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canRecordPayments));
 
 /// Can access Settings screens (library profile, customizer, backup, etc.).
-final canManageSettingsProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true;
-  return staff.canManageSettings;
-});
+final canManageSettingsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canManageSettings));
 
 /// Can export library data and reports.
-final canExportDataProvider = Provider<bool>((ref) {
-  final staff = ref.watch(currentUserStaffProvider).value;
-  if (staff == null) return true;
-  return staff.canExportData;
-});
+final canExportDataProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canExportData));
+
+/// Can create/edit membership plans.
+final canManagePlansProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canManagePlans));
+
+/// Can approve/reject registration & renewal requests.
+final canManageRequestsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canManageRequests));
+
+/// Can view audit logs.
+final canViewAuditLogProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canViewAuditLog));
+
+/// Can void receipts.
+final canVoidReceiptsProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canVoidReceipts));
+
+/// Can edit student admission/expiry dates.
+final canEditAdmissionDatesProvider = Provider<bool>((ref) => _evalStaffPerm(ref, (s) => s.canEditAdmissionDates));
 

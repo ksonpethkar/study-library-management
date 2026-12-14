@@ -16,6 +16,7 @@ import 'package:study_library/core/widgets/validated_text_field.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/services/messaging_hub_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
@@ -727,6 +728,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   void _save(List<PlanModel> plans) async {
     if (_isLoading) return; // L2 FIX: Prevent concurrent/duplicate executions
     if (!_formKey.currentState!.validate()) return;
+    final gateMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: ref.read(currentLibraryProvider).value,
+    );
+    if (gateMsg != null) {
+      if (mounted) showSaasGateSnack(context, gateMsg);
+      return;
+    }
 
     setState(() => _isLoading = true);
     try {

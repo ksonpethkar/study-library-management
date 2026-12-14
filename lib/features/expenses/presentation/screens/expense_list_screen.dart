@@ -52,14 +52,19 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     if (confirmed == true && mounted) {
       final libraryId = ref.read(currentLibraryIdProvider);
       if (libraryId != null && libraryId.isNotEmpty) {
+        final messenger = ScaffoldMessenger.of(context);
         HapticFeedback.mediumImpact();
-        await ref.read(expenseRepositoryProvider).deleteExpense(libraryId, expense.id);
-        ref.invalidate(expensesStreamProvider);
-        ref.invalidate(unifiedFinancialLedgerProvider);
-        ref.invalidate(netProfitProvider);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Expense deleted')),
+        try {
+          await ref.read(expenseRepositoryProvider).deleteExpense(libraryId, expense.id);
+          ref.invalidate(expensesStreamProvider);
+          ref.invalidate(unifiedFinancialLedgerProvider);
+          ref.invalidate(netProfitProvider);
+          messenger.showSnackBar(
+            const SnackBar(content: Text('Expense deleted'), backgroundColor: Colors.green),
+          );
+        } catch (e) {
+          messenger.showSnackBar(
+            SnackBar(content: Text('Failed to delete expense: $e'), backgroundColor: Colors.red),
           );
         }
       }

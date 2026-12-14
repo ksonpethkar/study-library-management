@@ -295,6 +295,13 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (next != null && next.isNotEmpty && next != prev) {
+        _planNames.clear();
+        _studentNames.clear();
+        _loadData();
+      }
+    });
     final theme = Theme.of(context);
     final fmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
     

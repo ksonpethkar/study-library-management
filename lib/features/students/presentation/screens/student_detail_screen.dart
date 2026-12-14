@@ -5280,8 +5280,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             ).ignore();
 
                             if (context.mounted) {
+                              final messenger = ScaffoldMessenger.of(context);
                               Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text('Plan updated to ${plan.name}. Record payment when fee is collected.'),
                                   behavior: SnackBarBehavior.floating,

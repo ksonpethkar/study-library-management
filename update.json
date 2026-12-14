@@ -2,7 +2,7 @@
     "web":  {
                 "version":  "1.5.84",
                 "buildNumber":  4101,
-                "buildDate":  "2026-12-11"
+                "buildDate":  "2026-12-14"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -16,6 +16,51 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.84",
+                          "buildNumber":  4101,
+                          "date":  "2026-12-14",
+                          "summary":  "Finance \u0026 Audit Log Human-Readable Names, Confirmation Popups for Staff \u0026 Critical Edits, Live Net Profit Sync, and Reliability Hardening.",
+                          "highlights":  [
+                                             "Audit Trail \u0026 CSV exports resolve real student, staff, and desk names instead of raw IDs",
+                                             "Confirmation popups, active/paused staff toggle, and guaranteed save/remove banners",
+                                             "Expense edits sync Net Profit immediately; mobile report footers \u0026 Finance tabs fit cleanly"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Staff \u0026 Safety",
+                                                    "title":  "Confirmation Popups \u0026 Staff Save/Remove Banners",
+                                                    "description":  "Added Before/After confirmation dialogs for staff role updates, active/paused access toggles, typed REMOVE confirmations, and guaranteed save/remove feedback banners."
+                                                },
+                                                {
+                                                    "icon":  "analytics",
+                                                    "badge":  "Finance \u0026 Reports",
+                                                    "title":  "Human-Readable Audit Logs, Mobile Reports \u0026 Live Net Profit",
+                                                    "description":  "Audit Trail \u0026 CSV exports resolve real student, staff, and desk names instead of raw IDs; Expense edits update Net Profit immediately; mobile report footers \u0026 Finance tabs fit cleanly."
+                                                },
+                                                {
+                                                    "icon":  "auto_awesome",
+                                                    "badge":  "Multi-Branch \u0026 UI",
+                                                    "title":  "Branch Switcher Sync \u0026 Reliable Action Feedback",
+                                                    "description":  "Fixed starter plan duration schemas on new branches, Soundbox language persistence, and safe SnackBar feedback across seat, expense, receipt, and holiday dialogs."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "badge",
+                                                      "badge":  "Smart Pass",
+                                                      "title":  "Synced Digital Pass, Birthday Theme \u0026 Clean Labels",
+                                                      "description":  "Instant real-time sync for your Digital ID pass, clean desk labels, birthday celebration cards, and reliable silent-help confirmation alerts."
+                                                  },
+                                                  {
+                                                      "icon":  "receipt",
+                                                      "badge":  "Receipts \u0026 Links",
+                                                      "title":  "1-Tap Receipt Link Copy \u0026 Reliable Notifications",
+                                                      "description":  "Improved receipt action sheet feedback and smoother real-time updates when your desk or membership plan is updated."
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.74",
                           "buildNumber":  4091,
@@ -287,7 +332,7 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.82 (Build 4099): Clean rebuild with DEMO01 full-feature sales demo seeder, SaaS SubscriptionGateBanner, 48h UTR unlock (30d cooldown), Multi-Branch Switcher, and tier quotas",
+                    "releaseNotes":  "v1.5.84 (Build 4101): Finance \u0026 Audit Log human-readable names, Staff confirmation popups \u0026 save/remove banners, Live Net Profit sync, mobile report footer, and What\u0027s New sync",
                     "apkSize":  "54.4 MB",
                     "arm64ApkSize":  "54.4 MB",
                     "versionCode":  4101,
@@ -300,12 +345,12 @@
                 },
     "apkSize":  "54.4 MB",
     "arm64ApkSize":  "54.4 MB",
-    "releaseNotes":  "v1.5.82 (Build 4099): Clean rebuild with DEMO01 full-feature sales demo seeder, SaaS SubscriptionGateBanner, 48h UTR unlock (30d cooldown), Multi-Branch Switcher, and tier quotas",
     "versionCode":  4101,
     "latestVersionCode":  4101,
     "latestBuild":  4101,
     "latestVersion":  "1.5.84",
     "versionName":  "1.5.84+4101",
     "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk"
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.84 (Build 4101): Audit Trail \u0026 CSV exports resolve real student, staff, and desk names instead of raw IDs • Confirmation popups, active/paused staff toggle, and guaranteed save/remove banners • Expense edits sync Net Profit immediately; mobile report footers \u0026 Finance tabs fit cleanly"
 }

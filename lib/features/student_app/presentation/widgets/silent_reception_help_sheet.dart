@@ -177,8 +177,9 @@ class _SilentReceptionHelpSheetState extends State<SilentReceptionHelpSheet> {
       HapticFeedback.mediumImpact();
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             backgroundColor: const Color(0xFF0F766E),
             behavior: SnackBarBehavior.floating,

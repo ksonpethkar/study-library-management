@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/library_model.dart';
@@ -564,6 +565,17 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
   }) async {
     final String libraryId = ref.read(currentLibraryIdProvider) ?? '';
     if (libraryId.isEmpty || _requestData == null) return;
+
+    final reqType = (_requestData?['type'] as String? ?? 'registration').toLowerCase();
+    final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: ref.read(currentLibraryProvider).value,
+      currentStudents: reqType == 'registration' ? (ref.read(studentsStreamProvider).value?.length ?? 0) : null,
+    );
+    if (quotaMsg != null) {
+      if (mounted) showSaasGateSnack(context, quotaMsg);
+      return;
+    }
 
     final preRef = (_requestData?['referenceNumber'] ?? _requestData?['utr'] ?? '').toString().trim();
     if (preRef.isNotEmpty) {

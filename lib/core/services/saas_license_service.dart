@@ -63,18 +63,26 @@ class SaasLicenseService {
 
     final due = library.nextDueDate ?? library.trialEndsAt;
     if (due == null) {
+      if (status == 'grace') {
+        return const SaasLicenseState(
+          level: SaasAccessLevel.grace,
+          daysRemaining: 0,
+          isReadOnlyAdmin: false,
+          message: 'Subscription in grace period. Please renew to avoid suspension.',
+        );
+      }
       return SaasLicenseState.activeDefault;
     }
 
-    final diffDays = due.difference(current).inDays;
-    if (diffDays > 7) {
-      return SaasLicenseState(
-        level: SaasAccessLevel.active,
-        daysRemaining: diffDays,
-        isReadOnlyAdmin: false,
-      );
-    }
-    if (diffDays >= 0) {
+    if (!due.isBefore(current)) {
+      final diffDays = due.difference(current).inDays;
+      if (diffDays > 7) {
+        return SaasLicenseState(
+          level: SaasAccessLevel.active,
+          daysRemaining: diffDays,
+          isReadOnlyAdmin: false,
+        );
+      }
       return SaasLicenseState(
         level: SaasAccessLevel.expiringSoon,
         daysRemaining: diffDays,
@@ -85,7 +93,7 @@ class SaasLicenseService {
       );
     }
 
-    final overdueDays = -diffDays;
+    final overdueDays = current.difference(due).inDays + 1;
     if (overdueDays <= paymentGraceDays) {
       return SaasLicenseState(
         level: SaasAccessLevel.grace,

@@ -344,6 +344,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (next != null && next.isNotEmpty && next != prev) {
+        _pendingRequestsSub?.cancel();
+        _pendingRequestsSub = null;
+        _watchPendingRequests();
+        _loadTodayStats();
+      }
+    });
     final theme = Theme.of(context);
     final user = FirebaseAuth.instance.currentUser;
     final displayName = user?.displayName?.split(' ').first ?? 'Admin';

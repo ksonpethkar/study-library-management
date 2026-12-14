@@ -133,8 +133,9 @@ class ReceiptActionSheet extends StatelessWidget {
 
     await Clipboard.setData(ClipboardData(text: url));
     if (context.mounted) {
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Receipt link copied to clipboard! Share it in WhatsApp or Email. 📋'),
           behavior: SnackBarBehavior.floating,

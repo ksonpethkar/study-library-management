@@ -15,6 +15,13 @@ class AdminWhitelistService {
   /// Cached master admin emails (loaded once from Firestore).
   static Set<String>? _cachedMasterEmails;
 
+  /// Synchronous check using cached or compile-time master admin emails.
+  static bool isMasterAdmin(String? email) {
+    if (email == null || email.trim().isEmpty) return false;
+    final norm = email.trim().toLowerCase();
+    return (_cachedMasterEmails ?? _fallbackMasterEmails).contains(norm);
+  }
+
   /// Load master admin emails from Firestore app_config, falling back to compile-time set.
   static Future<Set<String>> _getMasterEmails() async {
     if (_cachedMasterEmails != null) return _cachedMasterEmails!;

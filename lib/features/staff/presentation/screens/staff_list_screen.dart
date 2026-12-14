@@ -11,6 +11,7 @@ import 'package:study_library/features/staff/presentation/providers/staff_provid
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/error/error_handler.dart';
+import 'package:study_library/core/widgets/confirm_action_dialog.dart';
 
 class StaffListScreen extends ConsumerStatefulWidget {
   const StaffListScreen({super.key});
@@ -41,6 +42,9 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
     bool canViewAuditLog = existingStaff?.canViewAuditLog ?? (selectedRole != StaffRole.operator);
     bool canVoidReceipts = existingStaff?.canVoidReceipts ?? (selectedRole == StaffRole.admin || selectedRole == StaffRole.owner);
     bool canEditAdmissionDates = existingStaff?.canEditAdmissionDates ?? (selectedRole == StaffRole.admin || selectedRole == StaffRole.owner || selectedRole == StaffRole.manager);
+    bool isActive = existingStaff?.isActive ?? true;
+    bool isSaving = false;
+    String? modalError;
 
     showModalBottomSheet(
       context: context,
@@ -302,105 +306,165 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                         Expanded(
                           flex: 2,
                           child: FilledButton(
-                            onPressed: () async {
-                              if (!formKey.currentState!.validate()) return;
-                              final repo = ref.read(staffRepositoryProvider);
-                              final email = emailController.text.trim().toLowerCase();
-                              final name = nameController.text.trim();
+                            onPressed: isSaving
+                                ? null
+                                : () async {
+                                    if (!formKey.currentState!.validate()) return;
+                                    final email = emailController.text.trim().toLowerCase();
+                                    final name = nameController.text.trim();
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    final repo = ref.read(staffRepositoryProvider);
 
-                              if (existingStaff == null) {
-                                final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
-                                  license: ref.read(saasLicenseProvider),
-                                  lib: ref.read(currentLibraryProvider).value,
-                                  currentStaff: ref.read(staffListStreamProvider).value?.length ?? 0,
-                                );
-                                if (quotaMsg != null) {
-                                  if (context.mounted) showSaasGateSnack(context, quotaMsg);
-                                  return;
-                                }
-                                final newStaff = StaffModel(
-                                  id: '',
-                                  libraryId: libraryId,
-                                  userId: '',
-                                  email: email,
-                                  name: name,
-                                  role: selectedRole,
-                                  canManageSeats: canManageSeats,
-                                  canRecordPayments: canRecordPayments,
-                                  canManageStudents: canManageStudents,
-                                  canDeleteStudents: canDeleteStudents,
-                                  canViewRevenue: canViewRevenue,
-                                  canManageSettings: canManageSettings,
-                                  canManagePlans: canManagePlans,
-                                  canExportData: canExportData,
-                                  canManageRequests: canManageRequests,
-                                  canViewAuditLog: canViewAuditLog,
-                                  canVoidReceipts: canVoidReceipts,
-                                  canEditAdmissionDates: canEditAdmissionDates,
-                                  createdAt: DateTime.now(),
-                                );
-                                await repo.addStaff(libraryId, newStaff);
-                                AuditLogger().log(
-                                  action: AuditAction.created,
-                                  entityType: AuditEntity.staff,
-                                  libraryId: libraryId,
-                                  entityId: newStaff.id,
-                                  entityName: newStaff.name,
-                                  details: {'email': newStaff.email, 'role': newStaff.role.name},
-                                ).ignore();
-                              } else {
-                                final updated = existingStaff.copyWith(
-                                  name: name,
-                                  role: selectedRole,
-                                  canManageSeats: canManageSeats,
-                                  canRecordPayments: canRecordPayments,
-                                  canManageStudents: canManageStudents,
-                                  canDeleteStudents: canDeleteStudents,
-                                  canViewRevenue: canViewRevenue,
-                                  canManageSettings: canManageSettings,
-                                  canManagePlans: canManagePlans,
-                                  canExportData: canExportData,
-                                  canManageRequests: canManageRequests,
-                                  canViewAuditLog: canViewAuditLog,
-                                  canVoidReceipts: canVoidReceipts,
-                                  canEditAdmissionDates: canEditAdmissionDates,
-                                  updatedAt: DateTime.now(),
-                                );
-                                await repo.updateStaff(libraryId, updated);
-                                AuditLogger().log(
-                                  action: AuditAction.updated,
-                                  entityType: AuditEntity.staff,
-                                  libraryId: libraryId,
-                                  entityId: updated.id,
-                                  entityName: updated.name,
-                                  details: {'email': updated.email, 'role': updated.role.name},
-                                ).ignore();
-                              }
+                                    if (existingStaff == null) {
+                                      final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+                                        license: ref.read(saasLicenseProvider),
+                                        lib: ref.read(currentLibraryProvider).value,
+                                        currentStaff: ref.read(staffListStreamProvider).value?.length ?? 0,
+                                      );
+                                      if (quotaMsg != null) {
+                                        setModalState(() => modalError = quotaMsg);
+                                        return;
+                                      }
+                                    } else {
+                                      final confirmed = await ConfirmActionDialog.show(
+                                        ctx,
+                                        title: 'Confirm Staff Update',
+                                        message: 'Save role and permission changes for $name?',
+                                        beforeLabel: '${existingStaff.role.name.toUpperCase()} • ${existingStaff.isActive ? 'Active' : 'Inactive'}',
+                                        afterLabel: '${selectedRole.name.toUpperCase()} • ${isActive ? 'Active' : 'Inactive'}',
+                                        confirmLabel: 'Save Changes',
+                                      );
+                                      if (!confirmed) return;
+                                    }
 
-                              if (ctx.mounted) Navigator.pop(ctx);
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      existingStaff == null
-                                          ? 'Staff member invited and authorized!'
-                                          : 'Permissions updated!',
-                                    ),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              }
-                            },
+                                    setModalState(() {
+                                      isSaving = true;
+                                      modalError = null;
+                                    });
+
+                                    try {
+                                      if (existingStaff == null) {
+                                        final newStaff = StaffModel(
+                                          id: '',
+                                          libraryId: libraryId,
+                                          userId: '',
+                                          email: email,
+                                          name: name,
+                                          role: selectedRole,
+                                          canManageSeats: canManageSeats,
+                                          canRecordPayments: canRecordPayments,
+                                          canManageStudents: canManageStudents,
+                                          canDeleteStudents: canDeleteStudents,
+                                          canViewRevenue: canViewRevenue,
+                                          canManageSettings: canManageSettings,
+                                          canManagePlans: canManagePlans,
+                                          canExportData: canExportData,
+                                          canManageRequests: canManageRequests,
+                                          canViewAuditLog: canViewAuditLog,
+                                          canVoidReceipts: canVoidReceipts,
+                                          canEditAdmissionDates: canEditAdmissionDates,
+                                          isActive: isActive,
+                                          createdAt: DateTime.now(),
+                                        );
+                                        await repo.addStaff(libraryId, newStaff);
+                                        AuditLogger().log(
+                                          action: AuditAction.created,
+                                          entityType: AuditEntity.staff,
+                                          libraryId: libraryId,
+                                          entityId: newStaff.id,
+                                          entityName: newStaff.name,
+                                          details: {'email': newStaff.email, 'role': newStaff.role.name},
+                                        ).ignore();
+                                      } else {
+                                        final updated = existingStaff.copyWith(
+                                          name: name,
+                                          role: selectedRole,
+                                          canManageSeats: canManageSeats,
+                                          canRecordPayments: canRecordPayments,
+                                          canManageStudents: canManageStudents,
+                                          canDeleteStudents: canDeleteStudents,
+                                          canViewRevenue: canViewRevenue,
+                                          canManageSettings: canManageSettings,
+                                          canManagePlans: canManagePlans,
+                                          canExportData: canExportData,
+                                          canManageRequests: canManageRequests,
+                                          canViewAuditLog: canViewAuditLog,
+                                          canVoidReceipts: canVoidReceipts,
+                                          canEditAdmissionDates: canEditAdmissionDates,
+                                          isActive: isActive,
+                                          updatedAt: DateTime.now(),
+                                        );
+                                        await repo.updateStaff(libraryId, updated);
+                                        AuditLogger().log(
+                                          action: AuditAction.updated,
+                                          entityType: AuditEntity.staff,
+                                          libraryId: libraryId,
+                                          entityId: updated.id,
+                                          entityName: updated.name,
+                                          details: {'email': updated.email, 'role': updated.role.name, 'isActive': updated.isActive},
+                                        ).ignore();
+                                      }
+
+                                      if (ctx.mounted) Navigator.pop(ctx);
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            existingStaff == null
+                                                ? 'Staff member "$name" added & authorized!'
+                                                : 'Role & permissions updated for "$name"!',
+                                          ),
+                                          backgroundColor: Colors.green.shade700,
+                                        ),
+                                      );
+                                    } catch (e) {
+                                      setModalState(() {
+                                        isSaving = false;
+                                        modalError = 'Failed to save staff member: ${ErrorHandler.handleError(e)}';
+                                      });
+                                    }
+                                  },
                             style: FilledButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            child: Text(
-                              existingStaff == null ? 'Save & Authorize' : 'Save Changes',
-                            ),
+                            child: isSaving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : Text(
+                                    existingStaff == null ? 'Save & Authorize' : 'Save Changes',
+                                  ),
                           ),
                         ),
                       ],
                     ),
+                    if (modalError != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.red.shade200),
+                        ),
+                        child: Text(
+                          modalError!,
+                          style: TextStyle(color: Colors.red.shade800, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                    if (existingStaff != null) ...[
+                      const SizedBox(height: 8),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Staff Access Active', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        subtitle: Text(isActive ? 'Can sign in to counter portal' : 'Access paused — cannot sign in', style: const TextStyle(fontSize: 12)),
+                        value: isActive,
+                        onChanged: (val) => setModalState(() => isActive = val),
+                      ),
+                    ],
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -412,41 +476,81 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
     );
   }
 
-  void _confirmDeleteStaff(StaffModel staff, String libraryId) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove Staff Member?'),
-        content: Text(
+  Future<void> _confirmDeleteStaff(StaffModel staff, String libraryId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await TypedConfirmDialog.show(
+      context,
+      title: 'Remove Staff Member?',
+      message:
           'Are you sure you want to remove "${staff.name}" (${staff.email})? Their administrative access to this library will be revoked immediately.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              final repo = ref.read(staffRepositoryProvider);
-              await repo.removeStaff(libraryId, staff.id, staff.email);
-              AuditLogger().log(
-                action: AuditAction.deleted,
-                entityType: AuditEntity.staff,
-                libraryId: libraryId,
-                entityId: staff.id,
-                entityName: staff.name,
-                details: {'email': staff.email},
-              ).ignore();
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Removed ${staff.name} from staff')),
-                );
-              }
-            },
-            child: const Text('Remove Staff'),
-          ),
-        ],
-      ),
+      keyword: 'REMOVE',
+      confirmLabel: 'Remove Staff',
     );
+    if (!confirmed) return;
+
+    try {
+      final repo = ref.read(staffRepositoryProvider);
+      await repo.removeStaff(libraryId, staff.id, staff.email, role: staff.role);
+      AuditLogger().log(
+        action: AuditAction.deleted,
+        entityType: AuditEntity.staff,
+        libraryId: libraryId,
+        entityId: staff.id,
+        entityName: staff.name,
+        details: {'email': staff.email, 'role': staff.role.name},
+      ).ignore();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Removed ${staff.name} from staff'),
+          backgroundColor: Colors.green.shade700,
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Failed to remove staff: ${ErrorHandler.handleError(e)}'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Future<void> _toggleStaffActive(StaffModel staff, String libraryId) async {
+    final nextActive = !staff.isActive;
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await ConfirmActionDialog.show(
+      context,
+      title: nextActive ? 'Activate Staff Access?' : 'Pause Staff Access?',
+      message: nextActive
+          ? 'Restore counter access for ${staff.name} (${staff.email})?'
+          : 'Pause counter access for ${staff.name}? They will not be able to sign in until reactivated.',
+      beforeLabel: staff.isActive ? 'Active' : 'Paused',
+      afterLabel: nextActive ? 'Active' : 'Paused',
+      confirmLabel: nextActive ? 'Activate' : 'Pause Access',
+      isDestructive: !nextActive,
+    );
+    if (!confirmed) return;
+
+    try {
+      final repo = ref.read(staffRepositoryProvider);
+      await repo.updateStaff(
+        libraryId,
+        staff.copyWith(isActive: nextActive, updatedAt: DateTime.now()),
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(nextActive ? '${staff.name} activated' : '${staff.name} paused'),
+          backgroundColor: Colors.green.shade700,
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Failed to update status: ${ErrorHandler.handleError(e)}'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
   }
 
   @override
@@ -592,7 +696,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                 ),
                 if (staffAsync.value != null)
                   Text(
-                    '${staffAsync.value!.length} active',
+                    '${staffAsync.value!.where((s) => s.isActive).length} active',
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
                   ),
               ],
@@ -732,23 +836,29 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                                   PopupMenuButton<String>(
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                                    onSelected: (val) {
-                                      if (val == 'edit') {
-                                        _showStaffDialog(existingStaff: staff);
-                                      } else if (val == 'delete') {
-                                        _confirmDeleteStaff(staff, libraryId);
-                                      }
-                                    },
-                                    itemBuilder: (ctx) => [
-                                      const PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text('Edit Permissions'),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text('Remove Member', style: TextStyle(color: Colors.red)),
-                                      ),
-                                    ],
+                                      onSelected: (val) {
+                                        if (val == 'edit') {
+                                          _showStaffDialog(existingStaff: staff);
+                                        } else if (val == 'toggle_active') {
+                                          _toggleStaffActive(staff, libraryId);
+                                        } else if (val == 'delete') {
+                                          _confirmDeleteStaff(staff, libraryId);
+                                        }
+                                      },
+                                      itemBuilder: (ctx) => [
+                                        const PopupMenuItem(
+                                          value: 'edit',
+                                          child: Text('Edit Permissions'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'toggle_active',
+                                          child: Text(staff.isActive ? 'Pause Access' : 'Activate Access'),
+                                        ),
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          child: Text('Remove Member', style: TextStyle(color: Colors.red)),
+                                        ),
+                                      ],
                                   ),
                               ],
                             ),

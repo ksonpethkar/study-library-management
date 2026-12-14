@@ -112,7 +112,10 @@ final occupancyProvider = StreamProvider<Map<String, int>>((ref) async* {
 /// Selected seats for bulk operations: maps seatId -> sectionId
 class SelectedSeatsNotifier extends Notifier<Map<String, String>> {
   @override
-  Map<String, String> build() => {};
+  Map<String, String> build() {
+    ref.watch(currentLibraryIdProvider);
+    return {};
+  }
 
   void toggleSelection(String seatId, String sectionId) {
     HapticFeedback.selectionClick();

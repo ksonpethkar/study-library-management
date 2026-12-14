@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/core/services/saas_license_service.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
@@ -36,6 +38,7 @@ class StudentShell extends ConsumerStatefulWidget {
 class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBindingObserver {
   DateTime? _shellStartTime;
   DateTime? _lastBackPressTime;
+  bool _handlingForceLogout = false;
   final Set<String> _seenNotificationIds = {};
 
   @override
@@ -258,13 +261,44 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
       },
       child: Scaffold(
         extendBody: false,
-        body: InactivityDetectorWrapper(
-          child: Column(
-            children: [
-              const OfflineStatusBanner(),
-              Expanded(child: widget.child),
-            ],
-          ),
+        body: Builder(
+          builder: (context) {
+            final activeLib = ref.watch(currentLibraryProvider).value;
+            final licenseState = ref.watch(saasLicenseProvider);
+            final sessionRefTime = FirebaseAuth.instance.currentUser?.metadata.lastSignInTime ?? _shellStartTime;
+            if (!_handlingForceLogout &&
+                activeLib?.forceLogoutAt != null &&
+                sessionRefTime != null &&
+                activeLib!.forceLogoutAt!.isAfter(sessionRefTime)) {
+              _handlingForceLogout = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                try {
+                  await FirebaseAuth.instance.signOut();
+                } catch (_) {}
+                if (context.mounted) context.go(Routes.login);
+              });
+            }
+            return InactivityDetectorWrapper(
+              child: Column(
+                children: [
+                  const OfflineStatusBanner(),
+                  if (activeLib != null &&
+                      !activeLib.isGrandfathered &&
+                      licenseState.level == SaasAccessLevel.suspended)
+                    MaterialBanner(
+                      backgroundColor: Colors.amber.shade50,
+                      leading: Icon(Icons.pause_circle_outline_rounded, color: Colors.amber.shade900),
+                      content: Text(
+                        'Library portal is temporarily paused. Please contact reception for assistance.',
+                        style: TextStyle(color: Colors.amber.shade900, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                      actions: const [SizedBox.shrink()],
+                    ),
+                  Expanded(child: widget.child),
+                ],
+              ),
+            );
+          },
         ),
         bottomNavigationBar: isMainTab
             ? SafeArea(

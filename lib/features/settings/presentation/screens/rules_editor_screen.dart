@@ -85,7 +85,7 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Library rules saved successfully!'), backgroundColor: Colors.green),
         );
-        Navigator.pop(context);
+        if (!widget.isEmbedded) Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {

@@ -62,6 +62,13 @@ service cloud.firestore {
       return isOwner(libraryId) || isActiveStaff(libraryId);
     }
 
+    // Tenant suspension check — Master Admin bypasses, missing library doc doesn't crash get()
+    function isLibraryNotSuspended(libraryId) {
+      return isMasterAdmin() ||
+        !exists(/databases/$(database)/documents/libraries/$(libraryId)) ||
+        get(/databases/$(database)/documents/libraries/$(libraryId)).data.get('subscriptionStatus', 'active') != 'suspended';
+    }
+
     // Tenant member check with safe Cozy Corner default transition fallback
     function isLibraryMemberOrDefault(libraryId) {
       return isAuth() && (
@@ -82,8 +89,27 @@ service cloud.firestore {
                        request.resource.data.ownerId is string &&
                        (
                          isMasterAdmin() ||
-                         !exists(/databases/$(database)/documents/users/$(uid())) ||
-                         get(/databases/$(database)/documents/users/$(uid())).data.get('role', 'student') != 'student'
+                         (
+                           (
+                             !exists(/databases/$(database)/documents/users/$(uid())) ||
+                             get(/databases/$(database)/documents/users/$(uid())).data.get('role', 'student') != 'student'
+                           ) &&
+                           request.resource.data.get('saasPlan', 'trial') in ['trial', 'starter', 'growth', 'pro'] &&
+                           request.resource.data.get('maxSeats', 50) is int &&
+                           request.resource.data.get('maxSeats', 50) > 0 &&
+                           request.resource.data.get('maxStudents', 50) is int &&
+                           request.resource.data.get('maxStudents', 50) > 0 &&
+                           request.resource.data.get('maxStaff', 2) is int &&
+                           request.resource.data.get('maxStaff', 2) > 0 &&
+                           request.resource.data.get('maxBranches', 1) is int &&
+                           request.resource.data.get('maxBranches', 1) > 0 &&
+                           !request.resource.data.keys().hasAny([
+                             'forceLogoutAt',
+                             'provisionalUnlockUntil',
+                             'lastProvisionalUnlockAt',
+                             'enabledFeatures'
+                           ])
+                         )
                        );
       allow update: if isMasterAdmin() || (
                        (isOwner(libraryId) || staffCan(libraryId, 'canManageSettings')) &&
@@ -95,7 +121,8 @@ service cloud.firestore {
                          'maxStudents',
                          'maxStaff',
                          'maxBranches',
-                         'enabledFeatures'
+                         'enabledFeatures',
+                         'forceLogoutAt'
                        ]) &&
                        (
                          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -117,18 +144,18 @@ service cloud.firestore {
       // ── Seats (direct subcollection) ──────────────────────────────────────
       match /seats/{seatId} {
         allow read: if true;
-        allow write: if ownerOrStaffCan(libraryId, 'canManageSeats');
+        allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
       }
 
       // ── Sections & Seats (seat map) ─────────────────────────────────────
       match /sections/{sectionId} {
         allow read: if true;
-        allow write: if ownerOrStaffCan(libraryId, 'canManageSeats');
+        allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
 
         match /seats/{seatId} {
           allow read: if true;
-          allow create, delete: if ownerOrStaffCan(libraryId, 'canManageSeats');
-          allow update: if ownerOrStaffCan(libraryId, 'canManageSeats') ||
+          allow create, delete: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
+          allow update: if isLibraryNotSuspended(libraryId) && (ownerOrStaffCan(libraryId, 'canManageSeats') ||
             (isAuth() &&
              !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                'assignedStudentId',
@@ -165,14 +192,14 @@ service cloud.firestore {
                  resource.data.get('status', '') == 'reserved' &&
                  resource.data.get('reservedCandidateId', '') == uid()
                )
-             ));
+             )));
         }
       }
 
       // ── Plans ────────────────────────────────────────────────────────────
       match /plans/{planId} {
         allow read: if true;
-        allow write: if ownerOrStaffCan(libraryId, 'canManageStudents');
+        allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
       }
 
       // ── Students — PRIVATE ───────────────────────────────────────────────
@@ -191,9 +218,9 @@ service cloud.firestore {
                            resource.data.get('phone', '') == ('+91' + request.auth.token.phone_number)))
                        ));
 
-        allow create: if ownerOrStaffCan(libraryId, 'canManageStudents');
+        allow create: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
 
-        allow update: if isOwner(libraryId) ||
+        allow update: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          staffCan(libraryId, 'canManageStudents') ||
                          (isAuth() && (
                            studentId == uid() ||
@@ -224,12 +251,13 @@ service cloud.firestore {
                             'membershipStatus', 'planStartDate', 'planEndDate', 'planId',
                             'walletBalance', 'seatId', 'seatLabel', 'govIdNumber',
                             'govIdType', 'govIdImageUrl', 'isDeleted'
-                          ]));
+                          ])));
 
-        allow delete: if isOwner(libraryId) || staffCan(libraryId, 'canDeleteStudents');
+        allow delete: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) || staffCan(libraryId, 'canDeleteStudents'));
 
         match /{sub}/{subId} {
-          allow read, write: if ownerOrStaffCan(libraryId, 'canManageStudents');
+          allow read: if ownerOrStaffCan(libraryId, 'canManageStudents');
+          allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
         }
       }
 
@@ -252,7 +280,8 @@ service cloud.firestore {
         // - amount: positive number, max ₹10,00,000
         // - studentId: must be a non-empty string (can't write orphan payments)
         // - paymentMethod / method: must be a non-empty string
-        allow create: if ownerOrStaffCan(libraryId, 'canRecordPayments') &&
+        allow create: if isLibraryNotSuspended(libraryId) &&
+                         ownerOrStaffCan(libraryId, 'canRecordPayments') &&
                          request.resource.data.amount is number &&
                          request.resource.data.amount > 0 &&
                          request.resource.data.amount < 1000000 &&
@@ -261,7 +290,8 @@ service cloud.firestore {
                          ((request.resource.data.get('paymentMethod', '') is string && request.resource.data.get('paymentMethod', '').size() > 0) ||
                           (request.resource.data.get('method', '') is string && request.resource.data.get('method', '').size() > 0));
 
-        allow update: if (ownerOrStaffCan(libraryId, 'canRecordPayments') &&
+        allow update: if isLibraryNotSuspended(libraryId) && (
+                        (ownerOrStaffCan(libraryId, 'canRecordPayments') &&
                          request.resource.data.amount is number &&
                          request.resource.data.amount > 0 &&
                          request.resource.data.amount < 1000000) ||
@@ -269,9 +299,9 @@ service cloud.firestore {
                          resource.data.studentId is string &&
                          exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.studentId)) &&
                          get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.studentId)).data.get('userId', '') == uid() &&
-                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUserId']));
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUserId'])));
 
-        allow delete: if isOwner(libraryId);
+        allow delete: if isLibraryNotSuspended(libraryId) && isOwner(libraryId);
       }
 
       // ── Receipts ─────────────────────────────────────────────────────────
@@ -290,22 +320,24 @@ service cloud.firestore {
                        ));
 
         // SEC-R1: Only owner/staff can create receipts (prevents payment bypass)
-        allow create: if ownerOrStaffCan(libraryId, 'canRecordPayments') &&
+        allow create: if isLibraryNotSuspended(libraryId) &&
+                         ownerOrStaffCan(libraryId, 'canRecordPayments') &&
                          request.resource.data.amount is number &&
                          request.resource.data.amount > 0 &&
                          request.resource.data.studentId is string &&
                          request.resource.data.studentId.size() > 0;
 
-        allow update: if (ownerOrStaffCan(libraryId, 'canRecordPayments') &&
+        allow update: if isLibraryNotSuspended(libraryId) && (
+                        (ownerOrStaffCan(libraryId, 'canRecordPayments') &&
                          request.resource.data.amount is number &&
                          request.resource.data.amount > 0) ||
                         (isAuth() &&
                          resource.data.studentId is string &&
                          exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.studentId)) &&
                          get(/databases/$(database)/documents/libraries/$(libraryId)/students/$(resource.data.studentId)).data.get('userId', '') == uid() &&
-                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUserId']));
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['studentUserId'])));
 
-        allow delete: if isOwner(libraryId);
+        allow delete: if isLibraryNotSuspended(libraryId) && isOwner(libraryId);
       }
 
       // ── Metadata (counters, sync tokens) ──────────────────────────────────
@@ -325,23 +357,23 @@ service cloud.firestore {
       // SEC-8 FIX: canViewRevenue is VIEW only — write requires owner
       match /expenses/{expenseId} {
         allow read: if isOwner(libraryId) || staffCan(libraryId, 'canViewRevenue');
-        allow write: if isOwner(libraryId);
+        allow write: if isLibraryNotSuspended(libraryId) && isOwner(libraryId);
       }
 
       // ── Announcements ────────────────────────────────────────────────────
       // Enrolled students and staff of this library can read announcements
       match /announcements/{id} {
         allow read: if isLibraryMemberOrDefault(libraryId);
-        allow update: if ownerOrStaffCan(libraryId, 'canManageStudents') ||
-                         (isLibraryMemberOrDefault(libraryId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
-        allow create, delete: if ownerOrStaffCan(libraryId, 'canManageStudents');
+        allow update: if isLibraryNotSuspended(libraryId) && (ownerOrStaffCan(libraryId, 'canManageStudents') ||
+                         (isLibraryMemberOrDefault(libraryId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])));
+        allow create, delete: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
       }
 
       // ── Holidays ─────────────────────────────────────────────────────────
       // Tenant-scoped read — no cross-library schedule access
       match /holidays/{id} {
         allow read: if isLibraryMemberOrDefault(libraryId);
-        allow write: if ownerOrStaffCan(libraryId, 'canManageSettings');
+        allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSettings');
       }
 
       // ── Feedback ─────────────────────────────────────────────────────────
@@ -370,7 +402,7 @@ service cloud.firestore {
                          resource.data.get('studentUserId', '') == uid() ||
                          resource.data.get('userId', '') == uid()
                        ));
-        allow create: if isOwner(libraryId) ||
+        allow create: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          staffCan(libraryId, 'canManageStudents') ||
                          staffCan(libraryId, 'canManageRequests') ||
                          (isAuth() &&
@@ -379,15 +411,15 @@ service cloud.firestore {
                             request.resource.data.get('userId', '') == uid() ||
                             request.resource.data.get('studentUserId', '') == uid() ||
                             request.resource.data.get('studentId', '') == uid()
-                          ));
-        allow update, delete: if isOwner(libraryId) ||
+                          )));
+        allow update, delete: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                                  staffCan(libraryId, 'canManageStudents') ||
                                  staffCan(libraryId, 'canManageRequests') ||
                                  (isAuth() && (
                                    resource.data.get('studentId', '') == uid() ||
                                    resource.data.get('studentUserId', '') == uid() ||
                                    resource.data.get('userId', '') == uid()
-                                 ) && resource.data.get('status', 'pending') in ['pending', 'desk_payment_pending']);
+                                 ) && resource.data.get('status', 'pending') in ['pending', 'desk_payment_pending']));
       }
 
       // ── Student & In-App Notifications ─────────────────────────────────────
@@ -516,31 +548,31 @@ service cloud.firestore {
           resource.data.get('userId', '') == uid() ||
           resource.data.get('studentPhone', '') == request.auth.token.phone_number
         );
-        allow create: if isAuth() && (
+        allow create: if isLibraryNotSuspended(libraryId) && isAuth() && (
           ownerOrStaffCan(libraryId, 'canManageStudents') ||
           request.resource.data.get('userId', '') == uid()
         );
-        allow update, delete: if ownerOrStaffCan(libraryId, 'canManageStudents');
+        allow update, delete: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
       }
 
       // ── Staff management ──────────────────────────────────────────────────
       match /staff/{staffId} {
         allow read: if isOwner(libraryId) || isActiveStaff(libraryId) ||
                        (isAuth() && (staffId == uid() || (resource != null && resource.data.get('email', '').lower() == request.auth.token.email.lower())));
-        allow create: if isOwner(libraryId) ||
+        allow create: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && staffId == uid() && request.auth.token.email != null &&
-                          request.resource.data.get('email', '').lower() == request.auth.token.email.lower());
-        allow update: if isOwner(libraryId) ||
+                          request.resource.data.get('email', '').lower() == request.auth.token.email.lower()));
+        allow update: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && staffId == uid() && request.auth.token.email != null &&
                           request.resource.data.get('email', '').lower() == request.auth.token.email.lower() &&
                           !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                             'role', 'canManageSeats', 'canRecordPayments', 'canManageStudents',
                             'canDeleteStudents', 'canViewRevenue', 'canManageSettings', 'canManagePlans',
                             'canExportData', 'canManageRequests', 'canViewAuditLog'
-                          ]));
-        allow delete: if isOwner(libraryId) ||
+                          ])));
+        allow delete: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && request.auth.token.email != null &&
-                          resource.data.get('email', '').lower() == request.auth.token.email.lower());
+                          resource.data.get('email', '').lower() == request.auth.token.email.lower()));
       }
 
       // ── Settings ─────────────────────────────────────────────────────────
@@ -635,6 +667,21 @@ service cloud.firestore {
     match /app_config/{docId} {
       allow read: if true;
       allow write: if false;
+    }
+
+    // ── Phase 3 Super Admin SaaS collections ─────────────────────────────────
+    match /saas_catalog_packs/{packId} {
+      allow read: if isAuth();
+      allow write: if isMasterAdmin();
+    }
+
+    match /saas_invoices/{invoiceId} {
+      allow read: if isMasterAdmin() || (isAuth() && resource.data.get('ownerId', '') == uid());
+      allow write: if isMasterAdmin();
+    }
+
+    match /saas_audit_log/{logId} {
+      allow read, write: if isMasterAdmin();
     }
 
     // ── Root recycle bin fallback ───────────────────────────────────────────

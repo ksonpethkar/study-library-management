@@ -6,14 +6,27 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/services/saas_license_service.dart';
 import 'package:study_library/models/library_model.dart';
 
+final cachedSaasLicenseProvider = FutureProvider.autoDispose.family<SaasLicenseState?, String>((ref, libraryId) {
+  return SaasLicenseService.readCachedWithOfflineGrace(libraryId);
+});
+
 /// Live SaaS license evaluation for the active library (with 72h offline cache).
 final saasLicenseProvider = Provider<SaasLicenseState>((ref) {
-  final lib = ref.watch(currentLibraryProvider).value;
-  final state = SaasLicenseService.evaluate(lib);
-  if (lib != null && lib.id.isNotEmpty) {
-    SaasLicenseService.cacheState(lib.id, state);
+  final libAsync = ref.watch(currentLibraryProvider);
+  final lib = libAsync.value;
+  if (lib != null) {
+    final state = SaasLicenseService.evaluate(lib);
+    if (lib.id.isNotEmpty) {
+      SaasLicenseService.cacheState(lib.id, state);
+    }
+    return state;
   }
-  return state;
+  final activeId = ref.watch(currentLibraryIdProvider) ?? '';
+  if (activeId.isNotEmpty) {
+    final cached = ref.watch(cachedSaasLicenseProvider(activeId)).value;
+    if (cached != null) return cached;
+  }
+  return SaasLicenseState.activeDefault;
 });
 
 /// Streams all branches owned by the current authenticated user for Multi-Branch switching.
@@ -27,6 +40,7 @@ final ownedBranchesProvider = StreamProvider.autoDispose<List<LibraryModel>>((re
       .where('ownerId', isEqualTo: uid)
       .snapshots()
       .map((snap) => snap.docs
+          .where((d) => d.id != 'demo_library' && d.data()['isDemoSandbox'] != true)
           .map((d) => LibraryModel.fromJson({...d.data(), 'id': d.id}))
           .toList())
       .handleError((_) {});

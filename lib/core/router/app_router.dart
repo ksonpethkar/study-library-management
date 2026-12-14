@@ -21,6 +21,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/biometric_lock_screen.dart';
 import '../../features/auth/presentation/screens/access_restricted_screen.dart';
 import '../../features/auth/presentation/screens/admin_whitelist_screen.dart';
+import '../../features/super_admin/presentation/screens/super_admin_console_screen.dart';
 import '../../features/onboarding/presentation/screens/setup_wizard_screen.dart';
 
 import '../../features/dashboard/presentation/screens/admin_dashboard_screen.dart';
@@ -168,6 +169,7 @@ class Routes {
   static const adminDataExport = '/admin/data-export';
   static const adminAuditLog = '/admin/audit-log';
   static const adminRecycleBin = '/admin/recycle-bin';
+  static const superAdmin = '/super-admin';
 
   // Student routes
   static const studentHome = '/student/home';
@@ -294,9 +296,50 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         }
       }
 
-      // Staff permission: revenue and operating expenses require canViewRevenue
+      // Staff permission & SaaS feature flag guards
       final cleanPath = state.uri.path;
-      if ((cleanPath == Routes.adminRevenue || cleanPath == Routes.adminExpenses) && !canViewRevenue) {
+      final activeLib = ref.read(currentLibraryProvider).value;
+      bool featureOn(String key) => activeLib?.isFeatureEnabled(key) ?? true;
+
+      if ((cleanPath == Routes.adminRevenue || cleanPath == Routes.adminExpenses) &&
+          (!canViewRevenue || !featureOn('enableRevenueDashboard'))) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminStudentImport &&
+          (!ref.read(canManageStudentsProvider) || !featureOn('enableBulkImport'))) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminQrScanner && !featureOn('enableQrScan')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminWaitingQueue && !featureOn('enableWaitingList')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminDataExport &&
+          (!ref.read(canExportDataProvider) || !featureOn('enableDataExport'))) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminRecycleBin &&
+          (!ref.read(canDeleteStudentsProvider) || !featureOn('enableRecycleBin'))) {
+        return Routes.adminHome;
+      }
+      if ((cleanPath == Routes.adminPlans || cleanPath == Routes.adminPlanAdd) &&
+          !ref.read(canManagePlansProvider)) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminRequests && !ref.read(canManageRequestsProvider)) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminAuditLog && !ref.read(canViewAuditLogProvider)) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminSettings && !ref.read(canManageSettingsProvider)) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminStudentAdd && !ref.read(canManageStudentsProvider)) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminSeatsAddSection && !ref.read(canManageSeatsProvider)) {
         return Routes.adminHome;
       }
 
@@ -662,6 +705,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.adminReceiptPreview,
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           state: state, child: ReceiptPreviewScreen(receiptId: state.pathParameters['id'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: Routes.superAdmin,
+        pageBuilder: (context, state) => AppPageTransitions.slideRight(
+          state: state,
+          child: const SuperAdminConsoleScreen(),
         ),
       ),
       GoRoute(

@@ -21,6 +21,7 @@ class StaffModel {
   final bool canViewAuditLog;
   final bool canVoidReceipts;
   final bool canEditAdmissionDates;
+  final bool isActive;
   final DateTime createdAt;
   final DateTime? updatedAt;
 
@@ -43,6 +44,7 @@ class StaffModel {
     this.canViewAuditLog = false,
     this.canVoidReceipts = false,
     this.canEditAdmissionDates = false,
+    this.isActive = true,
     required this.createdAt,
     this.updatedAt,
   });
@@ -187,6 +189,7 @@ class StaffModel {
         json['canEditAdmissionDates'],
         role == StaffRole.owner || role == StaffRole.admin || role == StaffRole.manager,
       ),
+      isActive: FirestoreParse.boolVal(json['isActive'], true),
       createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
       updatedAt: FirestoreParse.date(json['updatedAt']),
     );
@@ -212,6 +215,7 @@ class StaffModel {
       'canViewAuditLog': canViewAuditLog,
       'canVoidReceipts': canVoidReceipts,
       'canEditAdmissionDates': canEditAdmissionDates,
+      'isActive': isActive,
       'createdAt': createdAt.toIso8601String(),
       if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
     };
@@ -236,6 +240,7 @@ class StaffModel {
     bool? canViewAuditLog,
     bool? canVoidReceipts,
     bool? canEditAdmissionDates,
+    bool? isActive,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -258,6 +263,7 @@ class StaffModel {
       canViewAuditLog: canViewAuditLog ?? this.canViewAuditLog,
       canVoidReceipts: canVoidReceipts ?? this.canVoidReceipts,
       canEditAdmissionDates: canEditAdmissionDates ?? this.canEditAdmissionDates,
+      isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

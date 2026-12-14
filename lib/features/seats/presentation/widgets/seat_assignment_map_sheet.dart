@@ -110,9 +110,10 @@ class _SeatAssignmentMapSheetState extends ConsumerState<SeatAssignmentMapSheet>
         studentId: widget.studentId,
       );
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
         widget.onSeatAssigned();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Removed desk from ${MessageTemplateService.toTitleCase(widget.studentName)}'),
             backgroundColor: Colors.green,
@@ -160,9 +161,10 @@ class _SeatAssignmentMapSheetState extends ConsumerState<SeatAssignmentMapSheet>
       ).ignore();
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
         widget.onSeatAssigned();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Row(
               children: [
@@ -295,9 +297,10 @@ class _SeatAssignmentMapSheetState extends ConsumerState<SeatAssignmentMapSheet>
       );
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
         widget.onSeatAssigned();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Desks swapped successfully between ${widget.studentName} and ${occupant.name} ✓'),
             backgroundColor: const Color(0xFF8B5CF6),

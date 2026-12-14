@@ -41,13 +41,17 @@ class StaffRepository {
     );
     await docRef.set(newStaff.toJson());
 
-    // Only add to master admin whitelist if role is explicitly Admin (Co-Owner)
+    // Only attempt master admin whitelist sync if role is explicitly Admin (Co-Owner).
+    // Non-master branch owners do not have write access to global admin_whitelist,
+    // so never fail the library staff creation if whitelist sync is denied.
     if (staff.role == StaffRole.admin) {
-      await AdminWhitelistService.addWhitelistedAdmin(
-        staff.email,
-        addedBy: 'library_owner',
-        notes: 'Co-Admin for Library $libraryId',
-      );
+      try {
+        await AdminWhitelistService.addWhitelistedAdmin(
+          staff.email,
+          addedBy: 'library_owner',
+          notes: 'Co-Admin for Library $libraryId',
+        );
+      } catch (_) {}
     }
   }
 
@@ -87,10 +91,19 @@ class StaffRepository {
     });
   }
 
-  /// Removes a staff member and revokes their admin whitelist entry
-  Future<void> removeStaff(String libraryId, String staffId, String email) async {
+  /// Removes a staff member and safely revokes their admin whitelist entry if applicable
+  Future<void> removeStaff(
+    String libraryId,
+    String staffId,
+    String email, {
+    StaffRole? role,
+  }) async {
     await _staffRef(libraryId).doc(staffId).delete();
-    await AdminWhitelistService.removeWhitelistedAdmin(email);
+    if (role == null || role == StaffRole.admin) {
+      try {
+        await AdminWhitelistService.removeWhitelistedAdmin(email);
+      } catch (_) {}
+    }
   }
 
   /// Fetches staff record for a specific user ID

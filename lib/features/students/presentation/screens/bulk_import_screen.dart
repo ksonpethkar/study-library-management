@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/core/utils/sequence_counter.dart';
@@ -532,6 +534,25 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     }
 
     final toImport = _parsedRows.where((r) => r.isValid).toList();
+    final license = ref.read(saasLicenseProvider);
+    final gateMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: license,
+      lib: library,
+    );
+    if (gateMsg != null) {
+      _showError(gateMsg);
+      return;
+    }
+    final existingCount = ref.read(studentsStreamProvider).value?.length ?? 0;
+    if (library != null &&
+        !library.isGrandfathered &&
+        library.maxStudents > 0 &&
+        (existingCount + toImport.length) > library.maxStudents) {
+      _showError(
+        'Bulk import (${toImport.length} rows) exceeds your ${library.saasPlan.toUpperCase()} student quota ($existingCount/${library.maxStudents}). Upgrade to import more.',
+      );
+      return;
+    }
 
     if (toImport.isEmpty) {
       _showError('No valid student rows to import.');

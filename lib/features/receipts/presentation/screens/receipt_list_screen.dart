@@ -288,10 +288,23 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
                 subtitle: const Text('Restore to active status'),
                 textColor: Colors.green.shade800,
                 onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(ctx);
-                  await ReceiptRepository().unvoidReceipt(libraryId, receipt.id);
-                  if (context.mounted) {
-                    AppSnackbar.showSuccess(context, 'Receipt restored to active');
+                  try {
+                    await ReceiptRepository().unvoidReceipt(libraryId, receipt.id);
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Receipt restored to active'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  } catch (e) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to restore receipt: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
                   }
                 },
               ),
@@ -317,6 +330,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
     final ctrl = TextEditingController(
       text: receipt.customFields['adminNotes']?.toString() ?? '',
     );
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -333,8 +347,17 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
-              await ReceiptRepository().updateReceiptNotes(libraryId, receipt.id, ctrl.text.trim());
-              if (ctx.mounted) Navigator.pop(ctx);
+              try {
+                await ReceiptRepository().updateReceiptNotes(libraryId, receipt.id, ctrl.text.trim());
+                if (ctx.mounted) Navigator.pop(ctx);
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Admin notes saved'), backgroundColor: Colors.green),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Failed to save notes: $e'), backgroundColor: Colors.red),
+                );
+              }
             },
             child: const Text('Save'),
           ),
@@ -345,6 +368,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
 
   void _showVoidDialog(BuildContext context, ReceiptModel receipt, String libraryId) {
     final ctrl = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -362,10 +386,19 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.orange),
             onPressed: () async {
-              await ReceiptRepository().voidReceipt(
-                libraryId, receipt.id, reason: ctrl.text.trim(),
-              );
-              if (ctx.mounted) Navigator.pop(ctx);
+              try {
+                await ReceiptRepository().voidReceipt(
+                  libraryId, receipt.id, reason: ctrl.text.trim(),
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Receipt voided'), backgroundColor: Colors.orange),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Failed to void receipt: $e'), backgroundColor: Colors.red),
+                );
+              }
             },
             child: const Text('Void'),
           ),
@@ -376,6 +409,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
 
   void _confirmDelete(BuildContext context, ReceiptModel receipt, String libraryId) {
     final receiptNum = _getReceiptNumber(receipt);
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -388,8 +422,17 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () async {
-              await ReceiptRepository().deleteReceipt(libraryId, receipt.id);
-              if (ctx.mounted) Navigator.pop(ctx);
+              try {
+                await ReceiptRepository().deleteReceipt(libraryId, receipt.id);
+                if (ctx.mounted) Navigator.pop(ctx);
+                messenger.showSnackBar(
+                  SnackBar(content: Text('$receiptNum moved to recycle bin'), backgroundColor: Colors.green),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Failed to delete receipt: $e'), backgroundColor: Colors.red),
+                );
+              }
             },
             child: const Text('Delete'),
           ),

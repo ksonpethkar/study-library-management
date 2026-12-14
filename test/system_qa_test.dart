@@ -17,6 +17,7 @@ import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/models/student_model.dart';
+import 'package:study_library/features/super_admin/data/saas_package_models.dart';
 import 'package:crypto/crypto.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/core/utils/gov_id_cross_check.dart';
@@ -15601,6 +15602,177 @@ Gender: Female
 
       final expListSrc = readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart');
       expect(expListSrc.contains('ref.invalidate(netProfitProvider);'), isTrue);
+    });
+
+    test('Test 246: Phase 1 Confirmations, Staff Save/Remove Banners, What\'s New 1.5.84, Branch Schema & Switcher Sync', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final confirmSrc = readProjFile('lib/core/widgets/confirm_action_dialog.dart');
+      expect(confirmSrc.contains('class ConfirmActionDialog'), isTrue);
+      expect(confirmSrc.contains('class TypedConfirmDialog'), isTrue);
+
+      final staffModelSrc = readProjFile('lib/models/staff_model.dart');
+      expect(staffModelSrc.contains('final bool isActive;'), isTrue);
+
+      final staffRepoSrc = readProjFile('lib/features/staff/data/repositories/staff_repository.dart');
+      expect(staffRepoSrc.contains('try {'), isTrue);
+      expect(staffRepoSrc.contains('StaffRole? role'), isTrue);
+
+      final staffScreenSrc = readProjFile('lib/features/staff/presentation/screens/staff_list_screen.dart');
+      expect(staffScreenSrc.contains('ConfirmActionDialog.show'), isTrue);
+      expect(staffScreenSrc.contains('TypedConfirmDialog.show'), isTrue);
+      expect(staffScreenSrc.contains('modalError'), isTrue);
+
+      final whatsNewSrc = readProjFile('lib/services/whats_new_service.dart');
+      expect(whatsNewSrc.contains('v1.5.84 (Build 4101)'), isTrue);
+      final updateJsonSrc = readProjFile('update.json');
+      expect(updateJsonSrc.contains('"version":  "1.5.84"'), isTrue);
+
+      final wizardSheetSrc = readProjFile('lib/features/settings/presentation/widgets/branch_setup_wizard_sheet.dart');
+      expect(wizardSheetSrc.contains("'durationUnit': 'months'"), isTrue);
+      expect(wizardSheetSrc.contains("where('joinCode', isEqualTo: joinCode)"), isTrue);
+
+      final adminDashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(adminDashSrc.contains('ref.listen<String?>(currentLibraryIdProvider'), isTrue);
+
+      final revDashSrc = readProjFile('lib/features/dashboard/presentation/screens/revenue_dashboard_screen.dart');
+      expect(revDashSrc.contains('ref.listen<String?>(currentLibraryIdProvider'), isTrue);
+
+      final seatProvSrc = readProjFile('lib/features/seats/presentation/providers/seat_providers.dart');
+      expect(seatProvSrc.contains('ref.watch(currentLibraryIdProvider);'), isTrue);
+
+      final rulesSrc = readProjFile('lib/features/settings/presentation/screens/rules_editor_screen.dart');
+      expect(rulesSrc.contains('if (!widget.isEmbedded) Navigator.pop(context);'), isTrue);
+    });
+
+    test('Test 247: Phase 2 SaaS Security, firestore.rules, forceLogoutAt, Read-Only & Staff Permission Guards', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final libModelSrc = readProjFile('lib/models/library_model.dart');
+      expect(libModelSrc.contains("FirestoreParse.str(json['saasPlan'], 'trial')"), isTrue);
+
+      final wizardSrc = readProjFile('lib/features/onboarding/presentation/screens/setup_wizard_screen.dart');
+      expect(wizardSrc.contains("'saasPlan': 'trial'"), isTrue);
+
+      final fsRulesSrc = readProjFile('firestore.rules');
+      expect(fsRulesSrc.contains('isLibraryNotSuspended(libraryId)'), isTrue);
+      expect(fsRulesSrc.contains("'forceLogoutAt'"), isTrue);
+
+      final saasProvSrc = readProjFile('lib/core/providers/saas_providers.dart');
+      expect(saasProvSrc.contains('readCachedWithOfflineGrace'), isTrue);
+
+      final studentShellSrc = readProjFile('lib/core/router/student_shell.dart');
+      expect(studentShellSrc.contains('forceLogoutAt'), isTrue);
+      expect(studentShellSrc.contains('SaasAccessLevel.suspended'), isTrue);
+
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('lastSignInTime'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains("featureOn('enableBulkImport')"), isTrue);
+      expect(routerSrc.contains('canManagePlansProvider'), isTrue);
+
+      final staffProvSrc = readProjFile('lib/features/staff/presentation/providers/staff_providers.dart');
+      expect(staffProvSrc.contains('staff.isActive && selector(staff)'), isTrue);
+      expect(staffProvSrc.contains('canVoidReceiptsProvider'), isTrue);
+
+      final bulkSrc = readProjFile('lib/features/students/presentation/screens/bulk_import_screen.dart');
+      expect(bulkSrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqSrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+
+      final paySrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(paySrc.contains('SaasQuotaGuard.checkWriteAllowed'), isTrue);
+    });
+
+    test('Test 248: Phase 3 Super Admin Console, D2H Package Maker Auto-Calculator, Discount Engine & Tenant Renew Sheet', () {
+      // 1. Live D2H Auto-Calculator math: Starter (499) + 50 extra students (100) + Finance (199) = 798/mo
+      // 6 months = 4788, 10% cycle discount = 479 => 4309, + 10% Super Admin discount = 431 => 3878
+      final starter = SaasBasePack.byCode('starter');
+      final calc = SaasPackageCalculator.calculate(
+        basePack: starter,
+        targetMaxStudents: 150,
+        targetMaxSeats: 100,
+        targetMaxStaff: 2,
+        targetMaxBranches: 1,
+        selectedFeatures: {'enableRevenueDashboard': true},
+        cycleMonths: 6,
+        discountType: SaasDiscountType.percent,
+        discountValue: 10,
+      );
+      expect(calc.monthlySubtotal, 798);
+      expect(calc.cycleGross, 4788);
+      expect(calc.cycleDiscountAmount, 479);
+      expect(calc.manualDiscountAmount, 431);
+      expect(calc.finalPayable, 3878);
+
+      // 2. Wiring & Firestore rules checks
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final consoleSrc = readProjFile('lib/features/super_admin/presentation/screens/super_admin_console_screen.dart');
+      expect(consoleSrc.contains('class SuperAdminConsoleScreen'), isTrue);
+      expect(consoleSrc.contains('PackageMakerSheet.show'), isTrue);
+      expect(consoleSrc.contains('UTR Queue'), isTrue);
+
+      final makerSrc = readProjFile('lib/features/super_admin/presentation/widgets/package_maker_sheet.dart');
+      expect(makerSrc.contains('Live Auto-Calculator'), isTrue);
+      expect(makerSrc.contains('ConfirmActionDialog.show'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains("superAdmin = '/super-admin'"), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('Super Admin SaaS Console'), isTrue);
+
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('onRenewTap: () => _showTenantRenewSheet'), isTrue);
+
+      final fsRulesSrc = readProjFile('firestore.rules');
+      expect(fsRulesSrc.contains('match /saas_catalog_packs/{packId}'), isTrue);
+      expect(fsRulesSrc.contains('match /saas_invoices/{invoiceId}'), isTrue);
+      expect(fsRulesSrc.contains('match /saas_audit_log/{logId}'), isTrue);
+    });
+
+    test('Test 249: Phase 4 Isolated Demo Sandbox (Admin/Student Switcher + ROI) & 3-Step Branch Setup Wizard', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains("'ownerId': 'demo_sandbox_owner'"), isTrue);
+      expect(seederSrc.contains("'isDemoSandbox': true"), isTrue);
+
+      final saasProvSrc = readProjFile('lib/core/providers/saas_providers.dart');
+      expect(saasProvSrc.contains("d.id != 'demo_library'"), isTrue);
+
+      final demoSrc = readProjFile('lib/features/onboarding/presentation/screens/live_demo_preview_screen.dart');
+      expect(demoSrc.contains('DEMO SAFE-MODE'), isTrue);
+      expect(demoSrc.contains('SegmentedButton<bool>'), isTrue);
+      expect(demoSrc.contains('Library ROI & Leakage Calculator'), isTrue);
+      expect(demoSrc.contains('Start Your Library'), isTrue);
+
+      final branchWizardSrc = readProjFile('lib/features/settings/presentation/widgets/branch_setup_wizard_sheet.dart');
+      expect(branchWizardSrc.contains('class BranchSetupWizardSheet'), isTrue);
+      expect(branchWizardSrc.contains('ConfirmActionDialog.show'), isTrue);
+      expect(branchWizardSrc.contains('Clone Policies, ID Pass & WhatsApp Templates'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('BranchSetupWizardSheet.show'), isTrue);
     });
   });
 }

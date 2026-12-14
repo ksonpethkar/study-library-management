@@ -274,8 +274,9 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
       ref.invalidate(netProfitProvider);
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(widget.existingExpense != null ? 'Expense updated' : 'Expense recorded successfully'),
             backgroundColor: Colors.green,

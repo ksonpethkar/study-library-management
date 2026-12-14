@@ -206,11 +206,82 @@ class WhatsNewService {
   static bool _isShowingDialog = false;
   static List<ReleaseVersionEntry>? _memoryCachedChangelog;
 
-  /// Fallback version-grouped changelog synced with v1.5.72 (Build 4089).
+  /// Fallback version-grouped changelog synced with v1.5.84 (Build 4101).
   static final List<ReleaseVersionEntry> builtInChangelog = [
     ReleaseVersionEntry(
       version: AppConstants.appVersion,
       buildNumber: AppConstants.buildNumber,
+      date: '2026-12-14',
+      summary:
+          'Finance & Audit Log Human-Readable Names, Confirmation Popups for Staff & Critical Edits, Live Net Profit Sync, Mobile Report Footer, and Reliability Hardening.',
+      adminFeatures: [
+        const ReleaseChange(
+          icon: Icons.verified_user_rounded,
+          rawIconName: 'security',
+          badge: 'Staff & Safety',
+          title: 'Confirmation Popups & Staff Save/Remove Banners',
+          description:
+              'Added Before/After confirmation dialogs for staff role updates, active/paused access toggles, typed REMOVE confirmations, and guaranteed save/remove feedback banners.',
+          actionRoute: Routes.adminStaff,
+          actionLabel: 'Manage Staff',
+        ),
+        const ReleaseChange(
+          icon: Icons.assessment_rounded,
+          rawIconName: 'analytics',
+          badge: 'Finance & Reports',
+          title: 'Human-Readable Audit Logs, Mobile Reports & Live Net Profit',
+          description:
+              'Audit Trail & CSV exports now resolve real student, staff, and desk names instead of raw IDs; Expense edits update Net Profit immediately; mobile report footers & Finance tabs fit cleanly.',
+          actionRoute: Routes.adminRevenue,
+          actionLabel: 'Open Finance',
+        ),
+        const ReleaseChange(
+          icon: Icons.account_tree_rounded,
+          rawIconName: 'auto_awesome',
+          badge: 'Multi-Branch & UI',
+          title: 'Branch Switcher Sync & Reliable Action Feedback',
+          description:
+              'Fixed starter plan duration schemas on new branches, Soundbox language persistence, and safe SnackBar feedback across seat, expense, receipt, and holiday dialogs.',
+          actionRoute: Routes.adminSettings,
+          actionLabel: 'Open Settings',
+        ),
+      ],
+      studentFeatures: [
+        const ReleaseChange(
+          icon: Icons.badge_rounded,
+          rawIconName: 'badge',
+          badge: 'Smart Pass',
+          title: 'Synced Digital Pass, Birthday Theme & Clean Labels',
+          description:
+              'Instant real-time sync for your Digital ID pass, clean desk labels, birthday celebration cards, and reliable silent-help confirmation alerts.',
+          actionRoute: Routes.studentHome,
+          actionLabel: 'Go Home',
+        ),
+        const ReleaseChange(
+          icon: Icons.receipt_long_rounded,
+          rawIconName: 'receipt',
+          badge: 'Receipts & Links',
+          title: '1-Tap Receipt Link Copy & Reliable Notifications',
+          description:
+              'Improved receipt action sheet feedback and smoother real-time updates when your desk or membership plan is updated.',
+          actionRoute: Routes.studentReceipts,
+          actionLabel: 'View Receipts',
+        ),
+        const ReleaseChange(
+          icon: Icons.system_update_rounded,
+          rawIconName: 'system_update',
+          badge: 'What\'s New',
+          title: 'Live Version-Specific Release Highlights',
+          description:
+              'Always see the exact new features in the latest build across both Web and Android.',
+          actionRoute: Routes.studentHome,
+          actionLabel: 'Explore',
+        ),
+      ],
+    ),
+    ReleaseVersionEntry(
+      version: '1.5.72',
+      buildNumber: 4089,
       date: '2026-12-04',
       summary:
           'Student Birthday Celebration & Notifications, 1-Tap Bilingual Birthday Wishes, Dynamic What\'s New & Update Highlights, and Crashlytics Stability Hardening.',
@@ -225,26 +296,6 @@ class WhatsNewService {
           actionRoute: Routes.adminHome,
           actionLabel: 'Open Dashboard',
         ),
-        const ReleaseChange(
-          icon: Icons.people_alt_rounded,
-          rawIconName: 'badge',
-          badge: 'Directory & IDs',
-          title: 'Clean 2-Row Student Directory Cards & Dynamic ID Prefixes',
-          description:
-              'Redesigned student directory cards eliminate name/ID wrapping on mobile and propagate custom Membership ID prefixes dynamically across ID cards, receipts & exports.',
-          actionRoute: Routes.adminStudents,
-          actionLabel: 'View Students',
-        ),
-        const ReleaseChange(
-          icon: Icons.shield_rounded,
-          rawIconName: 'security',
-          badge: 'Stability & Triage',
-          title: 'Crashlytics Hardening & Real-Time Error Monitoring',
-          description:
-              'Fixed broadcast stream, Firestore listener, unmounted ref, and type-cast edge cases, plus non-blocking real-time error mirroring and dynamic update highlights.',
-          actionRoute: Routes.adminMore,
-          actionLabel: 'Open More',
-        ),
       ],
       studentFeatures: [
         const ReleaseChange(
@@ -256,26 +307,6 @@ class WhatsNewService {
               'Scholars receive a morning birthday notification, a festive Student Home banner with a shareable Library Greeting Card, and a golden Birthday Scholar badge on their profile.',
           actionRoute: Routes.studentHome,
           actionLabel: 'Go Home',
-        ),
-        const ReleaseChange(
-          icon: Icons.badge_rounded,
-          rawIconName: 'badge',
-          badge: 'Profile & Pass',
-          title: 'Aligned Profile Header & Dynamic Membership ID Sync',
-          description:
-              'Cleaner profile layout with maximum space utilization and automatic synchronization with your library\'s latest Membership ID prefix.',
-          actionRoute: Routes.studentProfile,
-          actionLabel: 'View Profile',
-        ),
-        const ReleaseChange(
-          icon: Icons.system_update_rounded,
-          rawIconName: 'system_update',
-          badge: 'What\'s New',
-          title: 'Live Version-Specific Release Highlights',
-          description:
-              'See exact new features in every update banner and inside What\'s New across both Web and Android.',
-          actionRoute: Routes.studentHome,
-          actionLabel: 'Explore',
         ),
       ],
     ),

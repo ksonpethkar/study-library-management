@@ -953,16 +953,19 @@ class _AddHolidayDialogState extends State<_AddHolidayDialog> {
       }
 
       if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop(true);
-        if (_extendActiveMemberships && extendedCount > 0) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Holiday added & $extendedCount active student memberships extended by 1 day!'),
-              backgroundColor: Colors.green,
-              behavior: SnackBarBehavior.floating,
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              _extendActiveMemberships && extendedCount > 0
+                  ? 'Holiday added & $extendedCount active student memberships extended by 1 day!'
+                  : 'Holiday added to calendar',
             ),
-          );
-        }
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {

@@ -32,6 +32,7 @@ import 'package:study_library/core/widgets/offline_status_banner.dart';
 import 'package:study_library/core/widgets/subscription_gate_banner.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/services/saas_license_service.dart';
+import 'package:study_library/features/super_admin/data/saas_package_models.dart';
 import 'package:study_library/models/library_model.dart';
 
 /// Stream provider for pending request count shown in the bottom nav badge.
@@ -127,6 +128,56 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
       }
     }
     utrCtrl.dispose();
+  }
+
+  void _showTenantRenewSheet(
+    BuildContext context,
+    LibraryModel activeLib,
+    SaasLicenseState license,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Subscription & Plan Details',
+              style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              SaasPackageCalculator.summarizeLibraryPack(activeLib),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              license.message.isNotEmpty
+                  ? license.message
+                  : 'Status: ${license.level.name.toUpperCase()}',
+              style: TextStyle(fontSize: 12.5, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showSubmitRentUtrDialog(context, activeLib);
+                },
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: const Text('Submit Renewal UTR (48h Instant Unlock)'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -363,11 +414,12 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
               final licenseState = ref.watch(saasLicenseProvider);
               final branches = ref.watch(ownedBranchesProvider).value ?? const <LibraryModel>[];
 
-              // Honor remote forceLogoutAt triggered by Super-Admin
+              // Honor remote forceLogoutAt triggered by Super-Admin (persists across restarts via lastSignInTime)
+              final sessionRefTime = FirebaseAuth.instance.currentUser?.metadata.lastSignInTime ?? _shellStartTime;
               if (!_handlingForceLogout &&
                   activeLib?.forceLogoutAt != null &&
-                  _shellStartTime != null &&
-                  activeLib!.forceLogoutAt!.isAfter(_shellStartTime!)) {
+                  sessionRefTime != null &&
+                  activeLib!.forceLogoutAt!.isAfter(sessionRefTime)) {
                 _handlingForceLogout = true;
                 WidgetsBinding.instance.addPostFrameCallback((_) async {
                   try {
@@ -388,6 +440,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                       SubscriptionGateBanner(
                         license: licenseState,
                         onSubmitUtrTap: () => _showSubmitRentUtrDialog(context, activeLib),
+                        onRenewTap: () => _showTenantRenewSheet(context, activeLib, licenseState),
                       ),
                     if (branches.length > 1)
                       Container(
@@ -455,7 +508,18 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                                 child: Column(
                                   children: [
                                     InkWell(
-                                      onTap: () => _showQuickActions(context),
+                                      onTap: () {
+                                        if (licenseState.isReadOnlyAdmin) {
+                                          showSaasGateSnack(
+                                            context,
+                                            licenseState.message.isNotEmpty
+                                                ? licenseState.message
+                                                : 'Subscription suspended: Read-only mode active.',
+                                          );
+                                          return;
+                                        }
+                                        _showQuickActions(context);
+                                      },
                                       borderRadius: BorderRadius.circular(14),
                                       child: Cozy3DIconBadge(
                                         icon: Icons.add_rounded,

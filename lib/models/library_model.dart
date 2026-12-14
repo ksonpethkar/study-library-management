@@ -83,6 +83,7 @@ class LibraryModel {
   final DateTime? forceLogoutAt;
   final DateTime? provisionalUnlockUntil;
   final DateTime? lastProvisionalUnlockAt;
+  final String? pendingRentUtr;
 
   bool get isGrandfathered => id == 'aPSMq8xSAjuZQh2fTtuY' || saasPlan == 'founder';
   bool isFeatureEnabled(String key) {
@@ -227,6 +228,7 @@ class LibraryModel {
     this.forceLogoutAt,
     this.provisionalUnlockUntil,
     this.lastProvisionalUnlockAt,
+    this.pendingRentUtr,
   });
 
   factory LibraryModel.fromJson(Map<String, dynamic> json) {
@@ -316,7 +318,7 @@ class LibraryModel {
       reminderOffsets: json['reminderOffsets'] is List
           ? (json['reminderOffsets'] as List).map((e) => FirestoreParse.intVal(e)).toSet().toList()
           : const [3, 1, 0],
-      saasPlan: FirestoreParse.str(json['saasPlan'], 'founder'),
+      saasPlan: FirestoreParse.str(json['saasPlan'], 'trial'),
       subscriptionStatus: FirestoreParse.str(json['subscriptionStatus'], 'active'),
       trialEndsAt: FirestoreParse.date(json['trialEndsAt']),
       nextDueDate: FirestoreParse.date(json['nextDueDate']),
@@ -334,6 +336,7 @@ class LibraryModel {
       forceLogoutAt: FirestoreParse.date(json['forceLogoutAt']),
       provisionalUnlockUntil: FirestoreParse.date(json['provisionalUnlockUntil']),
       lastProvisionalUnlockAt: FirestoreParse.date(json['lastProvisionalUnlockAt']),
+      pendingRentUtr: json['pendingRentUtr']?.toString(),
     );
   }
 
@@ -409,6 +412,7 @@ class LibraryModel {
       if (joinCode.isNotEmpty) 'joinCode': joinCode,
       if (enabledFeatures.isNotEmpty) 'enabledFeatures': enabledFeatures,
       if (forceLogoutAt != null) 'forceLogoutAt': forceLogoutAt!.toIso8601String(),
+      if (pendingRentUtr != null && pendingRentUtr!.isNotEmpty) 'pendingRentUtr': pendingRentUtr,
     };
   }
 
