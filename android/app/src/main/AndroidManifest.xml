@@ -17,6 +17,7 @@
     <application
         android:label="The Cozy Corner Study Centre"
         android:name="${applicationName}"
+        android:largeHeap="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

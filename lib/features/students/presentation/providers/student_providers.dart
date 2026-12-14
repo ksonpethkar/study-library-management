@@ -14,6 +14,19 @@ final studentRepositoryProvider = Provider<StudentRepository>((ref) {
   return StudentRepository();
 });
 
+/// Strips large base64 image payloads before persisting StudentModel to SharedPreferences
+/// so Android StandardMessageCodec.writeBytes never hits OutOfMemoryError.
+Map<String, dynamic> _sanitizeStudentCacheJson(StudentModel model) {
+  final map = model.toJson();
+  for (final key in const ['photoUrl', 'govIdFrontUrl', 'govIdBackUrl']) {
+    final val = map[key];
+    if (val is String && (val.startsWith('data:image') || val.length > 4096)) {
+      map.remove(key);
+    }
+  }
+  return map;
+}
+
 /// Stream all students for the current library
 final studentsStreamProvider = StreamProvider<List<StudentModel>>((ref) {
   final repository = ref.watch(studentRepositoryProvider);
@@ -130,7 +143,7 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
             docSnap.reference.update({'userId': uid}).ignore();
           }
           try {
-            await prefs.setString(cacheKey, jsonEncode(model.toJson()));
+            await prefs.setString(cacheKey, jsonEncode(_sanitizeStudentCacheJson(model)));
           } catch (_) {}
           yield model;
         } else if (!receivedDoc) {
@@ -180,7 +193,7 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
           ReceiptRepository().healStudentReceiptsAndPayments(libraryId, model.id, model.userId!).ignore();
         }
         try {
-          await prefs.setString(cacheKey, jsonEncode(model.toJson()));
+          await prefs.setString(cacheKey, jsonEncode(_sanitizeStudentCacheJson(model)));
         } catch (_) {}
         yield model;
       } else {
@@ -216,7 +229,7 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
           ReceiptRepository().healStudentReceiptsAndPayments(libraryId, model.id, uid).ignore();
         }
         try {
-          await prefs.setString(cacheKey, jsonEncode(model.toJson()));
+          await prefs.setString(cacheKey, jsonEncode(_sanitizeStudentCacheJson(model)));
         } catch (_) {}
         yield model;
         // Continue streaming real-time updates from the matched student document
@@ -225,7 +238,7 @@ final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
             final liveModel = StudentModel.fromJson({...liveSnap.data()!, 'id': liveSnap.id});
             lastKnownModel = liveModel;
             try {
-              await prefs.setString(cacheKey, jsonEncode(liveModel.toJson()));
+              await prefs.setString(cacheKey, jsonEncode(_sanitizeStudentCacheJson(liveModel)));
             } catch (_) {}
             yield liveModel;
           } else {

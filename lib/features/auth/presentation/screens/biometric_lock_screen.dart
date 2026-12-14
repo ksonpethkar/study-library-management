@@ -32,6 +32,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
   bool _isHandlingReset = false;
   bool _hasBiometric = false;
   bool _hasPin = false;
+  bool _isInitializingSecurity = true;
   bool _isVerifying = false;
   static const int _maxBiometricAttempts = 5;
   bool _isBiometricPromptActive = false;
@@ -114,7 +115,15 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     final libraryId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     final authUser = FirebaseAuth.instance.currentUser;
 
-    // Proactively restore admin security settings & PIN hash from Firestore if admin
+    // Phase 1: Instant local-first check (<30ms) so BiometricPrompt launches immediately
+    // without waiting 2-6s for Firestore network calls.
+    await _checkLockout();
+    final localConfigured = await _checkHardwareAndPrompt(allowAutoUnlock: false);
+    if (localConfigured && mounted) {
+      setState(() => _isInitializingSecurity = false);
+    }
+
+    // Phase 2: Background Firestore security sync (restores remote PIN/biometric on fresh install)
     if (isAdmin && libraryId.isNotEmpty) {
       try {
         await BiometricService.restoreSecuritySettingsFromFirestore(libraryId);
@@ -208,7 +217,13 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     }
 
     await _checkLockout();
-    await _checkHardwareAndPrompt();
+    await _checkHardwareAndPrompt(
+      allowAutoUnlock: true,
+      triggerPromptIfAlreadyActive: !localConfigured,
+    );
+    if (mounted && _isInitializingSecurity) {
+      setState(() => _isInitializingSecurity = false);
+    }
   }
 
   void _subscribeToLiveSecurityUpdates(String libraryId, String studentDocId) {
@@ -620,7 +635,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     return '$m:$s';
   }
 
-  Future<void> _checkHardwareAndPrompt() async {
+  Future<bool> _checkHardwareAndPrompt({
+    bool allowAutoUnlock = true,
+    bool triggerPromptIfAlreadyActive = true,
+  }) async {
     final isAdmin = _isAdminLock;
     final libraryId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     final authUid = FirebaseAuth.instance.currentUser?.uid;
@@ -645,8 +663,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     // CRITICAL SAFETY GUARD: If user has neither biometric nor PIN configured,
     // do NOT present a lock screen! Automatically unlock and proceed!
     if (!hasPin && !bioEnabled) {
-      _unlockApp();
-      return;
+      if (allowAutoUnlock) {
+        _unlockApp();
+      }
+      return false;
     }
 
     if (mounted) {
@@ -656,15 +676,18 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
       });
     }
 
-    // Wait for route transition & Android window focus to settle before launching BiometricPrompt
-    if (_hasBiometric && (_lockoutUntil == null || _remainingSeconds <= 0)) {
+    // Wait briefly for route transition & Android window focus to settle before launching BiometricPrompt
+    if (triggerPromptIfAlreadyActive &&
+        _hasBiometric &&
+        (_lockoutUntil == null || _remainingSeconds <= 0)) {
       _scheduleBiometricPrompt();
     }
+    return true;
   }
 
   void _scheduleBiometricPrompt() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 220), () {
+      Future.delayed(const Duration(milliseconds: 50), () {
         if (!mounted || !_hasBiometric || _isBiometricPromptActive) return;
         if (_lockoutUntil != null && _remainingSeconds > 0) return;
         _handleBiometric(isAutoPrompt: true);
@@ -1880,7 +1903,42 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
                         const SizedBox(height: 16),
                       ],
 
-                      if (_isBiometricHeroMode) ...[
+                      if (_isInitializingSecurity) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: (_isAdminLock ? Colors.amber.shade600 : theme.colorScheme.primary)
+                                  .withValues(alpha: 0.24),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.fingerprint_rounded,
+                                size: 48,
+                                color: _isAdminLock ? Colors.amber.shade800 : theme.colorScheme.primary,
+                              ),
+                              const SizedBox(height: 16),
+                              const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2.2),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Checking Security...',
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ] else if (_isBiometricHeroMode) ...[
                         // Clean Mode 1: Biometric-First Hero Card (PIN keypad hidden until 5 fails or user taps Use PIN)
                         Container(
                           width: double.infinity,

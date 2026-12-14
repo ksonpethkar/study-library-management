@@ -1,7 +1,7 @@
 ﻿{
     "web":  {
-                "version":  "1.5.84",
-                "buildNumber":  4101,
+                "version":  "1.5.86",
+                "buildNumber":  4103,
                 "buildDate":  "2026-12-14"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
@@ -16,6 +16,33 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.85",
+                          "buildNumber":  4102,
+                          "date":  "2026-12-14",
+                          "summary":  "Android Stability \u0026 Memory Hardening: Fixed StandardMessageCodec OutOfMemoryError, bool-to-double cast, null-check date adjustment, and disposed ref guards.",
+                          "highlights":  [
+                                             "Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes",
+                                             "Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety",
+                                             "Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Crashlytics Fix",
+                                                    "title":  "Startup Memory \u0026 Crash Hardening",
+                                                    "description":  "Fixed Android StandardMessageCodec OutOfMemoryError, Communications Hub planFee cast, and Sentinel Deep Scan ref lifecycle."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "security",
+                                                      "badge":  "Stability",
+                                                      "title":  "Faster, Crash-Free App Launch",
+                                                      "description":  "Optimized local cache memory usage so your Digital Pass and Home screen open smoothly."
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.84",
                           "buildNumber":  4101,
@@ -332,25 +359,25 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.84 (Build 4101): Finance \u0026 Audit Log human-readable names, Staff confirmation popups \u0026 save/remove banners, Live Net Profit sync, mobile report footer, and What\u0027s New sync",
-                    "apkSize":  "54.4 MB",
-                    "arm64ApkSize":  "54.4 MB",
-                    "versionCode":  4101,
-                    "versionName":  "1.5.84+4101",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.84",
-                    "releasedAt":  "2026-12-11T12:02:09Z"
+                    "releaseNotes":  "v1.5.85 (Build 4102): Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes • Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety • Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features",
+                    "apkSize":  "54.6 MB",
+                    "arm64ApkSize":  "54.6 MB",
+                    "versionCode":  4102,
+                    "versionName":  "1.5.85+4102",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.85",
+                    "releasedAt":  "2026-12-14T07:50:39Z"
                 },
-    "apkSize":  "54.4 MB",
-    "arm64ApkSize":  "54.4 MB",
-    "versionCode":  4101,
-    "latestVersionCode":  4101,
-    "latestBuild":  4101,
-    "latestVersion":  "1.5.84",
-    "versionName":  "1.5.84+4101",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.84/StudyLibrary-arm64-v8a.apk",
-    "releaseNotes":  "v1.5.84 (Build 4101): Audit Trail \u0026 CSV exports resolve real student, staff, and desk names instead of raw IDs • Confirmation popups, active/paused staff toggle, and guaranteed save/remove banners • Expense edits sync Net Profit immediately; mobile report footers \u0026 Finance tabs fit cleanly"
+    "apkSize":  "54.6 MB",
+    "arm64ApkSize":  "54.6 MB",
+    "releaseNotes":  "v1.5.85 (Build 4102): Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes • Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety • Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features",
+    "versionCode":  4102,
+    "latestVersionCode":  4102,
+    "latestBuild":  4102,
+    "latestVersion":  "1.5.85",
+    "versionName":  "1.5.85+4102",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk"
 }

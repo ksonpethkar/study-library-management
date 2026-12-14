@@ -2393,7 +2393,8 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
     final seatLabel = item['seatLabel'] as String?;
     final stage = item['stage'] as String;
     final planEnd = item['planEnd'] as DateTime?;
-    final planFee = item['planFee'] as double?;
+    final rawPlanFee = item['planFee'];
+    final double? planFee = rawPlanFee is num ? rawPlanFee.toDouble() : null;
     final studentDocId = item['id'] as String;
 
     if (phone.isEmpty) {

@@ -15563,6 +15563,20 @@ Gender: Female
       expect(shellSrc.contains('isExpanded: true,'), isTrue);
     });
 
+    test('Test 242: BiometricLockScreen uses local-first check and _isInitializingSecurity before PIN fallback', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final lockSrc = readProjFile('lib/features/auth/presentation/screens/biometric_lock_screen.dart');
+      expect(lockSrc.contains('bool _isInitializingSecurity = true;'), isTrue);
+      expect(lockSrc.contains('final localConfigured = await _checkHardwareAndPrompt(allowAutoUnlock: false);'), isTrue);
+      expect(lockSrc.contains("Checking Security..."), isTrue);
+      expect(lockSrc.contains('_maxBiometricAttempts = 5'), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);
@@ -15773,6 +15787,21 @@ Gender: Female
 
       final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
       expect(settingsSrc.contains('BranchSetupWizardSheet.show'), isTrue);
+    });
+
+    test('Test 239: 1-TAP REMOVE DEMO LIBRARY (DEMO01) IN SETTINGS & SEEDER CLEANUP', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains('static Future<void> removeDemoLibrary()'), isTrue);
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('Remove Demo Library (DEMO01)'), isTrue);
+      expect(settingsSrc.contains('DemoLibrarySeeder.removeDemoLibrary()'), isTrue);
     });
   });
 }

@@ -207,7 +207,7 @@ final currentLibraryProvider = StreamProvider<LibraryModel?>((ref) {
             title: lib.name,
           );
         }
-        if (lib.logoUrl.isNotEmpty) {
+        if (lib.logoUrl.isNotEmpty && !lib.logoUrl.startsWith('data:image') && lib.logoUrl.length < 4096) {
           prefs.setString('cached_library_logo_url', lib.logoUrl);
         }
         if (lib.accentColor != 0) prefs.setInt('cached_library_accent_color', lib.accentColor);

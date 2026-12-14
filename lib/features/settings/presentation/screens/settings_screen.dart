@@ -691,6 +691,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   },
                 ),
+                const Divider(height: 1),
+                _buildSettingsTile(
+                  icon: Icons.delete_sweep_rounded,
+                  iconColor: Colors.red,
+                  title: 'Remove Demo Library (DEMO01)',
+                  subtitle: 'Delete StudyHub Demo Study Centre & remove from Branch switcher',
+                  onTap: () async {
+                    final confirm = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        title: const Text('Remove Demo Library?'),
+                        content: const Text(
+                          'This will permanently delete "StudyHub Demo Study Centre" (DEMO01) and its sample desks and students, and switch back to your main library.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Remove Demo'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirm != true || !context.mounted) return;
+                    try {
+                      await DemoLibrarySeeder.removeDemoLibrary();
+                      if (ref.read(currentLibraryIdProvider) == DemoLibrarySeeder.demoLibraryId) {
+                        ref.read(currentLibraryIdProvider.notifier).set(CurrentLibraryNotifier.defaultLibraryId);
+                      }
+                      ref.invalidate(ownedBranchesProvider);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Demo library (DEMO01) removed ✓'),
+                            backgroundColor: Color(0xFF059669),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Failed to remove demo library: $e')),
+                        );
+                      }
+                    }
+                  },
+                ),
                 const CozySettingsDivider(),
               ],
               if (canManageSettings) ...[

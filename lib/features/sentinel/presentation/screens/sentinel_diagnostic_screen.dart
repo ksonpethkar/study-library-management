@@ -75,6 +75,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     List<SeatModel> seats = ref.read(allSeatsProvider);
     if (seats.isEmpty || seats.every((s) => s.status == SeatStatus.available)) {
       seats = await ref.read(seatRepositoryProvider).getAllSeats(libraryId);
+      if (!mounted) return;
     }
     final students = ref.read(studentsStreamProvider).value ?? [];
 
@@ -83,6 +84,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
           seats: seats,
           students: students,
         );
+    if (!mounted) return;
     ref.invalidate(integrityReportProvider);
     ref.invalidate(backgroundIntegrityCheckProvider);
     await _checkCacheHealth();
@@ -101,6 +103,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
   Future<void> _checkCacheHealth() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final keys = prefs.getKeys();
       final libraryId = ref.read(currentLibraryIdProvider) ?? '';
       final hasIdCache = prefs.containsKey('cached_id_card_template_settings');

@@ -4508,12 +4508,14 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               : currentPendingDue;
                           final effectiveNewTotalFee = recalculateDueProRata ? proRataFee : planPrice;
 
+                          final startDt = selectedPlanStartDate;
+                          final endDt = selectedPlanEndDate;
                           final updates = <String, dynamic>{
                             'admissionDate': Timestamp.fromDate(selectedAdmissionDate),
-                            if (selectedPlanStartDate != null)
-                              'planStartDate': Timestamp.fromDate(selectedPlanStartDate!),
-                            if (selectedPlanEndDate != null)
-                              'planEndDate': Timestamp.fromDate(selectedPlanEndDate!),
+                            if (startDt != null)
+                              'planStartDate': Timestamp.fromDate(startDt),
+                            if (endDt != null)
+                              'planEndDate': Timestamp.fromDate(endDt),
                             if (recalculateDueProRata) ...{
                               'pendingDueBalance': effectiveNewDue,
                               'totalFee': effectiveNewTotalFee,
@@ -4633,12 +4635,14 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           );
                           final double nextWallet = (currentWallet + refundDelta).clamp(0.0, double.infinity);
 
+                          final startDt = selectedPlanStartDate;
+                          final endDt = selectedPlanEndDate;
                           final updates = <String, dynamic>{
                             'admissionDate': Timestamp.fromDate(selectedAdmissionDate),
-                            if (selectedPlanStartDate != null)
-                              'planStartDate': Timestamp.fromDate(selectedPlanStartDate!),
-                            if (selectedPlanEndDate != null)
-                              'planEndDate': Timestamp.fromDate(selectedPlanEndDate!),
+                            if (startDt != null)
+                              'planStartDate': Timestamp.fromDate(startDt),
+                            if (endDt != null)
+                              'planEndDate': Timestamp.fromDate(endDt),
                             'pendingDueBalance': actionDue,
                             'totalFee': effectiveNewTotalFee,
                             'lastCycleRefundCredited': targetExcess,
