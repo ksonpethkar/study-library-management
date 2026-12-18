@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/utils/web_favicon_helper.dart';
 import 'package:study_library/features/auth/data/repositories/auth_repository.dart';
 import 'package:study_library/features/onboarding/data/repositories/library_repository.dart';
@@ -42,6 +43,7 @@ class CurrentLibraryNotifier extends Notifier<String?> {
   /// Dynamically resolves the default library ID from Remote Config or public Firestore config.
   /// No unchangeable hardcoded ID is baked in (S1 Fix).
   static String get defaultLibraryId {
+    if (TenantConfig.isDemoMode) return 'demo_library';
     final runtimeId = RuntimeTenantResolver.current?.libraryId ?? '';
     if (runtimeId.isNotEmpty) return runtimeId;
     final customHost = RuntimeTenantResolver.detectCustomWebHost();
@@ -51,6 +53,10 @@ class CurrentLibraryNotifier extends Notifier<String?> {
 
   @override
   String? build() {
+    if (TenantConfig.isDemoMode) {
+      _hasLoaded = true;
+      return 'demo_library';
+    }
     // 1. Synchronously load from local cache first
     try {
       final prefs = ref.watch(sharedPreferencesProvider);
@@ -84,6 +90,7 @@ class CurrentLibraryNotifier extends Notifier<String?> {
   /// This allows changing the active library without rebuilding the APK.
   /// Document: app_config/default  { defaultLibraryId: "..." }
   Future<void> _fetchPublicDefault() async {
+    if (TenantConfig.isDemoMode) return;
     try {
       final doc = await FirebaseFirestore.instance
           .collection('app_config')
@@ -178,12 +185,13 @@ class CurrentLibraryNotifier extends Notifier<String?> {
   }
 
   void set(String libraryId) {
+    final resolvedId = TenantConfig.isDemoMode ? 'demo_library' : libraryId;
     _hasLoaded = true;
     try {
       final prefs = ref.read(sharedPreferencesProvider);
-      prefs.setString(_prefKey, libraryId);
+      prefs.setString(_prefKey, resolvedId);
     } catch (_) { /* intentionally silent */ }
-    state = libraryId;
+    state = resolvedId;
   }
 
   void clear() {
@@ -214,7 +222,8 @@ final currentLibraryProvider = StreamProvider<LibraryModel?>((ref) {
             title: lib.name,
           );
         }
-        if (lib.logoUrl.isNotEmpty && !lib.logoUrl.startsWith('data:image') && lib.logoUrl.length < 4096) {
+        if (lib.logoUrl.isNotEmpty &&
+            (!lib.logoUrl.startsWith('data:image') || lib.logoUrl.length <= 49152)) {
           prefs.setString('cached_library_logo_url', lib.logoUrl);
         }
         if (lib.accentColor != 0) prefs.setInt('cached_library_accent_color', lib.accentColor);

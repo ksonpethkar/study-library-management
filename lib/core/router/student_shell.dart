@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/services/saas_license_service.dart';
@@ -68,34 +69,36 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
           break;
       }
     });
-    InactivityLockService.initialize(
-      onLock: () async {
-        if (!mounted) return;
-        try {
-          final uri = GoRouterState.of(context).uri.toString();
-          if (uri.isNotEmpty && !uri.contains(Routes.biometricLock) && !uri.contains(Routes.login)) {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('last_active_route', uri);
-          }
-        } catch (_) {}
-        if (mounted) context.push(Routes.biometricLock);
-      },
-      checkLockEnabled: () {
-        final authUid = FirebaseAuth.instance.currentUser?.uid;
-        final studentId = ref.read(currentStudentProvider).value?.id;
-        final libraryId = ref.read(currentLibraryIdProvider);
-        return BiometricService.isLockEnabled(
-          isAdmin: false,
-          authUid: authUid,
-          userId: studentId,
-          libraryId: libraryId,
-          candidateIds: [
-            if (studentId != null && studentId.isNotEmpty) studentId,
-            if (authUid != null && authUid.isNotEmpty) authUid,
-          ],
-        );
-      },
-    );
+    if (!TenantConfig.isDemoMode) {
+      InactivityLockService.initialize(
+        onLock: () async {
+          if (!mounted) return;
+          try {
+            final uri = GoRouterState.of(context).uri.toString();
+            if (uri.isNotEmpty && !uri.contains(Routes.biometricLock) && !uri.contains(Routes.login)) {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('last_active_route', uri);
+            }
+          } catch (_) {}
+          if (mounted) context.push(Routes.biometricLock);
+        },
+        checkLockEnabled: () {
+          final authUid = FirebaseAuth.instance.currentUser?.uid;
+          final studentId = ref.read(currentStudentProvider).value?.id;
+          final libraryId = ref.read(currentLibraryIdProvider);
+          return BiometricService.isLockEnabled(
+            isAdmin: false,
+            authUid: authUid,
+            userId: studentId,
+            libraryId: libraryId,
+            candidateIds: [
+              if (studentId != null && studentId.isNotEmpty) studentId,
+              if (authUid != null && authUid.isNotEmpty) authUid,
+            ],
+          );
+        },
+      );
+    }
   }
 
   @override
@@ -266,7 +269,8 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
             final activeLib = ref.watch(currentLibraryProvider).value;
             final licenseState = ref.watch(saasLicenseProvider);
             final sessionRefTime = FirebaseAuth.instance.currentUser?.metadata.lastSignInTime ?? _shellStartTime;
-            if (!_handlingForceLogout &&
+            if (!TenantConfig.isDemoMode &&
+                !_handlingForceLogout &&
                 activeLib?.forceLogoutAt != null &&
                 sessionRefTime != null &&
                 activeLib!.forceLogoutAt!.isAfter(sessionRefTime)) {

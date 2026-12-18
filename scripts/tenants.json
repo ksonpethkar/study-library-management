@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Cozy Corner (Client 1 - Canary)",
+    "projectId": "study-lib-mgmt-2026",
+    "canary": true,
+    "mode": "primary",
+    "healthUrl": "https://study-lib-mgmt-2026.web.app/app/"
+  },
+  {
+    "name": "Client 2 Library",
+    "projectId": "client2-library-2026",
+    "canary": false,
+    "mode": "isolated",
+    "orgName": "Study Library",
+    "libraryId": "default_library",
+    "apiKey": "AIzaSyDgHqTLXuFF818xJQDv4q6YftvuCJ8cnIw",
+    "appId": "1:180542516777:web:5dadd5ebb217174124f638",
+    "senderId": "180542516777",
+    "demoMode": false,
+    "skipStorage": true,
+    "healthUrl": "https://client2-library-2026.web.app/app/"
+  },
+  {
+    "name": "StudyHub Demo Showcase",
+    "projectId": "studyhub-demo-2026",
+    "canary": false,
+    "mode": "isolated",
+    "orgName": "StudyHub Demo",
+    "libraryId": "demo_library",
+    "apiKey": "AIzaSyCQd5OUD--J7ZI50D0eXZknT1VcneV6rvU",
+    "appId": "1:313361071213:web:5a5e003ac8a215f2699364",
+    "senderId": "313361071213",
+    "demoMode": true,
+    "skipStorage": true,
+    "healthUrl": "https://studyhub-demo-2026.web.app/app/"
+  }
+]

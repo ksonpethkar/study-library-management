@@ -92,6 +92,8 @@ import 'package:study_library/features/legal/presentation/screens/onboarding_con
 import 'package:study_library/features/legal/presentation/screens/terms_screen.dart';
 import 'package:study_library/features/legal/presentation/screens/privacy_policy_screen.dart';
 import 'package:study_library/features/onboarding/presentation/screens/public_library_micro_site_screen.dart';
+import 'package:study_library/features/onboarding/presentation/screens/public_pricing_contracts_screen.dart';
+import 'package:study_library/features/onboarding/presentation/screens/public_system_showcase_screen.dart';
 import 'package:study_library/features/onboarding/presentation/screens/live_demo_preview_screen.dart';
 import '../widgets/not_found_screen.dart';
 
@@ -105,6 +107,8 @@ class Routes {
   static const terms = '/terms';
   static const privacyPolicy = '/privacy-policy';
   static const exploreLibrary = '/explore';
+  static const publicPlans = '/plans';
+  static const publicFeatures = '/features';
   static const liveDemo = '/demo';
   static const notFound = '/404';
 
@@ -246,6 +250,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         Routes.terms,
         Routes.privacyPolicy,
         Routes.exploreLibrary,
+        Routes.publicPlans,
+        Routes.publicFeatures,
         Routes.liveDemo,
         Routes.biometricLock,
         Routes.accessRestricted,
@@ -468,6 +474,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
           state: state,
           child: const PublicLibraryMicroSiteScreen(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.publicPlans,
+        pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+          state: state,
+          child: const PublicPricingContractsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.publicFeatures,
+        pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
+          state: state,
+          child: const PublicSystemShowcaseScreen(),
         ),
       ),
       GoRoute(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/features/students/data/repositories/student_repository.dart';
 import 'package:study_library/models/student_model.dart';
@@ -61,7 +62,28 @@ final Set<String> _healedStudentSessions = {};
 final currentStudentProvider = StreamProvider<StudentModel?>((ref) async* {
   final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
   final user = ref.watch(currentUserProvider) ?? FirebaseAuth.instance.currentUser;
-  if (libraryId.isEmpty || user == null) {
+  if (libraryId.isEmpty) {
+    yield null;
+    return;
+  }
+  if (user == null) {
+    if (TenantConfig.isDemoMode && libraryId == 'demo_library') {
+      await for (final snap in FirebaseFirestore.instance
+          .collection('libraries')
+          .doc('demo_library')
+          .collection('students')
+          .doc('demo_stu_1')
+          .snapshots()) {
+        if (snap.exists && snap.data() != null) {
+          final data = Map<String, dynamic>.from(snap.data()!);
+          data['id'] = snap.id;
+          yield StudentModel.fromJson(data);
+        } else {
+          yield null;
+        }
+      }
+      return;
+    }
     yield null;
     return;
   }

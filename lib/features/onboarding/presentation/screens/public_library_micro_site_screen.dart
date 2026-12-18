@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,7 +18,8 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
     final libraryId = ref.watch(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     final libAsync = ref.watch(currentLibraryProvider);
     final lib = libAsync.value;
-    final libName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
+    final libName = lib?.name.isNotEmpty == true ? lib!.name : RuntimeTenantResolver.effectiveAppName;
+    final logoUrl = lib?.logoUrl ?? '';
     final address = lib?.address ?? '';
     final hours = lib?.operatingHours ?? '6:00 AM - 11:00 PM';
     final helpline = lib?.effectiveHelpline ?? '';
@@ -44,7 +46,26 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(libName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  Row(
+                    children: [
+                      if (logoUrl.isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            logoUrl,
+                            width: 48,
+                            height: 48,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(libName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
                   if (lib?.tagline.isNotEmpty == true) ...[
                     const SizedBox(height: 4),
                     Text(lib!.tagline, style: const TextStyle(color: Colors.black54)),
@@ -162,7 +183,16 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                 return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
               }
               final docs = snap.data?.docs ?? const [];
-              if (docs.isEmpty) {
+              final List<Map<String, dynamic>> displayPlans = docs.isNotEmpty
+                  ? docs.map((d) => d.data()).toList()
+                  : ((TenantConfig.isDemoMode || libraryId == 'demo_library')
+                      ? const [
+                          {'name': 'Monthly Plan', 'duration': 1, 'durationUnit': 'months', 'price': 1000.0},
+                          {'name': 'Quarterly Saver', 'duration': 3, 'durationUnit': 'months', 'price': 2700.0},
+                          {'name': 'Half-Yearly Plan', 'duration': 6, 'durationUnit': 'months', 'price': 5100.0},
+                        ]
+                      : const []);
+              if (displayPlans.isEmpty) {
                 return const Card(
                   child: Padding(
                     padding: EdgeInsets.all(16),
@@ -171,8 +201,7 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                 );
               }
               return Column(
-                children: docs.map((d) {
-                  final data = d.data();
+                children: displayPlans.map((data) {
                   final name = (data['name'] ?? 'Plan').toString();
                   final price = (data['price'] as num?)?.toDouble() ?? 0.0;
                   final duration = (data['duration'] as num?)?.toInt() ?? 1;
@@ -191,6 +220,36 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
               );
             },
           ),
+          if (TenantConfig.isDemoMode || libraryId == 'demo_library') ...[
+            const SizedBox(height: 18),
+            Card(
+              color: const Color(0xFF0F172A),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Own StudyHub for Your Library',
+                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Explore Half-Yearly, Yearly & Entire System Sell plans with instant contract & setup by Krishna Sonpethkar (ksonpethkar@gmail.com • 8625982248).',
+                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.push(Routes.publicPlans),
+                      icon: const Icon(Icons.sell_outlined, size: 18),
+                      label: const Text('View Plans, Custom Pack & Instant Contract'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

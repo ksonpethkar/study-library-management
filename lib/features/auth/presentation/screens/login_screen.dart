@@ -11,6 +11,7 @@ import 'package:study_library/core/providers/locale_provider.dart';
 import 'package:study_library/core/widgets/language_picker_sheet.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/core/utils/web_favicon_helper.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 import 'package:study_library/features/auth/services/auth_role_service.dart';
@@ -24,7 +25,10 @@ import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/widgets/cozy_pressable.dart';
 import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/services/demo_library_seeder.dart';
+import 'package:study_library/core/services/sales_catalog_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -97,7 +101,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final name = (data['name'] as String?)?.trim().isNotEmpty == true
             ? data['name'] as String
             : 'Study Library';
-        final logoUrl = data['logoUrl'] as String?;
+        final rawLogo = data['logoUrl'] ?? data['logoDataUrl'] ?? data['brandLogoUrl'] ?? data['logo'];
+        final logoUrl = rawLogo is String ? rawLogo.trim() : null;
         final tagline = (data['tagline'] as String?)?.trim().isNotEmpty == true
             ? data['tagline'] as String
             : (data['welcomeMessage'] as String?)?.trim().isNotEmpty == true
@@ -110,12 +115,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _libraryTagline = tagline;
         });
 
+        setWebTabBranding(
+          logoUrl: (logoUrl != null && logoUrl.isNotEmpty) ? logoUrl : null,
+          title: name,
+        );
+
         // Cache to SharedPreferences scoped to this libraryId
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('cached_branding_lib_id', CurrentLibraryNotifier.defaultLibraryId);
         await prefs.setString('cached_library_name', name);
         await prefs.setString(_prefLibName, name);
-        if (logoUrl != null && logoUrl.isNotEmpty) {
+        if (logoUrl != null &&
+            logoUrl.isNotEmpty &&
+            (!logoUrl.startsWith('data:image') || logoUrl.length <= 49152)) {
           await prefs.setString('cached_library_logo_url', logoUrl);
           await prefs.setString(_prefLogoUrl, logoUrl);
         }
@@ -129,26 +141,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (_isLoading) return;
     setState(() {
       _isLoading = true;
-      _loadingStatus = 'Preparing live demo workspace…';
+      _loadingStatus = 'Preparing live Admin Demo workspace…';
     });
     try {
       User? user = FirebaseAuth.instance.currentUser;
       if (user == null) {
-        final cred = await FirebaseAuth.instance.signInAnonymously();
-        user = cred.user;
+        try {
+          final cred = await FirebaseAuth.instance.signInAnonymously();
+          user = cred.user;
+        } catch (_) {
+          // Anonymous auth may be disabled in Firebase Console; proceed as demo_visitor.
+        }
       }
       final uid = user?.uid ?? 'demo_visitor';
       await DemoLibrarySeeder.seedOrResetDemoLibrary(
         ownerUid: uid,
-        ownerEmail: 'demo@studyhub.app',
+        ownerEmail: 'ksonpethkar@gmail.com',
       );
       ref.read(currentLibraryIdProvider.notifier).set(DemoLibrarySeeder.demoLibraryId);
+      ref.read(userRoleProvider.notifier).setRole(AppUserRole.admin);
       if (mounted) context.go(Routes.adminHome);
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Demo launch failed: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleDemoStudentLaunch() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _loadingStatus = 'Preparing live Student Demo pass…';
+    });
+    try {
+      User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        try {
+          final cred = await FirebaseAuth.instance.signInAnonymously();
+          user = cred.user;
+        } catch (_) {
+          // Anonymous auth may be disabled in Firebase Console; proceed as demo_visitor.
+        }
+      }
+      final uid = user?.uid ?? 'demo_visitor';
+      await DemoLibrarySeeder.seedOrResetDemoLibrary(
+        ownerUid: uid,
+        ownerEmail: 'ksonpethkar@gmail.com',
+      );
+      try {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(DemoLibrarySeeder.demoLibraryId)
+            .collection('students')
+            .doc('demo_stu_1')
+            .set({'userId': uid}, SetOptions(merge: true));
+      } catch (_) {}
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          'cached_student_doc_id_${DemoLibrarySeeder.demoLibraryId}_$uid',
+          'demo_stu_1',
+        );
+      } catch (_) {}
+      ref.read(currentLibraryIdProvider.notifier).set(DemoLibrarySeeder.demoLibraryId);
+      ref.read(userRoleProvider.notifier).setRole(AppUserRole.student);
+      if (mounted) context.go(Routes.studentHome);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Student demo launch failed: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -197,6 +263,47 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           await _goAdmin(user: user, libId: defaultLibId);
           return;
         }
+      }
+
+      // ── Step 0a: Super-Admin Demo Email Whitelist & Validity Timer ──────
+      if (TenantConfig.isDemoMode && normalizedEmail.isNotEmpty) {
+        try {
+          final demoDoc = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(DemoLibrarySeeder.demoLibraryId)
+              .get()
+              .timeout(const Duration(seconds: 4));
+          final rawAccess = demoDoc.data()?['demoAccessEmails'];
+          if (rawAccess is Map && rawAccess.containsKey(normalizedEmail)) {
+            final entry = rawAccess[normalizedEmail];
+            final entryMap = entry is Map ? Map<String, dynamic>.from(entry) : <String, dynamic>{};
+            final expiresStr = entryMap['expiresAt']?.toString() ?? '';
+            final expiresAt = expiresStr.isNotEmpty ? DateTime.tryParse(expiresStr) : null;
+            if (expiresAt != null && expiresAt.isBefore(DateTime.now())) {
+              if (mounted) {
+                setState(() => _isLoading = false);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Your demo access has expired. Contact StudyHub to extend or activate.'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+              return;
+            }
+            await DemoLibrarySeeder.seedOrResetDemoLibrary(
+              ownerUid: user.uid,
+              ownerEmail: 'ksonpethkar@gmail.com',
+            );
+            final demoRole = (entryMap['role'] ?? 'admin').toString().toLowerCase();
+            if (demoRole == 'student') {
+              await _goStudent(user: user, libId: DemoLibrarySeeder.demoLibraryId);
+            } else {
+              await _goAdmin(user: user, libId: DemoLibrarySeeder.demoLibraryId);
+            }
+            return;
+          }
+        } catch (_) {}
       }
 
       // ── Step 0b: Enrolled Student Precedence & Auto-Healing ─────────────
@@ -816,8 +923,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 24.0),
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 18.0),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -947,25 +1056,130 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => context.push(Routes.exploreLibrary),
-                      icon: const Icon(Icons.storefront_outlined, size: 17),
-                      label: const Text('Library Info & Plans'),
-                    ),
-                    if (TenantConfig.isDemoMode && !_isLoading)
-                      FilledButton.icon(
-                        onPressed: _handleDemoAdminLaunch,
-                        icon: const Icon(Icons.rocket_launch_rounded, size: 17),
-                        label: const Text('Explore Full Demo (Admin)'),
+                const SizedBox(height: 12),
+                if (TenantConfig.isDemoMode && !_isLoading) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _handleDemoAdminLaunch,
+                          icon: const Icon(Icons.rocket_launch_rounded, size: 16),
+                          label: const Text('Admin Demo', overflow: TextOverflow.ellipsis),
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: _handleDemoStudentLaunch,
+                          icon: const Icon(Icons.badge_rounded, size: 16),
+                          label: const Text('Student Demo', overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(Routes.publicPlans),
+                          icon: const Icon(Icons.sell_outlined, size: 16),
+                          label: const Text('Plans & Contract', overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(Routes.publicFeatures),
+                          icon: const Icon(Icons.auto_awesome_outlined, size: 16),
+                          label: const Text('Features & ROI', overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => context.push(Routes.exploreLibrary),
+                    icon: const Icon(Icons.storefront_outlined, size: 16),
+                    label: Text(
+                      TenantConfig.isDemoMode ? 'View Demo Library Info' : 'Library Info & Plans',
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
                 ),
+                if (TenantConfig.isDemoMode)
+                  Builder(
+                    builder: (context) {
+                      final catalog = ref.watch(salesCatalogProvider).asData?.value ??
+                          SalesCatalogConfig.defaultConfig();
+                      if (!catalog.salesContact.showOwnerDock) {
+                        return const SizedBox.shrink();
+                      }
+                      final contact = catalog.salesContact;
+                      return Container(
+                        margin: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              '${contact.ownerName} • ${contact.ownerTitle}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${contact.email} • +91 ${contact.cleanPhone}',
+                              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFF16A34A),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: () => launchUrl(
+                                      Uri.parse(
+                                        'https://wa.me/${contact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${contact.ownerName}, I am testing the StudyHub Demo and want to discuss plans!")}',
+                                      ),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    icon: const Icon(Icons.chat_bubble_outline, size: 14),
+                                    label: const Text('WhatsApp Owner', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(color: Colors.white38),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    onPressed: () => launchUrl(
+                                      Uri.parse('tel:${contact.cleanPhone}'),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    icon: const Icon(Icons.phone_outlined, size: 14),
+                                    label: const Text('Call Helpline', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
 
                 const SizedBox(height: 24),
 
@@ -1086,6 +1300,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ).animate()
               .fadeIn(duration: 600.ms, curve: Curves.easeOut)
               .slideY(begin: 0.05, end: 0, duration: 600.ms, curve: Curves.easeOutCubic),
+            ),
           ),
         ),
       ),

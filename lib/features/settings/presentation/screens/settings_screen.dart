@@ -19,7 +19,6 @@ import 'package:study_library/features/settings/presentation/widgets/branch_setu
 import 'package:study_library/features/settings/presentation/widgets/manage_branches_sheet.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
 import 'package:study_library/core/utils/web_reload_helper.dart';
-import 'package:study_library/core/services/demo_library_seeder.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/force_update_service.dart';
@@ -27,7 +26,6 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/badge_service.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
-import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -666,84 +664,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: 'Switch, archive, or delete secondary branches',
                   onTap: () => ManageBranchesSheet.show(context),
                 ),
-                if (TenantConfig.isDemoMode) ...[
-                  const Divider(height: 1),
-                  _buildSettingsTile(
-                    icon: Icons.science_outlined,
-                    iconColor: const Color(0xFF7C3AED),
-                    title: 'Setup / Reset DEMO01 Library',
-                  subtitle: 'Seed 40 desks, 3 plans & 10 sample students for sales demos',
-                  onTap: () async {
-                    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-                    final email = FirebaseAuth.instance.currentUser?.email ?? 'thecozycornersc@gmail.com';
-                    if (uid.isEmpty) return;
-                    await DemoLibrarySeeder.seedOrResetDemoLibrary(
-                      ownerUid: uid,
-                      ownerEmail: email,
-                    );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('DEMO01 library seeded ✓ Use Join Code DEMO01 on Login screen'),
-                          backgroundColor: Color(0xFF059669),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                const Divider(height: 1),
-                _buildSettingsTile(
-                  icon: Icons.delete_sweep_rounded,
-                  iconColor: Colors.red,
-                  title: 'Remove Demo Library (DEMO01)',
-                  subtitle: 'Delete StudyHub Demo Study Centre & remove from Branch switcher',
-                  onTap: () async {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                        title: const Text('Remove Demo Library?'),
-                        content: const Text(
-                          'This will permanently delete "StudyHub Demo Study Centre" (DEMO01) and its sample desks and students, and switch back to your main library.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Cancel'),
-                          ),
-                          FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                            onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Remove Demo'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirm != true || !context.mounted) return;
-                    try {
-                      await DemoLibrarySeeder.removeDemoLibrary();
-                      if (ref.read(currentLibraryIdProvider) == DemoLibrarySeeder.demoLibraryId) {
-                        ref.read(currentLibraryIdProvider.notifier).set(CurrentLibraryNotifier.defaultLibraryId);
-                      }
-                      ref.invalidate(ownedBranchesProvider);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Demo library (DEMO01) removed ✓'),
-                            backgroundColor: Color(0xFF059669),
-                          ),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Failed to remove demo library: $e')),
-                        );
-                      }
-                    }
-                  },
-                ),
-                ],
                 const CozySettingsDivider(),
               ],
               if (canManageSettings) ...[

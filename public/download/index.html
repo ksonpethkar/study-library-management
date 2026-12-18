@@ -875,11 +875,41 @@
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
 
+      const isDemoHost = window.location.hostname.indexOf('studyhub-demo') !== -1;
+      if (isDemoHost) {
+        document.title = 'StudyHub Demo Study Centre — Download App';
+        var demoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2399F6E4'/%3E%3Ccircle cx='32' cy='19' r='5.5' fill='%230F766E'/%3E%3Cpath d='M16 28c6 0 12 2.5 16 6 4-3.5 10-6 16-6v18c-6 0-12 2.5-16 6-4-3.5-10-6-16-6V28z' fill='%230F766E'/%3E%3C/svg%3E";
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(el) { el.href = demoSvg; });
+        var dlLogo = document.querySelector('#appLogo img');
+        if (dlLogo) { dlLogo.src = demoSvg; dlLogo.alt = 'StudyHub Demo'; }
+        var dlName = document.getElementById('appName');
+        if (dlName) dlName.textContent = 'StudyHub Demo Study Centre';
+        var dlAddr = document.getElementById('orgAddress');
+        if (dlAddr) dlAddr.textContent = 'MG Road, Demo Campus, Pune - 411001';
+        var dlSeat = document.getElementById('seatMapBtn');
+        if (dlSeat) dlSeat.href = '/seats/?lib=demo_library';
+        var dlFoot = document.getElementById('pageFooter');
+        if (dlFoot) dlFoot.innerHTML = 'StudyHub Demo Study Centre &bull; Interactive Sandbox';
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
       const queryLibId = urlParams.get('lib');
 
       async function initPortal() {
-        let libraryId = queryLibId;
+        let libraryId = isDemoHost ? 'demo_library' : queryLibId;
+        if (!libraryId) {
+          try {
+            const host = (window.location.hostname || '').toLowerCase();
+            if (host && host !== 'study-lib-mgmt-2026.web.app' && host !== 'localhost' && host !== '127.0.0.1') {
+              const domDoc = await db.collection('saas_domains').doc(host).get();
+              if (domDoc.exists && domDoc.data().libraryId) {
+                libraryId = domDoc.data().libraryId;
+              }
+            }
+          } catch (e) {
+            console.warn('Could not read saas_domains:', e);
+          }
+        }
         if (!libraryId) {
           try {
             const cfgDoc = await db.collection('app_config').doc('default').get();
@@ -891,7 +921,7 @@
           }
         }
         if (!libraryId) {
-          libraryId = 'aPSMq8xSAjuZQh2fTtuY';
+          libraryId = isDemoHost ? 'demo_library' : 'aPSMq8xSAjuZQh2fTtuY';
         }
 
         var seatBtn = document.getElementById('seatMapBtn');
@@ -918,13 +948,16 @@
             document.getElementById('appSubtitle').textContent = 'Smart Study Centre & Silent Reading Hall';
           }
 
-          // 3. Organization Logo
+          // 3. Organization Logo & Favicon
           var resolvedLogo = (lib.logoUrl || lib.logoDataUrl || lib.brandLogoUrl || lib.logo || '').trim();
           if (resolvedLogo.length > 0) {
             var logoDiv = document.getElementById('appLogo');
             if (logoDiv) {
               logoDiv.innerHTML = '<img src="' + resolvedLogo + '" alt="' + (lib.name || 'Library') + ' Logo" onerror="this.onerror=null;this.src=\'/app/favicon.png\';">';
             }
+            document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
+              el.href = resolvedLogo;
+            });
           }
 
           // 4. Accent Color

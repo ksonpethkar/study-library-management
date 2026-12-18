@@ -80,8 +80,14 @@ service cloud.firestore {
       );
     }
 
+    // Interactive demo sandbox check (strictly isolated to 'demo_library')
+    function isDemoSandbox(libraryId) {
+      return libraryId == 'demo_library';
+    }
+
     // ── Libraries ────────────────────────────────────────────────────────────
     match /libraries/{libraryId} {
+      allow read, write: if isDemoSandbox(libraryId);
       // Public read for student web portal / seat map (library name, logo, hours)
       allow read: if true;
       allow create: if isAuth() &&
@@ -143,16 +149,19 @@ service cloud.firestore {
 
       // ── Seats (direct subcollection) ──────────────────────────────────────
       match /seats/{seatId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if true;
         allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
       }
 
       // ── Sections & Seats (seat map) ─────────────────────────────────────
       match /sections/{sectionId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if true;
         allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
 
         match /seats/{seatId} {
+          allow read, write: if isDemoSandbox(libraryId);
           allow read: if true;
           allow create, delete: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSeats');
           allow update: if isLibraryNotSuspended(libraryId) && (ownerOrStaffCan(libraryId, 'canManageSeats') ||
@@ -198,12 +207,14 @@ service cloud.firestore {
 
       // ── Plans ────────────────────────────────────────────────────────────
       match /plans/{planId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if true;
         allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageStudents');
       }
 
       // ── Students — PRIVATE ───────────────────────────────────────────────
       match /students/{studentId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canManageStudents') ||
                        (isAuth() && (
@@ -263,6 +274,7 @@ service cloud.firestore {
 
       // ── Payments ─────────────────────────────────────────────────────────
       match /payments/{paymentId} {
+        allow read, write: if isDemoSandbox(libraryId);
         // Students can read their OWN payment records via studentUserId or linked student document
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canRecordPayments') ||
@@ -306,6 +318,7 @@ service cloud.firestore {
 
       // ── Receipts ─────────────────────────────────────────────────────────
       match /receipts/{receiptId} {
+        allow read, write: if isDemoSandbox(libraryId);
         // Students can only read THEIR OWN receipts; staff/owner see all
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canRecordPayments') ||
@@ -356,6 +369,7 @@ service cloud.firestore {
       // ── Expenses ──────────────────────────────────────────────────────────
       // SEC-8 FIX: canViewRevenue is VIEW only — write requires owner
       match /expenses/{expenseId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) || staffCan(libraryId, 'canViewRevenue');
         allow write: if isLibraryNotSuspended(libraryId) && isOwner(libraryId);
       }
@@ -363,6 +377,7 @@ service cloud.firestore {
       // ── Announcements ────────────────────────────────────────────────────
       // Enrolled students and staff of this library can read announcements
       match /announcements/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isLibraryMemberOrDefault(libraryId);
         allow update: if isLibraryNotSuspended(libraryId) && (ownerOrStaffCan(libraryId, 'canManageStudents') ||
                          (isLibraryMemberOrDefault(libraryId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])));
@@ -372,6 +387,7 @@ service cloud.firestore {
       // ── Holidays ─────────────────────────────────────────────────────────
       // Tenant-scoped read — no cross-library schedule access
       match /holidays/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isLibraryMemberOrDefault(libraryId);
         allow write: if isLibraryNotSuspended(libraryId) && ownerOrStaffCan(libraryId, 'canManageSettings');
       }
@@ -379,6 +395,7 @@ service cloud.firestore {
       // ── Feedback ─────────────────────────────────────────────────────────
       // SEC-4 FIX: Students can only read their OWN feedback (cross-library PII leak)
       match /feedback/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canManageStudents') ||
                        (isAuth() && (
@@ -394,6 +411,7 @@ service cloud.firestore {
       // ── Requests ─────────────────────────────────────────────────────────
       // SEC-5 FIX: Students can only read their OWN requests (cross-library PII leak)
       match /requests/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) ||
                        staffCan(libraryId, 'canManageStudents') ||
                        staffCan(libraryId, 'canManageRequests') ||
@@ -424,6 +442,7 @@ service cloud.firestore {
 
       // ── Student & In-App Notifications ─────────────────────────────────────
       match /notifications/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         function isNotificationOwner() {
           let targetId = resource.data.get('targetUserId', '');
           return isAuth() && (
@@ -531,9 +550,14 @@ service cloud.firestore {
       // ── Audit log — immutable ─────────────────────────────────────────────
       // SEC-6 FIX: Only owner/staff can write audit entries (prevent log pollution)
       match /audit_log/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) || staffCan(libraryId, 'canViewRevenue') || staffCan(libraryId, 'canManageStudents');
         allow create: if ownerOrStaffCan(libraryId, 'canManageStudents');
         allow update, delete: if false; // NEVER modifiable
+      }
+
+      match /audit_logs/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
       }
 
       // ── Recycle bin — owner or active staff member ────────────────────────
@@ -543,6 +567,7 @@ service cloud.firestore {
 
       // ── Waiting list ──────────────────────────────────────────────────────
       match /waiting_list/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isAuth() && (
           ownerOrStaffCan(libraryId, 'canManageStudents') ||
           resource.data.get('userId', '') == uid() ||
@@ -557,6 +582,7 @@ service cloud.firestore {
 
       // ── Staff management ──────────────────────────────────────────────────
       match /staff/{staffId} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isOwner(libraryId) || isActiveStaff(libraryId) ||
                        (isAuth() && (staffId == uid() || (resource != null && resource.data.get('email', '').lower() == request.auth.token.email.lower())));
         allow create: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
@@ -598,6 +624,7 @@ service cloud.firestore {
       }
 
       match /settings/{id} {
+        allow read, write: if isDemoSandbox(libraryId);
         allow read: if isLibraryMemberOrDefault(libraryId) && id != 'messaging' && id != 'webhooks';
         allow write: if isOwner(libraryId) || staffCan(libraryId, 'canManageSettings');
       }
@@ -794,6 +821,23 @@ service cloud.firestore {
     match /saas_domains/{host} {
       allow read: if true;
       allow write: if isMasterAdmin();
+    }
+
+    // Public platform configuration (sales_catalog, contract_templates, etc.)
+    match /platform_config/{docId} {
+      allow read: if true;
+      allow write: if isMasterAdmin();
+    }
+
+    // Public demo/sales lead submissions; readable and manageable by Super Admin only
+    match /sales_leads/{leadId} {
+      allow create: if request.resource.data.libraryName is string &&
+                       request.resource.data.libraryName.size() > 0 &&
+                       request.resource.data.libraryName.size() <= 200 &&
+                       request.resource.data.phone is string &&
+                       request.resource.data.phone.size() >= 10 &&
+                       request.resource.data.phone.size() <= 30;
+      allow read, update, delete: if isMasterAdmin();
     }
   }
 }

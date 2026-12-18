@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:intl/intl.dart';
 import '../providers/registration_provider.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -228,18 +229,20 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
     }
 
     var currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) {
-      final signedIn = await _promptSignInDialog();
-      if (!signedIn) return;
-      currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) return;
-    }
-
     var libraryId = ref.read(currentLibraryIdProvider) ?? '';
     if (libraryId.isEmpty) {
       libraryId = CurrentLibraryNotifier.defaultLibraryId;
       ref.read(currentLibraryIdProvider.notifier).set(libraryId);
     }
+    final isDemoVisitor = TenantConfig.isDemoMode || libraryId == 'demo_library';
+    if (currentUser == null && !isDemoVisitor) {
+      final signedIn = await _promptSignInDialog();
+      if (!signedIn) return;
+      currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) return;
+    }
+    final effectiveUid = currentUser?.uid ?? 'demo_visitor_${DateTime.now().millisecondsSinceEpoch}';
+    final holdCandidateUid = currentUser?.uid ?? 'demo_visitor';
 
     final preCheckPlanId = ref.read(selectedPlanProvider);
     final preCheckPlans = ref.read(plansStreamProvider).value ?? [];
@@ -289,7 +292,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
             .collection('libraries')
             .doc(libraryId)
             .collection('students')
-            .where('userId', isEqualTo: currentUser.uid)
+            .where('userId', isEqualTo: effectiveUid)
             .limit(1)
             .get();
       } catch (e) {
@@ -306,7 +309,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
             .collection('libraries')
             .doc(libraryId)
             .collection('requests')
-            .where('studentId', isEqualTo: currentUser.uid)
+            .where('studentId', isEqualTo: effectiveUid)
             .where('status', isEqualTo: 'pending')
             .limit(1)
             .get();
@@ -373,7 +376,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
 
           if (pendingPhone.docs.isNotEmpty) {
             final doc = pendingPhone.docs.first.data();
-            if (doc['studentId'] != currentUser.uid) {
+            if (doc['studentId'] != effectiveUid) {
               throw Exception('An admission application with mobile number $standard10 is already under review. Please visit library reception.');
             }
           }
@@ -393,7 +396,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
       // Normalize email once so every top-level & nested lookup matches case-insensitively
       final rawEmail = (regData['email'] != null && regData['email'].toString().trim().isNotEmpty)
           ? regData['email'].toString()
-          : (currentUser.email ?? '');
+          : (currentUser?.email ?? '');
       final normalizedEmail = rawEmail.trim().toLowerCase();
 
       // Create request doc in Firestore
@@ -441,7 +444,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         'cycleEndDate': smartCalc?.endDate.toIso8601String(),
         'isProrated': smartCalc?.isProrated ?? false,
         'paymentMode': 'desk_collection',
-        'userId': currentUser.uid,
+        'userId': effectiveUid,
         'requestedSeatId': seatDetails.isAutoAssign ? null : seatDetails.seatId,
         'requestedSeatLabel': seatDetails.isAutoAssign ? 'Auto-Assign' : seatDetails.seatLabel,
         'requestedSectionId': seatDetails.sectionId,
@@ -454,11 +457,11 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         'id': requestRef.id,
         'type': 'registration',
         'status': 'pending',
-        'studentName': regData['name'] ?? currentUser.displayName ?? 'New Student',
+        'studentName': regData['name'] ?? currentUser?.displayName ?? 'New Student',
         'studentPhone': regData['phone'] ?? '',
-        'studentId': currentUser.uid,
-        'userId': currentUser.uid,
-        'studentUserId': currentUser.uid,
+        'studentId': effectiveUid,
+        'userId': effectiveUid,
+        'studentUserId': effectiveUid,
         'email': normalizedEmail,
         'studentEmail': normalizedEmail,
         'studentData': studentData,
@@ -531,7 +534,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
           libraryId: libraryId,
           sectionId: seatDetails.sectionId!,
           seatId: seatDetails.seatId!,
-          candidateId: currentUser.uid,
+          candidateId: holdCandidateUid,
           candidateName: regData['name'] ?? 'Applicant',
           duration: const Duration(hours: 24),
         );
@@ -554,7 +557,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
               libraryId: libraryId,
               sectionId: seatDetails.sectionId!,
               seatId: seatDetails.seatId!,
-              expectedCandidateId: currentUser.uid,
+              expectedCandidateId: holdCandidateUid,
             );
           } catch (_) {}
         }
@@ -603,7 +606,7 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
           body: 'Dear $sName, your admission application has been received! Our desk manager will review and confirm your seat within 24 hours.',
           type: 'admission',
           targetRole: 'student',
-          targetUserId: currentUser.uid,
+          targetUserId: effectiveUid,
           actionRoute: Routes.studentHome,
           metadata: {
             'requestId': requestRef.id,

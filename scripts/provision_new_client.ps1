@@ -81,6 +81,12 @@ try {
 
     Copy-Item -Path "build\web\*" -Destination "$stagePublic\app\" -Recurse -Force
 
+    # Remove Client #1 static favicon/icons in staged app/ so Cozy Corner logo never flashes
+    foreach ($iconRel in @("app\favicon.png", "app\favicon.ico", "app\icons\Icon-192.png", "app\icons\Icon-512.png", "app\icons\Icon-maskable-192.png", "app\icons\Icon-maskable-512.png")) {
+        $p = Join-Path $stagePublic $iconRel
+        if (Test-Path $p) { Remove-Item $p -Force }
+    }
+
     # 3. Scrub ALL Client #1 (Cozy Corner) info, logos, and Firebase IDs from staged HTML & update.json
     Write-Host "`n[3/4] Scrubbing Client #1 branding and wiring $ProjectId into staged portals..." -ForegroundColor Yellow
     $htmlFiles = Get-ChildItem -Path $stagePublic -Filter "*.html" -Recurse
@@ -110,10 +116,18 @@ try {
         $c = $c -replace 'thecozycornersc@gmail\.com', ''
         $c = $c -replace 'Where focus meets comfort', 'Smart Study Centre'
 
-        # Remove Cozy Corner favicon/logo image tags so plain icon shows until org saves its own logoUrl
-        $c = $c -replace '<img src="/app/favicon\.png"[^>]*>', '📚'
+        # Replace Cozy Corner loader img & favicon with clean neutral StudyHub emblem (handle '>' inside onerror attribute)
+        $c = $c -replace '<img\s+id="loader-logo-img"[\s\S]*?</span>'';">', '<span style="color:#FFF8F0;font-weight:800;font-size:28px;line-height:1;">📚</span>'
+        $c = $c -replace '<img[^>]*src="/app/favicon\.png"[^>]*>', '<span style="color:#FFF8F0;font-weight:800;font-size:28px;line-height:1;">📚</span>'
         $c = $c -replace '<link rel="icon" type="image/png" id="appFavicon" href="/app/favicon\.png"\s*/?>', '<link rel="icon" type="image/png" id="appFavicon" />'
         $c = $c -replace 'if \(data\.organization\)', 'if (false && data.organization)'
+
+        # In seats/index.html: never synthesize fake 60-seat fallback layout for clean new clients
+        if ($f.FullName -match 'seats\\index\.html$') {
+            $c = $c -replace 'const DEFAULT_TOTAL_SEATS = 60;', 'const DEFAULT_TOTAL_SEATS = 0;'
+            $c = $c -replace 'function generateDefaultSeats\(\) \{[\s\S]*?return seats;\s*\}', 'function generateDefaultSeats() { return []; }'
+            $c = $c -replace 'grid\.style\.gridTemplateColumns = `repeat\(\$\{safeCols\}, 52px\)`;', 'if (seats.length === 0) { grid.style.gridTemplateColumns = "1fr"; grid.innerHTML = "<div style=\"padding:32px;text-align:center;color:#94A3B8;font-size:14px;\">No desks configured yet. Add a section &amp; desks in Admin &rarr; Seats to display your live seat map.</div>"; ["statTotal","statAvailable","statOccupied","statReserved","statMaint"].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerText="0"; }); return; } grid.style.gridTemplateColumns = `repeat(${safeCols}, 52px)`;'
+        }
 
         Set-Content -Path $f.FullName -Value $c -Encoding UTF8
     }

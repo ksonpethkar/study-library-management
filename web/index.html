@@ -62,8 +62,9 @@
       }
     } catch (_) {}
 
-    window.updateWebBranding = function(url, title) {
+    window.updateWebBranding = function(url, title, accentHex) {
       try {
+        var themeHex = (accentHex && accentHex.trim().length > 0) ? accentHex.trim() : "#0F766E";
         if (title && title.trim().length > 0) {
           document.title = title;
           const metaTitle = document.querySelector("meta[name='apple-mobile-web-app-title']");
@@ -77,8 +78,8 @@
                 "start_url": "/app/",
                 "scope": "/app/",
                 "display": "standalone",
-                "background_color": "#FFF8F0",
-                "theme_color": "#5D4037",
+                "background_color": "#FAF7F2",
+                "theme_color": themeHex,
                 "description": title + " — Smart Study Library Management Platform",
                 "orientation": "portrait-primary",
                 "icons": [
@@ -92,16 +93,16 @@
           } catch (_) {}
         }
         if (url && url.trim().length > 0) {
-          let link = document.getElementById("appFavicon") || document.querySelector("link[rel~='icon']");
-          if (!link) {
-            link = document.createElement("link");
+          document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
+            el.href = url;
+          });
+          if (!document.getElementById("appFavicon")) {
+            const link = document.createElement("link");
             link.id = "appFavicon";
             link.rel = "icon";
+            link.href = url;
             document.head.appendChild(link);
           }
-          link.href = url;
-          const appleIcon = document.querySelector("link[rel='apple-touch-icon']");
-          if (appleIcon) appleIcon.href = url;
         }
       } catch (e) {
         console.warn("Could not update branding:", e);
@@ -176,19 +177,37 @@
     <div id="loader-title" style="font-weight:800;font-size:18px;letter-spacing:-0.02em;margin-bottom:6px;color:#3E2723;">The Cozy Corner Study Centre</div>
     <script>
       (function() {
-        var h = (window.location.hostname || '').toLowerCase();
-        if (h && h !== 'study-lib-mgmt-2026.web.app' && h !== 'localhost' && h !== '127.0.0.1') {
-          document.title = 'Study Library';
-          var lt = document.getElementById('loader-title');
-          if (lt) lt.textContent = 'Study Library';
-          var img = document.getElementById('loader-logo-img');
-          if (img && img.parentElement) {
-            img.style.display = 'none';
-            img.parentElement.innerHTML = '<span style="color:#FFF8F0;font-weight:800;font-size:26px;">📚</span>';
+        try {
+          var cachedLogo = localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url");
+          var cachedName = localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name");
+          if (cachedName && cachedName.trim().length > 0) {
+            document.title = cachedName;
+            var lt0 = document.getElementById('loader-title');
+            if (lt0) lt0.textContent = cachedName;
           }
-          var fav = document.getElementById('appFavicon');
-          if (fav) fav.removeAttribute('href');
-        }
+          if (cachedLogo && cachedLogo.trim().length > 0) {
+            var img0 = document.getElementById('loader-logo-img');
+            if (img0) img0.src = cachedLogo;
+            document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
+              el.href = cachedLogo;
+            });
+          } else {
+            var h = (window.location.hostname || '').toLowerCase();
+            if (h && h !== 'study-lib-mgmt-2026.web.app' && h !== 'localhost' && h !== '127.0.0.1') {
+              document.title = (cachedName && cachedName.trim().length > 0) ? cachedName : 'Study Library';
+              var lt = document.getElementById('loader-title');
+              if (lt) lt.textContent = document.title;
+              var img = document.getElementById('loader-logo-img');
+              if (img && img.parentElement) {
+                img.style.display = 'none';
+                img.parentElement.innerHTML = '<span style="color:#FFF8F0;font-weight:800;font-size:26px;">📚</span>';
+              }
+              document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
+                el.removeAttribute('href');
+              });
+            }
+          }
+        } catch (_) {}
       })();
     </script>
     <div id="flutter-loader-status" style="font-size:12.5px;color:#6D4C41;margin-bottom:22px;font-weight:500;">Preparing your smart study workspace...</div>
@@ -448,7 +467,7 @@
   </script>
 
   <!--
-    You can customize the "flutter_bootstrap.js?v=20261218_0752" script.
+    You can customize the "flutter_bootstrap.js?v=20261218_2056" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
 
@@ -456,7 +475,7 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <!-- Service worker updates are handled cleanly by in-app version banners without mid-boot reloads. -->
-  <script src="/app/flutter_bootstrap.js?v=20261218_0752" async></script>
+  <script src="/app/flutter_bootstrap.js?v=20261218_2056" async></script>
 </body>
 </html>
 

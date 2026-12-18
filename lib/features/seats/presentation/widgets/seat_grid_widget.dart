@@ -303,6 +303,8 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasSelection = selectedSeats.isNotEmpty;
+    final pendingMove = ref.watch(pendingSeatMoveProvider);
+    final isHeatmapMode = ref.watch(seatMapHeatmapModeProvider);
 
     final seats = seatsAsync.value ?? [];
     final sectionSeats = seats.where((s) => !s.id.startsWith('missing_')).toList();
@@ -797,10 +799,8 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                         ),
 
                         // Interactive Desk Grid
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          child: GridView.builder(
-                            key: ValueKey<int>(_columns),
+                        GridView.builder(
+                            key: PageStorageKey<String>('seat_grid_${widget.sectionId}_$_columns'),
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -831,7 +831,6 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                                 isDimmed = seat.genderRestriction != GenderRestriction.female;
                               }
 
-                              final pendingMove = ref.watch(pendingSeatMoveProvider);
                               if (pendingMove != null &&
                                   seat.id != pendingMove.sourceSeat.id &&
                                   (seat.effectiveStatus == SeatStatus.maintenance ||
@@ -846,7 +845,7 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                                   isSelected: isSelected || pendingMove?.sourceSeat.id == seat.id,
                                   isDimmed: isDimmed,
                                   showGenderBadge: hasMixedRestrictions && seat.genderRestriction != GenderRestriction.any,
-                                  isHeatmapMode: ref.watch(seatMapHeatmapModeProvider),
+                                  isHeatmapMode: isHeatmapMode,
                                   columns: _columns,
                                   student: student,
                                   studentName: student?.name ?? seat.studentName,
@@ -882,7 +881,6 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                               );
                             },
                           ),
-                        ),
 
                         // Bottom Spatial Orientation Banner (Silent Zone & Restrooms)
                         Container(

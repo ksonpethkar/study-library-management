@@ -447,8 +447,11 @@
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
 
+      if (window.location.hostname.indexOf('studyhub-demo') !== -1) {
+        window.location.replace('/app/');
+      }
       async function initPortal() {
-        let libraryId = null;
+        let libraryId = window.location.hostname.indexOf('studyhub-demo') !== -1 ? 'demo_library' : null;
         try {
           const cfgDoc = await db.collection('app_config').doc('default').get();
           if (cfgDoc.exists && cfgDoc.data().defaultLibraryId) {

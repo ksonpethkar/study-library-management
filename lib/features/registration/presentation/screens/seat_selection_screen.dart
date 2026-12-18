@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -258,9 +259,11 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     final prevSectionId = prevDetails.sectionId;
     final libId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     final curUser = FirebaseAuth.instance.currentUser;
+    final candidateUid = curUser?.uid ??
+        ((TenantConfig.isDemoMode || libId == 'demo_library') ? 'demo_visitor' : '');
     final applicantName = (ref.read(registrationNotifierProvider)['name']?.toString().trim().isNotEmpty == true)
         ? ref.read(registrationNotifierProvider)['name'].toString().trim()
-        : (curUser?.displayName ?? 'Applicant');
+        : (curUser?.displayName ?? 'Demo Applicant');
 
     // Optimistically update selection immediately (<16ms) so user never taps repeatedly
     ref.read(selectedSeatDetailsProvider.notifier).selectSeat(
@@ -270,7 +273,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       sectionName: section.name,
     );
 
-    if (libId.isNotEmpty && curUser != null) {
+    if (libId.isNotEmpty && candidateUid.isNotEmpty) {
       setState(() {
         _isLockingSeat = true;
         _lockingSeatId = seat.id;
@@ -286,7 +289,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           libraryId: libId,
           sectionId: prevSectionId,
           seatId: prevSeatId,
-          expectedCandidateId: curUser.uid,
+          expectedCandidateId: candidateUid,
         ).ignore();
       }
 
@@ -296,7 +299,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           libraryId: libId,
           sectionId: section.id,
           seatId: seat.id,
-          candidateId: curUser.uid,
+          candidateId: candidateUid,
           candidateName: applicantName,
           duration: Duration(minutes: configuredHoldMin),
         );
@@ -1430,7 +1433,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
               return targetNum.isNotEmpty && sNum == targetNum;
             }).firstOrNull;
             if (matched == null) return;
-            final curUid = FirebaseAuth.instance.currentUser?.uid;
+            final curUid = FirebaseAuth.instance.currentUser?.uid ??
+                (TenantConfig.isDemoMode ? 'demo_visitor' : null);
             final isHeldByMe = curUid != null && curUid.isNotEmpty && matched.reservedCandidateId == curUid;
             final mOccupied = matched.isOccupied;
             final mReserved = matched.effectiveStatus == SeatStatus.reserved && !isHeldByMe;
@@ -1471,7 +1475,8 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
           ),
           itemBuilder: (context, index) {
             final seat = sortedSeats[index];
-            final curUid = FirebaseAuth.instance.currentUser?.uid;
+            final curUid = FirebaseAuth.instance.currentUser?.uid ??
+                (TenantConfig.isDemoMode ? 'demo_visitor' : null);
             final isOccupied = seat.isOccupied;
             final isHeldByMe = curUid != null &&
                 curUid.isNotEmpty &&

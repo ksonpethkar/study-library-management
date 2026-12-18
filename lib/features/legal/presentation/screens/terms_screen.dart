@@ -59,7 +59,7 @@ $libraryName मध्ये प्रवेश घेऊन, शुल्क �
 • आवश्यक फोन कॉल्स घेण्यासाठी कृपया नियुक्त कॅफेटेरिया किंवा बाहेरील लॉबी परिसराचा वापर करावा.
 
 ३. जागा (Seat) वाटप व सदस्यत्व नूतनीकरण
-• आपण निवडलेल्या शिफ्टनुसार किंवा २४/७ योजनेनुसार जागा वाटप केले जाते.
+• आपण निवडलेल्या २४/७ किंवा समर्पित डेस्क योजनेनुसार जागा वाटप केले जाते.
 • आरक्षित केलेली जागा फक्त संबंधित नोंदणीकृत सदस्यासाठीच मर्यादित आहे. आपली जागा दुसऱ्याला देणे, शेअर करणे किंवा मित्राला बसू देणे सक्त निषिद्ध आहे.
 • मुदत संपण्यापूर्वी सदस्यत्वाचे नूतनीकरण करणे आवश्यक आहे. मुदत व सवलत कालावधी (Grace Period) संपल्यानंतर सदर जागा आपोआप रिक्त करून प्रतीक्षा यादीतील विद्यार्थ्याला दिली जाईल.
 
@@ -355,7 +355,11 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
             ? currentLibId
             : CurrentLibraryNotifier.defaultLibraryId);
     final lib = ref.watch(currentLibraryProvider).value;
-    final libraryName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
+    final rawLibName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
+    final libraryName = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
+            (rawLibName.toLowerCase().contains('cozy') || rawLibName.trim().isEmpty)
+        ? 'StudyHub Demo Study Centre'
+        : rawLibName;
 
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -369,11 +373,16 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
         final data = snapshot.data?.data();
         final isMarathi = _selectedLanguage == LegalLanguage.mr;
         final isHindi = _selectedLanguage == LegalLanguage.hi;
-        final rawTerms = isMarathi
+        final fetchedTerms = isMarathi
             ? (data?['termsOfService_mr'] as String?)?.trim()
             : (isHindi
                 ? (data?['termsOfService_hi'] as String?)?.trim()
                 : (data?['termsOfService'] as String?)?.trim());
+        final rawTerms = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
+                fetchedTerms != null &&
+                (fetchedTerms.toLowerCase().contains('cozy') || fetchedTerms.toLowerCase().contains('parli'))
+            ? null
+            : fetchedTerms;
         final displayTerms = (rawTerms != null && rawTerms.isNotEmpty)
             ? rawTerms
             : (isMarathi

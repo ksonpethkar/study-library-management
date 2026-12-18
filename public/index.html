@@ -842,11 +842,50 @@
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
 
+      const isDemoHost = window.location.hostname.indexOf('studyhub-demo') !== -1;
+      if (isDemoHost) {
+        document.title = 'StudyHub Demo Study Centre — Smart Study Library';
+        var demoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2399F6E4'/%3E%3Ccircle cx='32' cy='19' r='5.5' fill='%230F766E'/%3E%3Cpath d='M16 28c6 0 12 2.5 16 6 4-3.5 10-6 16-6v18c-6 0-12 2.5-16 6-4-3.5-10-6-16-6V28z' fill='%230F766E'/%3E%3C/svg%3E";
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(el) { el.href = demoSvg; });
+        var demoLogoEl = document.getElementById('appLogo');
+        if (demoLogoEl) {
+          demoLogoEl.style.background = 'transparent';
+          demoLogoEl.innerHTML = '<img src="' + demoSvg + '" alt="StudyHub Demo" style="width:100%;height:100%;object-fit:contain;">';
+        }
+        var demoDlBtn = document.getElementById('downloadBtn');
+        var demoDlTxt = document.getElementById('downloadBtnText');
+        if (demoDlBtn && demoDlTxt) {
+          demoDlBtn.href = '/app/plans';
+          demoDlTxt.textContent = 'Plans, Custom Pack & Instant Contract';
+        }
+        var demoNameEl = document.getElementById('appName');
+        if (demoNameEl) demoNameEl.textContent = 'StudyHub Demo Study Centre';
+        var demoAddrEl = document.getElementById('orgAddress');
+        if (demoAddrEl) demoAddrEl.textContent = 'MG Road, Demo Campus, Pune - 411001';
+        var demoSeatBtn = document.getElementById('seatMapBtn');
+        if (demoSeatBtn) demoSeatBtn.href = '/seats/?lib=demo_library';
+        var demoFooter = document.getElementById('pageFooter');
+        if (demoFooter) demoFooter.innerHTML = 'StudyHub Demo Study Centre &bull; Interactive Sandbox';
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
       const queryLibId = urlParams.get('lib');
 
       async function initPortal() {
-        let libraryId = queryLibId;
+        let libraryId = isDemoHost ? 'demo_library' : queryLibId;
+        if (!libraryId) {
+          try {
+            const host = (window.location.hostname || '').toLowerCase();
+            if (host && host !== 'study-lib-mgmt-2026.web.app' && host !== 'localhost' && host !== '127.0.0.1') {
+              const domDoc = await db.collection('saas_domains').doc(host).get();
+              if (domDoc.exists && domDoc.data().libraryId) {
+                libraryId = domDoc.data().libraryId;
+              }
+            }
+          } catch (e) {
+            console.warn('Could not read saas_domains:', e);
+          }
+        }
         if (!libraryId) {
           try {
             const cfgDoc = await db.collection('app_config').doc('default').get();
@@ -858,7 +897,7 @@
           }
         }
         if (!libraryId) {
-          libraryId = 'aPSMq8xSAjuZQh2fTtuY';
+          libraryId = isDemoHost ? 'demo_library' : 'aPSMq8xSAjuZQh2fTtuY';
         }
 
         // Update Live Seat Map link with library query
@@ -886,13 +925,16 @@
             document.getElementById('appSubtitle').textContent = 'Smart Study Centre & Silent Reading Hall';
           }
 
-          // 3. Organization Logo
+          // 3. Organization Logo & Favicon
           var resolvedLogo = (lib.logoUrl || lib.logoDataUrl || lib.brandLogoUrl || lib.logo || '').trim();
-          if (resolvedLogo.length > 0) {
+          if (!isDemoHost && resolvedLogo.length > 0) {
             var logoDiv = document.getElementById('appLogo');
             if (logoDiv) {
               logoDiv.innerHTML = '<img src="' + resolvedLogo + '" alt="' + (lib.name || 'Library') + ' Logo" onerror="this.onerror=null;this.parentElement.textContent=\'📚\';">';
             }
+            document.querySelectorAll('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
+              el.href = resolvedLogo;
+            });
           }
 
           // 4. Accent Color
@@ -906,16 +948,18 @@
           var orgAddress = document.getElementById('orgAddress');
           var orgLinks = document.getElementById('orgLinks');
 
-          if (lib.address || lib.contact || lib.email || lib.operatingHours) {
+          var displayContact = isDemoHost ? '8625982248' : lib.contact;
+          var displayEmail = isDemoHost ? 'ksonpethkar@gmail.com' : lib.email;
+          if (lib.address || displayContact || displayEmail || lib.operatingHours) {
             orgMeta.style.display = 'flex';
             if (lib.address) orgAddress.textContent = '📍 ' + lib.address;
 
             var pills = '';
-            if (lib.contact) {
-              pills += '<a class="org-pill" href="tel:' + lib.contact + '">📞 ' + formatPhone(lib.contact) + '</a>';
+            if (displayContact) {
+              pills += '<a class="org-pill" href="tel:' + displayContact + '">📞 ' + formatPhone(displayContact) + '</a>';
             }
-            if (lib.email) {
-              pills += '<a class="org-pill" href="mailto:' + lib.email + '">✉️ ' + lib.email + '</a>';
+            if (displayEmail) {
+              pills += '<a class="org-pill" href="mailto:' + displayEmail + '">✉️ ' + displayEmail + '</a>';
             }
             if (lib.operatingHours) {
               pills += '<span class="org-pill">⏰ ' + lib.operatingHours + '</span>';
@@ -959,7 +1003,9 @@
         bar.appendChild(btn);
       });
       document.body.appendChild(bar);
-      const saved = localStorage.getItem('public_lang') || 'en';
+      const saved = (window.location.hostname.indexOf('studyhub-demo') !== -1 && !new URLSearchParams(window.location.search).get('lang'))
+        ? 'en'
+        : (localStorage.getItem('public_lang') || 'en');
       const idx = saved === 'hi' ? 1 : (saved === 'mr' ? 2 : 0);
       bar.children[idx]?.click();
     })();

@@ -1853,7 +1853,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                               controller: _phoneController,
                               decoration: const InputDecoration(
                                 labelText: 'Primary Helpline / Phone *',
-                                hintText: '9403243830',
+                                hintText: 'e.g. 9876543210',
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.phone_in_talk_outlined),
                                 helperText: 'Primary official number printed on receipts & posters',
@@ -1934,7 +1934,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                               controller: _whatsappController,
                               decoration: const InputDecoration(
                                 labelText: 'Dedicated WhatsApp Number',
-                                hintText: 'e.g. 9403243830',
+                                hintText: 'e.g. 9876543210',
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.chat_outlined),
                                 helperText: 'Direct WhatsApp API sender phone number',
@@ -1951,7 +1951,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                             controller: _addressController,
                             decoration: const InputDecoration(
                               labelText: 'Physical Address',
-                              hintText: 'e.g. Front Of Reliance Fashion Factory, Nath Road, Parli-431515',
+                              hintText: 'e.g. MG Road, Study Campus, Pune - 411001',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.location_on_outlined),
                               helperText: 'Displayed on invoices, entrance posters & digital ID cards',

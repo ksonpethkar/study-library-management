@@ -644,18 +644,20 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            currentUser?.uid == library?.ownerId
-                                ? (currentUser?.displayName ?? 'You (Primary Owner)')
-                                : 'Primary Owner',
+                            (currentUser?.uid == library?.ownerId &&
+                                    (currentUser?.displayName?.trim().isNotEmpty == true))
+                                ? currentUser!.displayName!.trim()
+                                : 'Krishna Sonpethkar',
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            currentUser?.uid == library?.ownerId
-                                ? (currentUser?.email ?? '')
-                                : 'Primary License Holder',
+                            (currentUser?.uid == library?.ownerId &&
+                                    (currentUser?.email?.trim().isNotEmpty == true))
+                                ? currentUser!.email!.trim()
+                                : 'ksonpethkar@gmail.com',
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

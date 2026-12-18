@@ -15866,5 +15866,76 @@ Gender: Female
       expect(gridSrc.contains('Icons.zoom_out_rounded'), isFalse);
       expect(gridSrc.contains('Icons.zoom_in_rounded'), isFalse);
     });
+
+    test('Test 240: INTERACTIVE DEMO SANDBOX, STUDENT DEMO, OWNER DEFAULTS & SUPER-ADMIN WHITELIST', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final rulesSrc = readProjFile('firestore.rules');
+      expect(rulesSrc.contains('function isDemoSandbox(libraryId)'), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains('_handleDemoStudentLaunch'), isTrue);
+      expect(loginSrc.contains('Explore Student Demo'), isTrue);
+      expect(loginSrc.contains('demoAccessEmails'), isTrue);
+
+      final staffSrc = readProjFile('lib/features/staff/presentation/screens/staff_list_screen.dart');
+      expect(staffSrc.contains('Krishna Sonpethkar'), isTrue);
+      expect(staffSrc.contains('ksonpethkar@gmail.com'), isTrue);
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains('bool resetIfExists = false'), isTrue);
+    });
+
+    test('Test 241: SEAT GRID NO REF.WATCH IN ITEMBUILDER, CLEAN DEMO LOADER & SEAT PARITY', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final gridSrc = readProjFile('lib/features/seats/presentation/widgets/seat_grid_widget.dart');
+      expect(gridSrc.contains('final isHeatmapMode = ref.watch(seatMapHeatmapModeProvider);'), isTrue);
+      expect(gridSrc.contains('isHeatmapMode: isHeatmapMode'), isTrue);
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains('final isOccupied = i < 9;'), isTrue);
+      expect(seederSrc.contains('final hasDesk = i < 9;'), isTrue);
+    });
+
+    test('Test 252: Dynamic SaaS tenant branding, favicon & custom domain resolution across web/portals/auth/splash/microsite', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final webIdx = readProjFile('web/index.html');
+      expect(webIdx.contains("updateWebBranding = function(url, title, accentHex)"), isTrue);
+      expect(webIdx.contains("link[rel='shortcut icon']"), isTrue);
+
+      final dlIdx = readProjFile('public/download/index.html');
+      expect(dlIdx.contains("db.collection('saas_domains').doc(host)"), isTrue);
+
+      final pubIdx = readProjFile('public/index.html');
+      expect(pubIdx.contains("db.collection('saas_domains').doc(host)"), isTrue);
+
+      final authProv = readProjFile('lib/features/auth/presentation/providers/auth_provider.dart');
+      expect(authProv.contains('lib.logoUrl.length <= 49152'), isTrue);
+
+      final microSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
+      expect(microSrc.contains('RuntimeTenantResolver.effectiveAppName'), isTrue);
+      expect(microSrc.contains('Image.network'), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains("data['logoDataUrl']"), isTrue);
+      expect(loginSrc.contains('setWebTabBranding('), isTrue);
+
+      final splashSrc = readProjFile('lib/features/splash/presentation/screens/splash_screen.dart');
+      expect(splashSrc.contains("prefs.getString('cached_branding_lib_id')"), isTrue);
+    });
   });
 }

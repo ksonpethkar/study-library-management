@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 import 'package:study_library/features/auth/services/auth_role_service.dart';
@@ -157,14 +158,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _loadCachedBranding() {
     try {
       final prefs = ref.read(sharedPreferencesProvider);
+      final cachedLibId = prefs.getString('cached_branding_lib_id');
+      final activeLibId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
+      if (cachedLibId != null && cachedLibId.isNotEmpty && cachedLibId != activeLibId) {
+        _libraryName = RuntimeTenantResolver.effectiveAppName;
+        return;
+      }
       final cachedName = prefs.getString('cached_library_name');
       final cachedLogo = prefs.getString('cached_library_logo_url');
       final cachedColor = prefs.getInt('cached_library_accent_color');
       final cachedTagline = prefs.getString('cached_library_tagline');
 
-      if (cachedName != null && cachedName.isNotEmpty) {
-        _libraryName = cachedName;
-      }
+      _libraryName = (cachedName != null && cachedName.isNotEmpty)
+          ? cachedName
+          : RuntimeTenantResolver.effectiveAppName;
       if (cachedLogo != null && cachedLogo.isNotEmpty) {
         _logoUrl = cachedLogo;
       }

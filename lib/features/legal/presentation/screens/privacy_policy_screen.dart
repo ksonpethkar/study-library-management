@@ -21,7 +21,7 @@ class PrivacyPolicyScreen extends ConsumerStatefulWidget {
 आपण $libraryName मध्ये नोंदणी करता आणि अभ्यास केंद्राचा वापर करता, तेव्हा आम्ही पुढील माहिती संकलित करतो:
 • ओळख व संपर्क माहिती: पूर्ण नाव, मोबाईल क्रमांक, ईमेल, पत्ता आणि पालकांचा/आपत्कालीन संपर्क क्रमांक.
 • शैक्षणिक व ओळख पुरावा: स्पर्धा परीक्षांचे नाव, शासकीय ओळखपत्र (Mandatory ID proof), आणि डिजिटल ओळखपत्रासाठी छायाचित्र.
-• उपस्थिती व लॉग नोंदी: दैनंदिन चेक-इन आणि चेक-आउट वेळ, निवडलेली शिफ्ट आणि जागा वाटप तपशील.
+• सदस्यत्व व जागा नोंदी: समर्पित डेस्क वाटप आणि सदस्यत्व वैधता तपशील.
 • शुल्क व पावती नोंदी: सदस्यत्व पावती क्रमांक, देय रक्कम इतिहास, आणि व्यवहार संदर्भ (आम्ही बँकेचे पासवर्ड किंवा कार्ड पिन संचयित करत नाही).
 
 २. माहितीचा वापर व कायदेशीर आधार
@@ -315,9 +315,11 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
             ? currentLibId
             : CurrentLibraryNotifier.defaultLibraryId);
     final lib = ref.watch(currentLibraryProvider).value;
-    final libraryName = lib?.name.isNotEmpty == true
-        ? lib!.name
-        : TenantConfig.appName;
+    final rawLibName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
+    final libraryName = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
+            (rawLibName.toLowerCase().contains('cozy') || rawLibName.trim().isEmpty)
+        ? 'StudyHub Demo Study Centre'
+        : rawLibName;
     final isMarathi = _selectedLanguage == LegalLanguage.mr;
     final isHindi = _selectedLanguage == LegalLanguage.hi;
 
@@ -330,11 +332,16 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
           .snapshots(),
       builder: (context, snapshot) {
         final data = snapshot.data?.data();
-        final rawPolicy = isMarathi
+        final fetchedPolicy = isMarathi
             ? (data?['privacyPolicy_mr'] as String?)?.trim()
             : (isHindi
                 ? (data?['privacyPolicy_hi'] as String?)?.trim()
                 : (data?['privacyPolicy'] as String?)?.trim());
+        final rawPolicy = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
+                fetchedPolicy != null &&
+                (fetchedPolicy.toLowerCase().contains('cozy') || fetchedPolicy.toLowerCase().contains('parli'))
+            ? null
+            : fetchedPolicy;
         final displayPolicy = (rawPolicy != null && rawPolicy.isNotEmpty)
             ? rawPolicy
             : (isMarathi

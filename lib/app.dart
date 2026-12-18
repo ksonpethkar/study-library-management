@@ -283,11 +283,13 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
     }
 
     final cachedName = prefs.getString('cached_library_name');
-    final effectiveAppTitle = libraryBranding.$2.isNotEmpty
-        ? libraryBranding.$2
-        : (cachedName != null && cachedName.trim().isNotEmpty
-            ? cachedName.trim()
-            : RuntimeTenantResolver.effectiveAppName);
+    final effectiveAppTitle = const bool.fromEnvironment('IS_DEMO_MODE', defaultValue: false)
+        ? 'StudyHub Demo Study Centre'
+        : (libraryBranding.$2.isNotEmpty
+            ? libraryBranding.$2
+            : (cachedName != null && cachedName.trim().isNotEmpty
+                ? cachedName.trim()
+                : RuntimeTenantResolver.effectiveAppName));
 
     return MaterialApp.router(
       title: effectiveAppTitle,

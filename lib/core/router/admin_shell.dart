@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'app_router.dart';
@@ -204,20 +205,22 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
           break;
       }
     });
-    InactivityLockService.initialize(
-      onLock: () async {
-        if (!mounted) return;
-        try {
-          final uri = GoRouterState.of(context).uri.toString();
-          if (uri.isNotEmpty && !uri.contains(Routes.biometricLock) && !uri.contains(Routes.login)) {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('last_active_route', uri);
-          }
-        } catch (_) {}
-        if (mounted) context.push(Routes.biometricLock);
-      },
-      checkLockEnabled: () => BiometricService.isLockEnabled(isAdmin: true),
-    );
+    if (!TenantConfig.isDemoMode) {
+      InactivityLockService.initialize(
+        onLock: () async {
+          if (!mounted) return;
+          try {
+            final uri = GoRouterState.of(context).uri.toString();
+            if (uri.isNotEmpty && !uri.contains(Routes.biometricLock) && !uri.contains(Routes.login)) {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('last_active_route', uri);
+            }
+          } catch (_) {}
+          if (mounted) context.push(Routes.biometricLock);
+        },
+        checkLockEnabled: () => BiometricService.isLockEnabled(isAdmin: true),
+      );
+    }
 
     // Automated rolling daily cloud backup snapshot check
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -414,9 +417,10 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
               final licenseState = ref.watch(saasLicenseProvider);
               final branches = ref.watch(ownedBranchesProvider).value ?? const <LibraryModel>[];
 
-              // Honor remote forceLogoutAt triggered by Super-Admin (persists across restarts via lastSignInTime)
+              // Honor remote forceLogoutAt triggered by Super-Admin (skip in public Demo sandbox)
               final sessionRefTime = FirebaseAuth.instance.currentUser?.metadata.lastSignInTime ?? _shellStartTime;
-              if (!_handlingForceLogout &&
+              if (!TenantConfig.isDemoMode &&
+                  !_handlingForceLogout &&
                   activeLib?.forceLogoutAt != null &&
                   sessionRefTime != null &&
                   activeLib!.forceLogoutAt!.isAfter(sessionRefTime)) {

@@ -1139,12 +1139,27 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
 
-    // Default Cozy Corner configuration
-    const DEFAULT_LIBRARY_ID = 'aPSMq8xSAjuZQh2fTtuY';
-    const DEFAULT_SECTION_ID = '1790647291016';
-    const DEFAULT_SECTION_NAME = 'Cozy Hall';
-    const DEFAULT_COLS = 10;
-    const DEFAULT_TOTAL_SEATS = 60;
+    const isDemoHost = window.location.hostname.indexOf('studyhub-demo') !== -1;
+    if (isDemoHost) {
+      document.title = 'Live Seat Map — StudyHub Demo Study Centre';
+      var demoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2399F6E4'/%3E%3Ccircle cx='32' cy='19' r='5.5' fill='%230F766E'/%3E%3Cpath d='M16 28c6 0 12 2.5 16 6 4-3.5 10-6 16-6v18c-6 0-12 2.5-16 6-4-3.5-10-6-16-6V28z' fill='%230F766E'/%3E%3C/svg%3E";
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(el) { el.href = demoSvg; });
+      var dLogo = document.querySelector('#libLogo img');
+      if (dLogo) { dLogo.src = demoSvg; dLogo.alt = 'StudyHub Demo'; }
+      var dLib = document.getElementById('libName');
+      if (dLib) dLib.textContent = 'StudyHub Demo Study Centre';
+      var dAddr = document.getElementById('libAddress');
+      if (dAddr) dAddr.textContent = 'MG Road, Demo Campus, Pune - 411001';
+      var dFoot = document.getElementById('footerLibName');
+      if (dFoot) dFoot.textContent = 'StudyHub Demo Study Centre';
+    }
+
+    // Default configuration (isolated for demo host vs Client #1)
+    const DEFAULT_LIBRARY_ID = isDemoHost ? 'demo_library' : 'aPSMq8xSAjuZQh2fTtuY';
+    const DEFAULT_SECTION_ID = isDemoHost ? 'demo_hall_a' : '1790647291016';
+    const DEFAULT_SECTION_NAME = isDemoHost ? 'Main Reading Hall A' : 'Cozy Hall';
+    const DEFAULT_COLS = isDemoHost ? 6 : 10;
+    const DEFAULT_TOTAL_SEATS = isDemoHost ? 30 : 60;
     let libraryPhone = '8625982248';
     let libraryMeta = null;
 
@@ -1318,12 +1333,16 @@
       if (match) rawLib = match[1];
     }
     let libraryId = rawLib ? rawLib.replace(/^[\s\-_—–'"`]+|[\s\-_—–'"`]+$/g, '').trim() : '';
-    // Resilient typo auto-healing for Cozy Corner library ID (e.g. 1 or l mistaken for capital T: aPSMq8xSAjuZQh2f1tuY)
-    if (libraryId && libraryId.toLowerCase().startsWith('apsmq8x') && libraryId.toLowerCase().endsWith('tuy')) {
-      libraryId = DEFAULT_LIBRARY_ID;
-    }
-    if (!libraryId || libraryId.length < 15 || libraryId.length > 25) {
-      libraryId = DEFAULT_LIBRARY_ID;
+    if (isDemoHost) {
+      libraryId = 'demo_library';
+    } else {
+      // Resilient typo auto-healing for Cozy Corner library ID (e.g. 1 or l mistaken for capital T: aPSMq8xSAjuZQh2f1tuY)
+      if (libraryId && libraryId.toLowerCase().startsWith('apsmq8x') && libraryId.toLowerCase().endsWith('tuy')) {
+        libraryId = DEFAULT_LIBRARY_ID;
+      }
+      if (!libraryId || (libraryId !== 'demo_library' && (libraryId.length < 15 || libraryId.length > 25))) {
+        libraryId = DEFAULT_LIBRARY_ID;
+      }
     }
     if (rawLib && rawLib !== libraryId && window.history && window.history.replaceState) {
       try {
