@@ -8,6 +8,7 @@ import 'package:study_library/features/onboarding/data/repositories/library_repo
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/services/remote_config_service.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/services/notification_service.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -40,7 +41,13 @@ class CurrentLibraryNotifier extends Notifier<String?> {
 
   /// Dynamically resolves the default library ID from Remote Config or public Firestore config.
   /// No unchangeable hardcoded ID is baked in (S1 Fix).
-  static String get defaultLibraryId => RemoteConfigService.defaultLibraryId;
+  static String get defaultLibraryId {
+    final runtimeId = RuntimeTenantResolver.current?.libraryId ?? '';
+    if (runtimeId.isNotEmpty) return runtimeId;
+    final customHost = RuntimeTenantResolver.detectCustomWebHost();
+    if (customHost != null) return 'unconfigured_$customHost';
+    return RemoteConfigService.defaultLibraryId;
+  }
 
   @override
   String? build() {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/config/tenant_config.dart';
@@ -66,6 +67,56 @@ class RuntimeTenantResolver {
 
   static const String _prefTenantKey = 'resolved_tenant_config_v1';
   static const String _prefJoinCodeKey = 'resolved_tenant_join_code';
+
+  /// Active tenant config resolved at startup for a custom Web subdomain.
+  static ResolvedTenantConfig? current;
+
+  static bool get isCustomWebHost => detectCustomWebHost() != null;
+
+  /// Returns the resolved subdomain appName (on custom Web hosts) or neutral 'Study Library'
+  /// if the custom subdomain has not saved its name yet (never leaks Client #1's name).
+  static String get effectiveAppName {
+    final name = current?.appName.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    if (isCustomWebHost) return 'Study Library';
+    return TenantConfig.appName;
+  }
+
+  /// Returns the resolved subdomain base URL (`https://<host>`) or TenantConfig.webBaseUrl.
+  static String get effectiveWebBaseUrl {
+    final host = current?.host.trim() ?? '';
+    if (host.isNotEmpty) return 'https://$host';
+    return TenantConfig.webBaseUrl;
+  }
+
+  /// Resolves `saas_domains/{host}` at Web startup when hosted on a custom
+  /// subdomain (skips network call on localhost or primary Cozy Corner host).
+  static Future<ResolvedTenantConfig?> resolveForWebStartup() async {
+    final host = detectCustomWebHost();
+    if (host == null) return null;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('saas_domains')
+          .doc(host)
+          .get()
+          .timeout(const Duration(seconds: 2));
+      if (doc.exists && doc.data() != null) {
+        final cfg = ResolvedTenantConfig.fromJson({
+          ...doc.data()!,
+          'host': host,
+        });
+        current = cfg;
+        await cacheResolvedTenant(cfg);
+        return cfg;
+      }
+    } catch (_) {}
+    final cached = await loadCachedTenant();
+    if (cached != null && cached.host == host) {
+      current = cached;
+      return cached;
+    }
+    return null;
+  }
 
   static String? detectCustomWebHost() {
     if (!kIsWeb) return null;

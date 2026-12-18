@@ -412,7 +412,7 @@ class _SuperAdminConsoleScreenState extends State<SuperAdminConsoleScreen>
                 FilledButton.tonalIcon(
                   onPressed: () => PackageMakerSheet.show(context, lib),
                   icon: const Icon(Icons.tune_rounded, size: 16),
-                  label: const Text('D2H Pack Maker'),
+                  label: const Text('Custom Plan Builder'),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _quickExtend(lib, 30),
@@ -502,7 +502,7 @@ class _SuperAdminConsoleScreenState extends State<SuperAdminConsoleScreen>
             if (docs.isEmpty) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('No custom presets saved yet. Save one inside D2H Pack Maker.'),
+                child: Text('No custom presets saved yet. Save one inside Custom Plan Builder.'),
               );
             }
             return Column(

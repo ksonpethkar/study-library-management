@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/poster_config_service.dart';
@@ -22,7 +22,7 @@ class EntrancePosterCard extends ConsumerWidget {
     this.config = const PosterLayoutConfig(),
   });
 
-  String get seatMapUrl => '${TenantConfig.webBaseUrl}/seats?lib=$libraryId';
+  String get seatMapUrl => '${RuntimeTenantResolver.effectiveWebBaseUrl}/seats?lib=$libraryId';
 
   String _formatHelpline(String raw) {
     final digits = raw.replaceAll(RegExp(r'\D'), '');
@@ -796,7 +796,7 @@ class EntrancePosterCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${TenantConfig.webHost}/seats',
+                      '${RuntimeTenantResolver.effectiveWebBaseUrl.replaceFirst(RegExp(r'^https?://'), '')}/seats',
                       style: const TextStyle(
                         color: Color(0xFF4F46E5),
                         fontSize: 9.2,

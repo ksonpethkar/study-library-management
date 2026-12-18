@@ -77,11 +77,6 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                         icon: const Icon(Icons.how_to_reg_rounded),
                         label: const Text('Apply for Seat Now'),
                       ),
-                      OutlinedButton.icon(
-                        onPressed: () => context.push(Routes.liveDemo),
-                        icon: const Icon(Icons.play_circle_outline_rounded),
-                        label: const Text('Try Interactive Demo'),
-                      ),
                       if (mapsUrl.isNotEmpty)
                         OutlinedButton.icon(
                           onPressed: () => launchUrl(Uri.parse(mapsUrl), mode: LaunchMode.externalApplication),

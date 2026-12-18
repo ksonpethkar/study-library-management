@@ -23,6 +23,8 @@ import 'package:study_library/features/staff/presentation/providers/staff_provid
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/widgets/cozy_pressable.dart';
+import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/services/demo_library_seeder.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -63,10 +65,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  /// Restore last-known branding from SharedPreferences (instant, no network).
+  /// Restore last-known branding from SharedPreferences only if it belongs
+  /// to the currently active libraryId (prevents Client 1 logo leaking to Client 2).
   Future<void> _restoreCachedBranding() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final activeLibId = CurrentLibraryNotifier.defaultLibraryId;
+      final cachedForLib = prefs.getString('cached_branding_lib_id');
+      if (cachedForLib != null && cachedForLib != activeLibId) return;
       final cachedLogo = prefs.getString('cached_library_logo_url') ?? prefs.getString(_prefLogoUrl);
       final cachedName = prefs.getString('cached_library_name') ?? prefs.getString(_prefLibName);
       final cachedTagline = prefs.getString('cached_library_tagline') ?? prefs.getString(_prefTagline);
@@ -104,8 +110,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _libraryTagline = tagline;
         });
 
-        // Cache to SharedPreferences so next time it shows instantly
+        // Cache to SharedPreferences scoped to this libraryId
         final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('cached_branding_lib_id', CurrentLibraryNotifier.defaultLibraryId);
         await prefs.setString('cached_library_name', name);
         await prefs.setString(_prefLibName, name);
         if (logoUrl != null && logoUrl.isNotEmpty) {
@@ -116,6 +123,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         await prefs.setString(_prefTagline, tagline);
       }
     } catch (_) { /* intentionally silent */ }
+  }
+
+  Future<void> _handleDemoAdminLaunch() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _loadingStatus = 'Preparing live demo workspace…';
+    });
+    try {
+      User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        final cred = await FirebaseAuth.instance.signInAnonymously();
+        user = cred.user;
+      }
+      final uid = user?.uid ?? 'demo_visitor';
+      await DemoLibrarySeeder.seedOrResetDemoLibrary(
+        ownerUid: uid,
+        ownerEmail: 'demo@studyhub.app',
+      );
+      ref.read(currentLibraryIdProvider.notifier).set(DemoLibrarySeeder.demoLibraryId);
+      if (mounted) context.go(Routes.adminHome);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Demo launch failed: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   Future<void> _handleSignIn({User? redirectedUser}) async {
@@ -922,6 +958,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       icon: const Icon(Icons.storefront_outlined, size: 17),
                       label: const Text('Library Info & Plans'),
                     ),
+                    if (TenantConfig.isDemoMode && !_isLoading)
+                      FilledButton.icon(
+                        onPressed: _handleDemoAdminLaunch,
+                        icon: const Icon(Icons.rocket_launch_rounded, size: 17),
+                        label: const Text('Explore Full Demo (Admin)'),
+                      ),
                   ],
                 ),
 

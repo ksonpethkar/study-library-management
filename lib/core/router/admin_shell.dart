@@ -194,7 +194,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
           context.push(Routes.adminStudentAdd);
           break;
         case 'record_payment':
-          context.push(Routes.adminStudents);
+          context.go(Routes.adminStudents);
           break;
         case 'scan_qr':
           context.push(Routes.adminQrScanner);

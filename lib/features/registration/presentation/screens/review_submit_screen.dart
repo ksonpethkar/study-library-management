@@ -13,6 +13,7 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/services/form_config_service.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -1969,7 +1970,7 @@ class _SubmissionSuccessViewState extends State<_SubmissionSuccessView>
                           WhatsAppService().sendRegistrationReceived(
                             phone: widget.studentPhone!,
                             studentName: widget.studentName ?? 'Student',
-                            libraryName: widget.libraryName ?? 'The Cozy Corner',
+                            libraryName: widget.libraryName ?? RuntimeTenantResolver.effectiveAppName,
                             planName: widget.planName,
                             seatLabel: widget.seatLabel,
                             libraryHelpline: widget.libraryHelpline,

@@ -28,6 +28,18 @@ class TenantConfig {
     defaultValue: '₹',
   );
 
+  /// When true (used for standalone new-client builds), never falls back to Client #1 branding.
+  static const bool cleanWhiteLabel = bool.fromEnvironment(
+    'CLEAN_WHITE_LABEL',
+    defaultValue: false,
+  );
+
+  /// When true (used only on the separate Demo Showcase project), enables 1-click Demo entry.
+  static const bool isDemoMode = bool.fromEnvironment(
+    'IS_DEMO_MODE',
+    defaultValue: false,
+  );
+
   static const String _masterAdminEmailsRaw = String.fromEnvironment(
     'MASTER_ADMIN_EMAILS',
     defaultValue: 'ksonpethkar@gmail.com,thecozycornersc@gmail.com',

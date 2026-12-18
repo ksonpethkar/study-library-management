@@ -10,7 +10,7 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 
-enum LegalLanguage { en, mr }
+enum LegalLanguage { en, hi, mr }
 
 class TermsScreen extends ConsumerStatefulWidget {
   final String? libraryId;
@@ -82,6 +82,34 @@ $libraryName मध्ये प्रवेश घेऊन, शुल्क �
 • सुविधांचा दर्जा सुधारण्यासाठी नियमांमध्ये वेळोवेळी बदल केले जाऊ शकतात.
 ''';
 
+  static String defaultTermsHindi(String libraryName) => '''
+१. नियमों और शर्तों की स्वीकृति
+$libraryName में प्रवेश लेकर, शुल्क जमा करके या अध्ययन केंद्र की सुविधाओं का उपयोग करके, आप प्रबंधन द्वारा जारी सभी नियमों और अनुशासन निर्देशों का कड़ाई से पालन करने की सहमति देते हैं।
+
+२. अध्ययन कक्ष अनुशासन एवं शांत क्षेत्र (Silent Zone)
+• अध्ययन कक्ष, केबिन और रीडिंग ज़ोन में हर समय पूर्ण शांति बनाए रखना अनिवार्य है।
+• मोबाइल फ़ोन साइलेंट या वाइब्रेशन मोड पर रखें। अध्ययन कक्ष के अंदर फ़ोन पर बात करना, गेम खेलना या समूह चर्चा करना सख्त वर्जित है।
+• आवश्यक फ़ोन कॉल के लिए कृपया निर्धारित लॉबी या बाहरी क्षेत्र का उपयोग करें।
+
+३. सीट आवंटन एवं सदस्यता नवीनीकरण
+• सीटें आपकी चुनी गई सदस्यता योजना के अनुसार समर्पित डेस्क के रूप में आवंटित की जाती हैं।
+• आरक्षित सीट केवल पंजीकृत सदस्य के लिए है। अपनी सीट किसी अन्य को देना या साझा करना सख्त मना है।
+• सदस्यता समाप्त होने से पहले नवीनीकरण कराना आवश्यक है। ग्रेस पीरियड समाप्त होने के बाद सीट प्रतीक्षा सूची के छात्र को दे दी जाएगी।
+
+४. व्यक्तिगत सामान एवं लॉकर सुरक्षा
+• लैपटॉप, टैबलेट, किताबें और नकदी की सुरक्षा की पूरी जिम्मेदारी सदस्य की होगी।
+• किसी भी गुम या चोरी हुए सामान के लिए $libraryName प्रबंधन जिम्मेदार नहीं होगा।
+
+५. शुल्क एवं रद्दीकरण नीति (Non-Refundable Policy)
+• एक बार जमा किया गया प्रवेश या मासिक सदस्यता शुल्क किसी भी स्थिति में वापस (Refund) या हस्तांतरित नहीं किया जाएगा।
+
+६. संपत्ति की देखभाल एवं सीसीटीवी (CCTV) निगरानी
+• सुरक्षा के लिए परिसर में २४×७ सीसीटीवी निगरानी रहती है। किसी भी उपकरण या फर्नीचर को नुकसान पहुँचाने पर पूरा हर्जाना वसूला जाएगा।
+
+७. प्रबंधन के अधिकार
+• अनुशासनहीनता या नियमों के बार-बार उल्लंघन पर प्रबंधन बिना शुल्क वापसी के सदस्यता समाप्त कर सकता है।
+''';
+
   @override
   ConsumerState<TermsScreen> createState() => _TermsScreenState();
 }
@@ -95,6 +123,8 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     final controller = TextEditingController(text: initialText);
     final theme = Theme.of(context);
     final isMr = activeLanguage == LegalLanguage.mr;
+    final isHi = activeLanguage == LegalLanguage.hi;
+    final langLabel = isMr ? 'मराठी' : (isHi ? 'हिन्दी' : 'English');
 
     showModalBottomSheet(
       context: context,
@@ -145,7 +175,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          isMr ? 'Edit Terms of Service (मराठी)' : 'Edit Terms of Service (English)',
+                          'Edit Terms of Service ($langLabel)',
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -193,11 +223,13 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                                 setDialogState(() {
                                   controller.text = isMr
                                       ? TermsScreen.defaultTermsMarathi(libraryName)
-                                      : TermsScreen.defaultTerms(libraryName);
+                                      : (isHi
+                                          ? TermsScreen.defaultTermsHindi(libraryName)
+                                          : TermsScreen.defaultTerms(libraryName));
                                 });
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(isMr ? 'Standard Marathi template loaded' : 'Standard study library template loaded'),
+                                    content: Text('Standard $langLabel template loaded'),
                                     duration: const Duration(seconds: 1),
                                   ),
                                 );
@@ -222,7 +254,9 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                                 border: InputBorder.none,
                                 hintText: isMr
                                     ? 'ग्रंथालय नियम, शांतता सूचना आणि अटी प्रविष्ट करा...'
-                                    : 'Enter library terms, rules, and student conduct guidelines...',
+                                    : (isHi
+                                        ? 'पुस्तकालय नियम, शांति निर्देश और शर्तें दर्ज करें...'
+                                        : 'Enter library terms, rules, and student conduct guidelines...'),
                               ),
                             ),
                           ),
@@ -258,7 +292,9 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                                 setState(() => _isSaving = true);
 
                                 try {
-                                  final fieldKey = isMr ? 'termsOfService_mr' : 'termsOfService';
+                                  final fieldKey = isMr
+                                      ? 'termsOfService_mr'
+                                      : (isHi ? 'termsOfService_hi' : 'termsOfService');
                                   final batch = FirebaseFirestore.instance.batch();
                                   final libRef = FirebaseFirestore.instance.collection('libraries').doc(libraryId);
                                   final legalRef = libRef.collection('settings').doc('legal');
@@ -282,7 +318,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                                     Navigator.pop(dialogCtx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text(isMr ? 'Terms (मराठी) published successfully!' : 'Terms of Service published successfully!'),
+                                        content: Text('Terms ($langLabel) published successfully!'),
                                         behavior: SnackBarBehavior.floating,
                                       ),
                                     );
@@ -332,12 +368,19 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
       builder: (context, snapshot) {
         final data = snapshot.data?.data();
         final isMarathi = _selectedLanguage == LegalLanguage.mr;
+        final isHindi = _selectedLanguage == LegalLanguage.hi;
         final rawTerms = isMarathi
             ? (data?['termsOfService_mr'] as String?)?.trim()
-            : (data?['termsOfService'] as String?)?.trim();
+            : (isHindi
+                ? (data?['termsOfService_hi'] as String?)?.trim()
+                : (data?['termsOfService'] as String?)?.trim());
         final displayTerms = (rawTerms != null && rawTerms.isNotEmpty)
             ? rawTerms
-            : (isMarathi ? TermsScreen.defaultTermsMarathi(libraryName) : TermsScreen.defaultTerms(libraryName));
+            : (isMarathi
+                ? TermsScreen.defaultTermsMarathi(libraryName)
+                : (isHindi
+                    ? TermsScreen.defaultTermsHindi(libraryName)
+                    : TermsScreen.defaultTerms(libraryName)));
         final updatedAt = data?['termsUpdatedAt'] as Timestamp?;
 
         return Scaffold(
@@ -347,15 +390,22 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
               tooltip: 'Back',
               onPressed: () => context.canPop() ? context.pop() : (Navigator.canPop(context) ? Navigator.pop(context) : context.go(Routes.login)),
             ),
-            title: Text(isMarathi ? 'नियम व अटी (Terms)' : 'Terms of Service'),
+            title: Text(isMarathi
+                ? 'नियम व अटी (Terms)'
+                : (isHindi ? 'नियम एवं शर्तें (Terms)' : 'Terms of Service')),
             actions: [
               IconButton(
                 icon: const Icon(Icons.copy_rounded, size: 20),
-                tooltip: isMarathi ? 'नियम कॉपी करा' : 'Copy Terms',
+                tooltip: isMarathi ? 'नियम कॉपी करा' : (isHindi ? 'नियम कॉपी करें' : 'Copy Terms'),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: displayTerms));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(isMarathi ? 'नियम क्लिपबोर्डवर कॉपी झाले' : 'Terms copied to clipboard'), behavior: SnackBarBehavior.floating),
+                    SnackBar(
+                      content: Text(isMarathi
+                          ? 'नियम क्लिपबोर्डवर कॉपी झाले'
+                          : (isHindi ? 'नियम क्लिपबोर्ड पर कॉपी किए गए' : 'Terms copied to clipboard')),
+                      behavior: SnackBarBehavior.floating,
+                    ),
                   );
                 },
               ),
@@ -381,8 +431,13 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                         icon: Icon(Icons.language_rounded, size: 16),
                       ),
                       ButtonSegment(
+                        value: LegalLanguage.hi,
+                        label: Text('हिन्दी'),
+                        icon: Icon(Icons.translate_rounded, size: 16),
+                      ),
+                      ButtonSegment(
                         value: LegalLanguage.mr,
-                        label: Text('मराठी (Marathi)'),
+                        label: Text('मराठी'),
                         icon: Icon(Icons.translate_rounded, size: 16),
                       ),
                     ],

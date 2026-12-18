@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:study_library/core/providers/library_provider.dart';
@@ -30,7 +30,7 @@ class _ShareQrDialogState extends ConsumerState<ShareQrDialog> {
   final GlobalKey _posterCardKey = GlobalKey();
   bool _isPrinting = false;
 
-  String get seatMapUrl => '${TenantConfig.webBaseUrl}/seats?lib=${widget.libraryId}';
+  String get seatMapUrl => '${RuntimeTenantResolver.effectiveWebBaseUrl}/seats?lib=${widget.libraryId}';
 
   Future<void> _printPoster(LibraryModel? library) async {
     if (_isPrinting) return;

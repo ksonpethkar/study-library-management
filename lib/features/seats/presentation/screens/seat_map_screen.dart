@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/services/seat_allocation_pdf_service.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/widgets/staggered_list_item.dart';
-import 'package:study_library/core/widgets/edge_docked_action_button.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 
@@ -378,18 +377,6 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
       ],
     ),
               ),
-              if (isAdminView && !isSelecting)
-                Positioned(
-                  right: 0,
-                  bottom: 16,
-                  child: EdgeDockedActionButton(
-                    collapseTrigger: _collapseEdgeShortcut,
-                    label: addSectionLabel,
-                    collapsedTooltip: 'Tap to expand $addSectionLabel shortcut',
-                    icon: Icons.add_business_rounded,
-                    onPressed: () => _navigateToAddSection(context, libraryId),
-                  ),
-                ),
             ],
           );
         },

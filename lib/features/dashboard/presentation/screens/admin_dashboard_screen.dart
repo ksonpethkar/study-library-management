@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/whatsapp_service.dart';
@@ -1609,7 +1610,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                     : 'ready to assign'),
                             color: const Color(0xFF10B981),
                             icon: Icons.chair_rounded,
-                            onTap: () => context.push(Routes.adminSeats),
+                            onTap: () => context.go(Routes.adminSeats),
                           ),
                         ),
                       ],
@@ -1714,7 +1715,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
           ],
           const SizedBox(height: 10),
           InkWell(
-            onTap: () => context.push(Routes.adminSeats),
+            onTap: () => context.go(Routes.adminSeats),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
@@ -2173,7 +2174,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 icon: Icons.chair_rounded,
                 label: l10n?.seatRadar ?? 'Seat Radar',
                 color: const Color(0xFF7C3AED),
-                onTap: () => context.push(Routes.adminSeats),
+                onTap: () => context.go(Routes.adminSeats),
               ),
             ),
             const SizedBox(width: 8),
@@ -2196,7 +2197,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 context: context,
                 theme: theme,
                 icon: Icons.qr_code_scanner_rounded,
-                label: l10n?.scanQrPass ?? 'Scan QR Pass',
+                label: 'Scan QR',
                 onTap: () => context.push(Routes.adminQrScanner),
               ),
             ),
@@ -2206,7 +2207,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 context: context,
                 theme: theme,
                 icon: Icons.qr_code_2_rounded,
-                label: l10n?.shareQrPoster ?? 'Share QR Poster',
+                label: 'Share QR',
                 onTap: () {
                   final currentLib = ref.read(currentLibraryProvider).value;
                   final libId = ref.read(currentLibraryIdProvider);
@@ -2229,7 +2230,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 context: context,
                 theme: theme,
                 icon: Icons.alarm_rounded,
-                label: '$renewalsDue Renew in 7d',
+                label: '$renewalsDue Renewals',
                 color: renewalsDue > 0 ? const Color(0xFFEA580C) : null,
                 isPulsing: renewalsDue > 0,
                 onTap: () => context.go(Uri(path: Routes.adminStudents, queryParameters: {'filter': 'Due Soon'}).toString()),
@@ -2325,7 +2326,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
 
     final isDark = theme.brightness == Brightness.dark;
     final lib = ref.watch(currentLibraryProvider).value;
-    final libName = lib?.name ?? 'The Cozy Corner';
+    final libName = (lib?.name.isNotEmpty == true)
+        ? lib!.name
+        : RuntimeTenantResolver.effectiveAppName;
     final defaultLang = lib?.templateLanguage ?? 'mr';
 
     return Container(

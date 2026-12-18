@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/services/branch_management_service.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 
 /// Idempotently seeds or resets a realistic `DEMO01` library (`libraries/demo_library`)
@@ -169,55 +170,9 @@ class DemoLibrarySeeder {
   /// Permanently removes the `DEMO01` sandbox library (`libraries/demo_library`)
   /// and all its subcollections so it no longer appears in the Branch switcher.
   static Future<void> removeDemoLibrary() async {
-    final db = FirebaseFirestore.instance;
-    final libRef = db.collection('libraries').doc(demoLibraryId);
-
-    final List<DocumentReference> refsToDelete = [];
-
-    // 1. Collect nested seats inside every section
-    try {
-      final sectionsSnap = await libRef.collection('sections').get();
-      for (final secDoc in sectionsSnap.docs) {
-        final seatsSnap = await secDoc.reference.collection('seats').get();
-        for (final seatDoc in seatsSnap.docs) {
-          refsToDelete.add(seatDoc.reference);
-        }
-        refsToDelete.add(secDoc.reference);
-      }
-    } catch (_) {}
-
-    // 2. Collect top-level demo subcollections
-    for (final colName in const [
-      'plans',
-      'students',
-      'payments',
-      'requests',
-      'expenses',
-      'announcements',
-      'holidays',
-      'staff',
-      'waiting_list',
-    ]) {
-      try {
-        final snap = await libRef.collection(colName).get();
-        for (final doc in snap.docs) {
-          refsToDelete.add(doc.reference);
-        }
-      } catch (_) {}
-    }
-
-    // 3. Delete all collected docs in safe chunks (< 500 ops per batch)
-    const chunkSize = 400;
-    for (int i = 0; i < refsToDelete.length; i += chunkSize) {
-      final end = (i + chunkSize < refsToDelete.length) ? i + chunkSize : refsToDelete.length;
-      final b = db.batch();
-      for (final r in refsToDelete.sublist(i, end)) {
-        b.delete(r);
-      }
-      await b.commit();
-    }
-
-    // 4. Delete the demo_library document itself
-    await libRef.delete();
+    await BranchManagementService.deleteLibraryCompletely(
+      demoLibraryId,
+      allowDefault: true,
+    );
   }
 }

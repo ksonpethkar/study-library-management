@@ -15577,6 +15577,17 @@ Gender: Female
       expect(lockSrc.contains('_maxBiometricAttempts = 5'), isTrue);
     });
 
+    test('Test 243: DEMO01 Settings tiles are gated behind TenantConfig.isDemoMode', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settingsSrc.contains('if (TenantConfig.isDemoMode) ...['), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);
@@ -15749,7 +15760,8 @@ Gender: Female
       expect(routerSrc.contains("superAdmin = '/super-admin'"), isTrue);
 
       final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
-      expect(settingsSrc.contains('Super Admin SaaS Console'), isTrue);
+      expect(settingsSrc.contains('ManageBranchesSheet.show'), isTrue);
+      expect(settingsSrc.contains('Super Admin SaaS Console'), isFalse);
 
       final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
       expect(adminShellSrc.contains('onRenewTap: () => _showTenantRenewSheet'), isTrue);
@@ -15802,6 +15814,57 @@ Gender: Female
       final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
       expect(settingsSrc.contains('Remove Demo Library (DEMO01)'), isTrue);
       expect(settingsSrc.contains('DemoLibrarySeeder.removeDemoLibrary()'), isTrue);
+    });
+
+    test('Test 250: update.json changelog[0] and releaseNotes always match pubspec.yaml version+buildNumber', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final pubspec = readProjFile('pubspec.yaml');
+      final m = RegExp(r'version:\s*([\d.]+)\+(\d+)').firstMatch(pubspec);
+      expect(m, isNotNull);
+      final ver = m!.group(1)!;
+      final build = int.parse(m.group(2)!);
+
+      final updateJson = jsonDecode(readProjFile('public/update.json')) as Map<String, dynamic>;
+      final changelog = updateJson['changelog'] as List<dynamic>;
+      expect(changelog, isNotEmpty);
+      final top = changelog.first as Map<String, dynamic>;
+      expect(top['version'], ver);
+      expect(top['buildNumber'], build);
+      expect((updateJson['releaseNotes'] ?? '').toString().startsWith('v$ver (Build $build):'), isTrue);
+    });
+
+    test('Test 251: Seat Radar uses context.go(Routes.adminSeats), SeatGridWidget uses clear +/- zoom icons & Wrap filter chips, and Home ribbon avoids truncation', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('context.push(Routes.adminSeats)'), isFalse);
+      expect(dashSrc.contains('context.go(Routes.adminSeats)'), isTrue);
+      expect(dashSrc.contains("label: 'Scan QR'"), isTrue);
+      expect(dashSrc.contains("label: 'Share QR'"), isTrue);
+
+      final shellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(shellSrc.contains('context.push(Routes.adminStudents)'), isFalse);
+
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_list_screen.dart');
+      expect(reqSrc.contains('context.push(Routes.adminSeats)'), isFalse);
+
+      final seatMapSrc = readProjFile('lib/features/seats/presentation/screens/seat_map_screen.dart');
+      expect(seatMapSrc.contains('EdgeDockedActionButton('), isFalse);
+
+      final gridSrc = readProjFile('lib/features/seats/presentation/widgets/seat_grid_widget.dart');
+      expect(gridSrc.contains('Icons.remove_rounded'), isTrue);
+      expect(gridSrc.contains('Icons.add_rounded'), isTrue);
+      expect(gridSrc.contains('Icons.zoom_out_rounded'), isFalse);
+      expect(gridSrc.contains('Icons.zoom_in_rounded'), isFalse);
     });
   });
 }

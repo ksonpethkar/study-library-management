@@ -18,6 +18,7 @@ import 'services/biometric_service.dart';
 import 'services/inactivity_lock_service.dart';
 import 'services/telemetry_service.dart';
 import 'core/utils/secure_screen_mixin.dart';
+import 'core/services/runtime_tenant_resolver.dart';
 import 'core/widgets/connectivity_banner.dart';
 
 class StudyLibraryApp extends ConsumerStatefulWidget {
@@ -286,7 +287,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
         ? libraryBranding.$2
         : (cachedName != null && cachedName.trim().isNotEmpty
             ? cachedName.trim()
-            : 'The Cozy Corner Study Centre');
+            : RuntimeTenantResolver.effectiveAppName);
 
     return MaterialApp.router(
       title: effectiveAppTitle,

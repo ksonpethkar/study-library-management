@@ -44,6 +44,29 @@ $libraryName विद्यार्थ्यांचा वैयक्ति
 आपल्याला आपल्या नोंदणीकृत प्रोफाइलचे पुनरावलोकन करण्याचा आणि दुरुस्तीची विनंती करण्याचा पूर्ण हक्क आहे. कोणत्याही शंका किंवा विनंतीसाठी थेट ग्रंथालय व्यवस्थापनाशी संपर्क साधावा.
 ''';
 
+  static String defaultPrivacyPolicyHindi(String libraryName) => '''
+१. हम कौन सी जानकारी एकत्र करते हैं
+जब आप $libraryName में पंजीकरण करते हैं और अध्ययन केंद्र की सुविधाओं का उपयोग करते हैं, तो हम निम्नलिखित जानकारी एकत्र करते हैं:
+• पहचान एवं संपर्क विवरण: पूरा नाम, मोबाइल नंबर, ईमेल, पता और आपातकालीन संपर्क।
+• शैक्षणिक एवं पहचान प्रमाण: परीक्षा का नाम, सरकारी पहचान पत्र (अनिवार्य होने पर), और डिजिटल आईडी कार्ड के लिए फोटो।
+• सदस्यता एवं सीट रिकॉर्ड: डेस्क आवंटन और सदस्यता वैधता।
+• शुल्क एवं रसीद रिकॉर्ड: सदस्यता रसीदें, भुगतान इतिहास और ट्रांज़ैक्शन आईडी (हम कार्ड नंबर या बैंक पासवर्ड संग्रहीत नहीं करते)।
+
+२. जानकारी का उपयोग
+• डेस्क आरक्षण, समय प्रबंधन और लॉकर आवंटन सुगम बनाना।
+• नवीनीकरण रिमाइंडर, शुल्क रसीदें और आवश्यक सूचनाएँ (WhatsApp/SMS द्वारा) भेजना।
+• केंद्र की सुरक्षा सुनिश्चित करना और विवादों का समाधान करना।
+
+३. डेटा सुरक्षा एवं क्लाउड स्टोरेज
+सभी छात्रों का डेटा Firebase Cloud पर एन्क्रिप्टेड (TLS/SSL) सर्वर पर सुरक्षित रखा जाता है और केवल अधिकृत व्यवस्थापकों के लिए उपलब्ध होता है।
+
+४. तृतीय-पक्ष डेटा साझाकरण
+$libraryName छात्रों का व्यक्तिगत डेटा किसी भी विज्ञापन या मार्केटिंग कंपनी को नहीं बेचता।
+
+५. सीसीटीवी (CCTV) निगरानी एवं आपके अधिकार
+परिसर की सुरक्षा के लिए २४×७ सीसीटीवी निगरानी रहती है। आपको अपनी प्रोफ़ाइल जानकारी की समीक्षा और सुधार का पूरा अधिकार है।
+''';
+
   static String defaultPrivacyPolicy(String libraryName) =>
       '''
 1. Information We Collect
@@ -94,6 +117,8 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
     final controller = TextEditingController(text: initialText);
     final theme = Theme.of(context);
     final isMr = activeLanguage == LegalLanguage.mr;
+    final isHi = activeLanguage == LegalLanguage.hi;
+    final langLabel = isMr ? 'मराठी' : (isHi ? 'हिन्दी' : 'English');
 
     showDialog(
       context: context,
@@ -111,7 +136,7 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isMr ? 'Edit Privacy Policy (मराठी)' : 'Edit Privacy Policy (English)',
+                  'Edit Privacy Policy ($langLabel)',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -161,12 +186,14 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                         setDialogState(() {
                           controller.text = isMr
                               ? PrivacyPolicyScreen.defaultPrivacyPolicyMarathi(libraryName)
-                              : PrivacyPolicyScreen.defaultPrivacyPolicy(libraryName);
+                              : (isHi
+                                  ? PrivacyPolicyScreen.defaultPrivacyPolicyHindi(libraryName)
+                                  : PrivacyPolicyScreen.defaultPrivacyPolicy(libraryName));
                         });
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              isMr ? 'Standard Marathi privacy template loaded' : 'Standard privacy policy template loaded',
+                              'Standard $langLabel privacy template loaded',
                             ),
                             duration: const Duration(seconds: 1),
                           ),
@@ -192,7 +219,9 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                       border: InputBorder.none,
                       hintText: isMr
                           ? 'गोपनीयता नियम, डेटा संरक्षण मार्गदर्शक तत्त्वे प्रविष्ट करा...'
-                          : 'Enter privacy clauses, data protection guidelines, and student rights...',
+                          : (isHi
+                              ? 'गोपनीयता नियम, डेटा सुरक्षा दिशानिर्देश दर्ज करें...'
+                              : 'Enter privacy clauses, data protection guidelines, and student rights...'),
                     ),
                   ),
                 ),
@@ -224,7 +253,9 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                       setState(() => _isSaving = true);
 
                       try {
-                        final fieldKey = isMr ? 'privacyPolicy_mr' : 'privacyPolicy';
+                        final fieldKey = isMr
+                            ? 'privacyPolicy_mr'
+                            : (isHi ? 'privacyPolicy_hi' : 'privacyPolicy');
                         final batch = FirebaseFirestore.instance.batch();
                         final libRef = FirebaseFirestore.instance.collection('libraries').doc(libraryId);
                         final legalRef = libRef.collection('settings').doc('legal');
@@ -251,7 +282,7 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                isMr ? 'Privacy Policy (मराठी) published successfully!' : 'Privacy Policy published successfully!',
+                                'Privacy Policy ($langLabel) published successfully!',
                               ),
                               behavior: SnackBarBehavior.floating,
                             ),
@@ -288,6 +319,7 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
         ? lib!.name
         : TenantConfig.appName;
     final isMarathi = _selectedLanguage == LegalLanguage.mr;
+    final isHindi = _selectedLanguage == LegalLanguage.hi;
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance
@@ -300,10 +332,16 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
         final data = snapshot.data?.data();
         final rawPolicy = isMarathi
             ? (data?['privacyPolicy_mr'] as String?)?.trim()
-            : (data?['privacyPolicy'] as String?)?.trim();
+            : (isHindi
+                ? (data?['privacyPolicy_hi'] as String?)?.trim()
+                : (data?['privacyPolicy'] as String?)?.trim());
         final displayPolicy = (rawPolicy != null && rawPolicy.isNotEmpty)
             ? rawPolicy
-            : (isMarathi ? PrivacyPolicyScreen.defaultPrivacyPolicyMarathi(libraryName) : PrivacyPolicyScreen.defaultPrivacyPolicy(libraryName));
+            : (isMarathi
+                ? PrivacyPolicyScreen.defaultPrivacyPolicyMarathi(libraryName)
+                : (isHindi
+                    ? PrivacyPolicyScreen.defaultPrivacyPolicyHindi(libraryName)
+                    : PrivacyPolicyScreen.defaultPrivacyPolicy(libraryName)));
         final updatedAt = data?['privacyUpdatedAt'] as Timestamp?;
 
         return Scaffold(
@@ -356,8 +394,13 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                       icon: Icon(Icons.language_rounded, size: 16),
                     ),
                     ButtonSegment(
+                      value: LegalLanguage.hi,
+                      label: Text('हिन्दी'),
+                      icon: Icon(Icons.translate_rounded, size: 16),
+                    ),
+                    ButtonSegment(
                       value: LegalLanguage.mr,
-                      label: Text('मराठी (Marathi)'),
+                      label: Text('मराठी'),
                       icon: Icon(Icons.translate_rounded, size: 16),
                     ),
                   ],

@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.86",
-                "buildNumber":  4103,
-                "buildDate":  "2026-12-14"
+                "version":  "1.5.89",
+                "buildNumber":  4106,
+                "buildDate":  "2026-12-18"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -17,6 +17,119 @@
                      },
     "changelog":  [
                       {
+                          "version":  "1.5.89",
+                          "buildNumber":  4106,
+                          "date":  "2026-12-17",
+                          "summary":  "Clean Neutral Subdomain Isolation for New Clients (Zero Client #1 Leaks).",
+                          "highlights":  [
+                                             "New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured",
+                                             "HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains",
+                                             "Removed fake Interactive Demo button from client Library Info \u0026 Plans screen"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "tune",
+                                                    "badge":  "Clean Isolation",
+                                                    "title":  "Zero Cross-Client Branding Leaks",
+                                                    "description":  "Custom subdomains remain neutral until their own organisation details and logo are saved."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Clean UI",
+                                                      "title":  "Dedicated Library Experience",
+                                                      "description":  "Each library portal loads only its own branding, plans, and seat map."
+                                                  }
+                                              ]
+                      },
+                      {
+                          "version":  "1.5.88",
+                          "buildNumber":  4105,
+                          "date":  "2026-12-17",
+                          "summary":  "Multi-Tenant Dynamic Branding \u0026 Subdomain Isolation.",
+                          "highlights":  [
+                                             "Removed hardcoded library name/URL fallbacks across App Title, Dashboard, Daily Closing, QR Posters, WhatsApp, and Registration",
+                                             "Each client subdomain now displays its own branding, portal links, and seat map URLs dynamically"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "tune",
+                                                    "badge":  "Multi-Client",
+                                                    "title":  "100% Dynamic Subdomain Branding",
+                                                    "description":  "Every client subdomain uses its own name, WhatsApp portal link, and QR seat map URL."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Branding",
+                                                      "title":  "Dedicated Library Portal Links",
+                                                      "description":  "Registration confirmations and WhatsApp messages now link directly to your library\u0027s own portal."
+                                                  }
+                                              ]
+                      },
+                      {
+                          "version":  "1.5.87",
+                          "buildNumber":  4104,
+                          "date":  "2026-12-17",
+                          "summary":  "Multi-Tenant Subdomain Resolution \u0026 Trilingual (EN/HI/MR) Legal Screens.",
+                          "highlights":  [
+                                             "Added Hindi (हिन्दी) support and templates to Terms of Service and Privacy Policy screens",
+                                             "Wired runtime saas_domains subdomain resolution at Web startup for multi-site client libraries",
+                                             "Updated Firestore security rules for public subdomain lookup"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "tune",
+                                                    "badge":  "Trilingual",
+                                                    "title":  "English, Hindi \u0026 Marathi Legal Screens",
+                                                    "description":  "Terms of Service and Privacy Policy now support editing and viewing in English, Hindi, and Marathi."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Languages",
+                                                      "title":  "Hindi Terms \u0026 Privacy Support",
+                                                      "description":  "Read library rules, Terms, and Privacy Policy in English, Hindi, or Marathi."
+                                                  }
+                                              ]
+                      },
+                      {
+                          "version":  "1.5.86",
+                          "buildNumber":  4103,
+                          "date":  "2026-12-14",
+                          "summary":  "Manage / Remove Branches, Cleaner Client Settings \u0026 Release Notes Sync.",
+                          "highlights":  [
+                                             "Added Manage / Remove Branch in Settings: switch, soft-archive, or permanently delete secondary branches with safety guards",
+                                             "Removed internal Super Admin SaaS Console from Cozy Corner client Settings for a cleaner library owner experience",
+                                             "Synchronized What\u0027s New \u0026 OTA Update Banner release notes with each release"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "tune",
+                                                    "badge":  "New",
+                                                    "title":  "Manage \u0026 Remove Secondary Branches",
+                                                    "description":  "Switch between branches, archive unused branches (keeping records safe), or permanently delete test branches from Settings."
+                                                },
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Cleaner UI",
+                                                    "title":  "Dedicated Client Settings",
+                                                    "description":  "Removed internal SaaS operator console from the client app Settings screen."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Update",
+                                                      "title":  "Smoother Branch \u0026 App Experience",
+                                                      "description":  "Stability improvements and faster release updates."
+                                                  }
+                                              ]
+                      },
+                      {
                           "version":  "1.5.85",
                           "buildNumber":  4102,
                           "date":  "2026-12-14",
@@ -24,7 +137,7 @@
                           "highlights":  [
                                              "Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes",
                                              "Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety",
-                                             "Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features"
+                                             "Full Phase 1-4 SaaS, Custom Plan Builder, Branch Wizard, and Staff confirmation features"
                                          ],
                           "adminFeatures":  [
                                                 {
@@ -362,22 +475,22 @@
                     "releaseNotes":  "v1.5.85 (Build 4102): Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes • Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety • Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features",
                     "apkSize":  "54.6 MB",
                     "arm64ApkSize":  "54.6 MB",
-                    "versionCode":  4102,
-                    "versionName":  "1.5.85+4102",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.85",
-                    "releasedAt":  "2026-12-14T07:50:39Z"
+                    "versionCode":  4103,
+                    "versionName":  "1.5.86+4103",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.86",
+                    "releasedAt":  "2026-12-14T11:12:24Z"
                 },
     "apkSize":  "54.6 MB",
     "arm64ApkSize":  "54.6 MB",
-    "releaseNotes":  "v1.5.85 (Build 4102): Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes • Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety • Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features",
-    "versionCode":  4102,
-    "latestVersionCode":  4102,
-    "latestBuild":  4102,
-    "latestVersion":  "1.5.85",
-    "versionName":  "1.5.85+4102",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.85/StudyLibrary-arm64-v8a.apk"
+    "versionCode":  4103,
+    "latestVersionCode":  4103,
+    "latestBuild":  4103,
+    "latestVersion":  "1.5.86",
+    "versionName":  "1.5.86+4103",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen"
 }

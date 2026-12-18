@@ -2861,7 +2861,7 @@ class _RequestCard extends StatelessWidget {
                         'Inspect Target Desk in Seat Radar ↗',
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                       ),
-                      onPressed: () => context.push(Routes.adminSeats),
+                      onPressed: () => context.go(Routes.adminSeats),
                     ),
                   ),
                 ] else if (isRenewal && request.studentId.isNotEmpty) ...[

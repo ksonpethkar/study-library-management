@@ -284,7 +284,7 @@ class _PackageMakerSheetState extends State<PackageMakerSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'D2H Package Maker — ${widget.library.name}',
+                          'Custom Plan Builder — ${widget.library.name}',
                           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         Text(

@@ -169,11 +169,28 @@
   <div id="flutter-loader" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%, #FFF8F0 0%, #F3ECE3 100%);font-family:'Noto Sans',system-ui,-apple-system,sans-serif;color:#2D1E17;z-index:999999;transition:opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);">
     <div style="perspective:800px;margin-bottom:20px;">
       <div class="cozy-3d-badge" style="width:78px;height:78px;border-radius:22px;background:linear-gradient(145deg,#795548 0%,#4E342E 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 34px rgba(93,64,55,0.28), inset 0 1px 1px rgba(255,255,255,0.35);overflow:hidden;position:relative;">
-        <img src="/app/favicon.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=&quot;color:#FFF8F0;font-weight:800;font-size:24px;letter-spacing:1px;&quot;>CC</span>';">
+        <img id="loader-logo-img" src="/app/favicon.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.parentElement.innerHTML='<span style=&quot;color:#FFF8F0;font-weight:800;font-size:24px;letter-spacing:1px;&quot;>SL</span>';">
         <div class="cozy-sheen"></div>
       </div>
     </div>
-    <div style="font-weight:800;font-size:18px;letter-spacing:-0.02em;margin-bottom:6px;color:#3E2723;">The Cozy Corner Study Centre</div>
+    <div id="loader-title" style="font-weight:800;font-size:18px;letter-spacing:-0.02em;margin-bottom:6px;color:#3E2723;">The Cozy Corner Study Centre</div>
+    <script>
+      (function() {
+        var h = (window.location.hostname || '').toLowerCase();
+        if (h && h !== 'study-lib-mgmt-2026.web.app' && h !== 'localhost' && h !== '127.0.0.1') {
+          document.title = 'Study Library';
+          var lt = document.getElementById('loader-title');
+          if (lt) lt.textContent = 'Study Library';
+          var img = document.getElementById('loader-logo-img');
+          if (img && img.parentElement) {
+            img.style.display = 'none';
+            img.parentElement.innerHTML = '<span style="color:#FFF8F0;font-weight:800;font-size:26px;">📚</span>';
+          }
+          var fav = document.getElementById('appFavicon');
+          if (fav) fav.removeAttribute('href');
+        }
+      })();
+    </script>
     <div id="flutter-loader-status" style="font-size:12.5px;color:#6D4C41;margin-bottom:22px;font-weight:500;">Preparing your smart study workspace...</div>
     <div style="width:156px;height:5px;background:rgba(93,64,55,0.12);border-radius:6px;overflow:hidden;position:relative;">
       <div style="position:absolute;left:0;top:0;height:100%;width:42%;background:linear-gradient(90deg,#8D6E63,#059669);border-radius:6px;animation:cozyPulse 1.3s infinite ease-in-out;"></div>
@@ -431,7 +448,7 @@
   </script>
 
   <!--
-    You can customize the "flutter_bootstrap.js?v=20261214_1309" script.
+    You can customize the "flutter_bootstrap.js?v=20261218_0752" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
 
@@ -439,7 +456,7 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <!-- Service worker updates are handled cleanly by in-app version banners without mid-boot reloads. -->
-  <script src="/app/flutter_bootstrap.js?v=20261214_1309" async></script>
+  <script src="/app/flutter_bootstrap.js?v=20261218_0752" async></script>
 </body>
 </html>
 

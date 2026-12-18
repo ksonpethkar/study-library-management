@@ -15,8 +15,8 @@ import '../../../../core/providers/locale_provider.dart';
 import 'package:study_library/core/widgets/language_picker_sheet.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
-import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 import 'package:study_library/features/settings/presentation/widgets/branch_setup_wizard_sheet.dart';
+import 'package:study_library/features/settings/presentation/widgets/manage_branches_sheet.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
 import 'package:study_library/core/utils/web_reload_helper.dart';
 import 'package:study_library/core/services/demo_library_seeder.dart';
@@ -27,6 +27,7 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/services/badge_service.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -658,20 +659,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   },
                 ),
                 const Divider(height: 1),
-                if (AdminWhitelistService.isMasterAdmin(FirebaseAuth.instance.currentUser?.email)) ...[
-                  _buildSettingsTile(
-                    icon: Icons.admin_panel_settings_rounded,
-                    iconColor: const Color(0xFF0F766E),
-                    title: 'Super Admin SaaS Console',
-                    subtitle: 'Manage tenants, D2H Pack Maker, UTR approvals & force logout',
-                    onTap: () => context.push(Routes.superAdmin),
-                  ),
-                  const Divider(height: 1),
-                ],
                 _buildSettingsTile(
-                  icon: Icons.science_outlined,
-                  iconColor: const Color(0xFF7C3AED),
-                  title: 'Setup / Reset DEMO01 Library',
+                  icon: Icons.account_tree_outlined,
+                  iconColor: const Color(0xFF0284C7),
+                  title: 'Manage / Remove Branch',
+                  subtitle: 'Switch, archive, or delete secondary branches',
+                  onTap: () => ManageBranchesSheet.show(context),
+                ),
+                if (TenantConfig.isDemoMode) ...[
+                  const Divider(height: 1),
+                  _buildSettingsTile(
+                    icon: Icons.science_outlined,
+                    iconColor: const Color(0xFF7C3AED),
+                    title: 'Setup / Reset DEMO01 Library',
                   subtitle: 'Seed 40 desks, 3 plans & 10 sample students for sales demos',
                   onTap: () async {
                     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -743,6 +743,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     }
                   },
                 ),
+                ],
                 const CozySettingsDivider(),
               ],
               if (canManageSettings) ...[

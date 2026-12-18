@@ -20,6 +20,7 @@ import 'package:study_library/core/sentinel/sentinel_provider_observer.dart';
 import 'package:study_library/core/sentinel/sentinel_service.dart';
 import 'firebase_options.dart';
 import 'package:study_library/core/utils/url_strategy_helper.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'app.dart';
 
 void main() async {
@@ -33,6 +34,7 @@ void main() async {
     SharedPreferences.getInstance(),
   ]);
   final prefs = results[1] as SharedPreferences;
+  await RuntimeTenantResolver.resolveForWebStartup();
 
   // Enable Firestore offline persistence with a smart bounded cache (40 MB Web / 100 MB Mobile)
   // to prevent IndexedDB/SQLite bloat while preserving fast offline hydration.

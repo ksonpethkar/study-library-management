@@ -363,77 +363,65 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
               ),
               const SizedBox(height: 8),
             ],
-            // Quick Filter Chips Bar (Live dynamic counts)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: [
+            // Quick Filter Chips Bar (Live dynamic counts — wraps cleanly without clipping)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _buildFilterChip(
+                  'all',
+                  width < 450 ? 'All' : 'All Desks',
+                  sectionSeats.length,
+                  Theme.of(context).colorScheme.primary,
+                  Icons.apps_rounded,
+                ),
+                _buildFilterChip(
+                  'available',
+                  'Vacant',
+                  sectionSeats.where((s) => !isSeatOccupied(s) && !s.hasActiveSoftLock && s.status != SeatStatus.reserved && s.status != SeatStatus.maintenance).length,
+                  const Color(0xFF10B981),
+                  Icons.event_seat_rounded,
+                ),
+                _buildFilterChip(
+                  'occupied',
+                  'Occupied',
+                  sectionSeats.where((s) => isSeatOccupied(s)).length,
+                  const Color(0xFFEF4444),
+                  Icons.person_rounded,
+                ),
+                if (sectionSeats.any((s) => s.status == SeatStatus.reserved || s.hasActiveSoftLock))
                   _buildFilterChip(
-                    'all',
-                    width < 450 ? 'All' : 'All Desks',
-                    sectionSeats.length,
-                    Theme.of(context).colorScheme.primary,
-                    Icons.apps_rounded,
+                    'reserved',
+                    'Reserved',
+                    sectionSeats.where((s) => s.status == SeatStatus.reserved || s.hasActiveSoftLock).length,
+                    const Color(0xFFF59E0B),
+                    Icons.lock_clock_rounded,
                   ),
-                  const SizedBox(width: 6),
+                if (sectionSeats.any((s) => s.status == SeatStatus.maintenance))
                   _buildFilterChip(
-                    'available',
-                    'Vacant',
-                    sectionSeats.where((s) => !isSeatOccupied(s) && !s.hasActiveSoftLock && s.status != SeatStatus.reserved && s.status != SeatStatus.maintenance).length,
-                    const Color(0xFF10B981),
-                    Icons.event_seat_rounded,
+                    'maintenance',
+                    'Maintenance',
+                    sectionSeats.where((s) => s.status == SeatStatus.maintenance).length,
+                    const Color(0xFF64748B),
+                    Icons.build_rounded,
                   ),
-                  const SizedBox(width: 6),
+                if (sectionSeats.any((s) => s.genderRestriction == GenderRestriction.male))
                   _buildFilterChip(
-                    'occupied',
-                    'Occupied',
-                    sectionSeats.where((s) => isSeatOccupied(s)).length,
-                    const Color(0xFFEF4444),
-                    Icons.person_rounded,
+                    'boys',
+                    'Boys',
+                    sectionSeats.where((s) => s.genderRestriction == GenderRestriction.male).length,
+                    const Color(0xFF1976D2),
+                    Icons.male_rounded,
                   ),
-                  if (sectionSeats.any((s) => s.status == SeatStatus.reserved || s.hasActiveSoftLock)) ...[
-                    const SizedBox(width: 6),
-                    _buildFilterChip(
-                      'reserved',
-                      'Reserved',
-                      sectionSeats.where((s) => s.status == SeatStatus.reserved || s.hasActiveSoftLock).length,
-                      const Color(0xFFF59E0B),
-                      Icons.lock_clock_rounded,
-                    ),
-                  ],
-                  if (sectionSeats.any((s) => s.status == SeatStatus.maintenance)) ...[
-                    const SizedBox(width: 6),
-                    _buildFilterChip(
-                      'maintenance',
-                      'Maintenance',
-                      sectionSeats.where((s) => s.status == SeatStatus.maintenance).length,
-                      const Color(0xFF64748B),
-                      Icons.build_rounded,
-                    ),
-                  ],
-                  if (sectionSeats.any((s) => s.genderRestriction == GenderRestriction.male)) ...[
-                    const SizedBox(width: 6),
-                    _buildFilterChip(
-                      'boys',
-                      'Boys',
-                      sectionSeats.where((s) => s.genderRestriction == GenderRestriction.male).length,
-                      const Color(0xFF1976D2),
-                      Icons.male_rounded,
-                    ),
-                  ],
-                  if (sectionSeats.any((s) => s.genderRestriction == GenderRestriction.female)) ...[
-                    const SizedBox(width: 6),
-                    _buildFilterChip(
-                      'girls',
-                      'Girls',
-                      sectionSeats.where((s) => s.genderRestriction == GenderRestriction.female).length,
-                      const Color(0xFFE91E63),
-                      Icons.female_rounded,
-                    ),
-                  ],
-                ],
-              ),
+                if (sectionSeats.any((s) => s.genderRestriction == GenderRestriction.female))
+                  _buildFilterChip(
+                    'girls',
+                    'Girls',
+                    sectionSeats.where((s) => s.genderRestriction == GenderRestriction.female).length,
+                    const Color(0xFFE91E63),
+                    Icons.female_rounded,
+                  ),
+              ],
             ),
             const SizedBox(height: 10),
 
@@ -566,7 +554,7 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: width < 380 ? 7 : 10, vertical: 6),
                               child: Icon(
-                                Icons.zoom_out_rounded,
+                                Icons.remove_rounded,
                                 size: 18,
                                 color: isDark ? Colors.white70 : Colors.black87,
                               ),
@@ -607,7 +595,7 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: width < 380 ? 7 : 10, vertical: 6),
                               child: Icon(
-                                Icons.zoom_in_rounded,
+                                Icons.add_rounded,
                                 size: 18,
                                 color: isDark ? Colors.white70 : Colors.black87,
                               ),

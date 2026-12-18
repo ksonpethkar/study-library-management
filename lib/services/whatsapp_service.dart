@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,8 +39,10 @@ class WhatsAppService {
     String? defaultLanguage,
   }) async {
     String enrichedMessage = message.trim();
-    if (enrichedMessage.isNotEmpty && !enrichedMessage.contains(TenantConfig.webHost)) {
-      enrichedMessage = '$enrichedMessage\n\n🌐 *Student Portal:*\n${TenantConfig.webBaseUrl}/app/';
+    final baseUrl = RuntimeTenantResolver.effectiveWebBaseUrl;
+    final host = baseUrl.replaceFirst(RegExp(r'^https?://'), '').replaceAll(RegExp(r'/$'), '');
+    if (enrichedMessage.isNotEmpty && !enrichedMessage.contains(host)) {
+      enrichedMessage = '$enrichedMessage\n\n🌐 *Student Portal:*\n$baseUrl/app/';
     }
 
     String finalMessage = enrichedMessage;

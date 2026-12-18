@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 
 /// Modal bottom sheet displaying the Daily Counter Closing Report (Cash vs. UPI vs. Expenses)
@@ -54,7 +55,9 @@ class _DailyCounterClosingSheetState extends ConsumerState<DailyCounterClosingSh
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final lib = ref.watch(currentLibraryProvider).value;
-    final libName = (lib?.name.isNotEmpty == true) ? lib!.name : 'Cozy Corner';
+    final libName = (lib?.name.isNotEmpty == true)
+        ? lib!.name
+        : RuntimeTenantResolver.effectiveAppName;
     final closingAsync = ref.watch(dailyCounterClosingProvider(_selectedDate));
     final fmt = NumberFormat('#,##0', 'en_IN');
     final now = DateTime.now();

@@ -67,12 +67,16 @@ $updateJson.web.version = $versionName
 $updateJson.web.buildNumber = $versionCode
 $updateJson.web.buildDate = (Get-Date -Format 'yyyy-MM-dd')
 
-if ($updateJson.changelog -and $updateJson.changelog.Count -gt 0) {
-    $topEntry = $updateJson.changelog[0]
-    if ($topEntry.version -eq $versionName -and $topEntry.highlights -and $topEntry.highlights.Count -gt 0) {
-        $joined = ($topEntry.highlights -join " • ")
-        $updateJson | Add-Member -MemberType NoteProperty -Name "releaseNotes" -Value "v$versionName (Build $versionCode): $joined" -Force
-    }
+if (-not $updateJson.changelog -or $updateJson.changelog.Count -eq 0) {
+    throw "update.json has no changelog entries. Add a changelog[0] entry for $versionName+$versionCode first."
+}
+$topEntry = $updateJson.changelog[0]
+if ($topEntry.version -ne $versionName -or [int]$topEntry.buildNumber -ne $versionCode) {
+    throw "STALE CHANGELOG: update.json changelog[0] is $($topEntry.version)+$($topEntry.buildNumber), expected $versionName+$versionCode. Prepend the new release notes to update.json before bumping!"
+}
+if ($topEntry.highlights -and $topEntry.highlights.Count -gt 0) {
+    $joined = ($topEntry.highlights -join " • ")
+    $updateJson | Add-Member -MemberType NoteProperty -Name "releaseNotes" -Value "v$versionName (Build $versionCode): $joined" -Force
 }
 
 if ($SyncAndroid) {

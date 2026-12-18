@@ -40,7 +40,10 @@ final ownedBranchesProvider = StreamProvider.autoDispose<List<LibraryModel>>((re
       .where('ownerId', isEqualTo: uid)
       .snapshots()
       .map((snap) => snap.docs
-          .where((d) => d.id != 'demo_library' && d.data()['isDemoSandbox'] != true)
+          .where((d) =>
+              d.id != 'demo_library' &&
+              d.data()['isDemoSandbox'] != true &&
+              d.data()['isArchived'] != true)
           .map((d) => LibraryModel.fromJson({...d.data(), 'id': d.id}))
           .toList())
       .handleError((_) {});
