@@ -19,7 +19,7 @@
       window.location.replace('/app/' + window.location.search + window.location.hash);
     }
   </script>
-  <base href="/app/">
+  <base href="$FLUTTER_BASE_HREF">
 
   <!-- Service worker registration is handled by flutter_bootstrap.js to avoid URL mismatch reload loops. -->
 
@@ -46,19 +46,29 @@
   <link rel="icon" type="image/png" id="appFavicon" href="/app/favicon.png"/>
   <link rel="manifest" href="/app/manifest.json?v=2">
   <script>
+    window._unwrapPref = function(v) {
+      if (!v) return '';
+      v = String(v).trim();
+      if (v.length >= 2 && v.charAt(0) === '"' && v.charAt(v.length - 1) === '"') {
+        try { return String(JSON.parse(v)).trim(); } catch (_) { return v.slice(1, -1).trim(); }
+      }
+      return v;
+    };
+    window._isValidLogoSrc = function(u) {
+      return !!u && (/^(https?:\/\/|data:image\/|\/)/i.test(u));
+    };
     try {
-      const cachedLogo = localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url");
-      const cachedName = localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name");
-      if (cachedName && cachedName.trim().length > 0) {
+      const cachedLogo = window._unwrapPref(localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url"));
+      const cachedName = window._unwrapPref(localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name"));
+      if (cachedName.length > 0) {
         document.title = cachedName;
         const metaTitle = document.querySelector("meta[name='apple-mobile-web-app-title']");
         if (metaTitle) metaTitle.setAttribute("content", cachedName);
       }
-      if (cachedLogo && cachedLogo.trim().length > 0) {
-        const fav = document.getElementById("appFavicon");
-        if (fav) fav.href = cachedLogo;
-        const appleIcon = document.querySelector("link[rel='apple-touch-icon']");
-        if (appleIcon) appleIcon.href = cachedLogo;
+      if (window._isValidLogoSrc(cachedLogo)) {
+        document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
+          el.href = cachedLogo;
+        });
       }
     } catch (_) {}
 
@@ -178,23 +188,31 @@
     <script>
       (function() {
         try {
-          var cachedLogo = localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url");
-          var cachedName = localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name");
-          if (cachedName && cachedName.trim().length > 0) {
+          var unwrap = window._unwrapPref || function(v) { return v ? String(v).replace(/^"|"$/g, '').trim() : ''; };
+          var isValid = window._isValidLogoSrc || function(u) { return !!u && (/^(https?:\/\/|data:image\/|\/)/i.test(u)); };
+          var cachedLogo = unwrap(localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url"));
+          var cachedName = unwrap(localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name"));
+          if (cachedName.length > 0) {
             document.title = cachedName;
             var lt0 = document.getElementById('loader-title');
             if (lt0) lt0.textContent = cachedName;
           }
-          if (cachedLogo && cachedLogo.trim().length > 0) {
+          if (isValid(cachedLogo)) {
             var img0 = document.getElementById('loader-logo-img');
-            if (img0) img0.src = cachedLogo;
+            if (img0) {
+              img0.onerror = function() {
+                this.onerror = null;
+                this.src = '/app/favicon.png';
+              };
+              img0.src = cachedLogo;
+            }
             document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
               el.href = cachedLogo;
             });
           } else {
             var h = (window.location.hostname || '').toLowerCase();
             if (h && h !== 'study-lib-mgmt-2026.web.app' && h !== 'localhost' && h !== '127.0.0.1') {
-              document.title = (cachedName && cachedName.trim().length > 0) ? cachedName : 'Study Library';
+              document.title = cachedName.length > 0 ? cachedName : 'Study Library';
               var lt = document.getElementById('loader-title');
               if (lt) lt.textContent = document.title;
               var img = document.getElementById('loader-logo-img');
