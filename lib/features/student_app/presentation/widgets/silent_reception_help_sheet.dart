@@ -51,6 +51,7 @@ class SilentReceptionHelpSheet extends StatefulWidget {
             : 'Study Hall');
 
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

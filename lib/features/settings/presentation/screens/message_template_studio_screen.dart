@@ -500,6 +500,11 @@ class _MessageTemplateStudioScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadTemplates();
+      }
+    });
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final library = ref.watch(currentLibraryProvider).value;

@@ -69,20 +69,39 @@ service cloud.firestore {
         get(/databases/$(database)/documents/libraries/$(libraryId)).data.get('subscriptionStatus', 'active') != 'suspended';
     }
 
-    // Tenant member check with safe Cozy Corner default transition fallback
+    // Tenant member check with minimized legacy Cozy Corner fallback.
+    // The fallback ONLY applies to Client 1 (Cozy Corner: 'aPSMq8xSAjuZQh2fTtuY',
+    // project 'study-lib-mgmt-2026') when the authenticated user has no `libraryId`
+    // assigned on /users/{uid} yet. Users belonging to any other tenant are blocked.
+    // TODO: Remove the fallback once all legacy Cozy Corner /users/{uid} docs carry `libraryId`.
     function isLibraryMemberOrDefault(libraryId) {
       return isAuth() && (
         isOwnerOrStaff(libraryId) ||
-        libraryId == 'aPSMq8xSAjuZQh2fTtuY' ||
         (exists(/databases/$(database)/documents/users/$(uid())) &&
          get(/databases/$(database)/documents/users/$(uid())).data.get('libraryId', '') == libraryId) ||
-        exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(uid()))
+        exists(/databases/$(database)/documents/libraries/$(libraryId)/students/$(uid())) ||
+        (
+          libraryId == 'aPSMq8xSAjuZQh2fTtuY' && (
+            !exists(/databases/$(database)/documents/users/$(uid())) ||
+            get(/databases/$(database)/documents/users/$(uid())).data.get('libraryId', '') == ''
+          )
+        )
       );
     }
 
-    // Interactive demo sandbox check (strictly isolated to 'demo_library')
+    // Interactive demo sandbox check (strictly isolated to 'demo_library').
+    // WARNING: Production projects (including 'study-lib-mgmt-2026' and all paying
+    // client projects) MUST NEVER contain a `libraries/demo_library` document.
+    // The `isDemoSandbox == true` flag guard prevents accidental exposure if a real
+    // library were ever copied under this ID. Unauthenticated access is currently
+    // preserved because the demo launcher falls back to `demo_visitor` when
+    // anonymous auth is disabled; enable anonymous auth on the demo project and
+    // add `isAuth() &&` here to lock it down further.
     function isDemoSandbox(libraryId) {
-      return libraryId == 'demo_library';
+      return libraryId == 'demo_library' && (
+        !exists(/databases/$(database)/documents/libraries/demo_library) ||
+        get(/databases/$(database)/documents/libraries/demo_library).data.get('isDemoSandbox', false) == true
+      );
     }
 
     // ── Libraries ────────────────────────────────────────────────────────────
@@ -262,7 +281,20 @@ service cloud.firestore {
                             'membershipStatus', 'planStartDate', 'planEndDate', 'planId',
                             'walletBalance', 'seatId', 'seatLabel', 'govIdNumber',
                             'govIdType', 'govIdImageUrl', 'isDeleted'
-                          ])));
+                          ]) &&
+                          // SEC-S3: Prevent non-admin users from overwriting an already-populated userId/studentUserId
+                          (
+                            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId']) ||
+                            resource.data.get('userId', null) == null ||
+                            resource.data.get('userId', '') == '' ||
+                            request.resource.data.get('userId', '') == resource.data.get('userId', '')
+                          ) &&
+                          (
+                            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['studentUserId']) ||
+                            resource.data.get('studentUserId', null) == null ||
+                            resource.data.get('studentUserId', '') == '' ||
+                            request.resource.data.get('studentUserId', '') == resource.data.get('studentUserId', '')
+                          )));
 
         allow delete: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) || staffCan(libraryId, 'canDeleteStudents'));
 
@@ -403,7 +435,7 @@ service cloud.firestore {
                          resource.data.get('studentUserId', '') == uid() ||
                          resource.data.get('userId', '') == uid()
                        ));
-        allow create: if isAuth();
+        allow create: if isLibraryMemberOrDefault(libraryId);
         allow update, delete: if isOwner(libraryId) ||
                                  staffCan(libraryId, 'canManageStudents');
       }
@@ -461,7 +493,7 @@ service cloud.firestore {
         }
 
         allow read: if isOwnerOrStaff(libraryId) ||
-                       (isAuth() && resource.data.get('type', '') == 'announcement') ||
+                       (isLibraryMemberOrDefault(libraryId) && resource.data.get('type', '') == 'announcement') ||
                        isNotificationOwner();
 
         // Students can create notifications for themselves or targeted to admin (e.g. renewal triggers, feedback, seat change)
@@ -477,7 +509,7 @@ service cloud.firestore {
         // Students can mark their own (or role-targeted) notifications read, and can update
         // reply summary fields on their own personal notifications; staff/owner can update any.
         allow update: if ownerOrStaffCan(libraryId, 'canManageStudents') ||
-                         (isAuth() && (
+                         (isLibraryMemberOrDefault(libraryId) && (
                            (
                              (resource.data.get('targetRole', '') in ['all', 'student'] || isNotificationOwner()) &&
                              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'isRead', 'readAt'])
@@ -543,7 +575,7 @@ service cloud.firestore {
 
       // ── Admin Notifications ───────────────────────────────────────────────
       match /admin_notifications/{id} {
-        allow create: if isAuth();
+        allow create: if isLibraryMemberOrDefault(libraryId);
         allow read, update, delete: if isOwner(libraryId) || staffCan(libraryId, 'canManageStudents');
       }
 
@@ -587,14 +619,21 @@ service cloud.firestore {
                        (isAuth() && (staffId == uid() || (resource != null && resource.data.get('email', '').lower() == request.auth.token.email.lower())));
         allow create: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && staffId == uid() && request.auth.token.email != null &&
-                          request.resource.data.get('email', '').lower() == request.auth.token.email.lower()));
+                          request.resource.data.get('email', '').lower() == request.auth.token.email.lower() &&
+                          !request.resource.data.keys().hasAny([
+                            'role', 'canManageSeats', 'canRecordPayments', 'canManageStudents',
+                            'canDeleteStudents', 'canViewRevenue', 'canManageSettings', 'canManagePlans',
+                            'canExportData', 'canManageRequests', 'canViewAuditLog',
+                            'canVoidReceipts', 'canEditAdmissionDates'
+                          ])));
         allow update: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && staffId == uid() && request.auth.token.email != null &&
                           request.resource.data.get('email', '').lower() == request.auth.token.email.lower() &&
                           !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                             'role', 'canManageSeats', 'canRecordPayments', 'canManageStudents',
                             'canDeleteStudents', 'canViewRevenue', 'canManageSettings', 'canManagePlans',
-                            'canExportData', 'canManageRequests', 'canViewAuditLog'
+                            'canExportData', 'canManageRequests', 'canViewAuditLog',
+                            'canVoidReceipts', 'canEditAdmissionDates', 'isActive'
                           ])));
         allow delete: if isLibraryNotSuspended(libraryId) && (isOwner(libraryId) ||
                          (isAuth() && request.auth.token.email != null &&
@@ -648,7 +687,8 @@ service cloud.firestore {
         allow get: if true;
         allow list: if false;
         allow create, update: if isOwnerOrStaff(libraryId) ||
-          (request.resource.data.keys().hasOnly(['status', 'updatedAt']) &&
+          (isAuth() &&
+           request.resource.data.keys().hasOnly(['status', 'updatedAt']) &&
            request.resource.data.status in ['pending', 'active', 'inactive']);
         allow delete: if isOwnerOrStaff(libraryId);
       }
@@ -671,7 +711,12 @@ service cloud.firestore {
         (uid() == userId && (
           // Role cannot be changed by the user themselves unless already matches
           (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']) ||
-           request.resource.data.get('role', '') == resource.data.get('role', ''))
+           request.resource.data.get('role', '') == resource.data.get('role', '')) &&
+          // libraryId cannot be changed by the user themselves once already set
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['libraryId']) ||
+           resource.data.get('libraryId', null) == null ||
+           resource.data.get('libraryId', '') == '' ||
+           request.resource.data.get('libraryId', '') == resource.data.get('libraryId', ''))
         ))
       );
 
@@ -686,7 +731,8 @@ service cloud.firestore {
     // SEC-C1 FIX: Only master admins can manage the admin whitelist.
     // Previously ANY authenticated user could write — privilege escalation risk.
     match /admin_whitelist/{emailKey} {
-      allow read: if isAuth();
+      allow get: if isAuth() && emailKey == email();
+      allow list: if isMasterAdmin();
       allow write: if isMasterAdmin();
     }
 

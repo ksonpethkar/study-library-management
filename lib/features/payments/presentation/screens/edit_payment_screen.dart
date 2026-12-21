@@ -501,19 +501,37 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           }
         } catch (_) {}
 
-        // Restore due balance on student
-        final newDue = (widget.student.pendingDueBalance ?? 0.0) + widget.payment.amount;
+        // Restore due balance on student from live Firestore value (avoid stale widget snapshot)
         final studentRef = FirebaseFirestore.instance
             .collection('libraries')
             .doc(widget.libraryId)
             .collection('students')
             .doc(widget.student.id);
-        batch.update(studentRef, {
-          'pendingDueBalance': newDue,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        final wasActivePayment = widget.payment.status != PaymentStatus.voided &&
+            widget.payment.status != PaymentStatus.cancelled &&
+            widget.payment.status != PaymentStatus.refunded;
+        if (wasActivePayment && widget.payment.amount > 0) {
+          batch.update(studentRef, {
+            'pendingDueBalance': FieldValue.increment(widget.payment.amount),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          batch.update(studentRef, {
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
 
         await batch.commit();
+
+        if (wasActivePayment && widget.payment.amount > 0) {
+          ReceiptRepository.applyRevenueAggregateDelta(
+            FirebaseFirestore.instance,
+            widget.libraryId,
+            amountDelta: -widget.payment.amount,
+            paymentsDelta: -1,
+            referenceDate: widget.payment.date,
+          ).ignore();
+        }
 
         await WalletLedgerService.syncSourceDeletedState(
           libraryId: widget.libraryId,

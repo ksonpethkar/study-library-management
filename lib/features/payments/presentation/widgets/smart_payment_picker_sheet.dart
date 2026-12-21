@@ -51,6 +51,7 @@ class SmartPaymentPickerSheet {
     }
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

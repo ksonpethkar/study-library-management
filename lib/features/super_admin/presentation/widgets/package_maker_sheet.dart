@@ -12,6 +12,7 @@ class PackageMakerSheet extends StatefulWidget {
 
   static Future<void> show(BuildContext context, LibraryModel library) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

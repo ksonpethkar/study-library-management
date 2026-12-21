@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/student_model.dart';
@@ -537,8 +537,10 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
               icon: const Icon(Icons.phone_outlined, size: 16),
               label: const Text('Call'),
               onPressed: () {
-                final clean = candidate.studentPhone.replaceAll(RegExp(r'[^0-9+]'), '');
-                launchUrl(Uri.parse('tel:$clean'));
+                ExternalLinkHelper.dialPhone(
+                  dialogCtx,
+                  phone: candidate.studentPhone,
+                );
               },
             ),
           OutlinedButton.icon(
@@ -622,6 +624,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
 
   void _showTransferSheet() {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -643,6 +646,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
 
   void _showDirectSwapSheet() {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -664,6 +668,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
 
   void _showAssignStudentSheet() {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

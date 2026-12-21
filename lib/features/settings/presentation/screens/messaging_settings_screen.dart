@@ -161,6 +161,11 @@ class _MessagingSettingsScreenState extends ConsumerState<MessagingSettingsScree
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadSettings();
+      }
+    });
     final theme = Theme.of(context);
 
     return Scaffold(

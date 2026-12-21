@@ -19,6 +19,7 @@ class QuickActionStudioSheet {
   static Future<void> show(BuildContext context, WidgetRef ref) {
     AppHaptics.medium();
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

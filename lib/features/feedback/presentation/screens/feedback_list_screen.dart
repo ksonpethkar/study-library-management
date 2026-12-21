@@ -233,6 +233,7 @@ class FeedbackListScreen extends ConsumerWidget {
     ];
 
     await showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

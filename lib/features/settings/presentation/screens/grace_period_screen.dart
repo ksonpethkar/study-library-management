@@ -221,6 +221,11 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadSettings();
+      }
+    });
     final theme = Theme.of(context);
     final plansAsync = ref.watch(plansStreamProvider);
     final libraryAsync = ref.watch(currentLibraryProvider);

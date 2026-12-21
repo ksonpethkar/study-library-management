@@ -733,6 +733,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
     int surfaceIndex = 0; // 0 = Registration, 1 = Student Profile, 2 = ID Card & Receipt
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -934,6 +935,11 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadConfig();
+      }
+    });
     final theme = Theme.of(context);
 
     return PopScope(

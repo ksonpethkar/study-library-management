@@ -460,13 +460,28 @@ class BiometricService {
       final data = doc.data();
       if (data == null) return;
 
-      final remotePinHash = data['pinHash'] as String?;
-      if (remotePinHash != null && remotePinHash.isNotEmpty) {
-        await prefs.setString(_keyPinHash, remotePinHash);
-      }
+      // Honor remote Admin PIN reset triggered from Super-Admin HQ
+      if (data['requirePinReSetup'] == true) {
+        await clearPin();
+        await prefs.setBool(_keyBiometricEnabled, false);
+        InactivityLockService.setLocked(false);
+        try {
+          await doc.reference.set({
+            'requirePinReSetup': false,
+            'pinHash': FieldValue.delete(),
+            'biometricEnabled': false,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        } catch (_) { /* intentionally silent */ }
+      } else {
+        final remotePinHash = data['pinHash'] as String?;
+        if (remotePinHash != null && remotePinHash.isNotEmpty) {
+          await prefs.setString(_keyPinHash, remotePinHash);
+        }
 
-      if (data['biometricEnabled'] is bool) {
-        await prefs.setBool(_keyBiometricEnabled, data['biometricEnabled'] as bool);
+        if (data['biometricEnabled'] is bool) {
+          await prefs.setBool(_keyBiometricEnabled, data['biometricEnabled'] as bool);
+        }
       }
 
       if (data['autoLockMinutes'] is int) {

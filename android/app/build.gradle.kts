@@ -1,3 +1,6 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -30,7 +33,15 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.studylibrary.app"
+        val tenantAppId = project.findProperty("APP_ID")?.toString()?.takeIf { it.isNotBlank() }
+            ?: "com.studylibrary.app"
+        val tenantAppName = project.findProperty("APP_NAME")?.toString()?.takeIf { it.isNotBlank() }
+            ?: "The Cozy Corner Study Centre"
+        val tenantAppHost = project.findProperty("APP_HOST")?.toString()?.takeIf { it.isNotBlank() }
+            ?: "study-lib-mgmt-2026.web.app"
+        applicationId = tenantAppId
+        manifestPlaceholders["appName"] = tenantAppName
+        manifestPlaceholders["appHost"] = tenantAppHost
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26
@@ -67,10 +78,16 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = "cozycorner"
-            keyPassword = "CozyCorn3r@2026"
-            storeFile = file("cozycorner-release.jks")
-            storePassword = "CozyCorn3r@2026"
+            val keystoreProps = Properties()
+            val keystorePropsFile = rootProject.file("key.properties")
+            if (keystorePropsFile.exists()) {
+                keystoreProps.load(FileInputStream(keystorePropsFile))
+            }
+            keyAlias = keystoreProps.getProperty("keyAlias") ?: System.getenv("KEY_ALIAS") ?: ""
+            keyPassword = keystoreProps.getProperty("keyPassword") ?: System.getenv("KEY_PASSWORD") ?: ""
+            val storeFileName = keystoreProps.getProperty("storeFile") ?: System.getenv("KEY_STORE_FILE") ?: "cozycorner-release.jks"
+            storeFile = file(storeFileName)
+            storePassword = keystoreProps.getProperty("storePassword") ?: System.getenv("KEY_STORE_PASSWORD") ?: ""
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/providers/library_provider.dart';
@@ -61,7 +63,11 @@ class _WaitingListSettingsScreenState extends ConsumerState<WaitingListSettingsS
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Capacity settings saved successfully!'), backgroundColor: Colors.green),
         );
-        Navigator.pop(context);
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminSettings);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -74,6 +80,11 @@ class _WaitingListSettingsScreenState extends ConsumerState<WaitingListSettingsS
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadSettings();
+      }
+    });
     return Scaffold(
       appBar: AppBar(title: const Text('Capacity & Waiting List')),
       body: _isLoading

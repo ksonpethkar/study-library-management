@@ -2666,6 +2666,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
 
   void _showWalkinSeatPickerSheet(BuildContext context) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

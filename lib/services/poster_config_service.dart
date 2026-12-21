@@ -237,6 +237,7 @@ class PosterConfigService {
     if (!context.mounted) return;
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

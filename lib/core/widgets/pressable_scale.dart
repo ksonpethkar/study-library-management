@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:study_library/core/theme/app_motion.dart';
 
-/// A tactile button wrapper that provides authentic Apple App Store & Samsung One UI
-/// press-down spring scaling (0.965x) with haptic feedback.
+/// A tactile button wrapper that provides authentic press-down spring scaling
+/// with haptic feedback and reduced-motion compliance.
 class PressableScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -17,7 +18,7 @@ class PressableScale extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.scaleFactor = 0.965,
-    this.duration = const Duration(milliseconds: 110),
+    this.duration = AppMotion.pressDown,
     this.enableHaptics = true,
   });
 
@@ -25,8 +26,9 @@ class PressableScale extends StatefulWidget {
   State<PressableScale> createState() => _PressableScaleState();
 }
 
-class _PressableScaleState extends State<PressableScale> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+class _PressableScaleState extends State<PressableScale>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
   late Animation<double> _scaleAnimation;
 
   @override
@@ -34,16 +36,31 @@ class _PressableScaleState extends State<PressableScale> with SingleTickerProvid
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 70),
-      reverseDuration: const Duration(milliseconds: 100),
+      duration: widget.duration,
+      reverseDuration: AppMotion.pressRelease,
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: widget.scaleFactor).animate(
+    _scaleAnimation = _buildScaleAnimation();
+  }
+
+  Animation<double> _buildScaleAnimation() {
+    return Tween<double>(begin: 1.0, end: widget.scaleFactor).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeOutBack,
+        curve: AppMotion.standard,
+        reverseCurve: AppMotion.springRelease,
       ),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant PressableScale oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.duration != widget.duration) {
+      _controller.duration = widget.duration;
+    }
+    if (oldWidget.scaleFactor != widget.scaleFactor) {
+      _scaleAnimation = _buildScaleAnimation();
+    }
   }
 
   @override
@@ -56,11 +73,12 @@ class _PressableScaleState extends State<PressableScale> with SingleTickerProvid
     if (widget.enableHaptics) {
       HapticFeedback.lightImpact();
     }
-    _controller.forward();
+    if (!AppMotion.reduceMotion(context)) {
+      _controller.forward();
+    }
   }
 
   void _onTapUp(TapUpDetails _) {
-    // Zero-lag execution: fire action immediately on touch release
     if (mounted) widget.onTap?.call();
     _controller.reverse();
   }
@@ -77,15 +95,17 @@ class _PressableScaleState extends State<PressableScale> with SingleTickerProvid
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: _onTapDown,
-      onTapUp: _onTapUp,
-      onTapCancel: _onTapCancel,
-      onLongPress: () {
-        if (widget.enableHaptics) {
-          HapticFeedback.mediumImpact();
-        }
-        widget.onLongPress?.call();
-      },
+      onTapDown: widget.onTap != null ? _onTapDown : null,
+      onTapUp: widget.onTap != null ? _onTapUp : null,
+      onTapCancel: widget.onTap != null ? _onTapCancel : null,
+      onLongPress: widget.onLongPress != null
+          ? () {
+              if (widget.enableHaptics) {
+                HapticFeedback.mediumImpact();
+              }
+              widget.onLongPress!.call();
+            }
+          : null,
       child: ScaleTransition(
         scale: _scaleAnimation,
         child: widget.child,

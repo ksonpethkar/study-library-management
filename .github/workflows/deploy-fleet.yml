@@ -1,0 +1,105 @@
+name: Centralised Multi-Tenant Fleet Deploy
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+    inputs:
+      target_project:
+        description: 'Optional single Firebase projectId to deploy/retry (leave blank for all orgs)'
+        required: false
+        default: ''
+      skip_migrations:
+        description: 'Skip idempotent DB migrations for this run'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  qa_gate:
+    name: QA Gate (Analyze + Tests + Rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate JS & Migration Runner Syntax
+        run: |
+          node --check scripts/check_expiry.js
+          node --check scripts/migrate_tenant.mjs
+          node --check functions/index.js
+          node scripts/validate_security_rules.mjs
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Static Analysis
+        run: flutter analyze --no-fatal-infos lib/
+
+      - name: Run Changelog Sync Regression Check
+        run: flutter test test/system_qa_test.dart --plain-name "Test 250"
+
+  deploy_fleet:
+    name: Canary-First Isolated Fleet Deploy
+    needs: qa_gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Run Isolated Fleet Deployment (Failure-Isolated)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          TARGET_PROJECT: ${{ github.event.inputs.target_project || '' }}
+          SKIP_MIGRATIONS: ${{ github.event.inputs.skip_migrations || 'false' }}
+        shell: pwsh
+        run: |
+          if (-not $env:FIREBASE_TOKEN) {
+            Write-Host "::warning::FIREBASE_TOKEN secret is not configured yet. Running in DRY-RUN verification mode."
+            $args = @{ DryRun = $true; SkipQa = $true }
+          } else {
+            $args = @{ SkipQa = $true }
+          }
+          if ($env:TARGET_PROJECT) { $args['TargetProject'] = $env:TARGET_PROJECT }
+          if ($env:SKIP_MIGRATIONS -eq 'true') { $args['SkipMigrations'] = $true }
+          ./scripts/deploy_fleet.ps1 @args
+
+      - name: Upload Fleet Deployment Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleet-deploy-report
+          path: build/fleet_deploy_report.json
+          if-no-files-found: ignore

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:intl/intl.dart';
@@ -2355,8 +2355,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                           onPressed: () {
-                            final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-                            launchUrl(Uri.parse('tel:$clean'));
+                            ExternalLinkHelper.dialPhone(context, phone: phone);
                           },
                           icon: const Icon(Icons.phone_outlined, size: 14),
                           label: const Text('Call', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

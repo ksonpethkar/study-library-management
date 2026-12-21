@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.89",
-                "buildNumber":  4106,
-                "buildDate":  "2026-12-18"
+                "version":  "1.5.91",
+                "buildNumber":  4108,
+                "buildDate":  "2026-12-21"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -16,6 +16,78 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.91",
+                          "buildNumber":  4108,
+                          "date":  "2026-12-21",
+                          "summary":  "Smoother, safer seat updates and clearer receipts.",
+                          "highlights":  [
+                                             "Safer desk updates when two staff work together",
+                                             "Settings now update immediately when switching branches",
+                                             "Cancelled receipts clearly show a red VOID mark",
+                                             "Cleaner What\u0027s New popup showing only this update"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "seats",
+                                                    "badge":  "Safer",
+                                                    "title":  "Protected Desk Updates",
+                                                    "description":  "Removing or expiring a student never frees a desk assigned to someone else."
+                                                },
+                                                {
+                                                    "icon":  "settings",
+                                                    "badge":  "Faster",
+                                                    "title":  "Instant Branch Switching",
+                                                    "description":  "All settings screens refresh automatically when you switch branches."
+                                                },
+                                                {
+                                                    "icon":  "receipt",
+                                                    "badge":  "Clearer",
+                                                    "title":  "Clear Cancelled Receipts",
+                                                    "description":  "Voided PDF receipts now show a red CANCELLED label with no official seal."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "shield",
+                                                      "badge":  "Private",
+                                                      "title":  "Stronger Account Privacy",
+                                                      "description":  "Each study centre stays cleanly separated with its own logo and details."
+                                                  },
+                                                  {
+                                                      "icon":  "receipt",
+                                                      "badge":  "Clearer",
+                                                      "title":  "Clearer Fee Receipts",
+                                                      "description":  "Cancelled receipts are clearly marked so there is no confusion."
+                                                  }
+                                              ]
+                      },
+                      {
+                          "version":  "1.5.90",
+                          "buildNumber":  4107,
+                          "date":  "2026-12-20",
+                          "summary":  "Staff \u0026 Admin Access Fix \u0026 Dynamic Owner Display.",
+                          "highlights":  [
+                                             "Fixed missing Add Member / Add Co-Owner button on Staff \u0026 Admin Access screen for new client libraries",
+                                             "Removed hardcoded owner name/email fallback on Staff \u0026 Admin Access screen"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Fix",
+                                                    "title":  "Staff \u0026 Admin Access Add Button",
+                                                    "description":  "Owners and authorized admins now always see the Add Member button even when no staff are added yet."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Update",
+                                                      "title":  "Stability \u0026 Access Polish",
+                                                      "description":  "General reliability and multi-library polish."
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.89",
                           "buildNumber":  4106,
@@ -472,25 +544,25 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.85 (Build 4102): Enabled largeHeap and stripped oversized base64 images from SharedPreferences cache to eliminate startup OOM crashes • Fixed Communications Hub planFee type cast and Sentinel Deep Scan mounted/ref safety • Full Phase 1-4 SaaS, Super Admin D2H Pack Maker, Branch Wizard, and Staff confirmation features",
-                    "apkSize":  "54.6 MB",
-                    "arm64ApkSize":  "54.6 MB",
-                    "versionCode":  4103,
-                    "versionName":  "1.5.86+4103",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.86",
-                    "releasedAt":  "2026-12-14T11:12:24Z"
+                    "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen",
+                    "apkSize":  "54.9 MB",
+                    "arm64ApkSize":  "54.9 MB",
+                    "versionCode":  4108,
+                    "versionName":  "1.5.91+4108",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.91",
+                    "releasedAt":  "2026-12-21T11:30:17Z"
                 },
-    "apkSize":  "54.6 MB",
-    "arm64ApkSize":  "54.6 MB",
-    "versionCode":  4103,
-    "latestVersionCode":  4103,
-    "latestBuild":  4103,
-    "latestVersion":  "1.5.86",
-    "versionName":  "1.5.86+4103",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.86/StudyLibrary-arm64-v8a.apk",
-    "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen"
+    "apkSize":  "54.9 MB",
+    "arm64ApkSize":  "54.9 MB",
+    "versionCode":  4108,
+    "latestVersionCode":  4108,
+    "latestBuild":  4108,
+    "latestVersion":  "1.5.91",
+    "versionName":  "1.5.91+4108",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.5.91 (Build 4108): Safer desk updates when two staff work together • Settings now update immediately when switching branches • Cancelled receipts clearly show a red VOID mark • Cleaner What\u0027s New popup showing only this update"
 }

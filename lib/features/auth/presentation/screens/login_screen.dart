@@ -22,13 +22,13 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/features/registration/presentation/providers/registration_provider.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/widgets/cozy_pressable.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/services/demo_library_seeder.dart';
 import 'package:study_library/core/services/sales_catalog_service.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -156,7 +156,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final uid = user?.uid ?? 'demo_visitor';
       await DemoLibrarySeeder.seedOrResetDemoLibrary(
         ownerUid: uid,
-        ownerEmail: 'ksonpethkar@gmail.com',
+        ownerEmail: (user?.email?.trim().isNotEmpty == true)
+            ? user!.email!.trim().toLowerCase()
+            : 'demo@example.com',
       );
       ref.read(currentLibraryIdProvider.notifier).set(DemoLibrarySeeder.demoLibraryId);
       ref.read(userRoleProvider.notifier).setRole(AppUserRole.admin);
@@ -190,7 +192,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final uid = user?.uid ?? 'demo_visitor';
       await DemoLibrarySeeder.seedOrResetDemoLibrary(
         ownerUid: uid,
-        ownerEmail: 'ksonpethkar@gmail.com',
+        ownerEmail: (user?.email?.trim().isNotEmpty == true)
+            ? user!.email!.trim().toLowerCase()
+            : 'demo@example.com',
       );
       try {
         await FirebaseFirestore.instance
@@ -693,6 +697,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     // Prompt Google sign in first
     final proceed = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -1147,14 +1152,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       backgroundColor: const Color(0xFF16A34A),
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    onPressed: () => launchUrl(
-                                      Uri.parse(
-                                        'https://wa.me/${contact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${contact.ownerName}, I am testing the StudyHub Demo and want to discuss plans!")}',
-                                      ),
-                                      mode: LaunchMode.externalApplication,
+                                    onPressed: () => ExternalLinkHelper.openWhatsApp(
+                                      context,
+                                      phone: contact.cleanWhatsapp,
+                                      message:
+                                          'Hi ${contact.ownerName}, I am testing the StudyHub Demo and want to discuss plans!',
                                     ),
                                     icon: const Icon(Icons.chat_bubble_outline, size: 14),
-                                    label: const Text('WhatsApp Owner', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
+                                    label: const Text('Get Quote', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -1165,9 +1170,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       side: const BorderSide(color: Colors.white38),
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    onPressed: () => launchUrl(
-                                      Uri.parse('tel:${contact.cleanPhone}'),
-                                      mode: LaunchMode.externalApplication,
+                                    onPressed: () => ExternalLinkHelper.dialPhone(
+                                      context,
+                                      phone: contact.cleanPhone,
                                     ),
                                     icon: const Icon(Icons.phone_outlined, size: 14),
                                     label: const Text('Call Helpline', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),

@@ -13,6 +13,7 @@ class ManageBranchesSheet extends ConsumerStatefulWidget {
 
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -45,16 +46,15 @@ class _ManageBranchesSheetState extends ConsumerState<ManageBranchesSheet> {
     setState(() => _busyBranchId = branch.id);
     try {
       await BranchManagementService.archiveBranch(branch.id);
+      if (!mounted) return;
       _switchToFallbackIfNeeded(branch.id, allBranches);
       ref.invalidate(ownedBranchesProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Archived "${branch.name}"'),
-            backgroundColor: const Color(0xFF059669),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Archived "${branch.name}"'),
+          backgroundColor: const Color(0xFF059669),
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -80,16 +80,15 @@ class _ManageBranchesSheetState extends ConsumerState<ManageBranchesSheet> {
     setState(() => _busyBranchId = branch.id);
     try {
       await BranchManagementService.deleteLibraryCompletely(branch.id);
+      if (!mounted) return;
       _switchToFallbackIfNeeded(branch.id, allBranches);
       ref.invalidate(ownedBranchesProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Deleted "${branch.name}" permanently'),
-            backgroundColor: const Color(0xFF059669),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Deleted "${branch.name}" permanently'),
+          backgroundColor: const Color(0xFF059669),
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

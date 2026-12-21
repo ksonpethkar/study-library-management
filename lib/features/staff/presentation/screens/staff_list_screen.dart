@@ -12,6 +12,7 @@ import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/core/widgets/confirm_action_dialog.dart';
+import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 
 class StaffListScreen extends ConsumerStatefulWidget {
   const StaffListScreen({super.key});
@@ -47,6 +48,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
     String? modalError;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -560,7 +562,15 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
     final staffAsync = ref.watch(staffListStreamProvider);
     final currentUser = FirebaseAuth.instance.currentUser;
-    final isOwner = library != null && library.ownerId == currentUser?.uid;
+    final currentEmail = currentUser?.email?.trim().toLowerCase() ?? '';
+    final libEmail = library?.email.trim().toLowerCase() ?? '';
+    final activeStaff = ref.watch(currentUserStaffProvider).value;
+    final isOwner = currentUser != null &&
+        ((library != null && library.ownerId == currentUser.uid) ||
+            (libEmail.isNotEmpty && currentEmail == libEmail) ||
+            AdminWhitelistService.isMasterAdmin(currentEmail) ||
+            (library == null || library.ownerId.isEmpty));
+    final canManageStaff = isOwner || (activeStaff?.canManageSettings ?? false);
 
     return PopScope(
       canPop: false,
@@ -584,7 +594,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
             child: Text(AppLocalizations.of(context)?.staffAdminAccessTitle ?? 'Staff & Admin Access'),
           ),
         ),
-      floatingActionButton: (isOwner && (staffAsync.value?.isNotEmpty ?? false))
+      floatingActionButton: canManageStaff
           ? FloatingActionButton.extended(
               onPressed: () => _showStaffDialog(),
               icon: const Icon(Icons.person_add_rounded),
@@ -647,7 +657,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                             (currentUser?.uid == library?.ownerId &&
                                     (currentUser?.displayName?.trim().isNotEmpty == true))
                                 ? currentUser!.displayName!.trim()
-                                : 'Krishna Sonpethkar',
+                                : (library?.name.isNotEmpty == true ? '${library!.name} Owner' : 'Library Owner'),
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -657,7 +667,9 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                             (currentUser?.uid == library?.ownerId &&
                                     (currentUser?.email?.trim().isNotEmpty == true))
                                 ? currentUser!.email!.trim()
-                                : 'ksonpethkar@gmail.com',
+                                : (library?.email.trim().isNotEmpty == true
+                                    ? library!.email.trim()
+                                    : (currentUser?.email ?? 'Owner account')),
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -717,7 +729,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
                             Icon(Icons.group_outlined, size: 48, color: theme.colorScheme.outline),
                             const SizedBox(height: 12),
                             const Text('No additional administrators or staff members added yet.'),
-                            if (isOwner) ...[
+                            if (canManageStaff) ...[
                               const SizedBox(height: 16),
                               FilledButton.tonalIcon(
                                 onPressed: () => _showStaffDialog(),

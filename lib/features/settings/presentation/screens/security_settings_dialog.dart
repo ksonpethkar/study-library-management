@@ -410,6 +410,7 @@ class _SecuritySettingsDialogState extends ConsumerState<SecuritySettingsDialog>
       authUid: widget.authUid,
       candidateIds: _candidateIds,
     );
+    if (!mounted) return;
 
     final libraryId = widget.libraryId ?? ref.read(currentLibraryIdProvider);
     if (!widget.isStudent) {

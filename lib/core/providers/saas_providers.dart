@@ -49,6 +49,22 @@ final ownedBranchesProvider = StreamProvider.autoDispose<List<LibraryModel>>((re
       .handleError((_) {});
 });
 
+/// Direct zero-index stream for libraries/{libraryId}/settings/security
+/// so remote resetOrgAdminPin commands from Super-Admin HQ take effect immediately.
+final adminSecuritySettingsStreamProvider = StreamProvider.autoDispose.family<Map<String, dynamic>?, String>((ref, libraryId) {
+  if (libraryId.isEmpty) {
+    return Stream.value(null).asBroadcastStream();
+  }
+  return FirebaseFirestore.instance
+      .collection('libraries')
+      .doc(libraryId)
+      .collection('settings')
+      .doc('security')
+      .snapshots()
+      .map((snap) => snap.data())
+      .handleError((_) {});
+});
+
 /// Helper to show a read-only / quota-limit notice when a SaaS tenant is suspended
 /// or hits their tier limit.
 void showSaasGateSnack(BuildContext context, String message) {

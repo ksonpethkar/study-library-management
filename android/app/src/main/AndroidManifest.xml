@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="The Cozy Corner Study Centre"
+        android:label="${appName}"
         android:name="${applicationName}"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher">
@@ -48,7 +48,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="study-lib-mgmt-2026.web.app"
+                    android:host="${appHost}"
                     android:pathPrefix="/app" />
             </intent-filter>
 

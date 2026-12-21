@@ -6,6 +6,7 @@ import 'package:study_library/l10n/app_localizations.dart';
 /// Shows an individual per-user Language Selection bottom sheet (English / हिन्दी / मराठी).
 Future<void> showLanguagePickerSheet(BuildContext context, WidgetRef ref) {
   return showModalBottomSheet(
+    useRootNavigator: true,
     context: context,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

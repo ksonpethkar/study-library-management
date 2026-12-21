@@ -373,6 +373,8 @@ class PdfService {
 
     final paymentMode = receipt.paymentMethod.isNotEmpty ? receipt.paymentMethod.toUpperCase() : 'UPI / QR';
     final isRefund = receipt.customFields['isRefund'] == true;
+    final isVoided = receipt.status == ReceiptStatus.voided;
+    final isAlertState = isRefund || isVoided;
 
     final admissionId = (student.membershipNumber != null && student.membershipNumber!.isNotEmpty)
         ? student.membershipNumber!
@@ -676,10 +678,10 @@ class PdfService {
                             pw.Container(
                               padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                               decoration: pw.BoxDecoration(
-                                color: isRefund ? PdfColor.fromHex('#FEF2F2') : primarySoftBg,
+                                color: isAlertState ? PdfColor.fromHex('#FEF2F2') : primarySoftBg,
                                 borderRadius: pw.BorderRadius.circular(16),
                                 border: pw.Border.all(
-                                  color: isRefund ? PdfColor.fromHex('#FECACA') : primaryBorder,
+                                  color: isAlertState ? PdfColor.fromHex('#FECACA') : primaryBorder,
                                   width: 1,
                                 ),
                               ),
@@ -690,19 +692,21 @@ class PdfService {
                                     width: 5.5,
                                     height: 5.5,
                                     decoration: pw.BoxDecoration(
-                                      color: isRefund ? PdfColor.fromHex('#EF4444') : primaryColor,
+                                      color: isAlertState ? PdfColor.fromHex('#EF4444') : primaryColor,
                                       shape: pw.BoxShape.circle,
                                     ),
                                   ),
                                   pw.SizedBox(width: 5),
                                   pw.Text(
-                                    isRefund
-                                        ? 'REFUND SETTLED'
-                                        : (isGstInvoice ? 'TAX INVOICE' : 'PAYMENT CONFIRMED'),
+                                    isVoided
+                                        ? 'VOID / CANCELLED'
+                                        : (isRefund
+                                            ? 'REFUND SETTLED'
+                                            : (isGstInvoice ? 'TAX INVOICE' : 'PAYMENT CONFIRMED')),
                                     style: pw.TextStyle(
                                       fontSize: 8,
                                       fontWeight: pw.FontWeight.bold,
-                                      color: isRefund ? PdfColor.fromHex('#B91C1C') : primaryColor,
+                                      color: isAlertState ? PdfColor.fromHex('#B91C1C') : primaryColor,
                                       letterSpacing: 0.5,
                                     ),
                                   ),
@@ -711,9 +715,11 @@ class PdfService {
                             ),
                             pw.SizedBox(height: 4),
                             pw.Text(
-                              isRefund
-                                  ? 'OFFICIAL EXIT VOUCHER'
-                                  : (isGstInvoice ? 'TAX INVOICE • ORIGINAL' : 'ORIGINAL STUDENT COPY'),
+                              isVoided
+                                  ? 'CANCELLED COPY • NOT VALID'
+                                  : (isRefund
+                                      ? 'OFFICIAL EXIT VOUCHER'
+                                      : (isGstInvoice ? 'TAX INVOICE • ORIGINAL' : 'ORIGINAL STUDENT COPY')),
                               style: pw.TextStyle(
                                 fontSize: 7.5,
                                 fontWeight: pw.FontWeight.bold,
@@ -1088,18 +1094,20 @@ class PdfService {
                               pw.Container(
                                 padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                 decoration: pw.BoxDecoration(
-                                  color: isRefund ? PdfColor.fromHex('#DC2626') : primaryColor,
+                                  color: isAlertState ? PdfColor.fromHex('#DC2626') : primaryColor,
                                   borderRadius: pw.BorderRadius.circular(8),
                                 ),
                                 child: pw.Column(
                                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                                   children: [
                                     pw.Text(
-                                      isRefund ? 'TOTAL REFUNDED' : 'TOTAL PAID',
+                                      isVoided
+                                          ? 'VOIDED AMOUNT'
+                                          : (isRefund ? 'TOTAL REFUNDED' : 'TOTAL PAID'),
                                       style: pw.TextStyle(
                                         fontSize: 7,
                                         fontWeight: pw.FontWeight.bold,
-                                        color: isRefund ? PdfColor.fromHex('#FECACA') : onPrimarySubColor,
+                                        color: isAlertState ? PdfColor.fromHex('#FECACA') : onPrimarySubColor,
                                         letterSpacing: 0.6,
                                       ),
                                     ),
@@ -1109,7 +1117,7 @@ class PdfService {
                                       style: pw.TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: pw.FontWeight.bold,
-                                        color: isRefund ? PdfColors.white : onPrimaryColor,
+                                        color: isAlertState ? PdfColors.white : onPrimaryColor,
                                       ),
                                     ),
                                   ],
@@ -1195,7 +1203,7 @@ class PdfService {
                               pw.Stack(
                                 alignment: pw.Alignment.bottomCenter,
                                 children: [
-                                  if (stampImage != null)
+                                  if (!isVoided && stampImage != null)
                                     pw.Padding(
                                       padding: const pw.EdgeInsets.only(bottom: 12),
                                       child: pw.Transform.rotate(
@@ -1209,7 +1217,7 @@ class PdfService {
                                         ),
                                       ),
                                     )
-                                  else
+                                  else if (!isVoided && stampEnabled)
                                     pw.Padding(
                                       padding: const pw.EdgeInsets.only(bottom: 12),
                                       child: pw.Container(

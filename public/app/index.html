@@ -19,7 +19,7 @@
       window.location.replace('/app/' + window.location.search + window.location.hash);
     }
   </script>
-  <base href="$FLUTTER_BASE_HREF">
+  <base href="/app/">
 
   <!-- Service worker registration is handled by flutter_bootstrap.js to avoid URL mismatch reload loops. -->
 
@@ -58,8 +58,17 @@
       return !!u && (/^(https?:\/\/|data:image\/|\/)/i.test(u));
     };
     try {
+      const hostNow = (window.location && window.location.hostname) ? window.location.hostname.toLowerCase() : '';
+      const isDemoHost = hostNow.includes('studyhub-demo');
       const cachedLogo = window._unwrapPref(localStorage.getItem("flutter.cached_library_logo_url") || localStorage.getItem("cached_library_logo_url"));
-      const cachedName = window._unwrapPref(localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name"));
+      const rawCachedName = window._unwrapPref(localStorage.getItem("flutter.cached_library_name") || localStorage.getItem("cached_library_name"));
+      const cachedName = (!isDemoHost && /studyhub demo/i.test(rawCachedName)) ? '' : rawCachedName;
+      if (!isDemoHost && /studyhub demo/i.test(rawCachedName)) {
+        try {
+          localStorage.removeItem("flutter.cached_library_name");
+          localStorage.removeItem("cached_library_name");
+        } catch (_) {}
+      }
       if (cachedName.length > 0) {
         document.title = cachedName;
         const metaTitle = document.querySelector("meta[name='apple-mobile-web-app-title']");
@@ -218,10 +227,11 @@
               var img = document.getElementById('loader-logo-img');
               if (img && img.parentElement) {
                 img.style.display = 'none';
-                img.parentElement.innerHTML = '<span style="color:#FFF8F0;font-weight:800;font-size:26px;">📚</span>';
+                img.parentElement.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="42" height="42" fill="#FFF8F0" aria-hidden="true"><circle cx="12" cy="5" r="3"/><path d="M12 11.55c-2.36-2.19-5.5-3.55-8.98-3.55-.55 0-1 .45-1 1v9.5c0 .55.45 1 1 1 3.16 0 6.13 1.08 8.53 2.94.26.2.64.2.9 0 2.4-1.86 5.37-2.94 8.53-2.94.55 0 1-.45 1-1V9c0-.55-.45-1-1-1-3.48 0-6.62 1.36-8.98 3.55z"/></svg>';
               }
+              var neutralFav = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0F766E"/><g transform="translate(14,14) scale(1.5)" fill="#FFF8F0"><circle cx="12" cy="5" r="3"/><path d="M12 11.55c-2.36-2.19-5.5-3.55-8.98-3.55-.55 0-1 .45-1 1v9.5c0 .55.45 1 1 1 3.16 0 6.13 1.08 8.53 2.94.26.2.64.2.9 0 2.4-1.86 5.37-2.94 8.53-2.94.55 0 1-.45 1-1V9c0-.55-.45-1-1-1-3.48 0-6.62 1.36-8.98 3.55z"/></g></svg>');
               document.querySelectorAll("link[rel~='icon'], link[rel='shortcut icon'], link[rel='apple-touch-icon']").forEach(function(el) {
-                el.removeAttribute('href');
+                el.href = neutralFav;
               });
             }
           }
@@ -389,7 +399,7 @@
         return "";
       }
     };
-    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Instant Client-Side QR Decoder ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    // --- Instant Client-Side QR Decoder ---
     window.decodeQrCodeFromImage = async function(base64Image) {
       try {
         if (!window.jsQR) {
@@ -454,7 +464,7 @@
       }
     };
 
-    // ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ Client-Side Tesseract OCR ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬
+    // --- Client-Side Tesseract OCR ---
     let _sharedTesseractWorker = null;
     window.recognizeOcrText = async function(base64Image) {
       try {
@@ -485,7 +495,7 @@
   </script>
 
   <!--
-    You can customize the "flutter_bootstrap.js?v=20261218_2056" script.
+    You can customize the "flutter_bootstrap.js?v=20261221_1749" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
 
@@ -493,7 +503,7 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <!-- Service worker updates are handled cleanly by in-app version banners without mid-boot reloads. -->
-  <script src="/app/flutter_bootstrap.js?v=20261218_2056" async></script>
+  <script src="/app/flutter_bootstrap.js?v=20261221_1749" async></script>
 </body>
 </html>
 

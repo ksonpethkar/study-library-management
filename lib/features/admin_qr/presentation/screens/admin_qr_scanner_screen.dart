@@ -292,6 +292,7 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
     if (!mounted) return;
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -437,6 +438,7 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
     if (!mounted) return;
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),

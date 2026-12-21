@@ -45,6 +45,13 @@ service firebase.storage {
       return isOwner(libraryId) || isStaff(libraryId);
     }
 
+    function isLibraryMember(libraryId) {
+      return isOwnerOrStaff(libraryId) ||
+        (isAuth() &&
+         firestore.exists(/databases/(default)/documents/users/$(uid())) &&
+         firestore.get(/databases/(default)/documents/users/$(uid())).data.get('libraryId', '') == libraryId);
+    }
+
     function isStudentDocOwner(libraryId, studentId) {
       return isAuth() && (
         uid() == studentId ||
@@ -86,7 +93,7 @@ service firebase.storage {
 
     // ── Receipt templates & headers ──────────────────────────────────────────
     match /libraries/{libraryId}/receipt_template/{fileName} {
-      allow read: if isAuth();
+      allow read: if isLibraryMember(libraryId);
       allow write: if isOwnerOrStaff(libraryId) && isImage() && isUnder2MB();
     }
 
@@ -109,7 +116,7 @@ service firebase.storage {
 
     // ── ID card assets ────────────────────────────────────────────────────────
     match /libraries/{libraryId}/id_cards/{allPaths=**} {
-      allow read: if isAuth();
+      allow read: if isLibraryMember(libraryId);
       allow write: if isOwnerOrStaff(libraryId) && isUnder2MB();
     }
 

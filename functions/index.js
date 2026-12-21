@@ -46,7 +46,7 @@ async function getLibrarySecrets(libraryId) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function performDailyMaintenanceForLibrary(libraryId, libData, now) {
   const nowTs = admin.firestore.Timestamp.fromDate(now);
-  const libName = libData?.name || 'Cozy Corner Centre';
+  const libName = libData?.name || 'Study Library';
   const studentsRef = db.collection(`libraries/${libraryId}/students`);
 
   // Check Communications Hub automation rules before sending renewal nudges or cascading waitlist
@@ -617,10 +617,10 @@ exports.dailyMembershipExpiryCheck = onSchedule(
 exports.triggerDailyMaintenance = onCall(
   { region: 'us-central1' },
   async (request) => {
-    if (!request.auth) {
+    if (!request.auth || !request.auth.uid) {
       throw new HttpsError('unauthenticated', 'Admin authentication required.');
     }
-    const libraryId = request.data?.libraryId;
+    const libraryId = String(request.data?.libraryId || '').trim();
     if (!libraryId) {
       throw new HttpsError('invalid-argument', 'libraryId is required.');
     }
@@ -630,7 +630,24 @@ exports.triggerDailyMaintenance = onCall(
       throw new HttpsError('not-found', 'Library not found.');
     }
 
-    const report = await performDailyMaintenanceForLibrary(libraryId, libDoc.data() || {}, new Date());
+    const libData = libDoc.data() || {};
+    const callerUid = request.auth.uid;
+    const callerEmail = String(request.auth.token?.email || '').trim().toLowerCase();
+    const isOwner = libData.ownerId && libData.ownerId === callerUid;
+    let isAuthorized = Boolean(isOwner);
+    if (!isAuthorized && callerEmail && request.auth.token?.email_verified === true) {
+      const wl = await db.collection('admin_whitelist').doc(callerEmail).get();
+      if (wl.exists && wl.data()?.isActive === true) isAuthorized = true;
+    }
+    if (!isAuthorized) {
+      const staffDoc = await db.collection(`libraries/${libraryId}/staff`).doc(callerUid).get();
+      if (staffDoc.exists && staffDoc.data()?.isActive !== false) isAuthorized = true;
+    }
+    if (!isAuthorized) {
+      throw new HttpsError('permission-denied', 'Not authorized to run maintenance for this library.');
+    }
+
+    const report = await performDailyMaintenanceForLibrary(libraryId, libData, new Date());
     return { success: true, report };
   }
 );
@@ -1614,7 +1631,31 @@ exports.onNotificationCreated = onDocumentCreated(
         const webhookEnabled = channels.customWebhookEnabled || commsData.customWebhookEnabled;
         const webhookUrl = secrets.customWebhookUrl || channels.customWebhookUrl || commsData.customWebhookUrl;
 
-        if (webhookEnabled && webhookUrl && typeof webhookUrl === 'string' && webhookUrl.startsWith('http')) {
+        const isSafeHttpsWebhook = (rawUrl) => {
+          try {
+            const parsed = new URL(rawUrl);
+            if (parsed.protocol !== 'https:') return false;
+            const h = parsed.hostname.toLowerCase();
+            if (
+              h === 'localhost' ||
+              h === '127.0.0.1' ||
+              h === '0.0.0.0' ||
+              h === '::1' ||
+              h === '169.254.169.254' ||
+              h.startsWith('10.') ||
+              h.startsWith('192.168.') ||
+              /^172\.(1[6-9]|2\d|3[01])\./.test(h) ||
+              h.endsWith('.internal')
+            ) {
+              return false;
+            }
+            return true;
+          } catch (_) {
+            return false;
+          }
+        };
+
+        if (webhookEnabled && webhookUrl && typeof webhookUrl === 'string' && isSafeHttpsWebhook(webhookUrl)) {
           await fetch(webhookUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1622,7 +1663,7 @@ exports.onNotificationCreated = onDocumentCreated(
               event: 'notification',
               notificationId,
               libraryId,
-              libraryName: libData.name || 'Cozy Corner',
+              libraryName: libData.name || 'Study Library',
               title,
               body,
               type,
@@ -1703,7 +1744,7 @@ exports.revokeAllOtherSessions = onCall(
       };
     } catch (err) {
       logger.error(`Error in revokeAllOtherSessions for ${uid}:`, err);
-      throw new HttpsError('internal', err.message);
+      throw new HttpsError('internal', 'Failed to revoke sessions. Please try again.');
     }
   }
 );
@@ -1804,3 +1845,57 @@ exports.scheduledCloudBackup = onSchedule(
     }
   }
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FUNCTION 11: Trusted Staff Invite Claim (migrates staff/<randomId> -> staff/<uid>)
+// Keeps firestore.rules strict (users cannot self-create privileged staff flags)
+// while allowing newly invited staff emails to claim owner-assigned permissions.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.claimStaffInvite = onCall({ region: 'us-central1' }, async (request) => {
+  if (!request.auth || !request.auth.uid) {
+    throw new HttpsError('unauthenticated', 'Sign in required to claim a staff invite.');
+  }
+  const libraryId = String(request.data?.libraryId || '').trim();
+  if (!libraryId) {
+    throw new HttpsError('invalid-argument', 'libraryId is required.');
+  }
+
+  const uid = request.auth.uid;
+  const email = String(request.auth.token?.email || '').trim().toLowerCase();
+  if (!email) {
+    return { claimed: false, reason: 'missing_email' };
+  }
+  if (request.auth.token?.email_verified !== true) {
+    throw new HttpsError('failed-precondition', 'Please verify your email address before claiming a staff invite.');
+  }
+
+  const staffCol = db.collection(`libraries/${libraryId}/staff`);
+  const targetRef = staffCol.doc(uid);
+  const existing = await targetRef.get();
+  if (existing.exists) {
+    return { claimed: true, alreadyKeyed: true };
+  }
+
+  const inviteSnap = await staffCol.where('email', '==', email).limit(1).get();
+  if (inviteSnap.empty) {
+    return { claimed: false, reason: 'no_invite_found' };
+  }
+
+  const oldDoc = inviteSnap.docs[0];
+  if (oldDoc.id === uid) {
+    return { claimed: true, alreadyKeyed: true };
+  }
+
+  const data = {
+    ...oldDoc.data(),
+    id: uid,
+    userId: uid,
+    email,
+    updatedAt: new Date().toISOString(),
+  };
+  await targetRef.set(data, { merge: true });
+  await oldDoc.ref.delete().catch(() => {});
+
+  logger.info(`claimStaffInvite: migrated ${oldDoc.id} -> ${uid} in library ${libraryId}`);
+  return { claimed: true, migratedFrom: oldDoc.id };
+});

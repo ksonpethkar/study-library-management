@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/sales_catalog_service.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 
 /// Public zero-auth Pricing, Custom Pack Estimator, Instant Dynamic Contract &
 /// Owner Contact showcase for StudyHub (`studyhub-demo-2026.web.app/app/plans`).
@@ -26,8 +26,7 @@ class _PublicPricingContractsScreenState
   final Set<String> _selectedModules = {'enableQrScan', 'enableRevenueDashboard'};
 
   Future<void> _launchUri(String raw) async {
-    final uri = Uri.parse(raw);
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    await ExternalLinkHelper.openUrl(context, raw);
   }
 
   void _openContractFlow({
@@ -316,6 +315,7 @@ class _PublicPricingContractsScreenState
 
     if (isPhone) {
       showModalBottomSheet<void>(
+        useRootNavigator: true,
         context: context,
         isScrollControlled: true,
         useSafeArea: true,

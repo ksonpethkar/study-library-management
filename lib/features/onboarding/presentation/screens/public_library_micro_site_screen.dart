@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,7 @@ import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 
 /// Public Library Landing Page (`/explore`) showing live library branding,
 /// facilities, active plans, available desks count, and 1-tap admission CTA.
@@ -51,12 +52,14 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                       if (logoUrl.isNotEmpty) ...[
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            logoUrl,
+                          child: CachedNetworkImage(
+                            imageUrl: logoUrl,
                             width: 48,
                             height: 48,
+                            memCacheWidth: 96,
+                            memCacheHeight: 96,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                            errorWidget: (_, _, _) => const SizedBox.shrink(),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -100,13 +103,13 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                       ),
                       if (mapsUrl.isNotEmpty)
                         OutlinedButton.icon(
-                          onPressed: () => launchUrl(Uri.parse(mapsUrl), mode: LaunchMode.externalApplication),
+                          onPressed: () => ExternalLinkHelper.openUrl(context, mapsUrl),
                           icon: const Icon(Icons.map_outlined),
                           label: const Text('Directions'),
                         ),
                       if (helpline.isNotEmpty)
                         OutlinedButton.icon(
-                          onPressed: () => launchUrl(Uri.parse('tel:${helpline.replaceAll(RegExp(r'[^0-9+]'), '')}')),
+                          onPressed: () => ExternalLinkHelper.dialPhone(context, phone: helpline),
                           icon: const Icon(Icons.phone_outlined),
                           label: Text(helpline),
                         ),

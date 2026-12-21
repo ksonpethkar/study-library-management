@@ -9,11 +9,13 @@ class FileDownloadHelper {
     required String fileName,
     required List<int> bytes,
     required String mimeType,
+    bool showShareSheet = false,
   }) async {
     return downloadFilePlatform(
       fileName: fileName,
       bytes: bytes,
       mimeType: mimeType,
+      showShareSheet: showShareSheet,
     );
   }
 }

@@ -6,6 +6,7 @@ Future<void> downloadFilePlatform({
   required String fileName,
   required List<int> bytes,
   required String mimeType,
+  bool showShareSheet = false,
 }) async {
   final uint8 = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
   final blob = web.Blob(

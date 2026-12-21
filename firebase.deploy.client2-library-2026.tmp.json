@@ -1,0 +1,283 @@
+﻿{
+    "flutter":  {
+                    "platforms":  {
+                                      "android":  {
+                                                      "default":  {
+                                                                      "projectId":  "study-lib-mgmt-2026",
+                                                                      "appId":  "1:670017745754:android:a9e44e1d53b3c1e7d03963",
+                                                                      "fileOutput":  "android/app/google-services.json"
+                                                                  }
+                                                  },
+                                      "dart":  {
+                                                   "lib/firebase_options.dart":  {
+                                                                                     "projectId":  "study-lib-mgmt-2026",
+                                                                                     "configurations":  {
+                                                                                                            "android":  "1:670017745754:android:a9e44e1d53b3c1e7d03963",
+                                                                                                            "ios":  "1:670017745754:ios:f6f904c0104f79b1d03963",
+                                                                                                            "web":  "1:670017745754:web:65b2714afda4abe9d03963"
+                                                                                                        }
+                                                                                 }
+                                               }
+                                  }
+                },
+    "storage":  {
+                    "rules":  "storage.rules"
+                },
+    "firestore":  {
+                      "database":  "(default)",
+                      "location":  "nam5",
+                      "rules":  "firestore.rules",
+                      "indexes":  "firestore.indexes.json"
+                  },
+    "hosting":  {
+                    "site":  "client2-library-2026",
+                    "public":  "build\\client_public_client2-library-2026",
+                    "ignore":  [
+                                   "firebase.json",
+                                   "**/.*",
+                                   "**/node_modules/**",
+                                   "**/*.apk",
+                                   "**/*.aab",
+                                   "**/*.map",
+                                   "**/*.zip",
+                                   "**/*.exe"
+                               ],
+                    "redirects":  [
+
+                                  ],
+                    "rewrites":  [
+                                     {
+                                         "source":  "/app",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/app/**",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/biometric-lock",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/biometric%20lock",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/biometric lock",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/admin/**",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/student/**",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/login",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/terms",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/privacy-policy",
+                                         "destination":  "/app/index.html"
+                                     },
+                                     {
+                                         "source":  "/test",
+                                         "destination":  "/test/index.html"
+                                     },
+                                     {
+                                         "source":  "/download",
+                                         "destination":  "/download/index.html"
+                                     },
+                                     {
+                                         "source":  "/seats",
+                                         "destination":  "/seats/index.html"
+                                     },
+                                     {
+                                         "source":  "/library/**/seats",
+                                         "destination":  "/seats/index.html"
+                                     },
+                                     {
+                                         "source":  "**",
+                                         "destination":  "/app/index.html"
+                                     }
+                                 ],
+                    "headers":  [
+                                    {
+                                        "source":  "**",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=0, must-revalidate"
+                                                        },
+                                                        {
+                                                            "key":  "Strict-Transport-Security",
+                                                            "value":  "max-age=31536000; includeSubDomains; preload"
+                                                        },
+                                                        {
+                                                            "key":  "X-Content-Type-Options",
+                                                            "value":  "nosniff"
+                                                        },
+                                                        {
+                                                            "key":  "Referrer-Policy",
+                                                            "value":  "strict-origin-when-cross-origin"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/*.@(js|mjs)",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "text/javascript; charset=utf-8"
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=0, must-revalidate"
+                                                        },
+                                                        {
+                                                            "key":  "X-Content-Type-Options",
+                                                            "value":  "nosniff"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/*.wasm",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/wasm"
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=604800, stale-while-revalidate=86400"
+                                                        },
+                                                        {
+                                                            "key":  "X-Content-Type-Options",
+                                                            "value":  "nosniff"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/main.dart.wasm",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/wasm"
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=604800, stale-while-revalidate=86400"
+                                                        },
+                                                        {
+                                                            "key":  "X-Content-Type-Options",
+                                                            "value":  "nosniff"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/*.@(png|jpg|jpeg|webp|gif|svg|ico|ttf|otf|woff|woff2)",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=604800, stale-while-revalidate=86400"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/index.html",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache, no-store, must-revalidate"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/flutter_bootstrap.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "text/javascript; charset=utf-8"
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache, no-store, must-revalidate"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/flutter_service_worker.js",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "text/javascript; charset=utf-8"
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache, no-store, must-revalidate"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/version.json",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache, no-store, must-revalidate"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/update.json",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "no-cache, no-store, must-revalidate"
+                                                        },
+                                                        {
+                                                            "key":  "Access-Control-Allow-Origin",
+                                                            "value":  "*"
+                                                        }
+                                                    ]
+                                    },
+                                    {
+                                        "source":  "**/*.apk",
+                                        "headers":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/vnd.android.package-archive"
+                                                        },
+                                                        {
+                                                            "key":  "Content-Disposition",
+                                                            "value":  "attachment; filename=\"StudyLibrary.apk\""
+                                                        },
+                                                        {
+                                                            "key":  "Cache-Control",
+                                                            "value":  "public, max-age=3600"
+                                                        }
+                                                    ]
+                                    }
+                                ]
+                },
+    "functions":  {
+                      "source":  "functions"
+                  },
+    "emulators":  {
+                      "auth":  {
+                                   "port":  9099
+                               },
+                      "firestore":  {
+                                        "port":  8080
+                                    },
+                      "ui":  {
+                                 "enabled":  true,
+                                 "port":  4000
+                             }
+                  }
+}

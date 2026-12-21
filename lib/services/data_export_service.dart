@@ -415,7 +415,7 @@ class DataExportService {
       }
 
       final fileName = _generateFileName(libraryName, 'students');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -482,9 +482,13 @@ class DataExportService {
       final buf = StringBuffer();
       buf.writeln([
         'Payment ID / Ref',
+        'Entry Type',
+        'Dr/Cr',
         'Student Name',
         'Membership Number',
         'Phone Number',
+        'Credit (₹)',
+        'Debit (₹)',
         'Amount Paid (₹)',
         'Payment Method',
         'Method Details',
@@ -499,19 +503,33 @@ class DataExportService {
       ].map(_escapeCsv).join(','));
 
       double totalAmount = 0.0;
+      double totalCredit = 0.0;
+      double totalDebit = 0.0;
 
       for (final doc in filteredDocs) {
         final d = doc.data();
         final sId = d['studentId'] as String? ?? '';
         final sInfo = studentMap[sId] ?? {'name': 'Unknown Student', 'phone': '', 'memNo': ''};
         final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
+        final statusLower = (d['status'] ?? 'paid').toString().toLowerCase();
+        final isRefund = statusLower == 'refunded' || amt < 0;
+        final entryType = isRefund ? 'DEBIT' : 'CREDIT';
+        final drCr = isRefund ? 'DR' : 'CR';
+        final creditAmt = isRefund ? 0.0 : amt.abs();
+        final debitAmt = isRefund ? amt.abs() : 0.0;
+        totalCredit += creditAmt;
+        totalDebit += debitAmt;
         totalAmount += _netPaymentAmount(d);
 
         buf.writeln([
           d['id'] ?? doc.id,
+          entryType,
+          drCr,
           sInfo['name'],
           sInfo['memNo'],
           sInfo['phone'],
+          creditAmt > 0 ? creditAmt : '',
+          debitAmt > 0 ? debitAmt : '',
           amt,
           d['paymentMethod'] ?? d['method'] ?? 'Cash',
           d['methodDetails'] ?? '',
@@ -529,9 +547,13 @@ class DataExportService {
       // Summary row
       buf.writeln([
         'TOTAL SUMMARY',
+        'NET',
+        totalCredit >= totalDebit ? 'CR' : 'DR',
         'Total Payments: ${filteredDocs.length}',
         '',
         '',
+        totalCredit,
+        totalDebit,
         totalAmount,
         '',
         '',
@@ -546,7 +568,7 @@ class DataExportService {
       ].map(_escapeCsv).join(','));
 
       final fileName = _generateFileName(libraryName, 'payments_ledger');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -665,7 +687,7 @@ class DataExportService {
       ].map(_escapeCsv).join(','));
 
       final fileName = _generateFileName(libraryName, 'defaulters_and_dues');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -721,8 +743,12 @@ class DataExportService {
       final buf = StringBuffer();
       buf.writeln([
         'Expense ID',
+        'Entry Type',
+        'Dr/Cr',
         'Title / Description',
         'Category',
+        'Debit (₹)',
+        'Credit (₹)',
         'Amount (₹)',
         'Expense Date',
         'Payment Mode',
@@ -740,8 +766,12 @@ class DataExportService {
 
         buf.writeln([
           d['id'] ?? doc.id,
+          'DEBIT',
+          'DR',
           d['title'] ?? '',
           d['category'] ?? '',
+          amt,
+          '',
           amt,
           _formatDate(d['date'] ?? d['createdAt']),
           d['paymentMethod'] ?? 'Cash',
@@ -753,8 +783,12 @@ class DataExportService {
 
       buf.writeln([
         'TOTAL SUMMARY',
+        'DEBIT TOTAL',
+        'DR',
         'Total Records: ${filteredDocs.length}',
         '',
+        totalExpenses,
+        0,
         totalExpenses,
         '',
         '',
@@ -764,7 +798,7 @@ class DataExportService {
       ].map(_escapeCsv).join(','));
 
       final fileName = _generateFileName(libraryName, 'expenses_ledger');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -872,7 +906,7 @@ class DataExportService {
       ].map(_escapeCsv).join(','));
 
       final fileName = _generateFileName(libraryName, 'seat_occupancy');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -942,7 +976,7 @@ class DataExportService {
       }
 
       final fileName = _generateFileName(libraryName, 'waiting_list');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -1059,7 +1093,7 @@ class DataExportService {
       });
 
       final fileName = _generateFileName(libraryName, 'financial_summary_pnl');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
 
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
@@ -1413,12 +1447,19 @@ class DataExportService {
       });
     }
 
-    // Sort by due amount descending
-    rows.sort((a, b) {
-      final dueA = double.tryParse(a[6].replaceAll(RegExp(r'[^\d.]'), '')) ?? 0.0;
-      final dueB = double.tryParse(b[6].replaceAll(RegExp(r'[^\d.]'), '')) ?? 0.0;
+    // Sort rows & metadata together by due amount descending so row clicks match exact student
+    final paired = List.generate(rows.length, (i) => (row: rows[i], meta: metadata[i]));
+    paired.sort((a, b) {
+      final dueA = (a.meta['due'] as num?)?.toDouble() ?? 0.0;
+      final dueB = (b.meta['due'] as num?)?.toDouble() ?? 0.0;
       return dueB.compareTo(dueA);
     });
+    rows
+      ..clear()
+      ..addAll(paired.map((e) => e.row));
+    metadata
+      ..clear()
+      ..addAll(paired.map((e) => e.meta));
 
     return ReportPreviewData(
       reportKey: 'defaulters',
@@ -1979,7 +2020,7 @@ class DataExportService {
         buf.writeln(r.map(_escapeCsv).join(','));
       }
       final fileName = _generateFileName(libraryName, 'receipts_gst');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
         bytes: bytes,
@@ -2079,7 +2120,7 @@ class DataExportService {
         buf.writeln(r.map(_escapeCsv).join(','));
       }
       final fileName = _generateFileName(libraryName, 'expiring_frozen');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
         bytes: bytes,
@@ -2225,7 +2266,7 @@ class DataExportService {
         buf.writeln(r.map(_escapeCsv).join(','));
       }
       final fileName = _generateFileName(libraryName, 'audit_log');
-      final bytes = utf8.encode(buf.toString());
+      final bytes = [0xEF, 0xBB, 0xBF, ...utf8.encode(buf.toString())];
       await FileDownloadHelper.downloadFile(
         fileName: fileName,
         bytes: bytes,

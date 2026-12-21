@@ -74,11 +74,26 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBt3U_lnXLEF0V0_VkjhIiNYymyrNsEiuk',
-    appId: '1:670017745754:android:a9e44e1d53b3c1e7d03963',
-    messagingSenderId: '670017745754',
-    projectId: 'study-lib-mgmt-2026',
-    storageBucket: 'study-lib-mgmt-2026.firebasestorage.app',
+    apiKey: String.fromEnvironment(
+      'FB_ANDROID_API_KEY',
+      defaultValue: 'AIzaSyBt3U_lnXLEF0V0_VkjhIiNYymyrNsEiuk',
+    ),
+    appId: String.fromEnvironment(
+      'FB_ANDROID_APP_ID',
+      defaultValue: '1:670017745754:android:a9e44e1d53b3c1e7d03963',
+    ),
+    messagingSenderId: String.fromEnvironment(
+      'FB_SENDER_ID',
+      defaultValue: '670017745754',
+    ),
+    projectId: String.fromEnvironment(
+      'FB_PROJECT_ID',
+      defaultValue: 'study-lib-mgmt-2026',
+    ),
+    storageBucket: String.fromEnvironment(
+      'FB_STORAGE_BUCKET',
+      defaultValue: 'study-lib-mgmt-2026.firebasestorage.app',
+    ),
   );
 
   static const FirebaseOptions ios = FirebaseOptions(

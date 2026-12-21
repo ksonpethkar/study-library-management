@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
@@ -387,6 +387,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       final payload = result.extra as ({SeatModel seat, StudentModel? student});
       if (widget.isDialog && mounted) Navigator.pop(context);
       await showModalBottomSheet(
+        useRootNavigator: true,
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -412,10 +413,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   }
 
   Future<void> _callPhone(String phone) async {
-    final clean = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    if (clean.isEmpty) return;
-    final uri = Uri.parse('tel:$clean');
-    await launchUrl(uri);
+    await ExternalLinkHelper.dialPhone(context, phone: phone);
   }
 
   @override

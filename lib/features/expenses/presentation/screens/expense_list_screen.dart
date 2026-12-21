@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -285,9 +286,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Gross Revenue', style: theme.textTheme.labelSmall),
+                                Text('Total Credited (CR)', style: theme.textTheme.labelSmall),
                                 Text(
-                                  '₹${summary.grossRevenue.toStringAsFixed(0)}',
+                                  '+₹${summary.grossRevenue.toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.green),
                                 ),
                               ],
@@ -300,9 +301,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Total Expenses', style: theme.textTheme.labelSmall),
+                                  Text('Total Debited (DR)', style: theme.textTheme.labelSmall),
                                   Text(
-                                    '₹${summary.totalExpenses.toStringAsFixed(0)}',
+                                    '-₹${summary.totalExpenses.toStringAsFixed(0)}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.red),
                                   ),
                                 ],
@@ -442,37 +443,64 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final item = filtered[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.red.withValues(alpha: 0.1),
-                          child: Text(item.category.iconEmoji, style: const TextStyle(fontSize: 18)),
-                        ),
-                        title: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.title,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                                overflow: TextOverflow.ellipsis,
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    HapticFeedback.selectionClick();
+                    ref.invalidate(expensesStreamProvider);
+                    ref.invalidate(unifiedFinancialLedgerProvider);
+                    ref.invalidate(netProfitProvider);
+                  },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 96 + MediaQuery.of(context).padding.bottom),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final item = filtered[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.red.withValues(alpha: 0.1),
+                            child: Text(item.category.iconEmoji, style: const TextStyle(fontSize: 18)),
+                          ),
+                          title: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '-₹${item.amount.toStringAsFixed(0)}',
-                              style: const TextStyle(
-                                color: Colors.red,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                                ),
+                                child: const Text(
+                                  'DR',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '-₹${item.amount.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -492,41 +520,42 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                             ),
                           ],
                         ),
-                        trailing: PopupMenuButton<String>(
-                          icon: const Icon(Icons.more_vert_rounded),
-                          onSelected: (val) {
-                            if (val == 'edit') {
-                              AddExpenseDialog.show(context, expense: item);
-                            } else if (val == 'delete') {
-                              _confirmDelete(item);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            const PopupMenuItem(
-                              value: 'edit',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.edit_outlined, size: 18),
-                                  SizedBox(width: 8),
-                                  Text('Edit'),
-                                ],
+                          trailing: PopupMenuButton<String>(
+                            icon: const Icon(Icons.more_vert_rounded),
+                            onSelected: (val) {
+                              if (val == 'edit') {
+                                AddExpenseDialog.show(context, expense: item);
+                              } else if (val == 'delete') {
+                                _confirmDelete(item);
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.edit_outlined, size: 18),
+                                    SizedBox(width: 8),
+                                    Text('Edit'),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                  SizedBox(width: 8),
-                                  Text('Delete', style: TextStyle(color: Colors.red)),
-                                ],
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                    SizedBox(width: 8),
+                                    Text('Delete', style: TextStyle(color: Colors.red)),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),

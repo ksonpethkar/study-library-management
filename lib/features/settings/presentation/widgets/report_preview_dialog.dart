@@ -124,6 +124,18 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
     }
   }
 
+  String _pdfSafe(String input) {
+    return input
+        .replaceAll('₹', 'Rs. ')
+        .replaceAll('•', '|')
+        .replaceAll('·', '|')
+        .replaceAll('—', '-')
+        .replaceAll('–', '-')
+        .replaceAll('≤', '<=')
+        .replaceAll('≥', '>=')
+        .replaceAll('…', '...');
+  }
+
   Future<void> _handleExportPdf() async {
     setState(() {
       _isExportingPdf = true;
@@ -132,7 +144,10 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
     try {
       final doc = pw.Document();
       final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-      final previewRows = widget.data.rows.take(250).toList();
+      final previewRows = widget.data.rows
+          .take(250)
+          .map((row) => row.map(_pdfSafe).toList())
+          .toList();
 
       doc.addPage(
         pw.MultiPage(
@@ -140,12 +155,12 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
           margin: const pw.EdgeInsets.all(24),
           build: (ctx) => [
             pw.Text(
-              widget.libraryName,
+              _pdfSafe(widget.libraryName),
               style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
             ),
             pw.SizedBox(height: 4),
             pw.Text(
-              '${widget.data.title}  •  Generated $dateStr',
+              '${_pdfSafe(widget.data.title)}  |  Generated $dateStr',
               style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),
             ),
             pw.SizedBox(height: 12),
@@ -164,8 +179,8 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
                         child: pw.Column(
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
-                            pw.Text(k.label, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
-                            pw.Text(k.value, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                            pw.Text(_pdfSafe(k.label), style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                            pw.Text(_pdfSafe(k.value), style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
                           ],
                         ),
                       ),
@@ -175,7 +190,7 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
               pw.SizedBox(height: 14),
             ],
             pw.TableHelper.fromTextArray(
-              headers: widget.data.headers,
+              headers: widget.data.headers.map(_pdfSafe).toList(),
               data: previewRows,
               headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.teal700),

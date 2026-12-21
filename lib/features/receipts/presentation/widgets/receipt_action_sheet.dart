@@ -41,6 +41,7 @@ class ReceiptActionSheet extends StatelessWidget {
   }) {
     HapticFeedback.lightImpact();
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

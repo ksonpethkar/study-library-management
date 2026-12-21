@@ -722,6 +722,11 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadSettings();
+      }
+    });
     final theme = Theme.of(context);
     final currentUpi = _upiIdController.text.trim();
     final currentPayee = _payeeNameController.text.trim();

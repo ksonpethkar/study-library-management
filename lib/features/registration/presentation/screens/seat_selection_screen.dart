@@ -105,6 +105,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
     final accentColor = isGirlOnly ? Colors.pink.shade700 : Colors.blue.shade700;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(

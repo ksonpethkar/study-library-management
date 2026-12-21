@@ -61,3 +61,7 @@ node_modules/
 scratch/
 
 /release_assets/
+
+# Local signing credentials (NEVER commit)
+android/key.properties
+*.jks

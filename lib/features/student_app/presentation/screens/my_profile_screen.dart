@@ -100,6 +100,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
 
   void _showHolidaysSheet(String libraryId) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -199,6 +200,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
     final libName = library?.name.isNotEmpty == true ? library!.name : 'Study Centre';
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -520,6 +522,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
     if (links.isEmpty) return;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -1967,6 +1970,7 @@ Future<void> _showEditProfileSheet(BuildContext context, WidgetRef ref, StudentM
   bool saving = false;
 
   await showModalBottomSheet(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
@@ -14,6 +14,7 @@ class DailyCounterClosingSheet extends ConsumerStatefulWidget {
 
   static Future<void> show(BuildContext context) {
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -288,7 +289,11 @@ class _DailyCounterClosingSheetState extends ConsumerState<DailyCounterClosingSh
                                   onPressed: () {
                                     final text = _buildClosingReportText(s, libName);
                                     final uri = Uri.https('wa.me', '/', {'text': text});
-                                    launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    ExternalLinkHelper.openUrl(
+                                      context,
+                                      uri.toString(),
+                                      errorMessage: 'Could not open WhatsApp. Report text can be copied above.',
+                                    );
                                   },
                                 ),
                               ),

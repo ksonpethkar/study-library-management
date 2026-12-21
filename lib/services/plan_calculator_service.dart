@@ -383,7 +383,7 @@ class PlanCalculatorService {
       final rawCurrentMonthFee = daysRemainingInCurrentMonth * currentMonthDailyRate;
       final currentMonthProrated = startDay.day == 1
           ? plan.price
-          : ((rawCurrentMonthFee / 10).round() * 10.0).clamp(50.0, plan.price);
+          : ((rawCurrentMonthFee / 10).round() * 10.0).clamp(plan.price < 50.0 ? 0.0 : 50.0, plan.price);
 
       // 2. Next Month Calculations (for Bridge Bundle)
       if (hasBridgeOption) {
@@ -448,7 +448,7 @@ class PlanCalculatorService {
       // are accurately prorated based on their full duration instead of dividing by a single month.
       final cycleDailyRate = totalCycleDays > 0 ? (plan.price / totalCycleDays) : (plan.price / 30);
       final rawFee = daysRemaining * cycleDailyRate;
-      finalProratedPrice = ((rawFee / 10).round() * 10.0).clamp(50.0, plan.price);
+      finalProratedPrice = ((rawFee / 10).round() * 10.0).clamp(plan.price < 50.0 ? 0.0 : 50.0, plan.price);
     }
 
     return SmartPlanCalculation(

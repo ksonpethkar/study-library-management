@@ -587,11 +587,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStudentEdit, pageBuilder: (context, state) => AppPageTransitions.slideUp(
-        state: state, child: EditStudentScreen(studentId: state.pathParameters['id'] ?? ''),
+        state: state,
+        child: EditStudentScreen(
+          studentId: state.pathParameters['id'] ?? '',
+          preloadedStudent: state.extra is StudentModel ? state.extra as StudentModel : null,
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStudentHistory, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: StudentHistoryScreen(studentId: state.pathParameters['id'] ?? ''),
       )),
+      GoRoute(
+        path: '/admin/id-cards/preview/:id',
+        redirect: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return id.isEmpty ? Routes.adminStudents : '/admin/students/$id/id-card';
+        },
+      ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: Routes.adminStudentIdCard,

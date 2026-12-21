@@ -1,3 +1,4 @@
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/core/utils/firestore_parse.dart';
 import 'package:study_library/services/message_template_service.dart';
@@ -84,8 +85,11 @@ class LibraryModel {
   final DateTime? provisionalUnlockUntil;
   final DateTime? lastProvisionalUnlockAt;
   final String? pendingRentUtr;
+  final int offlineLicenseGraceHours;
 
-  bool get isGrandfathered => id == 'aPSMq8xSAjuZQh2fTtuY' || saasPlan == 'founder';
+  bool get isGrandfathered =>
+      (!TenantConfig.cleanWhiteLabel && id == TenantConfig.defaultLibraryId) ||
+      saasPlan == 'founder';
   bool isFeatureEnabled(String key) {
     if (isGrandfathered) return true;
     if (enabledFeatures.containsKey(key)) return enabledFeatures[key] == true;
@@ -229,6 +233,7 @@ class LibraryModel {
     this.provisionalUnlockUntil,
     this.lastProvisionalUnlockAt,
     this.pendingRentUtr,
+    this.offlineLicenseGraceHours = 72,
   });
 
   factory LibraryModel.fromJson(Map<String, dynamic> json) {
@@ -337,6 +342,9 @@ class LibraryModel {
       provisionalUnlockUntil: FirestoreParse.date(json['provisionalUnlockUntil']),
       lastProvisionalUnlockAt: FirestoreParse.date(json['lastProvisionalUnlockAt']),
       pendingRentUtr: json['pendingRentUtr']?.toString(),
+      offlineLicenseGraceHours: json.containsKey('offlineLicenseGraceHours')
+          ? FirestoreParse.intVal(json['offlineLicenseGraceHours'], 72)
+          : 72,
     );
   }
 
@@ -413,6 +421,7 @@ class LibraryModel {
       if (enabledFeatures.isNotEmpty) 'enabledFeatures': enabledFeatures,
       if (forceLogoutAt != null) 'forceLogoutAt': forceLogoutAt!.toIso8601String(),
       if (pendingRentUtr != null && pendingRentUtr!.isNotEmpty) 'pendingRentUtr': pendingRentUtr,
+      'offlineLicenseGraceHours': offlineLicenseGraceHours,
     };
   }
 
@@ -487,6 +496,7 @@ class LibraryModel {
     String? joinCode,
     Map<String, bool>? enabledFeatures,
     DateTime? forceLogoutAt,
+    int? offlineLicenseGraceHours,
   }) {
     return LibraryModel(
       id: id ?? this.id,
@@ -558,6 +568,7 @@ class LibraryModel {
       joinCode: joinCode ?? this.joinCode,
       enabledFeatures: enabledFeatures ?? this.enabledFeatures,
       forceLogoutAt: forceLogoutAt ?? this.forceLogoutAt,
+      offlineLicenseGraceHours: offlineLicenseGraceHours ?? this.offlineLicenseGraceHours,
     );
   }
 

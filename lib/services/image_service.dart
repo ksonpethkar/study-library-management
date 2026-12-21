@@ -16,6 +16,7 @@ class ImageService {
   /// Prompt the user with a bottom sheet to pick from Camera, Gallery, or Remove photo.
   static Future<ImageSource?> showSourcePicker(BuildContext context, {bool canRemove = false}) async {
     return showModalBottomSheet<ImageSource?>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

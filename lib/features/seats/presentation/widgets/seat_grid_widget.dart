@@ -861,6 +861,7 @@ class _SeatGridWidgetState extends ConsumerState<SeatGridWidget> {
                                           .toggleSelection(seat.id, widget.sectionId);
                                     } else {
                                       showModalBottomSheet(
+                                        useRootNavigator: true,
                                         context: context,
                                         isScrollControlled: true,
                                         builder: (context) => SeatDetailSheet(

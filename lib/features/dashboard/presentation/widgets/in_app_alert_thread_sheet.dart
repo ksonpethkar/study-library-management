@@ -36,6 +36,7 @@ class InAppAlertThreadSheet extends StatefulWidget {
     String? adminName,
   }) {
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -216,8 +217,25 @@ class _InAppAlertThreadSheetState extends State<InAppAlertThreadSheet> {
       ),
     );
     if (confirm == true) {
-      await _alertRef.delete();
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await _alertRef.delete();
+        if (mounted) Navigator.pop(context);
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Alert deleted.'),
+            backgroundColor: Color(0xFF059669),
+          ),
+        );
+      } catch (e) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Could not delete alert. Please try again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_library/core/theme/app_motion.dart';
 
 /// Provides smooth page transitions for GoRouter routes.
 ///
@@ -16,14 +17,14 @@ class AppPageTransitions {
     return CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 300),
-      reverseTransitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: AppMotion.pageForward,
+      reverseTransitionDuration: AppMotion.pageReverse,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
+        if (AppMotion.reduceMotion(context)) return child;
         final curvedAnimation = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
+          curve: AppMotion.standard,
+          reverseCurve: AppMotion.exit,
         );
         return SlideTransition(
           position: Tween<Offset>(
@@ -47,14 +48,14 @@ class AppPageTransitions {
     return CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 350),
-      reverseTransitionDuration: const Duration(milliseconds: 300),
+      transitionDuration: AppMotion.modalForward,
+      reverseTransitionDuration: AppMotion.modalReverse,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
+        if (AppMotion.reduceMotion(context)) return child;
         final curvedAnimation = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
+          curve: AppMotion.standard,
+          reverseCurve: AppMotion.exit,
         );
         return SlideTransition(
           position: Tween<Offset>(
@@ -78,17 +79,18 @@ class AppPageTransitions {
     return CustomTransitionPage<void>(
       key: state.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 400),
-      reverseTransitionDuration: const Duration(milliseconds: 300),
+      transitionDuration: AppMotion.fadeThrough,
+      reverseTransitionDuration: AppMotion.pageReverse,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        if (AppMotion.reduceMotion(context)) return child;
         return FadeTransition(
           opacity: CurvedAnimation(
             parent: animation,
-            curve: Curves.easeOut,
+            curve: AppMotion.gentle,
           ),
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1.0).animate(
-              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(
+              CurvedAnimation(parent: animation, curve: AppMotion.standard),
             ),
             child: child,
           ),

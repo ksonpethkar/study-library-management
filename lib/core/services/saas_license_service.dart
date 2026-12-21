@@ -9,6 +9,7 @@ class SaasLicenseState {
   final int daysRemaining;
   final bool isReadOnlyAdmin;
   final bool isOfflineGrace;
+  final int offlineGraceHours;
   final String message;
 
   const SaasLicenseState({
@@ -16,6 +17,7 @@ class SaasLicenseState {
     required this.daysRemaining,
     required this.isReadOnlyAdmin,
     this.isOfflineGrace = false,
+    this.offlineGraceHours = SaasLicenseService.offlineGraceHours,
     this.message = '',
   });
 
@@ -27,7 +29,7 @@ class SaasLicenseState {
 }
 
 /// Evaluates SaaS subscription status with a 72-hour offline cache grace window.
-/// Grandfathered libraries (`aPSMq8xSAjuZQh2fTtuY` or `saasPlan == 'founder'`)
+/// Grandfathered libraries (`TenantConfig.defaultLibraryId` on primary or `saasPlan == 'founder'`)
 /// always remain unrestricted.
 class SaasLicenseService {
   SaasLicenseService._();
@@ -41,11 +43,15 @@ class SaasLicenseService {
     }
 
     final current = now ?? DateTime.now();
+    final effectiveGraceHours = library.offlineLicenseGraceHours > 0
+        ? library.offlineLicenseGraceHours
+        : offlineGraceHours;
     if (library.provisionalUnlockUntil != null && library.provisionalUnlockUntil!.isAfter(current)) {
       return SaasLicenseState(
         level: SaasAccessLevel.active,
         daysRemaining: 2,
         isReadOnlyAdmin: false,
+        offlineGraceHours: effectiveGraceHours,
         message: '48-hour provisional UTR unlock active.',
       );
     }
@@ -53,10 +59,11 @@ class SaasLicenseService {
     final status = library.subscriptionStatus.trim().toLowerCase();
 
     if (status == 'suspended') {
-      return const SaasLicenseState(
+      return SaasLicenseState(
         level: SaasAccessLevel.suspended,
         daysRemaining: 0,
         isReadOnlyAdmin: true,
+        offlineGraceHours: effectiveGraceHours,
         message: 'Subscription suspended. Read-only & CSV export mode active.',
       );
     }
@@ -64,14 +71,20 @@ class SaasLicenseService {
     final due = library.nextDueDate ?? library.trialEndsAt;
     if (due == null) {
       if (status == 'grace') {
-        return const SaasLicenseState(
+        return SaasLicenseState(
           level: SaasAccessLevel.grace,
           daysRemaining: 0,
           isReadOnlyAdmin: false,
+          offlineGraceHours: effectiveGraceHours,
           message: 'Subscription in grace period. Please renew to avoid suspension.',
         );
       }
-      return SaasLicenseState.activeDefault;
+      return SaasLicenseState(
+        level: SaasAccessLevel.active,
+        daysRemaining: 365,
+        isReadOnlyAdmin: false,
+        offlineGraceHours: effectiveGraceHours,
+      );
     }
 
     if (!due.isBefore(current)) {
@@ -81,12 +94,14 @@ class SaasLicenseService {
           level: SaasAccessLevel.active,
           daysRemaining: diffDays,
           isReadOnlyAdmin: false,
+          offlineGraceHours: effectiveGraceHours,
         );
       }
       return SaasLicenseState(
         level: SaasAccessLevel.expiringSoon,
         daysRemaining: diffDays,
         isReadOnlyAdmin: false,
+        offlineGraceHours: effectiveGraceHours,
         message: diffDays == 0
             ? 'SaaS subscription renews today.'
             : 'SaaS subscription renews in $diffDays day(s).',
@@ -99,14 +114,16 @@ class SaasLicenseService {
         level: SaasAccessLevel.grace,
         daysRemaining: 0,
         isReadOnlyAdmin: false,
+        offlineGraceHours: effectiveGraceHours,
         message: 'Subscription in grace period ($overdueDays/$paymentGraceDays days overdue).',
       );
     }
 
-    return const SaasLicenseState(
+    return SaasLicenseState(
       level: SaasAccessLevel.suspended,
       daysRemaining: 0,
       isReadOnlyAdmin: true,
+      offlineGraceHours: effectiveGraceHours,
       message: 'Subscription overdue. Admin is in read-only & export mode.',
     );
   }
@@ -121,6 +138,7 @@ class SaasLicenseService {
           'level': state.level.name,
           'daysRemaining': state.daysRemaining,
           'isReadOnlyAdmin': state.isReadOnlyAdmin,
+          'offlineGraceHours': state.offlineGraceHours,
           'cachedAt': DateTime.now().toIso8601String(),
         }),
       );
@@ -137,7 +155,9 @@ class SaasLicenseService {
       final cachedAt = DateTime.tryParse((map['cachedAt'] ?? '').toString());
       if (cachedAt == null) return null;
       final ageHours = DateTime.now().difference(cachedAt).inHours;
-      if (ageHours > offlineGraceHours) return null;
+      final rawGrace = (map['offlineGraceHours'] as num?)?.toInt() ?? offlineGraceHours;
+      final effectiveGraceHours = rawGrace > 0 ? rawGrace : offlineGraceHours;
+      if (ageHours > effectiveGraceHours) return null;
 
       final levelName = (map['level'] ?? 'active').toString();
       final level = SaasAccessLevel.values.firstWhere(
@@ -149,6 +169,7 @@ class SaasLicenseService {
         daysRemaining: (map['daysRemaining'] as num?)?.toInt() ?? 0,
         isReadOnlyAdmin: map['isReadOnlyAdmin'] == true,
         isOfflineGrace: true,
+        offlineGraceHours: effectiveGraceHours,
       );
     } catch (_) {
       return null;

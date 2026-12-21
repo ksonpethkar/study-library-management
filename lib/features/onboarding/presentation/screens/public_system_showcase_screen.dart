@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/sales_catalog_service.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 
 /// Public zero-auth System Capabilities, Guided 3-Step Tour & ROI Calculator
 /// streamed live from Super-Admin HQ (`platform_config/sales_catalog`).
@@ -80,7 +80,7 @@ class _PublicSystemShowcaseScreenState
             onPressed: () => context.push(Routes.publicPlans),
             icon: const Icon(Icons.sell_outlined, size: 17),
             label: Text(
-              MediaQuery.sizeOf(context).width < 420 ? 'Plans' : 'Plans & Contract',
+              MediaQuery.sizeOf(context).width < 460 ? 'Plans' : 'Plans & Contract',
             ),
           ),
           const SizedBox(width: 8),
@@ -378,16 +378,25 @@ class _PublicSystemShowcaseScreenState
                         children: [
                           FilledButton.icon(
                             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-                            onPressed: () => launchUrl(
-                              Uri.parse('https://wa.me/${contact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${contact.ownerName}, I reviewed StudyHub features and want to activate a workspace.")}'),
-                              mode: LaunchMode.externalApplication,
+                            onPressed: () => ExternalLinkHelper.openWhatsApp(
+                              context,
+                              phone: contact.cleanWhatsapp,
+                              message:
+                                  'Hi ${contact.ownerName}, I reviewed StudyHub features and would like a quote.\n'
+                                  '• Total Seats: ${seats.round()}\n'
+                                  '• Avg Monthly Fee: ${inr.format(fee.round())}\n'
+                                  '• Est. Monthly Recovery: ${inr.format(monthlyRecovered)}\n'
+                                  'Please share the best plan & setup details.',
                             ),
                             icon: const Icon(Icons.chat_bubble_outline, size: 17),
-                            label: const Text('WhatsApp Owner'),
+                            label: const Text('Get Quote on WhatsApp'),
                           ),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
-                            onPressed: () => launchUrl(Uri.parse('tel:${contact.cleanPhone}'), mode: LaunchMode.externalApplication),
+                            onPressed: () => ExternalLinkHelper.dialPhone(
+                              context,
+                              phone: contact.cleanPhone,
+                            ),
                             icon: const Icon(Icons.phone_outlined, size: 17),
                             label: const Text('Call'),
                           ),
@@ -401,7 +410,7 @@ class _PublicSystemShowcaseScreenState
           ),
         ),
       ),
-      bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
+      bottomNavigationBar: (MediaQuery.sizeOf(context).width < 600 && contact.showOwnerDock)
           ? Container(
               padding: EdgeInsets.fromLTRB(
                 12,
@@ -426,21 +435,37 @@ class _PublicSystemShowcaseScreenState
                     child: OutlinedButton.icon(
                       onPressed: () => context.go(Routes.login),
                       icon: const Icon(Icons.rocket_launch_outlined, size: 17),
-                      label: const Text('Try Admin Demo', overflow: TextOverflow.ellipsis),
+                      label: const Text('Try Demo', overflow: TextOverflow.ellipsis),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: 'Call Owner',
+                    onPressed: () => ExternalLinkHelper.dialPhone(
+                      context,
+                      phone: contact.cleanPhone,
+                    ),
+                    icon: const Icon(Icons.phone_outlined, size: 19),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
-                      onPressed: () => launchUrl(
-                        Uri.parse(
-                          'https://wa.me/${contact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${contact.ownerName}, I reviewed StudyHub features and want to activate a workspace.")}',
-                        ),
-                        mode: LaunchMode.externalApplication,
+                      onPressed: () => ExternalLinkHelper.openWhatsApp(
+                        context,
+                        phone: contact.cleanWhatsapp,
+                        message:
+                            'Hi ${contact.ownerName}, I reviewed StudyHub features and would like a quote.\n'
+                            '• Total Seats: ${seats.round()}\n'
+                            '• Avg Monthly Fee: ${inr.format(fee.round())}\n'
+                            '• Est. Monthly Recovery: ${inr.format(monthlyRecovered)}\n'
+                            'Please share the best plan & setup details.',
                       ),
                       icon: const Icon(Icons.chat_bubble_outline, size: 17),
-                      label: const Text('WhatsApp Owner', overflow: TextOverflow.ellipsis),
+                      label: const Text(
+                        'Get Quote',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],

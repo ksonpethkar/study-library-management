@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "313361071213",
+    "project_id": "studyhub-demo-2026",
+    "storage_bucket": "studyhub-demo-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:313361071213:android:fcb16e6e977adf91699364",
+        "android_client_info": {
+          "package_name": "com.studyhub.demo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "313361071213-01ei06it210nkgs5c51fmafjea7tf6s9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASLzNPRSGwGMqc5kbRQQhc_IkoI1QFBH4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "313361071213-01ei06it210nkgs5c51fmafjea7tf6s9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

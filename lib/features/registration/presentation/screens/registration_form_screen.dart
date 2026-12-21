@@ -347,6 +347,7 @@ class _RegistrationFormScreenState
 
   Future<void> _pickSourceAndScan({bool isBack = false}) async {
     final source = await showModalBottomSheet<ImageSource>(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
@@ -1800,7 +1801,7 @@ class _RegistrationFormScreenState
                         _field(
                           controller: _addressController,
                           label: _label('address', 'Address'),
-                          hintText: 'e.g. Near Bus Stand, Station Road, Parli',
+                          hintText: 'e.g. Near Bus Stand, Station Road',
                           helperText: 'Permanent or current hostel/PG residential address',
                           trackKey: 'address',
                           icon: Icons.home_outlined,

@@ -132,7 +132,17 @@ class _AdminWhitelistScreenState extends ConsumerState<AdminWhitelistScreen> {
     final theme = Theme.of(context);
     final currentEmail = FirebaseAuth.instance.currentUser?.email?.toLowerCase();
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -267,6 +277,7 @@ class _AdminWhitelistScreenState extends ConsumerState<AdminWhitelistScreen> {
           );
         },
       ),
+    ),
     );
   }
 }

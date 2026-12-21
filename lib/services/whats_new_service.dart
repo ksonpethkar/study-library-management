@@ -194,7 +194,7 @@ class ReleaseVersionEntry {
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.89+4106';
+  static const String currentVersionIdentifier = '1.5.91+4108';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';
@@ -653,7 +653,7 @@ class WhatsNewDialog extends StatefulWidget {
 
 class _WhatsNewDialogState extends State<WhatsNewDialog> {
   late List<ReleaseVersionEntry> _entries;
-  bool _showPreviousHistory = false;
+  // Shows only the latest release in the popup (no cluttered old-version history).
 
   @override
   void initState() {
@@ -684,19 +684,24 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
     final visibleEntries = _entries
         .where((e) => e.featuresForRole(isStudent: isStudent).isNotEmpty)
         .toList();
-    final latestEntry = visibleEntries.isNotEmpty ? visibleEntries.first : null;
-    final previousEntries = visibleEntries.length > 1 ? visibleEntries.sublist(1) : <ReleaseVersionEntry>[];
+    // Strictly show ONLY the latest release matching the running version when available.
+    final exactMatch = visibleEntries.where((e) => e.version == widget.versionName).toList();
+    final latestEntry = exactMatch.isNotEmpty
+        ? exactMatch.first
+        : (visibleEntries.isNotEmpty ? visibleEntries.first : null);
 
-    final displayVer = latestEntry?.version.isNotEmpty == true ? latestEntry!.version : widget.versionName;
+    final displayVer = widget.versionName.isNotEmpty
+        ? widget.versionName
+        : (latestEntry?.version ?? '');
     final headerTitle = widget.isOnDemand
-        ? (isStudent ? "What's New in v$displayVer" : "What's New in v$displayVer")
-        : (isStudent ? "Welcome to v$displayVer!" : "Updated to v$displayVer!");
+        ? "What's New in v$displayVer"
+        : "Updated to v$displayVer!";
 
     final headerSubtitle = (latestEntry?.summary.isNotEmpty == true)
         ? latestEntry!.summary
         : (isStudent
-            ? "Explore the latest features added in this release"
-            : "Explore new library controls, reliability fixes, and tools");
+            ? "Here's what's new in your study library app"
+            : "Here's what's new in this update");
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -828,64 +833,10 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      for (final item in latestEntry.featuresForRole(isStudent: isStudent)) ...[
+                      for (final item in latestEntry.featuresForRole(isStudent: isStudent).take(4)) ...[
                         _buildFeatureCard(context, theme, item, accentColor, isHighlight: true),
                         const SizedBox(height: 10),
                       ],
-                    ],
-                    if (previousEntries.isNotEmpty) ...[
-                      InkWell(
-                        onTap: () => setState(() => _showPreviousHistory = !_showPreviousHistory),
-                        borderRadius: BorderRadius.circular(10),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _showPreviousHistory ? Icons.expand_less_rounded : Icons.history_rounded,
-                                size: 17,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  _showPreviousHistory
-                                      ? 'Hide Earlier Release Highlights'
-                                      : 'View Earlier Updates (${previousEntries.map((e) => "v${e.version}").join(", ")})',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                _showPreviousHistory ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                                size: 18,
-                                color: theme.colorScheme.outline,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (_showPreviousHistory)
-                        for (final entry in previousEntries) ...[
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, bottom: 6, left: 4),
-                            child: Text(
-                              'v${entry.version}${entry.date.isNotEmpty ? " • ${entry.date}" : ""}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                          ),
-                          for (final item in entry.featuresForRole(isStudent: isStudent)) ...[
-                            _buildFeatureCard(context, theme, item, accentColor, isHighlight: false),
-                            const SizedBox(height: 8),
-                          ],
-                        ],
                     ],
                   ],
                 ),
@@ -907,7 +858,7 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
                     Navigator.of(context).pop();
                   },
                   child: Text(
-                    widget.isOnDemand ? 'Done' : (isStudent ? 'Got it! Explore My Library' : 'Explore Admin Workspace'),
+                    widget.isOnDemand ? 'Done' : 'Got It',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),

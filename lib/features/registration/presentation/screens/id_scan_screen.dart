@@ -379,6 +379,7 @@ class _IdScanScreenState extends ConsumerState<IdScanScreen> {
     final isIdValid = clean.idNumber != null && GovIdValidator.isValid(_selectedType, clean.idNumber);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

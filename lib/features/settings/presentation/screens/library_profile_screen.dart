@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_validators.dart';
@@ -259,6 +260,16 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
   }
 
   Future<void> _pickLogo() async {
+    if (TenantConfig.isDemoMode) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Logo uploads are disabled in the public demo so everyone sees clean StudyHub branding.'),
+          ),
+        );
+      }
+      return;
+    }
     final libraryId = await _getEffectiveLibraryId();
     if (libraryId == null || libraryId.isEmpty) {
       if (mounted) {
@@ -274,6 +285,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
     if (!mounted) return;
 
     final choice = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1544,6 +1556,11 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadProfile();
+      }
+    });
     final theme = Theme.of(context);
     final hasLogo = _logoUrl != null && _logoUrl!.isNotEmpty;
 
@@ -1973,10 +1990,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                                       tooltip: 'Test Navigation Link',
                                       onPressed: () async {
                                         final raw = _googleMapsController.text.trim();
-                                        final uri = Uri.tryParse(raw);
-                                        if (uri != null) {
-                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                        }
+                                        await ExternalLinkHelper.openUrl(context, raw);
                                       },
                                     )
                                   : null,

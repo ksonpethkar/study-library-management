@@ -251,16 +251,18 @@ class _Cozy3DIconBadgeState extends State<Cozy3DIconBadge>
             _triggerTapAnimation();
           },
           onPointerCancel: (_) => setState(() => _pressed = false),
-          child: AnimatedBuilder(
-            animation: _floatCtrl != null
-                ? Listenable.merge([_floatCtrl!, _tapCtrl])
-                : _tapCtrl,
-            builder: (_, _) {
-              final floatY = _floatCtrl != null
-                  ? math.sin(_floatCtrl!.value * math.pi) * -2.5
-                  : 0.0;
-              return buildBadge(floatY);
-            },
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _floatCtrl != null
+                  ? Listenable.merge([_floatCtrl!, _tapCtrl])
+                  : _tapCtrl,
+              builder: (_, _) {
+                final floatY = _floatCtrl != null
+                    ? math.sin(_floatCtrl!.value * math.pi) * -2.5
+                    : 0.0;
+                return buildBadge(floatY);
+              },
+            ),
           ),
         ),
       ),

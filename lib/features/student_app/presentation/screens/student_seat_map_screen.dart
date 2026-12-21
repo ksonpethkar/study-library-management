@@ -68,6 +68,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     final accentColor = isMale ? Colors.pink.shade700 : Colors.blue.shade700;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
@@ -135,6 +136,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
   Future<void> _cancelPendingRequest(String libraryId, String requestId) async {
     HapticFeedback.mediumImpact();
     final confirm = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
@@ -267,6 +269,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     final targetSec = pendingData['targetSectionName'] ?? 'Assigned Section';
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
@@ -351,6 +354,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     HapticFeedback.lightImpact();
     final dateFormat = DateFormat('dd MMM yyyy');
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
@@ -486,6 +490,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     }
 
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -626,6 +631,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     bool isSubmitting = false;
 
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

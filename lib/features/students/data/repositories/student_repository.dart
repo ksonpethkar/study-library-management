@@ -337,28 +337,14 @@ class StudentRepository {
           .doc(studentId);
       batch.set(libBinRef, binPayload);
 
-      // L1 FIX: Free student's seat upon deletion
+      // L1 FIX: Free student's seat upon deletion (ownership-verified in transaction)
       final seatId = studentData['seatId'] as String?;
       final sectionId = studentData['sectionId'] as String?;
-      if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
-        final seatRef = _firestore
-            .collection(FirestorePaths.libraries)
-            .doc(libraryId)
-            .collection(FirestorePaths.sections)
-            .doc(sectionId)
-            .collection(FirestorePaths.seats)
-            .doc(seatId);
-        batch.update(seatRef, {
-          'status': 'available',
-          'isOccupied': false,
-          'studentId': null,
-          'studentName': null,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
-      
       batch.delete(studentDoc.reference);
       await batch.commit();
+      if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
+        await _releaseSeatIfOwned(libraryId, sectionId, seatId, studentId);
+      }
 
       // Secondary safety: also free any other seat in this library assigned to this student
       try {
@@ -447,26 +433,14 @@ class StudentRepository {
       final seatId = data?['seatId'] as String?;
       final sectionId = data?['sectionId'] as String?;
       if (seatId != null && sectionId != null && seatId.isNotEmpty && sectionId.isNotEmpty) {
-        final seatRef = _firestore
-            .collection(FirestorePaths.libraries)
-            .doc(libraryId)
-            .collection(FirestorePaths.sections)
-            .doc(sectionId)
-            .collection(FirestorePaths.seats)
-            .doc(seatId);
-        batch.update(seatRef, {
-          'status': 'available',
-          'isOccupied': false,
-          'studentId': null,
-          'studentName': null,
-          'assignedAt': null,
-          'vacatedAt': FieldValue.serverTimestamp(),
-        });
         // Also clear seatId from student doc
         batch.update(studentRef, {'seatId': null, 'sectionId': null});
       }
 
       await batch.commit();
+      if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
+        await _releaseSeatIfOwned(libraryId, sectionId, seatId, studentId, setVacatedAt: true);
+      }
       if (seatId != null && seatId.isNotEmpty) {
         try {
           WaitingListPromotionService()
@@ -499,20 +473,6 @@ class StudentRepository {
       final sectionId = data?['sectionId'] as String?;
 
       if (seatId != null && sectionId != null && seatId.isNotEmpty && sectionId.isNotEmpty) {
-        final seatRef = _firestore
-            .collection(FirestorePaths.libraries)
-            .doc(libraryId)
-            .collection(FirestorePaths.sections)
-            .doc(sectionId)
-            .collection(FirestorePaths.seats)
-            .doc(seatId);
-        batch.update(seatRef, {
-          'status': 'available',
-          'isOccupied': false,
-          'studentId': null,
-          'studentName': null,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
         batch.update(studentRef, {
           'membershipStatus': 'archived',
           'previousSeatId': seatId,
@@ -521,6 +481,9 @@ class StudentRepository {
           'sectionId': null,
           'updatedAt': FieldValue.serverTimestamp(),
         });
+        await batch.commit();
+        await _releaseSeatIfOwned(libraryId, sectionId, seatId, studentId);
+        return;
       } else {
         batch.update(studentRef, {
           'membershipStatus': 'archived',
@@ -848,24 +811,11 @@ class StudentRepository {
                 .doc(id);
             batch.set(libBinRef, binPayload);
 
-            // Free seat if occupied
+            // Free seat if occupied (ownership-verified in transaction)
             final seatId = studentData['seatId'] as String?;
             final sectionId = studentData['sectionId'] as String?;
             if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
-              final seatRef = _firestore
-                  .collection(FirestorePaths.libraries)
-                  .doc(libraryId)
-                  .collection(FirestorePaths.sections)
-                  .doc(sectionId)
-                  .collection(FirestorePaths.seats)
-                  .doc(seatId);
-              batch.update(seatRef, {
-                'status': 'available',
-                'isOccupied': false,
-                'studentId': null,
-                'studentName': null,
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
+              await _releaseSeatIfOwned(libraryId, sectionId, seatId, id);
             }
           }
           batch.delete(ref);
@@ -909,20 +859,7 @@ class StudentRepository {
             final seatId = data?['seatId'] as String?;
             final sectionId = data?['sectionId'] as String?;
             if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
-              final seatRef = _firestore
-                  .collection(FirestorePaths.libraries)
-                  .doc(libraryId)
-                  .collection(FirestorePaths.sections)
-                  .doc(sectionId)
-                  .collection(FirestorePaths.seats)
-                  .doc(seatId);
-              batch.update(seatRef, {
-                'status': 'available',
-                'isOccupied': false,
-                'studentId': null,
-                'studentName': null,
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
+              await _releaseSeatIfOwned(libraryId, sectionId, seatId, id);
             }
             updates['seatId'] = null;
             updates['seatLabel'] = null;
@@ -995,20 +932,7 @@ class StudentRepository {
           final seatId = data['seatId'] as String?;
           final sectionId = data['sectionId'] as String?;
           if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
-            final seatRef = _firestore
-                .collection(FirestorePaths.libraries)
-                .doc(libraryId)
-                .collection(FirestorePaths.sections)
-                .doc(sectionId)
-                .collection(FirestorePaths.seats)
-                .doc(seatId);
-            batch.update(seatRef, {
-              'status': 'available',
-              'isOccupied': false,
-              'studentId': null,
-              'studentName': null,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
+            await _releaseSeatIfOwned(libraryId, sectionId, seatId, id);
           }
           batch.update(ref, {
             'seatId': null,
@@ -1139,20 +1063,9 @@ class StudentRepository {
           final seatId = data['seatId'] as String?;
           final sectionId = data['sectionId'] as String?;
 
-          // Release seat if assigned
+          // Release seat if assigned (ownership-verified in transaction)
           if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
-            final seatRef = _firestore
-                .collection(FirestorePaths.libraries)
-                .doc(libraryId)
-                .collection('sections')
-                .doc(sectionId)
-                .collection('seats')
-                .doc(seatId);
-
-            batch.update(seatRef, {
-              'status': 'available',
-              'studentId': null,
-            });
+            await _releaseSeatIfOwned(libraryId, sectionId, seatId, doc.id);
           }
 
           batch.update(doc.reference, {
@@ -1240,5 +1153,42 @@ class StudentRepository {
       },
       details: {'studentName': studentName, 'unblocked': true},
     ).ignore();
+  }
+
+  /// Atomically releases a seat only if it is still assigned to [expectedStudentId].
+  /// Prevents wiping a newly assigned occupant's seat during concurrent counter edits.
+  Future<void> _releaseSeatIfOwned(
+    String libraryId,
+    String sectionId,
+    String seatId,
+    String expectedStudentId, {
+    bool setVacatedAt = false,
+  }) async {
+    final seatRef = _firestore
+        .collection(FirestorePaths.libraries)
+        .doc(libraryId)
+        .collection(FirestorePaths.sections)
+        .doc(sectionId)
+        .collection(FirestorePaths.seats)
+        .doc(seatId);
+    try {
+      await _firestore.runTransaction((tx) async {
+        final seatSnap = await tx.get(seatRef);
+        if (!seatSnap.exists) return;
+        final currentOccupant = seatSnap.data()?['studentId']?.toString() ?? '';
+        if (currentOccupant.isNotEmpty && currentOccupant != expectedStudentId) {
+          return; // Reassigned to a different student — do not overwrite
+        }
+        tx.update(seatRef, {
+          'status': 'available',
+          'isOccupied': false,
+          'studentId': null,
+          'studentName': null,
+          if (setVacatedAt) 'assignedAt': null,
+          if (setVacatedAt) 'vacatedAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } catch (_) {}
   }
 }

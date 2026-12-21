@@ -36,6 +36,7 @@ class ConfirmationSheet extends StatefulWidget {
     String? impactSummary,
   }) {
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (context) => ConfirmationSheet(

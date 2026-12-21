@@ -61,6 +61,7 @@ class QuickControlCenterSheet extends ConsumerWidget {
   }) {
     HapticFeedback.lightImpact();
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

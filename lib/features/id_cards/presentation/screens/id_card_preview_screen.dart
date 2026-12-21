@@ -274,7 +274,18 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
     final dateFormat = DateFormat('dd MMM yyyy');
     final formFields = ref.watch(formConfigStreamProvider).value ?? FormConfigService.defaultBuiltinFields;
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          if (isStudentMode) {
+            context.go(Routes.studentHome);
+          } else {
+            context.go(Routes.adminHome);
+          }
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -682,6 +693,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

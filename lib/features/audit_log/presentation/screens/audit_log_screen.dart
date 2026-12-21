@@ -302,6 +302,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     final targetStudentId = _resolveStudentId(log);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,

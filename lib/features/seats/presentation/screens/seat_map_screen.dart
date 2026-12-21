@@ -482,6 +482,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
     final sectionColor = Color(section.color != 0 ? section.color : 0xFF5D4037);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -758,6 +759,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
     final count = selectedSeats.length;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -1227,6 +1229,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
     List<SectionModel> reorderedList = List.from(sections);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

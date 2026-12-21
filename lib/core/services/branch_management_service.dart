@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 
 /// Manages archiving and permanent deletion of study-centre branches.
@@ -8,6 +9,9 @@ class BranchManagementService {
   /// Soft-archives a secondary branch so it disappears from the Branch switcher
   /// and branch quota count while preserving financial and student records.
   static Future<void> archiveBranch(String libraryId) async {
+    if (TenantConfig.isDemoMode) {
+      throw StateError('Archiving branches is disabled in the public demo.');
+    }
     if (libraryId.isEmpty || libraryId == CurrentLibraryNotifier.defaultLibraryId) {
       throw StateError('The primary branch cannot be archived.');
     }
@@ -24,6 +28,9 @@ class BranchManagementService {
     String libraryId, {
     bool allowDefault = false,
   }) async {
+    if (TenantConfig.isDemoMode) {
+      throw StateError('Deleting libraries is disabled in the public demo.');
+    }
     if (libraryId.isEmpty) return;
     if (!allowDefault && libraryId == CurrentLibraryNotifier.defaultLibraryId) {
       throw StateError('The primary branch cannot be deleted.');

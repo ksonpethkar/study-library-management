@@ -37,7 +37,12 @@ class MyMembershipScreen extends ConsumerWidget {
     final libraryId = ref.watch(currentLibraryIdProvider);
     final library = ref.watch(currentLibraryProvider).value;
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.studentHome);
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -928,6 +933,7 @@ class MyMembershipScreen extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -1561,6 +1567,7 @@ class _StudentTransactionsSection extends StatelessWidget {
     final theme = Theme.of(context);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

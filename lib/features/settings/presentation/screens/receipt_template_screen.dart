@@ -231,6 +231,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     if (libraryId.isEmpty) return;
 
     final source = await showModalBottomSheet<ImageSource>(
+      useRootNavigator: true,
       context: context,
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -308,6 +309,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     final libraryLogoUrl = libraryAsync.value?.logoUrl;
 
     final action = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -652,6 +654,11 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(currentLibraryIdProvider, (prev, next) {
+      if (prev != next && next != null && next.isNotEmpty) {
+        _loadTemplate();
+      }
+    });
     final theme = Theme.of(context);
     final library = ref.watch(currentLibraryProvider).value;
     final libraryLogo = library?.logoUrl ?? '';

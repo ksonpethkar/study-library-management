@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/security/audit_logger.dart';
@@ -2156,8 +2157,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                   avatar: const Icon(Icons.call_rounded, size: 16, color: Colors.green),
                   label: Text(studentPhone),
                   onPressed: () {
-                    final cleanPhone = studentPhone.replaceAll(RegExp(r'[^0-9]'), '');
-                    launchUrl(Uri.parse('tel:$cleanPhone'));
+                    ExternalLinkHelper.dialPhone(context, phone: studentPhone);
                   },
                 ),
               if (studentPhone.isNotEmpty)
@@ -2165,14 +2165,14 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                   avatar: const Icon(Icons.chat_rounded, size: 16, color: Color(0xFF25D366)),
                   label: const Text('WhatsApp'),
                   onPressed: () {
-                    final cleanPhone = studentPhone.replaceAll(RegExp(r'[^0-9]'), '');
-                    final fullPhone = cleanPhone.startsWith('91') ? cleanPhone : '91$cleanPhone';
                     final libName = ref.read(currentLibraryProvider).value?.name.trim();
                     final safeLib = (libName != null && libName.isNotEmpty) ? libName : 'Study Library';
-                    final msg = Uri.encodeComponent(
-                      'Hello $studentName, this is regarding your $safeLib $typeLabel request.',
+                    ExternalLinkHelper.openWhatsApp(
+                      context,
+                      phone: studentPhone,
+                      message:
+                          'Hello $studentName, this is regarding your $safeLib $typeLabel request.',
                     );
-                    launchUrl(Uri.parse('https://wa.me/$fullPhone?text=$msg'), mode: LaunchMode.externalApplication);
                   },
                 ),
               if (studentId != null && studentId.isNotEmpty)
@@ -3886,6 +3886,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     final currentSeatId = (studentData['seatId'] ?? data['requestedSeatId'])?.toString();
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -3964,6 +3965,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                                 return GridView.builder(
                                   controller: scrollCtrl,
+                                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                                   padding: const EdgeInsets.all(16),
                                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                                     maxCrossAxisExtent: 80,

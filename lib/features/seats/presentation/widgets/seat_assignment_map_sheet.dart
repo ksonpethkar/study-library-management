@@ -55,6 +55,7 @@ class SeatAssignmentMapSheet extends ConsumerStatefulWidget {
     List<StudentModel>? preloadedStudents,
   }) {
     return showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

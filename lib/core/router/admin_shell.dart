@@ -65,6 +65,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   DateTime? _lastBackPressTime;
   final Set<String> _seenNotificationIds = {};
   bool _handlingForceLogout = false;
+  bool _handlingPinReset = false;
 
   Future<void> _showSubmitRentUtrDialog(BuildContext context, LibraryModel lib) async {
     if (lib.lastProvisionalUnlockAt != null &&
@@ -137,6 +138,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
     SaasLicenseState license,
   ) {
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -287,29 +289,32 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
         : icon);
     if (count <= 0) return baseIcon;
 
-    return Badge(
-      isLabelVisible: true,
-      backgroundColor: const Color(0xFFEA580C),
-      label: Text(
-        count > 99 ? '99+' : '$count',
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          baseIcon,
-          Positioned(
-            top: -2,
-            right: -3,
-            child: IgnorePointer(
-              child: LiveRadarDot(
-                color: const Color(0xFFEA580C),
-                size: 5,
+    return Semantics(
+      label: '$count pending alerts',
+      child: Badge(
+        isLabelVisible: true,
+        backgroundColor: const Color(0xFFEA580C),
+        label: Text(
+          count > 99 ? '99+' : '$count',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            baseIcon,
+            Positioned(
+              top: -2,
+              right: -3,
+              child: IgnorePointer(
+                child: LiveRadarDot(
+                  color: const Color(0xFFEA580C),
+                  size: 5,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -430,6 +435,46 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                     await FirebaseAuth.instance.signOut();
                   } catch (_) {}
                   if (context.mounted) context.go(Routes.login);
+                });
+              }
+
+              // Honor remote resetOrgAdminPin triggered by Super-Admin (skip in public Demo sandbox)
+              final secSettings = (!TenantConfig.isDemoMode && activeLib != null && activeLib.id.isNotEmpty)
+                  ? ref.watch(adminSecuritySettingsStreamProvider(activeLib.id)).value
+                  : null;
+              if (!TenantConfig.isDemoMode &&
+                  !_handlingPinReset &&
+                  activeLib != null &&
+                  secSettings?['requirePinReSetup'] == true) {
+                _handlingPinReset = true;
+                final libId = activeLib.id;
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  try {
+                    await BiometricService.clearPin();
+                    await BiometricService.setBiometricEnabled(false);
+                    InactivityLockService.setLocked(false);
+                    await FirebaseFirestore.instance
+                        .collection('libraries')
+                        .doc(libId)
+                        .collection('settings')
+                        .doc('security')
+                        .set({
+                      'requirePinReSetup': false,
+                      'pinHash': FieldValue.delete(),
+                      'biometricEnabled': false,
+                      'updatedAt': FieldValue.serverTimestamp(),
+                    }, SetOptions(merge: true));
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Platform Support reset your Admin PIN. You can set up a new PIN in Security Settings.'),
+                          duration: Duration(seconds: 6),
+                        ),
+                      );
+                    }
+                  } catch (_) {} finally {
+                    _handlingPinReset = false;
+                  }
                 });
               }
 

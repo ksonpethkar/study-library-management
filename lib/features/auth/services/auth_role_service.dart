@@ -307,8 +307,17 @@ class AuthRoleService {
           }
         }
 
-        // Update Firestore users collection
-        final sPhoto = (data?['photoUrl'] ?? data?['photo'] ?? data?['avatarUrl'] ?? user.photoURL ?? '') as String;
+        // Auto-sync Google profile photo to student record if student has no photo yet
+        final existingStudentPhoto =
+            (data?['photoUrl'] ?? data?['photo'] ?? data?['avatarUrl'] ?? '').toString().trim();
+        final googlePhoto = (user.photoURL ?? '').trim();
+        final sPhoto = existingStudentPhoto.isNotEmpty ? existingStudentPhoto : googlePhoto;
+        if (existingStudentPhoto.isEmpty && googlePhoto.isNotEmpty) {
+          await studentDoc.reference.set({
+            'photoUrl': googlePhoto,
+            'photoAutoSyncedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true)).catchError((_) {});
+        }
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'role': AppUserRole.student.name,
           'libraryId': effectiveLibId,

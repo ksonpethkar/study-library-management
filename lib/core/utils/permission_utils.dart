@@ -26,6 +26,7 @@ class PermissionUtils {
 
     if (!context.mounted) return false;
     final proceed = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {

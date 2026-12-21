@@ -309,6 +309,7 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
 
   void _showAssignSeatSheet(WaitingListEntry entry) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

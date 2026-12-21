@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -205,10 +205,7 @@ class _ShareQrDialogState extends ConsumerState<ShareQrDialog> {
                           icon: const Icon(Icons.open_in_new_rounded, size: 15),
                           label: const Text('Test Live Map', style: TextStyle(fontSize: 12)),
                           onPressed: () async {
-                            final uri = Uri.tryParse(seatMapUrl);
-                            if (uri != null) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
+                            await ExternalLinkHelper.openUrl(context, seatMapUrl);
                           },
                         ),
                       ],

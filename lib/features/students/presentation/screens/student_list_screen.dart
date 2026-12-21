@@ -2,6 +2,7 @@ import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/messaging_hub_service.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -77,10 +79,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     'Due Soon',
     'Has Dues',
     'At Risk',
+    'Frozen',
     'Expired',
     'Grace',
     'Pending',
     'Inactive',
+    'Blocked',
     'Archived',
   ];
 
@@ -97,11 +101,13 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       return 'At Risk';
     }
     if (lower == 'active') return 'Active';
+    if (lower == 'frozen' || lower == 'study_leave' || lower == 'on_leave') return 'Frozen';
     if (lower == 'expired') return 'Expired';
     if (lower == 'grace') return 'Grace';
     if (lower == 'pending') return 'Pending';
     if (lower == 'inactive') return 'Inactive';
-    if (lower == 'archived' || lower == 'blocked') return 'Archived';
+    if (lower == 'blocked' || lower == 'suspended') return 'Blocked';
+    if (lower == 'archived') return 'Archived';
     return 'All';
   }
 
@@ -126,6 +132,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return s.isAtChurnRisk;
       case 'Active':
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.active;
+      case 'Frozen':
+        return s.isFrozen;
       case 'Expired':
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.expired;
       case 'Grace':
@@ -134,10 +142,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.pending;
       case 'Inactive':
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.inactive;
+      case 'Blocked':
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.blocked;
       case 'Archived':
-        final eff = s.effectiveStatusWithGrace(_graceDaysFor(s));
-        return eff == MembershipStatus.archived ||
-            eff == MembershipStatus.blocked;
+        return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.archived;
       default:
         return s.effectiveStatusWithGrace(_graceDaysFor(s)).name.toLowerCase() == filter.toLowerCase();
     }
@@ -744,6 +752,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 },
                                 child: ListView.builder(
                                   controller: _scrollController,
+                                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                                   padding: EdgeInsets.only(top: 4, bottom: 140 + MediaQuery.of(context).padding.bottom),
                                   itemCount: filtered.length,
                                   itemBuilder: (context, index) {
@@ -942,7 +951,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 },
                                 child: GridView.builder(
                                   controller: _scrollController,
-                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                                  scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
                                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
                                     mainAxisExtent: 164,
@@ -989,6 +999,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       },
                       child: ListView.builder(
                         controller: _scrollController,
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                         padding: EdgeInsets.only(bottom: 140 + MediaQuery.of(context).padding.bottom),
                         itemCount: filtered.length + 1,
                         itemBuilder: (context, index) {
@@ -2155,8 +2166,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       );
                       return;
                     }
-                    final uri = Uri.https('wa.me', '/$formattedPhone', {'text': resolveForStudent(selected.first)});
-                    launchUrl(uri, mode: LaunchMode.externalApplication);
+                    ExternalLinkHelper.openWhatsApp(
+                      context,
+                      phone: selected.first.phone,
+                      message: resolveForStudent(selected.first),
+                    );
                     _markStudentContacted(selected.first.id);
                     setState(() {
                       _isSelectionMode = false;
@@ -2188,6 +2202,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     final sentIds = <String>{};
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -2316,8 +2331,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                         setSheetState(() => sentIds.add(s.id));
                                         _markStudentContacted(s.id);
                                         final personalized = perStudentResolver != null ? perStudentResolver(s) : message;
-                                        final url = Uri.https('wa.me', '/$formattedPhone', {'text': personalized});
-                                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                                        await ExternalLinkHelper.openWhatsApp(
+                                          ctx,
+                                          phone: s.phone,
+                                          message: personalized,
+                                        );
                                       },
                                     ),
                             );
@@ -2354,6 +2372,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   void _showQuickContactSheet(StudentModel student) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -2462,6 +2481,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   void _showFastActionsSheet(StudentModel student) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -2522,7 +2542,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.pop(ctx);
-                  context.push('/admin/id-cards/preview/${student.id}');
+                  context.push('/admin/students/${student.id}/id-card');
                 },
               ),
             ],
@@ -3496,9 +3516,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       // 2. WhatsApp Message Button
                       IconButton.filledTonal(
                         onPressed: () {
-                          final clean = req.studentPhone!.replaceAll(RegExp(r'\D'), '');
-                          final wa = clean.startsWith('91') ? clean : '91$clean';
-                          launchUrl(Uri.parse('https://wa.me/$wa'), mode: LaunchMode.externalApplication);
+                          ExternalLinkHelper.openWhatsApp(
+                            context,
+                            phone: req.studentPhone!,
+                          );
                         },
                         icon: const Icon(Icons.chat_bubble_outline, size: 16),
                         tooltip: 'WhatsApp Applicant',
@@ -3643,6 +3664,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   void _showSortBottomSheet(BuildContext context, ThemeData theme) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(

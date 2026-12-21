@@ -2725,6 +2725,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
   ) async {
     HapticFeedback.mediumImpact();
     final confirm = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -3745,6 +3746,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     bool isSubmitting = false;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -5273,8 +5275,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
   }
 
   Widget _buildWifiCard(BuildContext context, ThemeData theme, dynamic library) {
-    final ssid = (library is LibraryModel) ? library.effectiveWifiSsid : 'Cozy Corner 5G';
-    final password = (library is LibraryModel) ? library.effectiveWifiPassword : 'Study@Cozy2026';
+    final ssid = (library is LibraryModel) ? library.effectiveWifiSsid : '';
+    final password = (library is LibraryModel) ? library.effectiveWifiPassword : '';
+    if (ssid.trim().isEmpty && password.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return CozyPressable(
       onTap: () => _copyWifiPassword(context, ssid, password),
@@ -5818,6 +5823,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     DateTime selectedDate = student.effectiveTargetExamDate ?? DateTime.now().add(const Duration(days: 90));
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

@@ -34,7 +34,12 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
     final currencyFmt = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
     final dateFormat = DateFormat('dd MMM yyyy');
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.studentHome);
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -335,6 +340,7 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
           ),
         ),
       ),
+    ),
     );
   }
 }

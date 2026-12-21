@@ -351,7 +351,19 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
                     : PrivacyPolicyScreen.defaultPrivacyPolicy(libraryName)));
         final updatedAt = data?['privacyUpdatedAt'] as Timestamp?;
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (context.canPop()) {
+              context.pop();
+            } else if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(Routes.login);
+            }
+          },
+          child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -526,6 +538,7 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
               ),
             ],
           ),
+        ),
         );
       },
     );

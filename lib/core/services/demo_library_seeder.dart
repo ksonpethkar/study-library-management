@@ -9,6 +9,12 @@ class DemoLibrarySeeder {
 
   static const String demoLibraryId = 'demo_library';
   static const String demoJoinCode = 'DEMO01';
+  static const int currentSeedVersion = 2;
+
+  static String formatDateKey(DateTime dt) =>
+      '${dt.year.toString().padLeft(4, '0')}-'
+      '${dt.month.toString().padLeft(2, '0')}-'
+      '${dt.day.toString().padLeft(2, '0')}';
 
   static Future<void> seedOrResetDemoLibrary({
     required String ownerUid,
@@ -17,19 +23,28 @@ class DemoLibrarySeeder {
   }) async {
     final db = FirebaseFirestore.instance;
     final libRef = db.collection('libraries').doc(demoLibraryId);
+    final now = DateTime.now();
+    final todayKey = formatDateKey(now);
 
     if (!resetIfExists) {
       try {
-        final secCheck = await libRef.collection('sections').limit(1).get();
-        final planCheck = await libRef.collection('plans').limit(1).get();
-        if (secCheck.docs.isNotEmpty && planCheck.docs.isNotEmpty) {
-          // Preserve live changes made by the current demo visitor
-          return;
+        final libSnap = await libRef.get();
+        if (libSnap.exists) {
+          final data = libSnap.data() ?? const <String, dynamic>{};
+          final lastSeededDate = data['lastSeededDate']?.toString() ?? '';
+          final seedVersion = (data['seedVersion'] as num?)?.toInt() ?? 0;
+
+          if (lastSeededDate == todayKey && seedVersion >= currentSeedVersion) {
+            final secCheck = await libRef.collection('sections').limit(1).get();
+            final planCheck = await libRef.collection('plans').limit(1).get();
+            if (secCheck.docs.isNotEmpty && planCheck.docs.isNotEmpty) {
+              // Same calendar day & current seed version: preserve visitor changes
+              return;
+            }
+          }
         }
       } catch (_) {}
     }
-
-    final now = DateTime.now();
 
     final batch = db.batch();
 
@@ -47,6 +62,9 @@ class DemoLibrarySeeder {
       'ownerEmail': 'ksonpethkar@gmail.com',
       'ownerId': 'demo_sandbox_owner',
       'isDemoSandbox': true,
+      'lastSeededDate': todayKey,
+      'seedVersion': currentSeedVersion,
+      if (resetIfExists) 'logoUrl': '',
       'tagline': 'Interactive Full-Feature SaaS Demo',
       'operatingHours': '6:00 AM - 11:00 PM',
       'accentColor': 0xFF2563EB,
@@ -149,10 +167,13 @@ class DemoLibrarySeeder {
       }, SetOptions(merge: true));
     }
 
+    const activeOffsets = [3, 5, 18, 22, 25, 28, 30];
     for (int i = 0; i < sampleNames.length; i++) {
       final stuId = 'demo_stu_${i + 1}';
       final seatNo = i + 1;
-      final endOffsetDays = i == 7 ? 2 : (i == 8 ? -1 : (i == 9 ? -5 : 22));
+      final endOffsetDays = i < activeOffsets.length
+          ? activeOffsets[i]
+          : (i == 7 ? 2 : (i == 8 ? -1 : -5));
       final status = endOffsetDays >= 0 ? 'active' : (endOffsetDays >= -3 ? 'grace' : 'expired');
       final dob = i == 0
           ? DateTime(2002, now.month, now.day) // Birthday today for live demo!
@@ -166,10 +187,10 @@ class DemoLibrarySeeder {
         'phone': '900000000$i',
         'email': 'demo.student${i + 1}@example.com',
         'membershipNumber': 'DEMO-${100 + i + 1}',
-        if (hasDesk) 'seatId': 'demo_seat_$seatNo',
-        if (hasDesk) 'seatLabel': '$seatNo',
-        if (hasDesk) 'sectionId': 'demo_hall_a',
-        if (hasDesk) 'sectionName': 'Main Reading Hall A',
+        'seatId': hasDesk ? 'demo_seat_$seatNo' : FieldValue.delete(),
+        'seatLabel': hasDesk ? '$seatNo' : FieldValue.delete(),
+        'sectionId': hasDesk ? 'demo_hall_a' : FieldValue.delete(),
+        'sectionName': hasDesk ? 'Main Reading Hall A' : FieldValue.delete(),
         'planId': 'demo_plan_1m',
         'planName': 'Monthly Plan',
         'membershipStatus': status,

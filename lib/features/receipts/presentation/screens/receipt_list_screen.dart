@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
@@ -116,6 +117,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
   void _showFilterSheet(BuildContext context) {
     final theme = Theme.of(context);
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -218,6 +220,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
     final theme = Theme.of(context);
     final receiptNum = _getReceiptNumber(receipt);
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -587,6 +590,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
                   .fold<double>(0.0, (sum, r) => sum + r.amount);
 
               return ListView.builder(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
                 itemCount: filtered.length + 1, // +1 for the aggregate header chip bar
                 itemBuilder: (context, index) {

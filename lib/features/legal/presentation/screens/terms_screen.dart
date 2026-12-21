@@ -127,6 +127,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     final langLabel = isMr ? 'मराठी' : (isHi ? 'हिन्दी' : 'English');
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -392,7 +393,19 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                     : TermsScreen.defaultTerms(libraryName)));
         final updatedAt = data?['termsUpdatedAt'] as Timestamp?;
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (context.canPop()) {
+              context.pop();
+            } else if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              context.go(Routes.login);
+            }
+          },
+          child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -534,6 +547,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                 ),
               ],
             ),
+        ),
         );
       },
     );

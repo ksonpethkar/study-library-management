@@ -18,7 +18,12 @@ import 'package:study_library/core/widgets/id_card_scanner_dialog.dart';
 
 class EditStudentScreen extends ConsumerStatefulWidget {
   final String studentId;
-  const EditStudentScreen({super.key, required this.studentId});
+  final StudentModel? preloadedStudent;
+  const EditStudentScreen({
+    super.key,
+    required this.studentId,
+    this.preloadedStudent,
+  });
 
   @override
   ConsumerState<EditStudentScreen> createState() => _EditStudentScreenState();
@@ -56,13 +61,55 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
   bool _isLoading = true;
   bool _isSaving = false;
   String _savingMessage = 'Saving changes...';
+  String? _loadError;
   StudentModel? _originalStudent;
 
   @override
   void initState() {
     super.initState();
+    if (widget.preloadedStudent != null) {
+      _applyStudentToForm(widget.preloadedStudent!);
+      _isLoading = false;
+      return;
+    }
     final initialLibId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     _loadStudent(overrideLibId: initialLibId);
+  }
+
+  void _applyStudentToForm(StudentModel s) {
+    _originalStudent = s;
+    _nameController.text = s.name;
+    _fatherNameController.text = s.fatherName;
+    _phoneController.text = s.phone;
+    _emailController.text = s.email;
+    _addressController.text = s.address;
+    _pincodeController.text = s.pincode;
+    _collegeController.text = s.college;
+    _courseController.text = s.course;
+    _yearController.text = s.year;
+    _emergencyController.text = s.emergencyContact;
+    _govIdNumberController.text = s.govIdNumber;
+    _notesController.text = s.notes ?? '';
+    _targetExamController.text = s.targetExamName?.isNotEmpty == true
+        ? s.targetExamName!
+        : (s.customFields['prep']?.toString() ?? '');
+    _rollNumberController.text = s.rollNumber?.isNotEmpty == true
+        ? s.rollNumber!
+        : (s.customFields['rollNumber']?.toString() ?? '');
+    _gender = s.gender;
+    _bloodGroup = s.bloodGroup;
+    _govIdType = s.govIdType;
+    _membershipStatus = s.membershipStatus;
+    _dob = s.dob;
+    _admissionDate = s.admissionDate ?? s.planStartDate ?? s.createdAt;
+    _currentPhotoUrl = s.photoUrl;
+
+    _customControllers.clear();
+    for (final entry in s.customFields.entries) {
+      if (!_isInternalKey(entry.key)) {
+        _customControllers[entry.key] = TextEditingController(text: entry.value?.toString() ?? '');
+      }
+    }
   }
 
   @override
@@ -137,8 +184,20 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
   Future<void> _loadStudent({String? overrideLibId}) async {
     final libraryId = overrideLibId ?? ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
     if (libraryId.isEmpty || widget.studentId.isEmpty) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _loadError = 'Invalid student or library reference.';
+          _isLoading = false;
+        });
+      }
       return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _loadError = null;
+      });
     }
 
     try {
@@ -159,46 +218,38 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
           'id': doc.id,
           'govIdNumber': decryptedGovId,
         });
-        _originalStudent = s;
-        _nameController.text = s.name;
-        _fatherNameController.text = s.fatherName;
-        _phoneController.text = s.phone;
-        _emailController.text = s.email;
-        _addressController.text = s.address;
-        _pincodeController.text = s.pincode;
-        _collegeController.text = s.college;
-        _courseController.text = s.course;
-        _yearController.text = s.year;
-        _emergencyController.text = s.emergencyContact;
-        _govIdNumberController.text = s.govIdNumber;
-        _notesController.text = s.notes ?? '';
-        _targetExamController.text = s.targetExamName?.isNotEmpty == true
-            ? s.targetExamName!
-            : (s.customFields['prep']?.toString() ?? '');
-        _rollNumberController.text = s.rollNumber?.isNotEmpty == true
-            ? s.rollNumber!
-            : (s.customFields['rollNumber']?.toString() ?? '');
-        _gender = s.gender;
-        _bloodGroup = s.bloodGroup;
-        _govIdType = s.govIdType;
-        _membershipStatus = s.membershipStatus;
-        _dob = s.dob;
-        _admissionDate = s.admissionDate ?? s.planStartDate ?? s.createdAt;
-        _currentPhotoUrl = s.photoUrl;
+        _applyStudentToForm(s);
+        setState(() {
+          _loadError = null;
+          _isLoading = false;
+        });
+        return;
+      }
 
-        _customControllers.clear();
-        for (final entry in s.customFields.entries) {
-          if (!_isInternalKey(entry.key)) {
-            _customControllers[entry.key] = TextEditingController(text: entry.value?.toString() ?? '');
-          }
-        }
+      // Fallback: check cached/in-memory studentDetailProvider (e.g., offline or demo mode)
+      final cached = await ref.read(studentDetailProvider(widget.studentId).future).catchError((_) => null);
+      if (cached != null && mounted) {
+        _applyStudentToForm(cached);
+        setState(() {
+          _loadError = null;
+          _isLoading = false;
+        });
+        return;
+      }
 
-        setState(() => _isLoading = false);
-      } else {
-        setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _loadError = 'This student record could not be found in the active library.';
+          _isLoading = false;
+        });
       }
     } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _loadError = AppErrorFormatter.toUserFriendly(e, actionContext: 'load student profile');
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -339,36 +390,43 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
       final oldSeatId = updated.seatId;
       final oldSectionId = updated.sectionId;
       if (shouldReleaseDesk && oldSeatId != null && oldSeatId.isNotEmpty) {
-        final batch = FirebaseFirestore.instance.batch();
-        if (oldSectionId != null && oldSectionId.isNotEmpty) {
-          final seatRef = FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('sections')
-              .doc(oldSectionId)
-              .collection('seats')
-              .doc(oldSeatId);
-          batch.update(seatRef, {
-            'status': 'available',
-            'isOccupied': false,
-            'studentId': null,
-            'studentName': null,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-        }
-        final studentRef = FirebaseFirestore.instance
+        final db = FirebaseFirestore.instance;
+        final studentRef = db
             .collection('libraries')
             .doc(libraryId)
             .collection('students')
             .doc(widget.studentId);
-        batch.update(studentRef, {
-          'previousSeatId': oldSeatId,
-          'previousSectionId': oldSectionId,
-          'seatId': null,
-          'sectionId': null,
-          'updatedAt': FieldValue.serverTimestamp(),
+        await db.runTransaction((tx) async {
+          if (oldSectionId != null && oldSectionId.isNotEmpty) {
+            final seatRef = db
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('sections')
+                .doc(oldSectionId)
+                .collection('seats')
+                .doc(oldSeatId);
+            final seatSnap = await tx.get(seatRef);
+            if (seatSnap.exists) {
+              final sOwner = (seatSnap.data()?['studentId'] ?? '').toString();
+              if (sOwner.isEmpty || sOwner == widget.studentId) {
+                tx.update(seatRef, {
+                  'status': 'available',
+                  'isOccupied': false,
+                  'studentId': null,
+                  'studentName': null,
+                  'updatedAt': FieldValue.serverTimestamp(),
+                });
+              }
+            }
+          }
+          tx.update(studentRef, {
+            'previousSeatId': oldSeatId,
+            'previousSectionId': oldSectionId,
+            'seatId': null,
+            'sectionId': null,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
         });
-        await batch.commit();
       }
 
       if (!mounted) return;
@@ -441,7 +499,58 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
           ),
           title: const Text('Edit Student'),
         ),
-        body: const Center(child: Text('Student profile not found')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.person_off_outlined,
+                    size: 52,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Student profile not found',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _loadError ?? 'Please check your connection and try again.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _loadStudent(),
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Retry'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: handleBack,
+                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: const Text('Back'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     } else {
       content = Scaffold(

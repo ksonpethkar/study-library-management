@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:study_library/core/utils/pdf_helper.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 
 /// In-app PDF viewer that rasterizes PDF pages client-side (supporting both
 /// Base64 data URLs and network URLs) and prompts for a password if the PDF
@@ -166,7 +166,7 @@ class _InAppPdfViewerState extends State<InAppPdfViewer> {
     }
     final uri = Uri.tryParse(widget.pdfUrlOrDataUrl);
     if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await ExternalLinkHelper.openUrl(context, widget.pdfUrlOrDataUrl);
     }
   }
 

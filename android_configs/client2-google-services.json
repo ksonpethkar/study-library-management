@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "180542516777",
+    "project_id": "client2-library-2026",
+    "storage_bucket": "client2-library-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180542516777:android:781a9ea6d3537e0b24f638",
+        "android_client_info": {
+          "package_name": "com.studyhub.client2"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "180542516777-asg7bgfr9g77ei3d9redl5cpm35asi40.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzdyy3a07ti8cy23S4_5fLa-LIzynXeYY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "180542516777-asg7bgfr9g77ei3d9redl5cpm35asi40.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

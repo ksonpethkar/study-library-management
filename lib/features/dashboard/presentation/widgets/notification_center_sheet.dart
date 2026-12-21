@@ -36,6 +36,7 @@ class NotificationCenterSheet extends ConsumerStatefulWidget {
     int renewalsDueCount = 0,
   }) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

@@ -38,6 +38,7 @@ class WhatsAppPreviewSheet extends StatefulWidget {
     String? defaultLanguage,
   }) {
     return showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

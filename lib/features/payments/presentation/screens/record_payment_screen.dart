@@ -107,6 +107,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   double _studentWalletBalance = 0.0;
   double _appliedWalletCredit = 0.0;
+  double _customPlanFee = 0.0;
 
   bool _hasPowerSurcharge = false;
   double _powerSurchargeAmount = 150.0;
@@ -279,11 +280,16 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             _customPlanNameController.text = data['customPlanName'] as String;
             _selectedPlanName = data['customPlanName'] as String;
           }
-          if (data['customPlanFee'] != null && _totalFeeController.text.isEmpty) {
+          if (data['customPlanFee'] != null) {
             final rawFee = data['customPlanFee'];
             final cFee = rawFee is num ? rawFee.toDouble() : (double.tryParse(rawFee.toString()) ?? 0.0);
-            _totalFeeController.text = cFee.toStringAsFixed(0);
-            if (!_isPartialPayment) _amountController.text = cFee.toStringAsFixed(0);
+            _customPlanFee = cFee;
+            if ((pId == 'custom' || data['isStickyCustomPrice'] == true) &&
+                cFee > 0 &&
+                (_totalFeeController.text.isEmpty || _totalFeeController.text == '0')) {
+              _totalFeeController.text = cFee.toStringAsFixed(0);
+              if (!_isPartialPayment) _amountController.text = cFee.toStringAsFixed(0);
+            }
           }
           if (data['hasPowerSurcharge'] == true) {
             _hasPowerSurcharge = true;
@@ -495,6 +501,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   Future<void> _scanUpiScreenshot() async {
     final picker = ImagePicker();
     final picked = await showModalBottomSheet<XFile?>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(
@@ -1354,30 +1361,64 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final activePlans = allPlans.where((p) => p.deletedAt == null && p.isActive).toList();
     final plans = activePlans.isNotEmpty ? activePlans : allPlans.where((p) => p.deletedAt == null).toList();
 
-    // Auto-sync plan selection
-    if (_selectedPlanId == null && !_isLoadingStudent) {
-      if (plans.isNotEmpty) {
-        final match = plans.where((p) => p.id == _studentSeatId); // or first
-        final initialPlan = match.isNotEmpty ? match.first : plans.first;
-        _selectedPlanId = initialPlan.id;
-        _selectedPlanName = initialPlan.name;
-        if (_totalFeeController.text.isEmpty || _totalFeeController.text == '0') {
-          _totalFeeController.text = initialPlan.price.toStringAsFixed(0);
-          _amountController.text = initialPlan.price.toStringAsFixed(0);
-        }
-      } else {
-        _selectedPlanId = 'custom';
-      }
-    } else if (_selectedPlanId != null && _selectedPlanId != 'custom') {
-      final matching = plans.where((p) => p.id == _selectedPlanId);
-      if (matching.isNotEmpty && (_selectedPlanName == null || _totalFeeController.text.isEmpty || _totalFeeController.text == '0')) {
-        _selectedPlanName = matching.first.name;
-        if (_totalFeeController.text.isEmpty || _totalFeeController.text == '0') {
-          _totalFeeController.text = matching.first.price.toStringAsFixed(0);
-          _amountController.text = matching.first.price.toStringAsFixed(0);
+    // Authoritative plan selection & fee sync (single source of truth)
+    PlanModel? resolvePlan(String? planId) {
+      if (planId == null || planId.isEmpty || planId == 'custom') return null;
+      final inActive = plans.where((p) => p.id == planId);
+      if (inActive.isNotEmpty) return inActive.first;
+      final inAll = allPlans.where((p) => p.id == planId);
+      if (inAll.isNotEmpty) return inAll.first;
+      return null;
+    }
+
+    final isCollectingPendingDue = !_extendValidity && (widget.pendingDue ?? 0) > 0;
+    PlanModel? matchedPlan = resolvePlan(_selectedPlanId);
+
+    if (!_isLoadingStudent) {
+      if (_selectedPlanId == null || (_selectedPlanId != 'custom' && matchedPlan == null)) {
+        if (plans.isNotEmpty) {
+          final fallbackPlan = plans.first;
+          _selectedPlanId = fallbackPlan.id;
+          _selectedPlanName = fallbackPlan.name;
+          matchedPlan = fallbackPlan;
+        } else {
+          _selectedPlanId = 'custom';
+          _selectedPlanName = _customPlanNameController.text.trim().isNotEmpty
+              ? _customPlanNameController.text.trim()
+              : 'Custom Plan';
         }
       }
     }
+
+    if (matchedPlan != null) {
+      _selectedPlanName = matchedPlan.name;
+      if (!isCollectingPendingDue && (_totalFeeController.text.isEmpty || _totalFeeController.text == '0')) {
+        final baseFee = (_isStickyCustomPrice && _customPlanFee > 0)
+            ? _customPlanFee
+            : matchedPlan.price;
+        final totalWithSurcharge = baseFee + (_hasPowerSurcharge ? _powerSurchargeAmount : 0.0);
+        if (totalWithSurcharge > 0) {
+          _totalFeeController.text = totalWithSurcharge.toStringAsFixed(0);
+          if (!_isPartialPayment) {
+            final net = (totalWithSurcharge - _appliedWalletCredit).clamp(0.0, 99999.0);
+            _amountController.text = net.round().toString();
+          }
+        }
+      }
+    }
+
+    final double resolvedHeaderBaseFee = isCollectingPendingDue
+        ? widget.pendingDue!
+        : (matchedPlan != null
+            ? ((_isStickyCustomPrice && _customPlanFee > 0) ? _customPlanFee : matchedPlan.price)
+            : (_selectedPlanId == 'custom' && _customPlanFee > 0
+                ? _customPlanFee
+                : (widget.planPrice > 0 ? widget.planPrice : _effectiveTotalFee)));
+    final String resolvedHeaderPlanLabel = isCollectingPendingDue
+        ? 'Pending Due'
+        : (matchedPlan != null
+            ? matchedPlan.name
+            : (_selectedPlanName?.isNotEmpty == true ? _selectedPlanName! : 'Plan'));
 
     return Scaffold(
       appBar: AppBar(
@@ -1446,7 +1487,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                       if (widget.studentPhone.isNotEmpty)
                                         Text('📞 ${widget.studentPhone}', style: theme.textTheme.bodySmall),
                                       Text(
-                                        'Base Plan Fee: ₹${widget.planPrice.toStringAsFixed(0)}',
+                                        '$resolvedHeaderPlanLabel • Base Fee: ₹${resolvedHeaderBaseFee.toStringAsFixed(0)}',
                                         style: theme.textTheme.bodySmall?.copyWith(
                                           color: theme.colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w600,
@@ -1675,6 +1716,99 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                     ),
                     const SizedBox(height: 16),
 
+                    // Quick Intent Switcher when student has a pending due
+                    if ((widget.pendingDue ?? 0) > 0) ...[
+                      Builder(builder: (_) {
+                        final dueVal = widget.pendingDue!;
+                        final renewFee = matchedPlan != null
+                            ? (((_isStickyCustomPrice && _customPlanFee > 0) ? _customPlanFee : matchedPlan.price) +
+                                (_hasPowerSurcharge ? _powerSurchargeAmount : 0.0))
+                            : (_customPlanFee > 0 ? _customPlanFee : widget.planPrice);
+                        final isClearDueSelected = !_extendValidity;
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(9),
+                                  onTap: () {
+                                    setState(() {
+                                      _extendValidity = false;
+                                      _customStartDate = _studentPlanStartDate;
+                                      _customCustomExpiryDate = _studentPlanEndDate;
+                                      _totalFeeController.text = dueVal.round().toString();
+                                      _syncAmountForTotal(dueVal);
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: isClearDueSelected ? Colors.amber.shade700 : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Text(
+                                      'Clear Due • ₹${dueVal.toStringAsFixed(0)}',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isClearDueSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(9),
+                                  onTap: () {
+                                    setState(() {
+                                      _extendValidity = true;
+                                      _customStartDate = null;
+                                      _customCustomExpiryDate = null;
+                                      if (renewFee > 0) {
+                                        _totalFeeController.text = renewFee.round().toString();
+                                        _syncAmountForTotal(renewFee);
+                                      }
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+                                    decoration: BoxDecoration(
+                                      color: !isClearDueSelected ? Colors.green.shade700 : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Text(
+                                      renewFee > 0
+                                          ? 'Renew Plan • ₹${renewFee.toStringAsFixed(0)}'
+                                          : 'Renew Plan',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: !isClearDueSelected ? Colors.white : theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+
                     // Front-Desk Mode Switcher: Express 10-Second Cash vs Advanced Custom Billing
                     Container(
                       width: double.infinity,
@@ -1684,12 +1818,12 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                           ButtonSegment<PaymentEntryMode>(
                             value: PaymentEntryMode.expressCash,
                             icon: Icon(Icons.flash_on_rounded, color: Colors.green),
-                            label: Text('⚡ Quick Terminal', style: TextStyle(fontWeight: FontWeight.bold)),
+                            label: Text('Quick Pay', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                           ButtonSegment<PaymentEntryMode>(
                             value: PaymentEntryMode.advancedBilling,
                             icon: Icon(Icons.tune_rounded),
-                            label: Text('⚙️ Custom Dates & Split Fee'),
+                            label: Text('Customize'),
                           ),
                         ],
                         selected: {_entryMode},
@@ -1699,8 +1833,13 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                             if (_entryMode == PaymentEntryMode.expressCash) {
                               _isPartialPayment = false;
                               _generateReceipt = true;
-                              _extendValidity = true;
-                              final fee = _effectiveTotalFee;
+                              final isDueOnly = (widget.pendingDue ?? 0) > 0 && !_extendValidity;
+                              if (!isDueOnly) {
+                                _extendValidity = true;
+                                _customStartDate = null;
+                                _customCustomExpiryDate = null;
+                              }
+                              final fee = _effectiveTotalFee > 0 ? _effectiveTotalFee : resolvedHeaderBaseFee;
                               if (fee > 0) {
                                 _totalFeeController.text = fee.toStringAsFixed(0);
                                 _syncAmountForTotal(fee);
@@ -1722,59 +1861,102 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                             ? _selectedPlanId
                             : (_selectedPlanId == 'custom' ? 'custom' : (plans.isNotEmpty ? plans.first.id : 'custom'));
 
-                        return DropdownButtonFormField<String>(
-                          initialValue: dropdownValue,
-                          decoration: const InputDecoration(
-                            labelText: 'Membership Plan *',
-                            prefixIcon: Icon(Icons.card_membership_rounded),
-                            border: OutlineInputBorder(),
-                            helperText: 'Select plan from catalog or configure custom plan',
-                          ),
-                          items: [
-                            ...plans.map((p) {
-                              return DropdownMenuItem(
-                                value: p.id,
-                                child: Text('${p.name} — ₹${p.price.toStringAsFixed(0)} (${p.duration} ${p.durationUnit.name})'),
-                              );
-                            }),
-                            const DropdownMenuItem(
-                              value: 'custom',
-                              child: Row(
-                                children: [
-                                  Icon(Icons.tune_rounded, size: 18, color: Colors.indigo),
-                                  SizedBox(width: 8),
-                                  Text('Custom Plan (Custom Pricing & Duration)', style: TextStyle(fontWeight: FontWeight.w600)),
-                                ],
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DropdownButtonFormField<String>(
+                              key: ValueKey('plan_dropdown_${dropdownValue ?? "none"}'),
+                              initialValue: dropdownValue,
+                              decoration: const InputDecoration(
+                                labelText: 'Membership Plan *',
+                                prefixIcon: Icon(Icons.card_membership_rounded),
+                                border: OutlineInputBorder(),
+                                helperText: 'Select plan from catalog or configure custom plan',
                               ),
+                              items: [
+                                ...plans.map((p) {
+                                  final rawUnit = p.durationUnit.name;
+                                  final unitLabel = (p.duration == 1 && rawUnit.endsWith('s'))
+                                      ? rawUnit.substring(0, rawUnit.length - 1)
+                                      : rawUnit;
+                                  return DropdownMenuItem(
+                                    value: p.id,
+                                    child: Text('${p.name} — ₹${p.price.toStringAsFixed(0)} (${p.duration} $unitLabel)'),
+                                  );
+                                }),
+                                const DropdownMenuItem(
+                                  value: 'custom',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.tune_rounded, size: 18, color: Colors.indigo),
+                                      SizedBox(width: 8),
+                                      Text('Custom Plan (Custom Pricing & Duration)', style: TextStyle(fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val == null) return;
+                                setState(() {
+                                  final isPlanChanged = val != _selectedPlanId;
+                                  _selectedPlanId = val;
+                                  // Switching to a new plan extends validity from current expiry + 1d
+                                  if (isPlanChanged || (widget.pendingDue ?? 0) <= 0) {
+                                    _extendValidity = true;
+                                    _customStartDate = null;
+                                    _customCustomExpiryDate = null;
+                                  }
+                                  if (val != 'custom') {
+                                    final matching = plans.where((p) => p.id == val);
+                                    if (matching.isNotEmpty) {
+                                      final p = matching.first;
+                                      _selectedPlanName = p.name;
+                                      final totalWithSurcharge = p.price + (_hasPowerSurcharge ? _powerSurchargeAmount : 0.0);
+                                      _totalFeeController.text = totalWithSurcharge.toStringAsFixed(0);
+                                      _syncAmountForTotal(totalWithSurcharge);
+                                    }
+                                  } else {
+                                    _selectedPlanName = _customPlanNameController.text.trim().isNotEmpty
+                                        ? _customPlanNameController.text.trim()
+                                        : 'Custom Plan';
+                                    _recalculateCustomFeeFromDailyRate(plans);
+                                  }
+                                });
+                              },
                             ),
+                            if (_extendValidity) ...[
+                              const SizedBox(height: 8),
+                              Builder(builder: (_) {
+                                final previewStart = _getEffectiveStartDate();
+                                final previewEnd = _calculateNewExpiryDate(plans);
+                                final previewDays = DateTime(previewEnd.year, previewEnd.month, previewEnd.day)
+                                        .difference(DateTime(previewStart.year, previewStart.month, previewStart.day))
+                                        .inDays +
+                                    1;
+                                return Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.date_range_rounded, size: 15, color: Colors.blue),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'New Validity: ${DateFormat('dd MMM yyyy').format(previewStart)} → ${DateFormat('dd MMM yyyy').format(previewEnd)} ($previewDays days)',
+                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.blue),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ],
                           ],
-                          onChanged: (val) {
-                            if (val == null) return;
-                            setState(() {
-                              _selectedPlanId = val;
-                              // Switching to a new plan extends validity from current expiry + 1d
-                              if (val != _selectedPlanId || (widget.pendingDue ?? 0) <= 0) {
-                                _extendValidity = true;
-                                _customStartDate = null;
-                                _customCustomExpiryDate = null;
-                              }
-                              if (val != 'custom') {
-                                final matching = plans.where((p) => p.id == val);
-                                if (matching.isNotEmpty) {
-                                  final p = matching.first;
-                                  _selectedPlanName = p.name;
-                                  final totalWithSurcharge = p.price + (_hasPowerSurcharge ? _powerSurchargeAmount : 0.0);
-                                  _totalFeeController.text = totalWithSurcharge.toStringAsFixed(0);
-                                  _syncAmountForTotal(totalWithSurcharge);
-                                }
-                              } else {
-                                _selectedPlanName = _customPlanNameController.text.trim().isNotEmpty
-                                    ? _customPlanNameController.text.trim()
-                                    : 'Custom Plan';
-                                _recalculateCustomFeeFromDailyRate(plans);
-                              }
-                            });
-                          },
                         );
                       },
                     ),
@@ -2907,12 +3089,18 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                               title: const Text('Update & Extend Membership Validity', style: TextStyle(fontWeight: FontWeight.w600)),
                               subtitle: Text(
                                 _extendValidity
-                                    ? 'New expiry date: ${DateFormat('dd MMMM yyyy').format(_calculateNewExpiryDate(plans))}${isAdvance ? " (⚡ Continuous queue from ${DateFormat('dd MMM yyyy').format(_studentPlanEndDate!.add(const Duration(days: 1)))})" : ""}'
-                                    : 'Paying current plan due — current cycle remains active till ${DateFormat('dd MMM yyyy').format(_studentPlanEndDate ?? DateTime.now())}. (Turn ON to extend validity)',
+                                    ? 'New expiry date: ${DateFormat('dd MMMM yyyy').format(_calculateNewExpiryDate(plans))}${isAdvance ? " (⚡ Continuous queue from ${DateFormat('dd MMM yyyy').format((_studentPlanEndDate ?? widget.initialEndDate)!.add(const Duration(days: 1)))})" : ""}'
+                                    : 'Paying current plan due — current cycle remains active till ${(_studentPlanEndDate ?? widget.initialEndDate) != null ? DateFormat('dd MMM yyyy').format((_studentPlanEndDate ?? widget.initialEndDate)!) : "current end date"}. (Turn ON to extend validity)',
                               ),
                               value: _extendValidity,
                               contentPadding: EdgeInsets.zero,
-                              onChanged: (val) => setState(() => _extendValidity = val),
+                              onChanged: (val) => setState(() {
+                                _extendValidity = val;
+                                if (val) {
+                                  _customStartDate = null;
+                                  _customCustomExpiryDate = null;
+                                }
+                              }),
                             ),
                             if (_extendValidity) ...[
                               Builder(builder: (context) {
@@ -3074,8 +3262,32 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final effectiveStart = _getEffectiveStartDate();
     final effectiveEnd = _calculateNewExpiryDate(plans);
     final isDark = theme.brightness == Brightness.dark;
-    final seatLabel = SeatHelper.formatSeatLabel(seatId: _studentSeatId ?? 'pool');
-    final dueAmount = _effectiveTotalFee;
+    final allSeats = ref.watch(allSeatsProvider);
+    final matchedSeat = (_studentSeatId != null && _studentSeatId!.isNotEmpty)
+        ? allSeats.where((seat) => seat.id == _studentSeatId).firstOrNull
+        : null;
+    final seatLabel = (_studentSeatId != null && _studentSeatId!.isNotEmpty)
+        ? SeatHelper.formatSeatLabel(
+            seatId: _studentSeatId,
+            rawLabel: matchedSeat?.label,
+          )
+        : 'Unassigned';
+    final matchedPlan = (_selectedPlanId != null && _selectedPlanId != 'custom')
+        ? plans.where((p) => p.id == _selectedPlanId).firstOrNull
+        : null;
+    final isDueOnly = !_extendValidity && (widget.pendingDue ?? 0) > 0;
+    final lockedFee = isDueOnly
+        ? widget.pendingDue!
+        : (_effectiveTotalFee > 0
+            ? _effectiveTotalFee
+            : (matchedPlan?.price ?? 0.0));
+    final netCollectAmount = (lockedFee - _appliedWalletCredit).clamp(0.0, 99999.0);
+    final isZeroBlocked = netCollectAmount <= 0 && _appliedWalletCredit <= 0;
+    final planChipLabel = isDueOnly
+        ? 'PENDING DUE'
+        : (matchedPlan != null
+            ? '${matchedPlan.name.toUpperCase()} • ${matchedPlan.duration} ${(matchedPlan.duration == 1 && matchedPlan.durationUnit.name.endsWith('s')) ? matchedPlan.durationUnit.name.substring(0, matchedPlan.durationUnit.name.length - 1).toUpperCase() : matchedPlan.durationUnit.name.toUpperCase()}'
+            : (_selectedPlanName?.isNotEmpty == true ? _selectedPlanName!.toUpperCase() : 'SELECT PLAN'));
 
     return Card(
       elevation: 0,
@@ -3116,15 +3328,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   ),
                 ),
                 const Spacer(),
-                const Text(
-                  '💵 Cash at Reception Desk',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey),
+                Text(
+                  _paymentMethod.toLowerCase().contains('cash')
+                      ? 'Cash at Reception'
+                      : '$_paymentMethod Checkout',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.grey),
                 ),
               ],
             ),
             const SizedBox(height: 16),
 
-            // Big Cash Collection Display
+            // Locked Plan Amount Display (Read-Only in Quick Mode)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
               decoration: BoxDecoration(
@@ -3134,8 +3348,27 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               ),
               child: Column(
                 children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: (isZeroBlocked ? Colors.orange : Colors.green).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      planChipLabel,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: isZeroBlocked
+                            ? (isDark ? Colors.orange.shade300 : Colors.orange.shade900)
+                            : (isDark ? Colors.green.shade300 : Colors.green.shade900),
+                      ),
+                    ),
+                  ),
                   Text(
-                    'COLLECT CASH AMOUNT',
+                    'AMOUNT TO COLLECT (LOCKED)',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -3143,7 +3376,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       color: isDark ? Colors.green.shade300 : Colors.green.shade800,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -3158,67 +3391,28 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      IntrinsicWidth(
-                        child: TextFormField(
-                          controller: _amountController,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 38,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? Colors.green.shade300 : Colors.green.shade800,
-                          ),
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: EdgeInsets.zero,
-                          ),
-                          onChanged: (val) {
-                            setState(() {
-                              _totalFeeController.text = val;
-                            });
-                          },
+                      Text(
+                        netCollectAmount.toStringAsFixed(0),
+                        style: TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.green.shade300 : Colors.green.shade800,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  // Quick Preset Chips
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      if (dueAmount > 0)
-                        ActionChip(
-                          avatar: const Icon(Icons.check_rounded, size: 14),
-                          label: Text('Exact Due: ₹${dueAmount.toStringAsFixed(0)}'),
-                          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            setState(() {
-                              _amountController.text = dueAmount.toStringAsFixed(0);
-                              _totalFeeController.text = dueAmount.toStringAsFixed(0);
-                            });
-                          },
-                        ),
-                      ...[500, 600, 700, 800, 1000, 1500]
-                          .where((p) => p.toDouble() != dueAmount)
-                          .take(3)
-                          .map(
-                            (p) => ActionChip(
-                              label: Text('₹$p'),
-                              labelStyle: const TextStyle(fontSize: 11.5),
-                              onPressed: () {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  _amountController.text = p.toString();
-                                  _totalFeeController.text = p.toString();
-                                });
-                              },
-                            ),
-                          ),
-                    ],
+                  const SizedBox(height: 6),
+                  Text(
+                    isZeroBlocked
+                        ? 'No plan price resolved yet — tap Customize to select a plan'
+                        : 'Exact plan fee • Tap Customize for partial payment or discount',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: isZeroBlocked
+                          ? (isDark ? Colors.orange.shade200 : Colors.orange.shade900)
+                          : (isDark ? Colors.green.shade200 : Colors.green.shade900.withValues(alpha: 0.75)),
+                    ),
                   ),
                 ],
               ),
@@ -3358,7 +3552,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 2,
                 ),
-                onPressed: _isLoading ? null : () => _save(plans),
+                onPressed: (_isLoading || isZeroBlocked) ? null : () => _save(plans),
                 icon: _isLoading
                     ? const SizedBox(
                         width: 22,
@@ -3369,9 +3563,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 label: Text(
                   _isLoading
                       ? 'Issuing Official Receipt...'
-                      : (_paymentMethod.toLowerCase() == 'cash'
-                          ? '⚡ Collect ₹${_payingAmount.toStringAsFixed(0)} Cash & Issue Receipt'
-                          : '⚡ Record ₹${_payingAmount.toStringAsFixed(0)} $_paymentMethod & Issue Receipt'),
+                      : (isZeroBlocked
+                          ? 'Select Plan in Customize to Collect'
+                          : (_paymentMethod.toLowerCase() == 'cash'
+                              ? 'Collect ₹${netCollectAmount.toStringAsFixed(0)} Cash & Issue Receipt'
+                              : 'Record ₹${netCollectAmount.toStringAsFixed(0)} $_paymentMethod & Issue Receipt')),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -3419,6 +3615,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   void _openSettingsSheet(BuildContext context) {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(

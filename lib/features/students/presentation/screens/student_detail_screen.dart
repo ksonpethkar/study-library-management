@@ -34,7 +34,7 @@ import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/wallet_transaction_model.dart';
 import 'package:study_library/services/wallet_ledger_service.dart';
 import 'package:study_library/core/widgets/wallet_passbook_card.dart';
-import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
+import 'package:study_library/features/students/presentation/widgets/student_detail_primitives.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/soundbox_service.dart';
@@ -566,6 +566,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final validFromFormatted = s.planStartDate != null ? DateFormat('dd MMM yyyy').format(s.planStartDate!) : '';
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -1203,8 +1204,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     );
   }
 
-  void _openRenewalFlow(BuildContext context, StudentModel s, double planPrice) {
+  void _openRenewalFlow(BuildContext context, StudentModel s, double passedPlanPrice) {
     final due = s.pendingDueBalance ?? 0.0;
+    double resolvedPrice = passedPlanPrice;
+    if (resolvedPrice <= 0) {
+      if (s.planId == 'custom' && (s.customPlanFee ?? 0) > 0) {
+        resolvedPrice = s.customPlanFee!;
+      } else if (s.planId != null && s.planId!.isNotEmpty) {
+        final plans = ref.read(plansStreamProvider).value ?? [];
+        final matched = plans.where((p) => p.id == s.planId);
+        if (matched.isNotEmpty) {
+          resolvedPrice = matched.first.price;
+        }
+      }
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -1212,10 +1225,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           studentId: widget.studentId,
           studentName: s.name,
           studentPhone: s.phone,
-          planPrice: planPrice > 0 ? planPrice : (due > 0 ? due : 0.0),
-          pendingDue: due,
-          initialStartDate: s.planStartDate,
-          initialEndDate: s.planEndDate,
+          planPrice: resolvedPrice > 0 ? resolvedPrice : (due > 0 ? due : 0.0),
+          pendingDue: 0.0,
+          // Do NOT pin initialStartDate/initialEndDate on renewal so RecordPaymentScreen
+          // defaults to extendValidity=true and queues right after current planEndDate.
         ),
       ),
     ).then((_) {
@@ -1471,39 +1484,48 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     ? null
                     : () async {
                         try {
-                          final batch = FirebaseFirestore.instance.batch();
                           final studentRef = FirebaseFirestore.instance
                               .collection('libraries')
                               .doc(libraryId)
                               .collection('students')
                               .doc(s.id);
+                          final seatRef = (s.seatId != null && s.sectionId != null)
+                              ? FirebaseFirestore.instance
+                                  .collection('libraries')
+                                  .doc(libraryId)
+                                  .collection('sections')
+                                  .doc(s.sectionId!)
+                                  .collection('seats')
+                                  .doc(s.seatId!)
+                              : null;
 
-                          batch.update(studentRef, {
-                            'isFrozen': true,
-                            'freezeStartDate': Timestamp.fromDate(freezeStart),
-                            'freezeEndDate': Timestamp.fromDate(freezeEnd),
-                            'freezeReason': reasonCtrl.text.trim(),
-                            'planEndDate': Timestamp.fromDate(freezeCalc.newEndDate),
-                            'notes': '${(s.notes != null && s.notes!.isNotEmpty) ? "${s.notes}\n" : ""}[Freeze] Study Vacation: ${freezeCalc.freezeDays}d (${DateFormat('dd MMM').format(freezeStart)} - ${DateFormat('dd MMM').format(freezeEnd)}). Expiry extended to ${DateFormat('dd MMM yyyy').format(freezeCalc.newEndDate)}.',
-                            'updatedAt': FieldValue.serverTimestamp(),
-                          });
+                          await FirebaseFirestore.instance.runTransaction((tx) async {
+                            DocumentSnapshot<Map<String, dynamic>>? seatSnap;
+                            if (seatRef != null) {
+                              seatSnap = await tx.get(seatRef);
+                            }
 
-                          // Update assigned seat reservationType to 'study_leave' so Seat Map badges in Amber
-                          if (s.seatId != null && s.sectionId != null) {
-                            final seatRef = FirebaseFirestore.instance
-                                .collection('libraries')
-                                .doc(libraryId)
-                                .collection('sections')
-                                .doc(s.sectionId!)
-                                .collection('seats')
-                                .doc(s.seatId!);
-                            batch.update(seatRef, {
-                              'reservationType': 'study_leave',
+                            tx.update(studentRef, {
+                              'isFrozen': true,
+                              'freezeStartDate': Timestamp.fromDate(freezeStart),
+                              'freezeEndDate': Timestamp.fromDate(freezeEnd),
+                              'freezeReason': reasonCtrl.text.trim(),
+                              'planEndDate': Timestamp.fromDate(freezeCalc.newEndDate),
+                              'notes': '${(s.notes != null && s.notes!.isNotEmpty) ? "${s.notes}\n" : ""}[Freeze] Study Vacation: ${freezeCalc.freezeDays}d (${DateFormat('dd MMM').format(freezeStart)} - ${DateFormat('dd MMM').format(freezeEnd)}). Expiry extended to ${DateFormat('dd MMM yyyy').format(freezeCalc.newEndDate)}.',
                               'updatedAt': FieldValue.serverTimestamp(),
                             });
-                          }
 
-                          await batch.commit();
+                            // Update assigned seat reservationType to 'study_leave' only if still owned by this student
+                            if (seatRef != null && seatSnap != null && seatSnap.exists) {
+                              final sOwner = (seatSnap.data()?['studentId'] ?? '').toString();
+                              if (sOwner.isEmpty || sOwner == s.id) {
+                                tx.update(seatRef, {
+                                  'reservationType': 'study_leave',
+                                  'updatedAt': FieldValue.serverTimestamp(),
+                                });
+                              }
+                            }
+                          });
 
                           if (context.mounted) {
                             Navigator.pop(ctx);
@@ -1671,37 +1693,46 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 label: const Text('Confirm & Reactivate Pass'),
                 onPressed: () async {
                   try {
-                    final batch = FirebaseFirestore.instance.batch();
                     final studentRef = FirebaseFirestore.instance
                         .collection('libraries')
                         .doc(libraryId)
                         .collection('students')
                         .doc(s.id);
+                    final seatRef = (s.seatId != null && s.sectionId != null)
+                        ? FirebaseFirestore.instance
+                            .collection('libraries')
+                            .doc(libraryId)
+                            .collection('sections')
+                            .doc(s.sectionId!)
+                            .collection('seats')
+                            .doc(s.seatId!)
+                        : null;
 
-                    batch.update(studentRef, {
-                      'isFrozen': false,
-                      'freezeStartDate': FieldValue.delete(),
-                      'freezeEndDate': FieldValue.delete(),
-                      'freezeReason': FieldValue.delete(),
-                      'notes': '${(s.notes != null && s.notes!.isNotEmpty) ? "${s.notes}\n" : ""}[Unfreeze] Resumed from study leave on ${DateFormat('dd MMM yyyy').format(today)}.',
-                      'updatedAt': FieldValue.serverTimestamp(),
-                    });
+                    await FirebaseFirestore.instance.runTransaction((tx) async {
+                      DocumentSnapshot<Map<String, dynamic>>? seatSnap;
+                      if (seatRef != null) {
+                        seatSnap = await tx.get(seatRef);
+                      }
 
-                    if (s.seatId != null && s.sectionId != null) {
-                      final seatRef = FirebaseFirestore.instance
-                          .collection('libraries')
-                          .doc(libraryId)
-                          .collection('sections')
-                          .doc(s.sectionId!)
-                          .collection('seats')
-                          .doc(s.seatId!);
-                      batch.update(seatRef, {
-                        'reservationType': FieldValue.delete(),
+                      tx.update(studentRef, {
+                        'isFrozen': false,
+                        'freezeStartDate': FieldValue.delete(),
+                        'freezeEndDate': FieldValue.delete(),
+                        'freezeReason': FieldValue.delete(),
+                        'notes': '${(s.notes != null && s.notes!.isNotEmpty) ? "${s.notes}\n" : ""}[Unfreeze] Resumed from study leave on ${DateFormat('dd MMM yyyy').format(today)}.',
                         'updatedAt': FieldValue.serverTimestamp(),
                       });
-                    }
 
-                    await batch.commit();
+                      if (seatRef != null && seatSnap != null && seatSnap.exists) {
+                        final sOwner = (seatSnap.data()?['studentId'] ?? '').toString();
+                        if (sOwner.isEmpty || sOwner == s.id) {
+                          tx.update(seatRef, {
+                            'reservationType': FieldValue.delete(),
+                            'updatedAt': FieldValue.serverTimestamp(),
+                          });
+                        }
+                      }
+                    });
 
                     if (context.mounted) {
                       Navigator.pop(ctx);
@@ -4586,8 +4617,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             );
                           }
                         } catch (e) {
-                          setDialogState(() => isSaving = false);
                           if (ctx.mounted) {
+                            setDialogState(() => isSaving = false);
                             AppErrorFormatter.showErrorSnackBar(ctx, e, actionContext: 'student');
                           }
                         }
@@ -4768,8 +4799,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             }
                           }
                         } catch (e) {
-                          setDialogState(() => isSaving = false);
                           if (ctx.mounted) {
+                            setDialogState(() => isSaving = false);
                             AppErrorFormatter.showErrorSnackBar(ctx, e, actionContext: 'student');
                           }
                         }
@@ -5193,6 +5224,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
   void _showAssignPlanSheet() {
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -5525,23 +5557,28 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         try {
           final s = student;
 
-          // C10: Release the student's seat before deleting
+          // C10: Atomically release the student's seat before deleting (only if still owned by this student)
           if (s != null && s.seatId != null && s.sectionId != null) {
-            await ref.read(seatRepositoryProvider).updateSeatStatus(
-              libraryId,
-              s.sectionId!,
-              s.seatId!,
-              SeatStatus.available,
-            );
-            // Also clear studentId/name from seat document
-            await FirebaseFirestore.instance
+            final seatRef = FirebaseFirestore.instance
                 .collection('libraries').doc(libraryId)
                 .collection('sections').doc(s.sectionId!)
-                .collection('seats').doc(s.seatId!)
-                .update({
-              'studentId': null,
-              'studentName': null,
-              'updatedAt': FieldValue.serverTimestamp(),
+                .collection('seats').doc(s.seatId!);
+            await FirebaseFirestore.instance.runTransaction((tx) async {
+              final seatSnap = await tx.get(seatRef);
+              if (!seatSnap.exists) return;
+              final sOwner = (seatSnap.data()?['studentId'] ?? '').toString();
+              if (sOwner.isEmpty || sOwner == widget.studentId) {
+                tx.update(seatRef, {
+                  'status': SeatStatus.available.name,
+                  'studentId': null,
+                  'studentName': null,
+                  'reservationType': FieldValue.delete(),
+                  'reservedCandidateId': FieldValue.delete(),
+                  'reservedCandidateName': FieldValue.delete(),
+                  'reservationExpiresAt': FieldValue.delete(),
+                  'updatedAt': FieldValue.serverTimestamp(),
+                });
+              }
             });
           }
 
@@ -5914,6 +5951,29 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               ),
             ),
           ),
+          if (!hasSeatDesync && !negativeDue && s.phone.trim().isNotEmpty)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF16A34A),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: () {
+                final clean = s.phone.replaceAll(RegExp(r'\D'), '');
+                final waPhone = clean.length == 10 ? '91$clean' : clean;
+                final msg =
+                    'Hi ${s.name}, please upload your profile photo in your Study Library portal so we can issue your Digital ID Card.';
+                final uri = Uri.parse(
+                  'https://wa.me/$waPhone?text=${Uri.encodeComponent(msg)}',
+                );
+                launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 14),
+              label: const Text(
+                'Ask on WA',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
           TextButton(
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -5940,6 +6000,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final libraryId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
 
     await showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
@@ -6696,46 +6757,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return CozyPressable(
+    return StudentQuickActionPill(
+      icon: icon,
+      label: label,
+      color: color,
       onTap: onTap,
-      pressScale: 0.95,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.18 : 0.08),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withValues(alpha: isDark ? 0.35 : 0.25)),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: isDark ? 0.12 : 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 1.5),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Cozy3DIconBadge(
-              icon: icon,
-              color: color,
-              size: 24,
-              iconSize: 13,
-              borderRadius: BorderRadius.circular(7),
-            ),
-            const SizedBox(width: 7),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -6748,7 +6774,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     double? overrideDue,
   }) {
     final due = overrideDue ?? (s.pendingDueBalance ?? 0.0);
-    final effectivePrice = overridePlanPrice ?? (due > 0 ? due : planPrice);
+    double resolvedPlanPrice = overridePlanPrice ?? planPrice;
+    if (resolvedPlanPrice <= 0) {
+      if (s.planId == 'custom' && (s.customPlanFee ?? 0) > 0) {
+        resolvedPlanPrice = s.customPlanFee!;
+      } else if (s.planId != null && s.planId!.isNotEmpty) {
+        final plans = ref.read(plansStreamProvider).value ?? [];
+        final matched = plans.where((p) => p.id == s.planId);
+        if (matched.isNotEmpty) {
+          resolvedPlanPrice = matched.first.price;
+        }
+      }
+    }
+    final effectivePrice = overridePlanPrice ?? (due > 0 ? due : resolvedPlanPrice);
+    final isDueOrExplicitCycle = due > 0 || initialStartDate != null || initialEndDate != null;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -6758,8 +6797,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           studentPhone: s.phone,
           planPrice: effectivePrice,
           pendingDue: due,
-          initialStartDate: initialStartDate ?? s.planStartDate,
-          initialEndDate: initialEndDate ?? s.planEndDate,
+          initialStartDate: isDueOrExplicitCycle ? (initialStartDate ?? s.planStartDate) : null,
+          initialEndDate: isDueOrExplicitCycle ? (initialEndDate ?? s.planEndDate) : null,
         ),
       ),
     ).then((_) {
@@ -6877,6 +6916,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final hasPlan = s.planId != null && s.planId!.isNotEmpty;
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -9092,32 +9132,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     IconData icon, {
     Widget? trailingAction,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: Colors.grey.shade600),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 130,
-            child: Text(
-              label,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-            ),
-          ),
-          if (trailingAction != null) ...[
-            const SizedBox(width: 8),
-            trailingAction,
-          ],
-        ],
-      ),
+    return StudentDetailInfoRow(
+      label: label,
+      value: value,
+      icon: icon,
+      trailingAction: trailingAction,
     );
   }
 
@@ -9435,6 +9454,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             : null);
 
     showModalBottomSheet(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -10120,38 +10140,5 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   }
 }
 
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  _SliverTabBarDelegate(this._tabBar);
-
-  final TabBar _tabBar;
-
-  @override
-  double get minExtent => _tabBar.preferredSize.height + 1;
-  @override
-  double get maxExtent => _tabBar.preferredSize.height + 1;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    return Container(
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-            width: 1,
-          ),
-        ),
-      ),
-      child: _tabBar,
-    );
-  }
-
-  @override
-  bool shouldRebuild(_SliverTabBarDelegate oldDelegate) {
-    return _tabBar != oldDelegate._tabBar;
-  }
-}
+typedef _SliverTabBarDelegate = StudentSliverTabBarDelegate;
 

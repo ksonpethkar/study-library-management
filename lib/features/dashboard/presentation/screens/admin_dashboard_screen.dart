@@ -181,6 +181,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
   int _expiredToday = 0;
   int _renewalsDue = 0;
   int _pendingCount = 0;
+  int _lastBadgeCount = -1;
   bool _didSilentSentinelScan = false;
   StreamSubscription<QuerySnapshot>? _pendingRequestsSub;
 
@@ -512,45 +513,72 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     final reqCounts = ref.watch(requestModuleCountsProvider);
                     final hasUrgentPending = reqCounts.hasAnyActionable || totalUnread > 0;
                     final displayBadgeCount = totalUnread > 0 ? totalUnread : (reqCounts.hasAnyActionable ? 1 : 0);
-                    BadgeService.updateBadge(displayBadgeCount);
+                    if (displayBadgeCount != _lastBadgeCount) {
+                      _lastBadgeCount = displayBadgeCount;
+                      BadgeService.updateBadge(displayBadgeCount);
+                    }
 
-                    return Badge(
-                      isLabelVisible: displayBadgeCount > 0,
-                      label: Text(displayBadgeCount > 99 ? '99+' : '$displayBadgeCount'),
-                      backgroundColor: hasUrgentPending ? const Color(0xFFEA580C) : Colors.redAccent,
-                      child: Stack(
+                    return IconButton(
+                      padding: EdgeInsets.zero,
+                      tooltip: 'Admin Notifications ($displayBadgeCount)',
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        NotificationCenterSheet.show(
+                          context,
+                          libraryId: libId,
+                          role: 'admin',
+                          pendingRequestsCount: _pendingCount,
+                          renewalsDueCount: effectiveRenewalsDue,
+                        );
+                      },
+                      icon: Stack(
                         clipBehavior: Clip.none,
                         alignment: Alignment.center,
                         children: [
-                          IconButton(
-                            padding: EdgeInsets.zero,
-                            icon: Cozy3DIconBadge(
-                              icon: hasUrgentPending
-                                  ? Icons.notifications_active_rounded
-                                  : Icons.notifications_rounded,
-                              color: hasUrgentPending
-                                  ? const Color(0xFFF59E0B)
-                                  : const Color(0xFF6366F1),
-                              size: 34,
-                              iconSize: 18,
-                              tapStyle: CozyIconTapStyle.wiggle,
-                            ),
-                            tooltip: 'Admin Notifications ($displayBadgeCount)',
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              NotificationCenterSheet.show(
-                                context,
-                                libraryId: libId,
-                                role: 'admin',
-                                pendingRequestsCount: _pendingCount,
-                                renewalsDueCount: effectiveRenewalsDue,
-                              );
-                            },
+                          Cozy3DIconBadge(
+                            icon: hasUrgentPending
+                                ? Icons.notifications_active_rounded
+                                : Icons.notifications_rounded,
+                            color: hasUrgentPending
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFF6366F1),
+                            size: 34,
+                            iconSize: 18,
+                            tapStyle: CozyIconTapStyle.wiggle,
                           ),
-                          if (hasUrgentPending && displayBadgeCount == 0)
+                          if (displayBadgeCount > 0)
                             Positioned(
-                              top: 6,
-                              right: 6,
+                              top: -4,
+                              right: -5,
+                              child: IgnorePointer(
+                                child: Container(
+                                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: hasUrgentPending ? const Color(0xFFEA580C) : Colors.redAccent,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Theme.of(context).colorScheme.surface,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    displayBadgeCount > 99 ? '99+' : '$displayBadgeCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.0,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (hasUrgentPending)
+                            Positioned(
+                              top: 0,
+                              right: 0,
                               child: IgnorePointer(
                                 child: LiveRadarDot(
                                   color: const Color(0xFFEA580C),
@@ -563,6 +591,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     );
                   },
                 ),
+                const SizedBox(width: 6),
                 // 2. Cozy Quick Control Center & Instant Lock Hub (All Top-Bar Utilities in 1 Tap)
                 Consumer(
                   builder: (context, ref, _) {
@@ -1434,10 +1463,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
@@ -1448,11 +1481,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     child: const Icon(Icons.radar_rounded, size: 18, color: Color(0xFF2563EB)),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    AppLocalizations.of(context)?.facilityOccupancyRadar ?? 'Facility Occupancy Radar',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.3,
+                  Flexible(
+                    child: Text(
+                      AppLocalizations.of(context)?.facilityOccupancyRadar ?? 'Facility Occupancy Radar',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.3,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -1620,7 +1657,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       children: [
                         Expanded(
                           child: _buildMicroMetricTile(
-                            label: AppLocalizations.of(context)?.activeStudentsLabel ?? 'Active Students',
+                            label: screenWidth < 430
+                                ? 'Active'
+                                : (AppLocalizations.of(context)?.activeStudentsLabel ?? 'Active Students'),
                             value: '$activeStudentsCount',
                             subtext: graceStudentsCount > 0
                                 ? '$graceStudentsCount grace • $totalStudentsCount total'
@@ -1638,7 +1677,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                               final count = reqCounts.totalPending;
                               final hasPending = count > 0;
                               return _buildMicroMetricTile(
-                                label: AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub',
+                                label: screenWidth < 430
+                                    ? 'Requests'
+                                    : (AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
                                 value: '$count',
                                 subtext: hasPending ? reqCounts.summaryText : 'all cleared',
                                 color: hasPending ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
@@ -1767,7 +1808,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
     bool isPulsing = false,
   }) {
     final tileContent = Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: isPulsing ? 0.14 : 0.07),
         borderRadius: BorderRadius.circular(10),
@@ -1784,10 +1825,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
               Cozy3DIconBadge(
                 icon: icon,
                 color: color,
-                size: 22,
-                iconSize: 12,
+                size: 18,
+                iconSize: 10,
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   label,

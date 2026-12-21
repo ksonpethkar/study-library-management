@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:study_library/core/theme/app_motion.dart';
 
-/// Leading-Brand Tactile Press Physics Wrapper (Apple iOS / Duolingo / Revolut).
+/// Leading-Brand Tactile Press Physics Wrapper.
 ///
-/// Adds an elastic 0.97x micro-compression when touched down, followed by a
-/// spring rebound on release, paired with subtle haptic feedback.
+/// Uses compositor-friendly [ScaleTransition] + [FadeTransition] (no per-frame
+/// GPU `saveLayer` from [Opacity]) and respects reduced-motion preferences.
 class CozyPressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -23,10 +24,10 @@ class CozyPressable extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.pressScale = 0.97,
-    this.pressOpacity = 0.96,
-    this.pressDuration = const Duration(milliseconds: 90),
-    this.releaseDuration = const Duration(milliseconds: 180),
-    this.curve = Curves.easeOutCubic,
+    this.pressOpacity = 0.94,
+    this.pressDuration = AppMotion.pressDown,
+    this.releaseDuration = AppMotion.pressRelease,
+    this.curve = AppMotion.standard,
     this.enableHaptic = true,
     this.behavior = HitTestBehavior.opaque,
   });
@@ -38,8 +39,8 @@ class CozyPressable extends StatefulWidget {
 class _CozyPressableState extends State<CozyPressable>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _scaleAnimation;
-  late final Animation<double> _opacityAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _opacityAnimation;
 
   @override
   void initState() {
@@ -49,14 +50,17 @@ class _CozyPressableState extends State<CozyPressable>
       duration: widget.pressDuration,
       reverseDuration: widget.releaseDuration,
     );
+    _rebuildAnimations();
+  }
 
+  void _rebuildAnimations() {
     _scaleAnimation = Tween<double>(
       begin: 1.0,
       end: widget.pressScale,
     ).animate(CurvedAnimation(
       parent: _controller,
       curve: widget.curve,
-      reverseCurve: Curves.easeOutBack,
+      reverseCurve: AppMotion.springRelease,
     ));
 
     _opacityAnimation = Tween<double>(
@@ -65,8 +69,24 @@ class _CozyPressableState extends State<CozyPressable>
     ).animate(CurvedAnimation(
       parent: _controller,
       curve: widget.curve,
-      reverseCurve: Curves.easeOut,
+      reverseCurve: AppMotion.gentle,
     ));
+  }
+
+  @override
+  void didUpdateWidget(covariant CozyPressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pressDuration != widget.pressDuration) {
+      _controller.duration = widget.pressDuration;
+    }
+    if (oldWidget.releaseDuration != widget.releaseDuration) {
+      _controller.reverseDuration = widget.releaseDuration;
+    }
+    if (oldWidget.pressScale != widget.pressScale ||
+        oldWidget.pressOpacity != widget.pressOpacity ||
+        oldWidget.curve != widget.curve) {
+      _rebuildAnimations();
+    }
   }
 
   @override
@@ -80,7 +100,9 @@ class _CozyPressableState extends State<CozyPressable>
     if (widget.enableHaptic) {
       HapticFeedback.selectionClick();
     }
-    _controller.forward();
+    if (!AppMotion.reduceMotion(context)) {
+      _controller.forward();
+    }
   }
 
   void _handleTapUp(TapUpDetails _) {
@@ -106,19 +128,13 @@ class _CozyPressableState extends State<CozyPressable>
       onTapCancel: _handleTapCancel,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _scaleAnimation.value,
-            alignment: Alignment.center,
-            child: Opacity(
-              opacity: _opacityAnimation.value,
-              child: child,
-            ),
-          );
-        },
-        child: widget.child,
+      child: FadeTransition(
+        opacity: _opacityAnimation,
+        child: ScaleTransition(
+          scale: _scaleAnimation,
+          alignment: Alignment.center,
+          child: widget.child,
+        ),
       ),
     );
   }

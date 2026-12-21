@@ -7,6 +7,7 @@ Future<void> downloadFilePlatform({
   required String fileName,
   required List<int> bytes,
   required String mimeType,
+  bool showShareSheet = false,
 }) async {
   File? targetFile;
 
@@ -45,15 +46,17 @@ Future<void> downloadFilePlatform({
     targetFile = file;
   }
 
-  // Always share or notify share sheet so user can open/save immediately
-  try {
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(targetFile.path, name: fileName, mimeType: mimeType)],
-        subject: fileName,
-      ),
-    );
-  } catch (e) {
-    debugPrint('[FileDownload] SharePlus error: $e');
+  // Only open the OS share sheet when explicitly requested (direct save to Downloads by default)
+  if (showShareSheet) {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(targetFile.path, name: fileName, mimeType: mimeType)],
+          subject: fileName,
+        ),
+      );
+    } catch (e) {
+      debugPrint('[FileDownload] SharePlus error: $e');
+    }
   }
 }

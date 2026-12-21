@@ -1401,6 +1401,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
 
       if (!context.mounted) return;
       final confirmed = await showModalBottomSheet<bool>(
+        useRootNavigator: true,
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -1882,6 +1883,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
     final reasonController = TextEditingController();
 
     final confirmed = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -2000,6 +2002,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
     if (libraryId == null || libraryId.isEmpty) return;
 
     final confirmed = await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

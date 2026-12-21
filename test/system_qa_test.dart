@@ -15928,7 +15928,7 @@ Gender: Female
 
       final microSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
       expect(microSrc.contains('RuntimeTenantResolver.effectiveAppName'), isTrue);
-      expect(microSrc.contains('Image.network'), isTrue);
+      expect(microSrc.contains('CachedNetworkImage') || microSrc.contains('Image.network'), isTrue);
 
       final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
       expect(loginSrc.contains("data['logoDataUrl']"), isTrue);
@@ -15936,6 +15936,173 @@ Gender: Female
 
       final splashSrc = readProjFile('lib/features/splash/presentation/screens/splash_screen.dart');
       expect(splashSrc.contains("prefs.getString('cached_branding_lib_id')"), isTrue);
+    });
+
+    test('Test 253: ID card route fix, root-navigator bottom sheets, ExternalLinkHelper, EditStudent preload & Radar Wrap', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      // 1. Image 4->5: student_list_screen uses real ID card route & router has alias redirect
+      final studentListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(studentListSrc.contains('/admin/id-cards/preview/'), isFalse);
+      expect(studentListSrc.contains(r'/admin/students/${student.id}/id-card'), isTrue);
+      expect(studentListSrc.contains('useRootNavigator: true,'), isTrue);
+
+      final routerSrc = readProjFile('lib/core/router/app_router.dart');
+      expect(routerSrc.contains("path: '/admin/id-cards/preview/:id'"), isTrue);
+      expect(routerSrc.contains('preloadedStudent: state.extra is StudentModel'), isTrue);
+
+      // 2. Image 1: EditStudentScreen supports preloadedStudent, fallback provider, and Retry UI
+      final editStudentSrc = readProjFile('lib/features/students/presentation/screens/edit_student_screen.dart');
+      expect(editStudentSrc.contains('this.preloadedStudent'), isTrue);
+      expect(editStudentSrc.contains('studentDetailProvider(widget.studentId)'), isTrue);
+      expect(editStudentSrc.contains('AppErrorFormatter.toUserFriendly'), isTrue);
+      expect(editStudentSrc.contains("const Text('Retry')"), isTrue);
+
+      // 3. Image 2: Facility Occupancy Radar wraps header & compacts micro-metric labels on narrow screens
+      final dashSrc = readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart');
+      expect(dashSrc.contains('spacing: 8,'), isTrue);
+      expect(dashSrc.contains("screenWidth < 430"), isTrue);
+
+      // 4. Image 3: ExternalLinkHelper & Get Quote on WhatsApp respecting showOwnerDock
+      final showcaseSrc = readProjFile('lib/features/onboarding/presentation/screens/public_system_showcase_screen.dart');
+      expect(showcaseSrc.contains('ExternalLinkHelper.openWhatsApp('), isTrue);
+      expect(showcaseSrc.contains('contact.showOwnerDock'), isTrue);
+      expect(showcaseSrc.contains('Get Quote on WhatsApp'), isTrue);
+      expect(showcaseSrc.contains('Total Seats:'), isTrue);
+
+      final helperSrc = readProjFile('lib/core/utils/external_link_helper.dart');
+      expect(helperSrc.contains('class ExternalLinkHelper'), isTrue);
+      expect(helperSrc.contains('openWhatsApp('), isTrue);
+      expect(helperSrc.contains('dialPhone('), isTrue);
+    });
+
+    test('Test 254: Zero UTF-8 mojibake across lib/ & demo seeder clears stale desk fields', () {
+      final libDir = Directory('lib').existsSync() ? Directory('lib') : Directory('study_library/lib');
+      final mojibake = RegExp(
+        r'\u00E2\u20AC|\u00E2\u201A|\u00E2\u0161|\u00E2\u0153|\u00E2\u2020|\u00C3\u00A2|\u00F0\u0178|\u00E2\u2014|\u00C3\u00A0|\u00E0\u00A4|\u00E0\u00A5',
+      );
+      final offending = <String>[];
+      for (final entity in libDir.listSync(recursive: true)) {
+        if (entity is File && entity.path.endsWith('.dart')) {
+          final content = entity.readAsStringSync();
+          if (mojibake.hasMatch(content)) {
+            offending.add(entity.path);
+          }
+        }
+      }
+      expect(offending, isEmpty, reason: 'Found UTF-8 mojibake in: ${offending.join(', ')}');
+
+      final seederFile = File('lib/core/services/demo_library_seeder.dart').existsSync()
+          ? File('lib/core/services/demo_library_seeder.dart')
+          : File('study_library/lib/core/services/demo_library_seeder.dart');
+      final seederSrc = seederFile.readAsStringSync();
+      expect(seederSrc.contains('FieldValue.delete()'), isTrue);
+      expect(seederSrc.contains('const activeOffsets = [3, 5, 18, 22, 25, 28, 30];'), isTrue);
+    });
+
+    test('Test 255: DemoLibrarySeeder auto-refreshes daily via lastSeededDate & seedVersion', () {
+      final seederFile = File('lib/core/services/demo_library_seeder.dart').existsSync()
+          ? File('lib/core/services/demo_library_seeder.dart')
+          : File('study_library/lib/core/services/demo_library_seeder.dart');
+      final src = seederFile.readAsStringSync();
+      expect(src.contains('static const int currentSeedVersion = 2;'), isTrue);
+      expect(src.contains("'lastSeededDate': todayKey"), isTrue);
+      expect(src.contains("'seedVersion': currentSeedVersion"), isTrue);
+      expect(src.contains('lastSeededDate == todayKey && seedVersion >= currentSeedVersion'), isTrue);
+    });
+
+    test('Test 256: Motion tokens, fixed press/stagger primitives, RepaintBoundary & cacheExtent', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final motionSrc = readProjFile('lib/core/theme/app_motion.dart');
+      expect(motionSrc.contains('class AppMotion'), isTrue);
+      expect(motionSrc.contains('MediaQuery.disableAnimationsOf(context)'), isTrue);
+
+      final pressableSrc = readProjFile('lib/core/widgets/pressable_scale.dart');
+      expect(pressableSrc.contains('void didUpdateWidget'), isTrue);
+      expect(pressableSrc.contains('widget.onLongPress != null'), isTrue);
+
+      final cozyPressSrc = readProjFile('lib/core/widgets/cozy_pressable.dart');
+      expect(cozyPressSrc.contains('FadeTransition('), isTrue);
+      expect(cozyPressSrc.contains('Opacity('), isFalse);
+
+      final staggerSrc = readProjFile('lib/core/widgets/staggered_list_item.dart');
+      expect(staggerSrc.contains('bool _hasAnimated = false;'), isTrue);
+      expect(staggerSrc.contains('AppMotion.reduceMotion(context)'), isTrue);
+
+      final badgeSrc = readProjFile('lib/core/widgets/cozy_3d_icon_badge.dart');
+      expect(badgeSrc.contains('RepaintBoundary('), isTrue);
+
+      final actionIconSrc = readProjFile('lib/core/widgets/animated_action_icon.dart');
+      expect(actionIconSrc.contains('class AnimatedActionIcon'), isTrue);
+      expect(actionIconSrc.contains('AnimatedSwitcher('), isTrue);
+
+      final studentListSrc = readProjFile('lib/features/students/presentation/screens/student_list_screen.dart');
+      expect(studentListSrc.contains('scrollCacheExtent: const ScrollCacheExtent.pixels(600),'), isTrue);
+    });
+
+    test('Test 257: CachedNetworkImage logo, scrollCacheExtent & Semantics on badged nav icon', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final microSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
+      expect(microSrc.contains('CachedNetworkImage('), isTrue);
+      expect(microSrc.contains('Image.network('), isFalse);
+
+      final receiptSrc = readProjFile('lib/features/receipts/presentation/screens/receipt_list_screen.dart');
+      expect(receiptSrc.contains('scrollCacheExtent: const ScrollCacheExtent.pixels(600),'), isTrue);
+
+      final reqDetailSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqDetailSrc.contains('scrollCacheExtent: const ScrollCacheExtent.pixels(600),'), isTrue);
+
+      final adminShellSrc = readProjFile('lib/core/router/admin_shell.dart');
+      expect(adminShellSrc.contains('Semantics('), isTrue);
+    });
+
+    test('Test 258: Chocolate-brown full-bleed logo, BrandLogoWidget, Dr/Cr ledger & ExportUtils web+APK safety', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final colorsXml = readProjFile('android/app/src/main/res/values/colors.xml');
+      expect(colorsXml.contains('#382820'), isTrue);
+
+      final launcherXml = readProjFile('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
+      expect(launcherXml.contains('ic_launcher_monochrome'), isTrue);
+      expect(launcherXml.contains('android:inset='), isFalse);
+
+      final brandLogoSrc = readProjFile('lib/core/widgets/brand_logo_widget.dart');
+      expect(brandLogoSrc.contains('class BrandLogoWidget'), isTrue);
+      expect(brandLogoSrc.contains('app_logo_transparent.png'), isTrue);
+
+      final expSrc = readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart');
+      expect(expSrc.contains('Total Credited (CR)'), isTrue);
+      expect(expSrc.contains('Total Debited (DR)'), isTrue);
+      expect(expSrc.contains('RefreshIndicator('), isTrue);
+      expect(expSrc.contains('scrollCacheExtent: const ScrollCacheExtent.pixels(600),'), isTrue);
+
+      final exportSvcSrc = readProjFile('lib/services/data_export_service.dart');
+      expect(exportSvcSrc.contains("'Entry Type'"), isTrue);
+      expect(exportSvcSrc.contains("'Dr/Cr'"), isTrue);
+      expect(exportSvcSrc.contains("'Debit (₹)'"), isTrue);
+      expect(exportSvcSrc.contains("'Credit (₹)'"), isTrue);
+
+      final exportUtilsSrc = readProjFile('lib/core/utils/export_utils.dart');
+      expect(exportUtilsSrc.contains('FileDownloadHelper.downloadFile'), isTrue);
+      expect(exportUtilsSrc.contains('0xEF, 0xBB, 0xBF'), isTrue);
     });
   });
 }

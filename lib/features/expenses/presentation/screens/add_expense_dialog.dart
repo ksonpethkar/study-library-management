@@ -38,6 +38,7 @@ class AddExpenseDialog extends ConsumerStatefulWidget {
     final isMobile = MediaQuery.of(context).size.width < 600;
     if (isMobile) {
       return showModalBottomSheet(
+        useRootNavigator: true,
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -125,6 +126,7 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
   Future<void> _scanBillReceipt() async {
     final picker = ImagePicker();
     final picked = await showModalBottomSheet<XFile?>(
+      useRootNavigator: true,
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(

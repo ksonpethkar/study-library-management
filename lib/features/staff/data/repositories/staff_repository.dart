@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:http/http.dart' as http;
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 
@@ -72,6 +76,12 @@ class StaffRepository {
       if (emailQuery.docs.isNotEmpty) {
         final oldDoc = emailQuery.docs.first;
         if (oldDoc.id != uid) {
+          // Preferred path: invoke trusted backend claimStaffInvite Cloud Function
+          // so firestore.rules can strictly forbid client-side privileged staff self-create.
+          final claimedViaFunction = await _tryClaimInviteViaBackend(libraryId);
+          if (claimedViaFunction) return;
+
+          // Fallback for Spark projects without Cloud Functions deployed
           final data = Map<String, dynamic>.from(oldDoc.data());
           data['id'] = uid;
           data['userId'] = uid;
@@ -81,6 +91,38 @@ class StaffRepository {
         }
       }
     } catch (_) {}
+  }
+
+  Future<bool> _tryClaimInviteViaBackend(String libraryId) async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return false;
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) return false;
+      final projectId = Firebase.app().options.projectId;
+      if (projectId.isEmpty) return false;
+
+      final uri = Uri.parse('https://us-central1-$projectId.cloudfunctions.net/claimStaffInvite');
+      final res = await http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode({
+              'data': {'libraryId': libraryId},
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map && decoded['result'] is Map) {
+          return decoded['result']['claimed'] == true;
+        }
+      }
+    } catch (_) {}
+    return false;
   }
 
   /// Updates staff permissions and role

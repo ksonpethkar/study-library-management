@@ -19,7 +19,7 @@ import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/l10n/app_localizations.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/utils/external_link_helper.dart';
 
 class MyReceiptsScreen extends ConsumerStatefulWidget {
   const MyReceiptsScreen({super.key});
@@ -119,7 +119,12 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
     final plansAsync = ref.watch(plansStreamProvider);
     final dateFormat = DateFormat('dd MMM yyyy');
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.studentHome);
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -923,11 +928,12 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                       ),
                                       onPressed: () {
-                                        final clean = libPhone.replaceAll(RegExp(r'[^0-9]'), '');
-                                        final text = Uri.encodeComponent(
-                                          'Hello! My admission is approved for $deskLabel ($planName, ₹${planPrice.toStringAsFixed(0)}). I would like to complete fee payment.',
+                                        ExternalLinkHelper.openWhatsApp(
+                                          context,
+                                          phone: libPhone,
+                                          message:
+                                              'Hello! My admission is approved for $deskLabel ($planName, ₹${planPrice.toStringAsFixed(0)}). I would like to complete fee payment.',
                                         );
-                                        launchUrl(Uri.parse('https://wa.me/$clean?text=$text'), mode: LaunchMode.externalApplication);
                                       },
                                     ),
                                   ),
@@ -1105,6 +1111,7 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
           ),
         ),
       ),
+    ),
     );
   }
 }
