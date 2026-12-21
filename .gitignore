@@ -65,3 +65,5 @@ scratch/
 # Local signing credentials (NEVER commit)
 android/key.properties
 *.jks
+
+firebase.deploy.*.tmp.json
