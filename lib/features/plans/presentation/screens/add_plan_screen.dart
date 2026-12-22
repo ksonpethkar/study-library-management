@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -149,7 +151,12 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(planActionProvider);
     
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.adminHome);
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(widget.plan == null ? 'Add Plan' : 'Edit Plan')),
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -491,6 +498,7 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
                 ),
               ),
             ),
+    ),
     );
   }
 }

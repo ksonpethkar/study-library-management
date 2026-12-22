@@ -434,7 +434,12 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       countByType[item.type] = (countByType[item.type] ?? 0) + 1;
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.adminHome);
+      },
+      child: Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isDialog,
         title: TextField(
@@ -600,6 +605,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
