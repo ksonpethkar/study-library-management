@@ -31,12 +31,19 @@ Write-Host "`n[1/5] Building single lean 64-bit APK (arm64-v8a)..." -ForegroundC
 & flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
 if ($LASTEXITCODE -ne 0) { throw "arm64-v8a APK build failed!" }
 
-# Upload debug symbols to Firebase Crashlytics for readable stack traces
+# Upload native NDK debug symbols to Firebase Crashlytics when .so files exist.
+# Note: Dart --split-debug-info produces .symbols files (decoded with `flutter symbolize`).
 try {
-    if (Get-Command firebase -ErrorAction SilentlyContinue) {
-        & firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
+    $nativeSymbolsDir = "build\app\intermediates\merged_native_libs\release\mergeReleaseNativeLibs\out\lib"
+    $hasNativeSo = (Test-Path $nativeSymbolsDir) -and ((Get-ChildItem -Path $nativeSymbolsDir -Recurse -Filter "*.so" -ErrorAction SilentlyContinue | Select-Object -First 1) -ne $null)
+    if ($hasNativeSo) {
+        if (Get-Command firebase -ErrorAction SilentlyContinue) {
+            & firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 $nativeSymbolsDir
+        } else {
+            & npx firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 $nativeSymbolsDir
+        }
     } else {
-        & npx firebase crashlytics:symbols:upload --app=1:670017745754:android:a9e44e1d53b3c1e7d03963 build/debug-info
+        Write-Host "  Info: No native .so symbol folder found; Dart symbols preserved at build/debug-info for `flutter symbolize`." -ForegroundColor DarkGray
     }
 } catch {
     Write-Host "  Warning: Crashlytics symbol upload skipped ($($_.Exception.Message))" -ForegroundColor DarkYellow

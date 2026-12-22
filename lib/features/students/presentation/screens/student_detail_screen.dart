@@ -2276,7 +2276,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                   sectionId: resolvedSectionId,
                                   seatId: s.seatId!,
                                   seatLabel: formattedSeatLabel,
-                                  libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
+                                  libraryName: libModel?.name ?? 'Study Centre',
                                 );
                               } catch (e) {
                                 debugPrint('Could not unassign seat or cascade waitlist: $e');
@@ -2445,7 +2445,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               await whatsapp.sendEarlyExitSettlement(
                                 phone: s.phone,
                                 studentName: s.name,
-                                libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
+                                libraryName: libModel?.name ?? 'Study Centre',
                                 voucherNumber: voucherNumber ?? 'SETTLE-${DateFormat('yyyyMMdd').format(exitDate)}',
                                 usedDays: exitCalc.usedDays,
                                 totalDays: exitCalc.totalCycleDays,
@@ -2489,7 +2489,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                           ref.read(whatsappServiceProvider).sendWaitingListPromotion(
                                             phone: cascadedCandidate!.studentPhone,
                                             studentName: cascadedCandidate.studentName,
-                                            libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
+                                            libraryName: libModel?.name ?? 'Study Centre',
                                             seatLabel: formattedSeatLabel,
                                             sectionName: resolvedSecName,
                                             libraryHelpline: libModel?.phone,
@@ -3861,7 +3861,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               await WhatsAppService().sendPlanChangeConfirmation(
                 phone: student.phone,
                 studentName: student.name,
-                libraryName: libModel?.name ?? 'The Cozy Corner Study Centre',
+                libraryName: libModel?.name ?? 'Study Centre',
                 transitionType: transitionType,
                 oldPlanName: previousPlanName,
                 newPlanName: newPlanName,
@@ -9402,7 +9402,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       }
 
       final lib = ref.read(currentLibraryProvider).value;
-      final libName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner Study Centre';
+      final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Centre';
 
       final buf = StringBuffer()
         ..writeln('📜 *Payment & Dues Statement — $libName*')
@@ -9658,7 +9658,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     return;
                   }
                   final libDoc = await FirebaseFirestore.instance.collection('libraries').doc(libraryId).get();
-                  final libName = libDoc.data()?['name'] as String? ?? 'Cozy Corner Library';
+                  final libName = libDoc.data()?['name'] as String? ?? 'Study Centre';
                   final rNum = payment.receiptNumber ?? (payment.receiptId != null && payment.receiptId!.startsWith('REC-') ? payment.receiptId! : '#${payment.id.substring(0, payment.id.length >= 6 ? 6 : payment.id.length).toUpperCase()}');
                   final libModel = ref.read(currentLibraryProvider).value;
                   final seat = (s.seatId != null && s.seatId!.isNotEmpty)
@@ -9721,7 +9721,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     return;
                   }
                   final libDoc = await FirebaseFirestore.instance.collection('libraries').doc(libraryId).get();
-                  final libName = libDoc.data()?['name'] as String? ?? 'Cozy Corner';
+                  final libName = libDoc.data()?['name'] as String? ?? 'Study Centre';
                   final rNum = payment.receiptNumber ?? (payment.receiptId != null && payment.receiptId!.startsWith('REC-') ? payment.receiptId! : '#${payment.id.substring(0, payment.id.length >= 6 ? 6 : payment.id.length).toUpperCase()}');
                   final ok = await ref.read(smsServiceProvider).sendPaymentReceiptSms(
                     phone: phone,
@@ -9760,7 +9760,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     return;
                   }
                   final libDoc = await FirebaseFirestore.instance.collection('libraries').doc(libraryId).get();
-                  final libName = libDoc.data()?['name'] as String? ?? 'Cozy Corner';
+                  final libName = libDoc.data()?['name'] as String? ?? 'Study Centre';
                   final rNum = payment.receiptNumber ?? (payment.receiptId != null && payment.receiptId!.startsWith('REC-') ? payment.receiptId! : '#${payment.id.substring(0, payment.id.length >= 6 ? 6 : payment.id.length).toUpperCase()}');
                   final ok = await ref.read(telegramServiceProvider).sendPaymentAlert(
                     botToken: config.telegramBotToken,

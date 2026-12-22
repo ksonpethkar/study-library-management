@@ -1106,12 +1106,12 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                         Text(
                           MessageTemplateService.substitute(
                             _notificationTemplateController.text,
-                            studentName: 'Ashish Wagesh Chaudhari',
+                            studentName: 'Sample Student',
                             libraryName: libraryName,
-                            seatLabel: 'Seat #14',
+                            seatLabel: 'Desk #14',
                             planName: 'Study Plan',
-                            libraryAddress: library?.address ?? 'Someshwar Nagar, Parli',
-                            libraryHelpline: library?.phone ?? '+91 94032 43830',
+                            libraryAddress: library?.address ?? 'Main Road, City',
+                            libraryHelpline: library?.phone ?? '',
                             holdingHours: '$_holdingHours',
                           ),
                           style: const TextStyle(fontSize: 12, height: 1.35),

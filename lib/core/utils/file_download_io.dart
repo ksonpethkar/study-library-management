@@ -46,17 +46,16 @@ Future<void> downloadFilePlatform({
     targetFile = file;
   }
 
-  // Only open the OS share sheet when explicitly requested (direct save to Downloads by default)
-  if (showShareSheet) {
-    try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(targetFile.path, name: fileName, mimeType: mimeType)],
-          subject: fileName,
-        ),
-      );
-    } catch (e) {
-      debugPrint('[FileDownload] SharePlus error: $e');
-    }
+  // On Android/iOS, always open the OS share/save sheet so users can Save to
+  // Downloads / Drive or open in a PDF viewer (Scoped Storage blocks direct
+  // writes to /storage/emulated/0/Download on Android 11–15+).
+  final shouldShare = showShareSheet || Platform.isAndroid || Platform.isIOS;
+  if (shouldShare) {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(targetFile.path, name: fileName, mimeType: mimeType)],
+        subject: fileName,
+      ),
+    );
   }
 }

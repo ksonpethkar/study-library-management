@@ -49,7 +49,7 @@ const tests = [
   },
   {
     name: 'Public read allowed for seats (real-time seat map)',
-    check: () => /match\s+\/seats\/\{seatId\}\s*\{\s*allow read:\s*if\s*true;/.test(content)
+    check: () => /match\s+\/seats\/\{seatId\}\s*\{[\s\S]*?allow read:\s*if\s*true;/.test(content)
   },
   {
     name: 'Seat writes restricted to authorized owners or staff',

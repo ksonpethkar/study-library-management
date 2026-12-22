@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/services/data_export_service.dart';
+import 'package:study_library/services/pdf_font_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 
 class ReportPreviewDialog extends StatefulWidget {
@@ -91,15 +92,17 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
       await widget.onExportCsv();
       if (mounted) {
         setState(() {
-          _exportSuccessMessage = '✅ CSV export complete! File downloaded.';
+          _exportSuccessMessage = kIsWeb
+              ? 'CSV downloaded successfully.'
+              : 'CSV ready — choose Save to Files, Drive, or Share.';
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Row(
-              children: const [
+            content: const Row(
+              children: [
                 Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 10),
-                Text('CSV downloaded successfully!'),
+                Expanded(child: Text('CSV exported successfully!')),
               ],
             ),
             backgroundColor: Colors.green.shade700,
@@ -142,9 +145,12 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
       _exportSuccessMessage = null;
     });
     try {
-      final doc = pw.Document();
+      final pdfTheme = await PdfFontService.getUniversalTheme();
+      final doc = pw.Document(theme: pdfTheme);
       final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-      final previewRows = widget.data.rows
+      final filtered = _filteredIndices;
+      final sourceRows = filtered.map((i) => widget.data.rows[i]);
+      final previewRows = sourceRows
           .take(250)
           .map((row) => row.map(_pdfSafe).toList())
           .toList();
@@ -210,11 +216,14 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
         fileName: fileName,
         bytes: bytes,
         mimeType: 'application/pdf',
+        showShareSheet: !kIsWeb,
       );
 
       if (mounted) {
         setState(() {
-          _exportSuccessMessage = '✅ PDF report ready ($fileName).';
+          _exportSuccessMessage = kIsWeb
+              ? 'PDF downloaded ($fileName).'
+              : 'PDF ready ($fileName) — choose Save, Drive, or PDF viewer.';
         });
       }
     } catch (e) {

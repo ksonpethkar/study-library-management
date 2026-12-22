@@ -1664,7 +1664,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    lib?.name.isNotEmpty == true ? lib!.name : 'Cozy Corner',
+                    lib?.name.isNotEmpty == true ? lib!.name : 'Study Centre',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2549,7 +2549,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _showSoundboxSettingsDialog(BuildContext context, WidgetRef ref) async {
     final soundbox = ref.read(soundboxServiceProvider);
     final libId = ref.read(currentLibraryIdProvider) ?? '';
-    final libName = ref.read(currentLibraryProvider).value?.name ?? 'Cozy Corner';
+    final libName = ref.read(currentLibraryProvider).value?.name ?? 'Study Centre';
     if (libId.isNotEmpty) {
       await soundbox.syncFromLibrary(libId);
     }

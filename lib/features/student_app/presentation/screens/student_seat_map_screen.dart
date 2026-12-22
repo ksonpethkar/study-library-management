@@ -111,7 +111,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Seat #${seat.label} in ${section.name} is reserved for $reservedFor students only.\n\n'
+                '${SeatHelper.formatDeskLabel(seatId: seat.id, rawLabel: seat.label)} in ${section.name} is reserved for $reservedFor students only.\n\n'
                 'As a ${student.gender.name.toUpperCase()} student, you can only allocate or request $allowedFor seats.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, height: 1.4, color: Colors.grey.shade700),
@@ -992,7 +992,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
-                                                  'Seat change request for Desk #${targetSeat.label} submitted to management!',
+                                                  'Seat change request for ${SeatHelper.formatDeskLabel(seatId: targetSeat.id, rawLabel: targetSeat.label)} submitted to management!',
                                                 ),
                                               ),
                                             ],

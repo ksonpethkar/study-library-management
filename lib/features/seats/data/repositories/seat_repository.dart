@@ -1726,4 +1726,24 @@ class SeatRepository {
 
     return {'healedSeats': healedSeats, 'healedStudents': healedStudents};
   }
+
+  /// Centralized seat amenities update so all desk mutations pass through SeatRepository.
+  Future<void> updateSeatAmenities({
+    required String libraryId,
+    required String sectionId,
+    required String seatId,
+    required List<String> amenities,
+  }) async {
+    await _firestore
+        .collection(FirestorePaths.libraries)
+        .doc(libraryId)
+        .collection(FirestorePaths.sections)
+        .doc(sectionId)
+        .collection(FirestorePaths.seats)
+        .doc(seatId)
+        .update({
+      'amenities': amenities,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
 }

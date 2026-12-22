@@ -148,7 +148,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Desk #${seat.label} in ${section.name} is reserved for $reservedFor students only.\n\n'
+                '${SeatHelper.formatDeskLabel(seatId: seat.id, rawLabel: seat.label)} in ${section.name} is reserved for $reservedFor students only.\n\n'
                 'Please select an available desk designated for your group.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, height: 1.4, color: Colors.grey.shade700),

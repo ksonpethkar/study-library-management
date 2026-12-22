@@ -15,6 +15,21 @@ import 'package:study_library/services/plan_calculator_service.dart';
 /// When [context] is provided, an interactive preview sheet is displayed first,
 /// allowing the user to review, edit, or cancel before launching WhatsApp.
 class WhatsAppService {
+  /// Resolves the default WhatsApp message language cleanly without mislabeling
+  /// Hindi (Devanagari) templates as Marathi.
+  static String detectTemplateLanguage(String? adminTemplate, {String fallback = 'en'}) {
+    final t = (adminTemplate ?? '').trim();
+    if (t.isEmpty) return fallback;
+    if (RegExp(r'[\u0900-\u097F]').hasMatch(t)) {
+      // Distinguish common Marathi markers from Hindi markers in Devanagari script.
+      final hasMarathiMarker = RegExp(r'(आहे|आहोत|नाही|आपली|तुमची|आपले|अभ्यासिका|सस्नेह|करावे|राहतील|कृपया लवकरात|झाले)').hasMatch(t);
+      final hasHindiMarker = RegExp(r'(है|हैं|नहीं|आपकी|आपका|कृपया|छात्र|लाइब्रेरी|सदस्यता|करें|रहेगा|धन्यवाद।)').hasMatch(t);
+      if (hasHindiMarker && !hasMarathiMarker) return 'hi';
+      return 'mr';
+    }
+    return 'en';
+  }
+
   /// Normalizes a phone number for WhatsApp (`wa.me`) links, defaulting 10-digit
   /// Indian numbers to `91` and stripping leading `0` on 11-digit numbers.
   static String formatWhatsAppPhone(String raw) {
@@ -155,9 +170,8 @@ class WhatsAppService {
     );
 
     final multi = {'en': enMsg, 'mr': mrMsg, 'hi': hiMsg};
-    final isMarathiDefault = adminTemplate == null || adminTemplate.isEmpty || RegExp(r'[\u0900-\u097F]').hasMatch(adminTemplate);
-    final defaultMsg = isMarathiDefault ? mrMsg : enMsg;
-    final defaultLang = isMarathiDefault ? 'mr' : 'en';
+    final defaultLang = detectTemplateLanguage(adminTemplate);
+    final defaultMsg = multi[defaultLang] ?? enMsg;
 
     return await sendMessage(
       phone,
@@ -225,9 +239,8 @@ class WhatsAppService {
     );
 
     final multi = {'en': enMsg, 'mr': mrMsg, 'hi': hiMsg};
-    final isMarathiDefault = adminTemplate == null || adminTemplate.isEmpty || RegExp(r'[\u0900-\u097F]').hasMatch(adminTemplate);
-    final defaultMsg = isMarathiDefault ? mrMsg : enMsg;
-    final defaultLang = isMarathiDefault ? 'mr' : 'en';
+    final defaultLang = detectTemplateLanguage(adminTemplate);
+    final defaultMsg = multi[defaultLang] ?? enMsg;
 
     return await sendMessage(
       phone,
@@ -344,9 +357,8 @@ class WhatsAppService {
     );
 
     final multi = {'en': enMsg, 'mr': mrMsg, 'hi': hiMsg};
-    final isMarathiDefault = adminTemplate.isEmpty || RegExp(r'[\u0900-\u097F]').hasMatch(adminTemplate);
-    final defaultMsg = isMarathiDefault ? mrMsg : enMsg;
-    final defaultLang = isMarathiDefault ? 'mr' : 'en';
+    final defaultLang = detectTemplateLanguage(adminTemplate);
+    final defaultMsg = multi[defaultLang] ?? enMsg;
 
     return await sendMessage(
       phone,
@@ -408,9 +420,8 @@ class WhatsAppService {
     );
 
     final multi = {'en': enMsg, 'mr': mrMsg, 'hi': hiMsg};
-    final isMarathiDefault = adminTemplate == null || adminTemplate.isEmpty || RegExp(r'[\u0900-\u097F]').hasMatch(adminTemplate);
-    final defaultMsg = isMarathiDefault ? mrMsg : enMsg;
-    final defaultLang = isMarathiDefault ? 'mr' : 'en';
+    final defaultLang = detectTemplateLanguage(adminTemplate);
+    final defaultMsg = multi[defaultLang] ?? enMsg;
 
     return await sendMessage(
       phone,

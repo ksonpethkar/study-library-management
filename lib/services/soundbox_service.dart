@@ -125,34 +125,43 @@ class SoundboxService {
     final lang = languageOverride ?? _language;
     final libName = (libraryName != null && libraryName.trim().isNotEmpty)
         ? libraryName.trim()
-        : 'Cozy Corner';
+        : 'Study Library';
     final amtFormatted = amount.toStringAsFixed(0);
+    final studentClean = (studentName ?? '').trim();
+    final rawSeat = (seatLabel ?? '').trim();
+    String seatPartEn = '';
+    if (rawSeat.isNotEmpty) {
+      if (rawSeat.toLowerCase().startsWith('seat') ||
+          rawSeat.toLowerCase().startsWith('desk')) {
+        seatPartEn = ' $rawSeat';
+      } else {
+        seatPartEn = ' Seat $rawSeat';
+      }
+    }
 
     switch (lang.toLowerCase()) {
       case 'hi':
-        return '$libName पर $amtFormatted रुपये प्राप्त हुए।';
+        if (_privacyMode) {
+          return '$libName पर $amtFormatted रुपये प्राप्त हुए।';
+        }
+        final stuHi = studentClean.isNotEmpty ? ' $studentClean के लिए' : '';
+        final seatHi = rawSeat.isNotEmpty ? ' सीट $rawSeat,' : '';
+        return '$libName पर$stuHi$seatHi $amtFormatted रुपये प्राप्त हुए।';
       case 'mr':
-        return '$libName वर $amtFormatted रुपये प्राप्त झाले।';
+        if (_privacyMode) {
+          return '$libName वर $amtFormatted रुपये प्राप्त झाले.';
+        }
+        final stuMr = studentClean.isNotEmpty ? ' $studentClean साठी' : '';
+        final seatMr = rawSeat.isNotEmpty ? ' सीट $rawSeat,' : '';
+        return '$libName वर$stuMr$seatMr $amtFormatted रुपये प्राप्त झाले.';
       case 'en':
       default:
         if (_privacyMode) {
           return 'Payment of $amtFormatted rupees received on $libName.';
         }
-        final studentPart = (studentName != null && studentName.trim().isNotEmpty)
-            ? ' for ${studentName.trim()}'
-            : '';
-        String seatPart = '';
-        if (seatLabel != null && seatLabel.trim().isNotEmpty) {
-          final trimmedSeat = seatLabel.trim();
-          if (trimmedSeat.toLowerCase().startsWith('seat') ||
-              trimmedSeat.toLowerCase().startsWith('desk')) {
-            seatPart = ' $trimmedSeat';
-          } else {
-            seatPart = ' Seat $trimmedSeat';
-          }
-        }
-        final detail = (studentPart.isNotEmpty || seatPart.isNotEmpty)
-            ? '$studentPart$seatPart'
+        final studentPart = studentClean.isNotEmpty ? ' for $studentClean' : '';
+        final detail = (studentPart.isNotEmpty || seatPartEn.isNotEmpty)
+            ? '$studentPart$seatPartEn'
             : '';
         return 'Payment of $amtFormatted rupees received$detail on $libName.';
     }

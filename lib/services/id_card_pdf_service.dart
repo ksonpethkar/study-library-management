@@ -75,7 +75,8 @@ class IdCardPdfService {
           final data = await bundle.load('');
           rawBytes = data.buffer.asUint8List();
         } catch (_) {
-          final netImg = await networkImage(url);
+          final netImg = await networkImage(url).timeout(const Duration(seconds: 4));
+          if (_imageCache.length >= 60) _imageCache.clear();
           _imageCache[url] = netImg;
           return netImg;
         }
@@ -266,8 +267,9 @@ class IdCardPdfService {
             final clean = b64.replaceAll(RegExp(r'\s+'), '');
             photoImage = pw.MemoryImage(base64Decode(clean));
           } else {
-            photoImage = await networkImage(student.photoUrl);
+            photoImage = await networkImage(student.photoUrl).timeout(const Duration(seconds: 4));
           }
+          if (_imageCache.length >= 60) _imageCache.clear();
           _imageCache[student.photoUrl] = photoImage;
         } catch (e) {
           if (kDebugMode) debugPrint('Could not load student photo for ID card: $e');
@@ -564,8 +566,9 @@ class IdCardPdfService {
                 final clean = b64.replaceAll(RegExp(r'\s+'), '');
                 pImg = pw.MemoryImage(base64Decode(clean));
               } else {
-                pImg = await networkImage(s.photoUrl);
+                pImg = await networkImage(s.photoUrl).timeout(const Duration(seconds: 4));
               }
+              if (_imageCache.length >= 60) _imageCache.clear();
               _imageCache[s.photoUrl] = pImg;
               studentPhotos[s.id] = pImg;
             } catch (e) {

@@ -1142,10 +1142,14 @@
     const isDemoHost = window.location.hostname.indexOf('studyhub-demo') !== -1;
     if (isDemoHost) {
       document.title = 'Live Seat Map — StudyHub Demo Study Centre';
-      var demoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2399F6E4'/%3E%3Ccircle cx='32' cy='19' r='5.5' fill='%230F766E'/%3E%3Cpath d='M16 28c6 0 12 2.5 16 6 4-3.5 10-6 16-6v18c-6 0-12 2.5-16 6-4-3.5-10-6-16-6V28z' fill='%230F766E'/%3E%3C/svg%3E";
+      var demoSvg = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='32' fill='#8F4C36' fill-opacity='0.16'/><g transform='translate(14,14) scale(1.5)' fill='#8F4C36'><circle cx='12' cy='5' r='3'/><path d='M12 11.55c-2.36-2.19-5.5-3.55-8.98-3.55-.55 0-1 .45-1 1v9.5c0 .55.45 1 1 1 3.16 0 6.13 1.08 8.53 2.94.26.2.64.2.9 0 2.4-1.86 5.37-2.94 8.53-2.94.55 0 1-.45 1-1V9c0-.55-.45-1-1-1-3.48 0-6.62 1.36-8.98 3.55z'/></g></svg>");
       document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(el) { el.href = demoSvg; });
       var dLogo = document.querySelector('#libLogo img');
-      if (dLogo) { dLogo.src = demoSvg; dLogo.alt = 'StudyHub Demo'; }
+      if (dLogo) {
+        dLogo.src = demoSvg;
+        dLogo.alt = 'StudyHub Demo';
+        if (dLogo.parentElement) dLogo.parentElement.style.borderRadius = '50%';
+      }
       var dLib = document.getElementById('libName');
       if (dLib) dLib.textContent = 'StudyHub Demo Study Centre';
       var dAddr = document.getElementById('libAddress');

@@ -45,20 +45,21 @@ $gsTarget = "android\app\google-services.json"
 $logoTarget = "assets\images\app_logo.png"
 $logoTransTarget = "assets\images\app_logo_transparent.png"
 $resDir = "android\app\src\main\res"
+$colorsTarget = "android\app\src\main\res\values\colors.xml"
 $neutralLogo = "assets\neutral_defaults\app_logo.png"
 $neutralLogoTrans = "assets\neutral_defaults\app_logo_transparent.png"
-$neutralIcons = @{
-  "mipmap-mdpi\ic_launcher.png"    = "assets\neutral_defaults\favicon.png"
-  "mipmap-hdpi\ic_launcher.png"    = "assets\neutral_defaults\Icon-192.png"
-  "mipmap-xhdpi\ic_launcher.png"   = "assets\neutral_defaults\Icon-192.png"
-  "mipmap-xxhdpi\ic_launcher.png"  = "assets\neutral_defaults\Icon-192.png"
-  "mipmap-xxxhdpi\ic_launcher.png" = "assets\neutral_defaults\Icon-192.png"
-  "drawable-mdpi\ic_launcher_foreground.png"    = "assets\neutral_defaults\Icon-maskable-192.png"
-  "drawable-hdpi\ic_launcher_foreground.png"    = "assets\neutral_defaults\Icon-maskable-192.png"
-  "drawable-xhdpi\ic_launcher_foreground.png"   = "assets\neutral_defaults\Icon-maskable-192.png"
-  "drawable-xxhdpi\ic_launcher_foreground.png"  = "assets\neutral_defaults\Icon-maskable-512.png"
-  "drawable-xxxhdpi\ic_launcher_foreground.png" = "assets\neutral_defaults\Icon-maskable-512.png"
-}
+$iconRels = @(
+  "mipmap-mdpi\ic_launcher.png",
+  "mipmap-hdpi\ic_launcher.png",
+  "mipmap-xhdpi\ic_launcher.png",
+  "mipmap-xxhdpi\ic_launcher.png",
+  "mipmap-xxxhdpi\ic_launcher.png",
+  "drawable-mdpi\ic_launcher_foreground.png",
+  "drawable-hdpi\ic_launcher_foreground.png",
+  "drawable-xhdpi\ic_launcher_foreground.png",
+  "drawable-xxhdpi\ic_launcher_foreground.png",
+  "drawable-xxxhdpi\ic_launcher_foreground.png"
+)
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan
 Write-Host "  Building Isolated APK: $AppName ($ApplicationId)" -ForegroundColor Cyan
@@ -69,7 +70,10 @@ Write-Host "==========================================================" -Foregro
 Copy-Item $gsTarget "$backupDir\google-services.json" -Force
 Copy-Item $logoTarget "$backupDir\app_logo.png" -Force
 Copy-Item $logoTransTarget "$backupDir\app_logo_transparent.png" -Force
-foreach ($rel in $neutralIcons.Keys) {
+if (Test-Path $colorsTarget) {
+  Copy-Item $colorsTarget "$backupDir\colors.xml" -Force
+}
+foreach ($rel in $iconRels) {
   $full = Join-Path $resDir $rel
   if (Test-Path $full) {
     $bk = Join-Path $backupDir $rel
@@ -78,16 +82,37 @@ foreach ($rel in $neutralIcons.Keys) {
   }
 }
 
+$tmpLogoFile = $null
 try {
-  # Swap in tenant firebase config & neutral icons
+  # Swap in tenant firebase config
   Copy-Item $GoogleServicesPath $gsTarget -Force
-  Copy-Item $neutralLogo $logoTarget -Force
-  Copy-Item $neutralLogoTrans $logoTransTarget -Force
-  foreach ($rel in $neutralIcons.Keys) {
-    $full = Join-Path $resDir $rel
-    if (Test-Path $full) {
-      Copy-Item $neutralIcons[$rel] $full -Force
+
+  # Auto-fetch tenant custom logoUrl from Firestore (except Demo, which always uses neutral branding)
+  $customLogoApplied = $false
+  if (-not $DemoMode) {
+    try {
+      $fsDocUrl = "https://firestore.googleapis.com/v1/projects/$ProjectId/databases/(default)/documents/libraries/$LibraryId"
+      $fsResp = Invoke-RestMethod -Uri $fsDocUrl -Method Get -TimeoutSec 10 -ErrorAction Stop
+      $logoUrl = $fsResp.fields.logoUrl.stringValue
+      if (-not [string]::IsNullOrWhiteSpace($logoUrl) -and $logoUrl -match '^https?://') {
+        $tmpLogoFile = Join-Path $backupDir "tenant_custom_logo.img"
+        Invoke-WebRequest -Uri $logoUrl -OutFile $tmpLogoFile -UseBasicParsing -TimeoutSec 20
+        & "$PSScriptRoot\generate_launcher_icons.ps1" -SourceImage $tmpLogoFile -TargetResDir $resDir
+        Copy-Item $tmpLogoFile $logoTarget -Force
+        Copy-Item $tmpLogoFile $logoTransTarget -Force
+        $customLogoApplied = $true
+        Write-Host "  [Icon] Applied tenant custom logoUrl from Firestore." -ForegroundColor Green
+      }
+    } catch {
+      Write-Host "  [Icon] No readable custom logoUrl for $ProjectId; falling back to neutral #8F4C36/#FFDBD0." -ForegroundColor DarkGray
     }
+  }
+
+  if (-not $customLogoApplied) {
+    Copy-Item $neutralLogo $logoTarget -Force
+    Copy-Item $neutralLogoTrans $logoTransTarget -Force
+    & "$PSScriptRoot\generate_launcher_icons.ps1" -UseNeutralDefault -TargetResDir $resDir
+    Write-Host "  [Icon] Applied neutral default icon (#8F4C36 on #FFDBD0)." -ForegroundColor Green
   }
 
   $isDemoStr = if ($DemoMode) { "true" } else { "false" }
@@ -120,7 +145,10 @@ try {
   Copy-Item "$backupDir\google-services.json" $gsTarget -Force
   Copy-Item "$backupDir\app_logo.png" $logoTarget -Force
   Copy-Item "$backupDir\app_logo_transparent.png" $logoTransTarget -Force
-  foreach ($rel in $neutralIcons.Keys) {
+  if (Test-Path "$backupDir\colors.xml") {
+    Copy-Item "$backupDir\colors.xml" $colorsTarget -Force
+  }
+  foreach ($rel in $iconRels) {
     $bk = Join-Path $backupDir $rel
     $full = Join-Path $resDir $rel
     if (Test-Path $bk) {

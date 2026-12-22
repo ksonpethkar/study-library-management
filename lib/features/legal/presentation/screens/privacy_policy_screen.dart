@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+import 'package:study_library/core/providers/locale_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -105,6 +106,17 @@ You have the right to review your registered profile data, request corrections, 
 class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
   bool _isSaving = false;
   LegalLanguage _selectedLanguage = LegalLanguage.en;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = ref.read(localeProvider).languageCode;
+    if (code == 'hi') {
+      _selectedLanguage = LegalLanguage.hi;
+    } else if (code == 'mr') {
+      _selectedLanguage = LegalLanguage.mr;
+    }
+  }
 
   void _openEditor(
     BuildContext context,

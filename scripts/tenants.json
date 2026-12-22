@@ -20,6 +20,8 @@
         "skipStorage":  true,
         "apkAssetName":  "StudyLibrary-client2-arm64-v8a.apk",
         "apkSizeLabel":  "56.5 MB",
+        "applicationId":  "com.studyhub.client2",
+        "googleServicesPath":  "android_configs\\client2-google-services.json",
         "healthUrl":  "https://client2-library-2026.web.app/app/"
     },
     {
@@ -36,6 +38,26 @@
         "skipStorage":  true,
         "apkAssetName":  "StudyLibrary-demo-arm64-v8a.apk",
         "apkSizeLabel":  "56.5 MB",
+        "applicationId":  "com.studyhub.demo",
+        "googleServicesPath":  "android_configs\\demo-google-services.json",
         "healthUrl":  "https://studyhub-demo-2026.web.app/app/"
+    },
+    {
+        "name":  "Client 3 Library",
+        "projectId":  "client3-library-2026",
+        "canary":  false,
+        "mode":  "isolated",
+        "orgName":  "Study Library",
+        "libraryId":  "default_library",
+        "apiKey":  "AIzaSyAB4_wYMI6cec1F-WAug6DmmUZht4t8Ato",
+        "appId":  "1:989745857438:web:d87752740063459faf8c8f",
+        "senderId":  "989745857438",
+        "demoMode":  false,
+        "skipStorage":  true,
+        "apkAssetName":  "StudyLibrary-client3-arm64-v8a.apk",
+        "apkSizeLabel":  "56.5 MB",
+        "applicationId":  "com.studyhub.client3",
+        "googleServicesPath":  "android_configs\\client3-google-services.json",
+        "healthUrl":  "https://client3-library-2026.web.app/app/"
     }
 ]

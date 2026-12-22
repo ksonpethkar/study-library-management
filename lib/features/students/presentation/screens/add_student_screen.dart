@@ -760,7 +760,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
         if (!mounted) return;
         try {
           final lib = ref.read(currentLibraryProvider).value;
-          final libName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner';
+          final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Centre';
           final deskInfo = _selectedSeatId != null
               ? 'Desk: ${_selectedSeatLabel ?? SeatHelper.formatSeatLabel(seatId: _selectedSeatId)}'
               : 'Desk: General / Shared';

@@ -77,10 +77,11 @@ class _WhatsAppPreviewSheetState extends State<WhatsAppPreviewSheet> {
             libraryName: widget.libraryName,
           );
 
-    final preferred = widget.defaultLanguage ??
-        (widget.multilingualMessages?.containsKey('mr') == true
-            ? 'mr'
-            : (RegExp(r'[\u0900-\u097F]').hasMatch(widget.message) ? 'mr' : 'en'));
+    final preferred = (widget.defaultLanguage != null && widget.defaultLanguage!.trim().isNotEmpty)
+        ? widget.defaultLanguage!.trim().toLowerCase()
+        : (RegExp(r'[\u0900-\u097F]').hasMatch(widget.message)
+            ? (RegExp(r'(आहे|नाही|आपली|तुमची|नमस्कार|अभ्यासिका|लवकरात|धन्यवाद,\s*.*$)').hasMatch(widget.message) ? 'mr' : 'hi')
+            : 'en');
 
     _selectedLanguage = _messagesByLang.containsKey(preferred) ? preferred : (_messagesByLang.keys.firstOrNull ?? 'en');
 

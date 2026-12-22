@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "989745857438",
+    "project_id": "client3-library-2026",
+    "storage_bucket": "client3-library-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:989745857438:android:729419c19c33009daf8c8f",
+        "android_client_info": {
+          "package_name": "com.studyhub.client3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuDcNL9ciJtapqzlCb17Y1NRnZGOJV4_k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1692,7 +1692,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     String effectiveWatermark,
   ) {
     final theme = Theme.of(context);
-    final libName = (library?.name.trim().isNotEmpty == true) ? library!.name.trim() : 'The Cozy Corner Study Centre';
+    final libName = (library?.name.trim().isNotEmpty == true) ? library!.name.trim() : 'Study Centre';
     final libraryLogo = library?.logoUrl ?? '';
     final libAddr = (library?.address.trim().isNotEmpty == true) ? library!.address.trim() : 'Station Road, City Centre';
     final libPhone = (library?.effectiveContact.trim().isNotEmpty == true) ? library!.effectiveContact.trim() : '+91 98000 00000';

@@ -16009,7 +16009,7 @@ Gender: Female
           ? File('lib/core/services/demo_library_seeder.dart')
           : File('study_library/lib/core/services/demo_library_seeder.dart');
       final src = seederFile.readAsStringSync();
-      expect(src.contains('static const int currentSeedVersion = 2;'), isTrue);
+      expect(src.contains('static const int currentSeedVersion = 5;'), isTrue);
       expect(src.contains("'lastSeededDate': todayKey"), isTrue);
       expect(src.contains("'seedVersion': currentSeedVersion"), isTrue);
       expect(src.contains('lastSeededDate == todayKey && seedVersion >= currentSeedVersion'), isTrue);
@@ -16103,6 +16103,32 @@ Gender: Female
       final exportUtilsSrc = readProjFile('lib/core/utils/export_utils.dart');
       expect(exportUtilsSrc.contains('FileDownloadHelper.downloadFile'), isTrue);
       expect(exportUtilsSrc.contains('0xEF, 0xBB, 0xBF'), isTrue);
+    });
+
+    test('Test 259: Unified neutral Image-1 circular logo & zero stale mint/teal favicon defaults', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      for (final htmlRel in ['web/index.html', 'public/app/index.html', 'public/index.html', 'public/download/index.html', 'public/seats/index.html']) {
+        final html = readProjFile(htmlRel);
+        expect(html.contains('99F6E4'), isFalse, reason: 'Stale mint #99F6E4 found in $htmlRel');
+        expect(html.contains('M16 28c6 0'), isFalse, reason: 'Old sharp book SVG path found in $htmlRel');
+      }
+
+      final manifest = readProjFile('public/manifest.json');
+      expect(manifest.contains('#8F4C36'), isTrue);
+      expect(manifest.contains('#0F766E'), isFalse);
+
+      final provSrc = readProjFile('scripts/provision_new_client.ps1');
+      expect(provSrc.contains('Icon-32.png'), isTrue);
+      expect(provSrc.contains('Icon-64.png'), isTrue);
+      expect(provSrc.contains('app_logo_chocolate.png'), isTrue);
+
+      final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
+      expect(seederSrc.contains('0xFF8F4C36'), isTrue);
     });
   });
 }

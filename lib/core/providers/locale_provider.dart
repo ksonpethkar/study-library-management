@@ -31,6 +31,8 @@ class LocaleNotifier extends Notifier<Locale> {
     try {
       final prefs = ref.read(sharedPreferencesProvider);
       final savedCode = (prefs.getString(_prefLocaleKey) ?? 'en').trim().toLowerCase();
+      // Asynchronously hydrate user's cloud preference so language follows across devices.
+      Future.microtask(syncFromCloud);
       if (savedCode == 'hi' || savedCode == 'mr') {
         return Locale(savedCode);
       }
@@ -39,6 +41,28 @@ class LocaleNotifier extends Notifier<Locale> {
       _loadLocale();
     }
     return const Locale('en');
+  }
+
+  /// Syncs `users/{uid}.preferredLanguage` from Firestore to keep language
+  /// consistent across Android, iOS, and Web logins.
+  Future<void> syncFromCloud() async {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || uid.isEmpty) return;
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final raw = (doc.data()?['preferredLanguage'] ?? '').toString().trim().toLowerCase();
+      if (raw != 'en' && raw != 'hi' && raw != 'mr') return;
+      if (state.languageCode != raw) {
+        state = Locale(raw);
+      }
+      SharedPreferences prefs;
+      try {
+        prefs = ref.read(sharedPreferencesProvider);
+      } catch (_) {
+        prefs = await SharedPreferences.getInstance();
+      }
+      await prefs.setString(_prefLocaleKey, raw);
+    } catch (_) {}
   }
 
   Future<void> _loadLocale() async {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -232,7 +233,8 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
   }
 
   Future<void> _openFirebaseConsole() async {
-    const url = 'https://console.firebase.google.com/project/study-lib-mgmt-2026/usage';
+    final projectId = FirebaseFirestore.instance.app.options.projectId;
+    final url = 'https://console.firebase.google.com/project/$projectId/usage';
     try {
       final uri = Uri.parse(url);
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);

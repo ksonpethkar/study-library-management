@@ -1,11 +1,11 @@
-﻿{
+{
     "name": "StudyHub Demo Study Centre",
     "short_name": "StudyHub Demo Study Centre",
     "start_url": "/app/",
     "scope": "/app/",
     "display": "standalone",
     "background_color": "#F8FAFC",
-    "theme_color": "#0F766E",
+    "theme_color": "#8F4C36",
     "description": "StudyHub Demo Study Centre — Smart Study Library Management Platform",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

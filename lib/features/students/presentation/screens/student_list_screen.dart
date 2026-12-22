@@ -1906,7 +1906,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     if (selected.isEmpty) return;
 
     final lib = ref.read(currentLibraryProvider).value;
-    final libName = (lib?.name.isNotEmpty == true) ? lib!.name : 'The Cozy Corner Study Centre';
+    final libName = (lib?.name.isNotEmpty == true) ? lib!.name : 'Study Centre';
     final helpline = lib?.phone ?? '';
     final upiId = lib?.upiId ?? '';
 
@@ -2453,7 +2453,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   Future<void> _sendWhatsAppNudge(StudentModel student) async {
     final lib = ref.read(currentLibraryProvider).value;
-    final libName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner';
+    final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Centre';
     String message;
     if ((student.pendingDueBalance ?? 0) > 0) {
       message = 'Dear ${student.name},\n\nYou have a pending fee of ₹${student.pendingDueBalance!.toStringAsFixed(0)} for your study library membership at $libName. Kindly clear it at your earliest convenience.\n\nThank you,\n$libName';

@@ -101,7 +101,7 @@ class TelegramService {
     required String chatId,
     String? libraryName,
   }) async {
-    final header = libraryName?.isNotEmpty == true ? libraryName! : 'The Cozy Corner Study Centre';
+    final header = libraryName?.isNotEmpty == true ? libraryName! : 'Study Centre';
     final message = '🚀 <b>$header</b>\n\n'
         'Telegram Bot notification integration is <b>active & verified</b>! ✅\n'
         '<i>Timestamp: ${DateTime.now().toIso8601String()}</i>';

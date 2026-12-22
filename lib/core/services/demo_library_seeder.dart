@@ -9,7 +9,7 @@ class DemoLibrarySeeder {
 
   static const String demoLibraryId = 'demo_library';
   static const String demoJoinCode = 'DEMO01';
-  static const int currentSeedVersion = 2;
+  static const int currentSeedVersion = 5;
 
   static String formatDateKey(DateTime dt) =>
       '${dt.year.toString().padLeft(4, '0')}-'
@@ -64,16 +64,16 @@ class DemoLibrarySeeder {
       'isDemoSandbox': true,
       'lastSeededDate': todayKey,
       'seedVersion': currentSeedVersion,
-      if (resetIfExists) 'logoUrl': '',
+      'logoUrl': '',
       'tagline': 'Interactive Full-Feature SaaS Demo',
       'operatingHours': '6:00 AM - 11:00 PM',
-      'accentColor': 0xFF2563EB,
+      'accentColor': 0xFF8F4C36,
       'saasPlan': 'founder',
       'subscriptionStatus': 'active',
       'facilities': AmenityCatalog.safeDefaultLabels,
       'amenities': AmenityCatalog.toStructuredAmenities(AmenityCatalog.safeDefaultLabels),
       'upiId': 'demo@upi',
-      'templateLanguage': 'mr',
+      'templateLanguage': 'en',
       'createdAt': now.toIso8601String(),
       'updatedAt': now.toIso8601String(),
     }, SetOptions(merge: true));

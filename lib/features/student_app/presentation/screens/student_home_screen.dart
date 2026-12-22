@@ -1295,7 +1295,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
 
     if (hasSeat) {
       final deskNum = SeatHelper.formatSeatNumberOnly(seatId: student.seatId, rawLabel: seatLabel);
-      final deskName = deskNum.isNotEmpty ? 'Desk #$deskNum' : seatLabel;
+      final deskName = deskNum.isNotEmpty ? SeatHelper.formatDeskLabel(rawLabel: deskNum) : seatLabel;
       if (isExpired) {
         titleText = '⚠️ $deskName In Grace Hold';
         bodyText = 'Your membership has ended. $deskName is reserved temporarily before reallocation. Renew now to retain your spot.';
@@ -5473,11 +5473,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'DONE',
-          textColor: Colors.amberAccent,
-          onPressed: () {},
-        ),
       ),
     );
   }

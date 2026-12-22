@@ -85,7 +85,7 @@ class A4EntrancePosterPdfService {
               : library.logoUrl;
           logoImage = pw.MemoryImage(base64Decode(b64));
         } else {
-          logoImage = await networkImage(library.logoUrl);
+          logoImage = await networkImage(library.logoUrl).timeout(const Duration(seconds: 4));
         }
       } catch (_) {
         logoImage = null;

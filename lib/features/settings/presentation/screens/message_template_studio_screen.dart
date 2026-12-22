@@ -1103,7 +1103,7 @@ class _MessageTemplateStudioScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            library?.name.isNotEmpty == true ? library!.name : 'The Cozy Corner Study Centre',
+                            library?.name.isNotEmpty == true ? library!.name : 'Study Centre',
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                             overflow: TextOverflow.ellipsis,
                           ),

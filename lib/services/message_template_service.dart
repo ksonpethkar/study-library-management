@@ -296,7 +296,7 @@ class MessageTemplateService {
       validFromDate: (validFromDate != null && validFromDate.isNotEmpty) ? validFromDate : '01 Nov 2026',
       membershipId: (membershipId != null && membershipId.isNotEmpty) ? membershipId : '${prefix ?? "CC"}20260014',
       seatLabel: (seatLabel != null && seatLabel.isNotEmpty) ? seatLabel : 'Seat #14 (Cozy Hall)',
-      libraryName: (libraryName != null && libraryName.isNotEmpty) ? libraryName : 'The Cozy Corner Study Centre',
+      libraryName: (libraryName != null && libraryName.isNotEmpty) ? libraryName : 'Study Centre',
       amount: resolvedAmount,
       paymentMethod: 'Cash / Reception',
       phone: helpline ?? '+91 91569 44773',

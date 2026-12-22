@@ -44,8 +44,8 @@ $baseCfg = Get-Content "firebase.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 if ($baseCfg.hosting -is [System.Array]) { $baseCfg.hosting = $baseCfg.hosting[0] }
 $baseCfg.hosting.site = $ProjectId
 $baseCfg.hosting.public = $stagePublic
-$tempCfgPath = "firebase.deploy.$ProjectId.tmp.json"
-$baseCfg | ConvertTo-Json -Depth 20 | Set-Content $tempCfgPath -Encoding UTF8
+$tempCfgPath = Join-Path (Get-Location).Path "firebase.deploy.$ProjectId.tmp.json"
+[System.IO.File]::WriteAllText($tempCfgPath, ($baseCfg | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
 
 try {
     # 1. Deploy Firestore rules & indexes (and optional Storage rules)
@@ -92,11 +92,13 @@ try {
     $iconCopyMap = @{
         "favicon.png"              = @("favicon.png", "app\favicon.png")
         "favicon.ico"              = @("favicon.ico", "app\favicon.ico")
-        "Icon-192.png"             = @("app\icons\Icon-192.png")
-        "Icon-512.png"             = @("app\icons\Icon-512.png")
-        "Icon-maskable-192.png"    = @("app\icons\Icon-maskable-192.png")
-        "Icon-maskable-512.png"    = @("app\icons\Icon-maskable-512.png")
-        "app_logo.png"             = @("app\assets\assets\images\app_logo.png")
+        "Icon-32.png"              = @("icons\Icon-32.png", "app\icons\Icon-32.png")
+        "Icon-64.png"              = @("icons\Icon-64.png", "app\icons\Icon-64.png")
+        "Icon-192.png"             = @("icons\Icon-192.png", "app\icons\Icon-192.png")
+        "Icon-512.png"             = @("icons\Icon-512.png", "app\icons\Icon-512.png")
+        "Icon-maskable-192.png"    = @("icons\Icon-maskable-192.png", "app\icons\Icon-maskable-192.png")
+        "Icon-maskable-512.png"    = @("icons\Icon-maskable-512.png", "app\icons\Icon-maskable-512.png")
+        "app_logo.png"             = @("app\assets\assets\images\app_logo.png", "app\assets\assets\images\app_logo_chocolate.png")
         "app_logo_transparent.png" = @("app\assets\assets\images\app_logo_transparent.png")
     }
     foreach ($srcName in $iconCopyMap.Keys) {
@@ -167,9 +169,9 @@ try {
             $mf = Get-Content $mfPath -Raw -Encoding UTF8 | ConvertFrom-Json
             $mf.name = $OrgName
             $mf.short_name = if ($OrgName.Length -gt 24) { $OrgName.Substring(0, 24).Trim() } else { $OrgName }
-            $mf.description = "$OrgName — Smart Study Library Management Platform"
+            $mf.description = "$OrgName - Smart Study Library Management Platform"
             $mf.background_color = "#F8FAFC"
-            $mf.theme_color = "#0F766E"
+            $mf.theme_color = "#8F4C36"
             [System.IO.File]::WriteAllText((Resolve-Path $mfPath).Path, ($mf | ConvertTo-Json -Depth 10), (New-Object System.Text.UTF8Encoding($false)))
         }
     }
@@ -201,6 +203,9 @@ try {
     }
 
     # 3.5 Pre-Deploy Isolation Safety Gate (HARD ABORT on any cross-tenant mismatch OR logo leak)
+    if (-not (Test-Path $tempCfgPath)) {
+        [System.IO.File]::WriteAllText($tempCfgPath, ($baseCfg | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
+    }
     $verifyCfg = Get-Content $tempCfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($verifyCfg.hosting.site -ne $ProjectId) {
         throw "ISOLATION GATE ABORT: hosting.site ($($verifyCfg.hosting.site)) != target ProjectId ($ProjectId)."

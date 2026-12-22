@@ -1715,7 +1715,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                                       if (isRenewal && paidAmt > 0 && sendWhatsAppReceipt && phone.isNotEmpty) {
                                         try {
                                           final currentLib = ref.read(currentLibraryProvider).value;
-                                          final libName = currentLib?.name ?? 'The Cozy Corner Study Centre';
+                                          final libName = currentLib?.name ?? 'Study Centre';
                                           await WhatsAppService().sendPaymentConfirmation(
                                             phone,
                                             studentName,

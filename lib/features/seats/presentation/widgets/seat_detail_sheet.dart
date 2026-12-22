@@ -277,17 +277,12 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
               final libraryId = ref.read(currentLibraryIdProvider);
               if (libraryId == null) return;
 
-              await FirebaseFirestore.instance
-                  .collection('libraries')
-                  .doc(libraryId)
-                  .collection('sections')
-                  .doc(widget.sectionId)
-                  .collection('seats')
-                  .doc(widget.seat.id)
-                  .update({
-                    'label': newName,
-                    'updatedAt': FieldValue.serverTimestamp(),
-                  });
+              await ref.read(seatRepositoryProvider).updateSeatLabel(
+                    libraryId,
+                    widget.sectionId,
+                    widget.seat.id,
+                    newName,
+                  );
 
               if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
@@ -1397,17 +1392,12 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
             FilledButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await FirebaseFirestore.instance
-                    .collection('libraries')
-                    .doc(libraryId)
-                    .collection('sections')
-                    .doc(widget.sectionId)
-                    .collection('seats')
-                    .doc(widget.seat.id)
-                    .update({
-                  'amenities': selectedIds.toList(),
-                  'updatedAt': FieldValue.serverTimestamp(),
-                });
+                await ref.read(seatRepositoryProvider).updateSeatAmenities(
+                      libraryId: libraryId,
+                      sectionId: widget.sectionId,
+                      seatId: widget.seat.id,
+                      amenities: selectedIds.toList(),
+                    );
                 if (mounted) {
                   final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(context);
@@ -2122,7 +2112,7 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Assign Student to Desk #${widget.seat.label}',
+                          'Assign Student to ${SeatHelper.formatDeskLabel(seatId: widget.seat.id, rawLabel: widget.seat.label)}',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -2341,7 +2331,7 @@ class _SeatAssignStudentSheetState extends ConsumerState<_SeatAssignStudentSheet
         widget.onAssigned();
         messenger.showSnackBar(
           SnackBar(
-            content: Text('${student.name} assigned to Desk #${widget.seat.label}!'),
+            content: Text('${student.name} assigned to ${SeatHelper.formatDeskLabel(seatId: widget.seat.id, rawLabel: widget.seat.label)}!'),
             backgroundColor: const Color(0xFF10B981),
           ),
         );

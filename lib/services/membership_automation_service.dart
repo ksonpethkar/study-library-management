@@ -429,7 +429,7 @@ class MembershipAutomationService {
             'updatedAt': FieldValue.serverTimestamp(),
           };
 
-          // Auto-release seat if assigned and cancellation_policy.autoReleaseSeat is enabled
+          // Auto-release seat ONLY if still owned by this student (atomic transaction prevents evicting a new occupant)
           if (autoReleaseSeat &&
               seatId != null &&
               seatId.isNotEmpty &&
@@ -441,26 +441,42 @@ class MembershipAutomationService {
                 .collection('seats')
                 .doc(seatId);
 
-            queueOp((b) => b.update(seatRef, {
-              'status': SeatStatus.available.name,
-              'studentId': null,
-              'studentName': FieldValue.delete(),
-              'assignedAt': FieldValue.delete(),
-              'vacatedAt': FieldValue.serverTimestamp(),
-              'updatedAt': FieldValue.serverTimestamp(),
-            }));
+            bool releasedThisSeat = false;
+            try {
+              releasedThisSeat = await _firestore.runTransaction<bool>((tx) async {
+                final seatSnap = await tx.get(seatRef);
+                if (!seatSnap.exists) return false;
+                final sOwner = (seatSnap.data()?['studentId'] ?? '').toString();
+                if (sOwner.isNotEmpty && sOwner != doc.id) {
+                  return false;
+                }
+                tx.update(seatRef, {
+                  'status': SeatStatus.available.name,
+                  'studentId': null,
+                  'studentName': FieldValue.delete(),
+                  'assignedAt': FieldValue.delete(),
+                  'vacatedAt': FieldValue.serverTimestamp(),
+                  'updatedAt': FieldValue.serverTimestamp(),
+                });
+                return true;
+              });
+            } catch (_) {
+              releasedThisSeat = false;
+            }
 
-            studentUpdate['seatId'] = null;
-            studentUpdate['seatLabel'] = null;
-            studentUpdate['sectionId'] = null;
-            studentUpdate['previousSeatId'] = seatId;
-            studentUpdate['previousSectionId'] = sectionId;
-            releasedSeats++;
-            newlyReleasedSeats.add({
-              'seatId': seatId,
-              'sectionId': sectionId,
-              'studentName': studentName,
-            });
+            if (releasedThisSeat) {
+              studentUpdate['seatId'] = null;
+              studentUpdate['seatLabel'] = null;
+              studentUpdate['sectionId'] = null;
+              studentUpdate['previousSeatId'] = seatId;
+              studentUpdate['previousSectionId'] = sectionId;
+              releasedSeats++;
+              newlyReleasedSeats.add({
+                'seatId': seatId,
+                'sectionId': sectionId,
+                'studentName': studentName,
+              });
+            }
           }
 
           queueOp((b) => b.update(doc.reference, studentUpdate));
@@ -924,7 +940,7 @@ class MembershipAutomationService {
       final dateKey = DateFormat('yyyy-MM-dd').format(now);
       if (libData['lastBirthdayAlertDate'] == dateKey) return;
 
-      final libName = (libData['name'] ?? 'Cozy Corner').toString();
+      final libName = (libData['name'] ?? 'Study Centre').toString();
       final studentsSnap = await libRef.collection('students').get();
       int wishedCount = 0;
 

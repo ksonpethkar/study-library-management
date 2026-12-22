@@ -312,7 +312,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
     try {
       final libId = ref.read(currentLibraryIdProvider) ?? '';
       final lib = ref.read(currentLibraryProvider).value;
-      final libName = lib?.name.isNotEmpty == true ? lib!.name : 'The Cozy Corner Study Centre';
+      final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Centre';
       const title = '📅 Test: Plan Expiring in 3 Days';
       final body = 'Hello Student, your membership for Desk #2 at $libName completes in 3 days. Renew now to retain your reserved desk!';
 
@@ -2405,7 +2405,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
 
     setState(() => _sendingStudentId = studentDocId);
     try {
-      final libraryName = ref.read(currentLibraryProvider).value?.name ?? 'The Cozy Corner Study Centre';
+      final libraryName = ref.read(currentLibraryProvider).value?.name ?? 'Study Centre';
       final libraryHelpline = ref.read(currentLibraryProvider).value?.phone ?? '';
       final libraryUpiId = ref.read(currentLibraryProvider).value?.upiId ?? '';
 

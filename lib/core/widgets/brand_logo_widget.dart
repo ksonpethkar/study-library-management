@@ -63,7 +63,7 @@ class BrandLogoWidget extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: fallbackBackground ?? primary.withValues(alpha: 0.14),
-          borderRadius: radius,
+          shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
         child: Icon(

@@ -347,7 +347,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
         setState(() => _logoUrl = cleanUrl);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Logo selected! Tap "Save Profile" to apply.'),
+            content: Text('Logo selected! Tap "Save Profile" to update app screens. Mobile app drawer icon updates in the next app update.'),
             behavior: SnackBarBehavior.floating,
           ),
         );

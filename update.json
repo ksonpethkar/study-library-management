@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.91",
-                "buildNumber":  4108,
-                "buildDate":  "2026-12-21"
+                "version":  "1.5.93",
+                "buildNumber":  4110,
+                "buildDate":  "2026-12-22"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -16,6 +16,18 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.93",
+                          "buildNumber":  4110,
+                          "date":  "2026-12-22",
+                          "releaseNotes":  "v1.5.93 (Build 4110): Unified circular neutral library branding (#8F4C36 on #FFDBD0) across Demo \u0026 fresh clients, auto-tinting with tenant theme, plus synced favicons, web portals, and all 3 tenant APKs."
+                      },
+                      {
+                          "version":  "1.5.92",
+                          "buildNumber":  4109,
+                          "date":  "2026-12-21",
+                          "releaseNotes":  "v1.5.92 (Build 4109): Unified all-tenant release (Client #1 Cozy Corner, Client #2, and StudyHub Demo APKs + Web synced)."
+                      },
                       {
                           "version":  "1.5.91",
                           "buildNumber":  4108,
@@ -545,24 +557,24 @@
                       ],
     "android":  {
                     "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen",
-                    "apkSize":  "54.9 MB",
-                    "arm64ApkSize":  "54.9 MB",
-                    "versionCode":  4108,
-                    "versionName":  "1.5.91+4108",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.91",
-                    "releasedAt":  "2026-12-21T11:30:17Z"
+                    "apkSize":  "55.4 MB",
+                    "arm64ApkSize":  "55.4 MB",
+                    "versionCode":  4110,
+                    "versionName":  "1.5.93+4110",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.93",
+                    "releasedAt":  "2026-12-22T05:14:05Z"
                 },
-    "apkSize":  "54.9 MB",
-    "arm64ApkSize":  "54.9 MB",
-    "versionCode":  4108,
-    "latestVersionCode":  4108,
-    "latestBuild":  4108,
-    "latestVersion":  "1.5.91",
-    "versionName":  "1.5.91+4108",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.91/StudyLibrary-arm64-v8a.apk",
-    "releaseNotes":  "v1.5.91 (Build 4108): Safer desk updates when two staff work together • Settings now update immediately when switching branches • Cancelled receipts clearly show a red VOID mark • Cleaner What\u0027s New popup showing only this update"
+    "apkSize":  "55.4 MB",
+    "arm64ApkSize":  "55.4 MB",
+    "releaseNotes":  "v1.5.92 (Build 4109): Unified all-tenant release (Client #1 Cozy Corner, Client #2, and StudyHub Demo APKs + Web synced).",
+    "versionCode":  4110,
+    "latestVersionCode":  4110,
+    "latestBuild":  4110,
+    "latestVersion":  "1.5.93",
+    "versionName":  "1.5.93+4110",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk"
 }

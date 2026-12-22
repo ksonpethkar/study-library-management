@@ -40,7 +40,7 @@ class OwnerDigestService {
 
     // 1. Library Name & Meta
     final libDoc = await libRef.get();
-    final libName = libDoc.data()?['name'] as String? ?? 'The Cozy Corner Study Centre';
+    final libName = libDoc.data()?['name'] as String? ?? 'Study Centre';
 
     // 2. Count live seats across sections
     int totalSeats = 0;
@@ -188,7 +188,7 @@ class OwnerDigestService {
 
     // 1. Library Name
     final libDoc = await libRef.get();
-    final libName = libDoc.data()?['name'] as String? ?? 'The Cozy Corner Study Centre';
+    final libName = libDoc.data()?['name'] as String? ?? 'Study Centre';
 
     // 2. Query today's payments
     double totalRevenue = 0.0;
