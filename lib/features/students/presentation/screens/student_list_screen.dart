@@ -79,6 +79,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     'Due Soon',
     'Has Dues',
     'At Risk',
+    'Incomplete',
     'Frozen',
     'Expired',
     'Grace',
@@ -99,6 +100,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     }
     if (lower == 'at risk' || lower == 'at_risk' || lower == 'churn' || lower == 'churn_risk') {
       return 'At Risk';
+    }
+    if (lower == 'incomplete' || lower == 'missing' || lower == 'missing_info') {
+      return 'Incomplete';
     }
     if (lower == 'active') return 'Active';
     if (lower == 'frozen' || lower == 'study_leave' || lower == 'on_leave') return 'Frozen';
@@ -130,6 +134,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         return (s.pendingDueBalance ?? 0) > 0;
       case 'At Risk':
         return s.isAtChurnRisk;
+      case 'Incomplete':
+        return (s.photoUrl ?? '').trim().isEmpty ||
+            s.email.trim().isEmpty ||
+            s.phone.trim().isEmpty;
       case 'Active':
         return s.effectiveStatusWithGrace(_graceDaysFor(s)) == MembershipStatus.active;
       case 'Frozen':

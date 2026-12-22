@@ -1092,6 +1092,12 @@ class MessageTemplateService {
         if (lang == 'mr') return birthdayWishMarathi;
         return defaultBirthdayWishTemplate;
 
+      case 'library_invite':
+      case 'invite':
+        if (lang == 'hi') return libraryInviteHindi;
+        if (lang == 'mr') return libraryInviteMarathi;
+        return defaultLibraryInviteTemplate;
+
       default:
         return defaultWelcomeTemplate;
     }
@@ -1114,4 +1120,43 @@ class MessageTemplateService {
       'आपको उत्तम स्वास्थ्य, खुशियाँ और आपकी पढ़ाई व करियर में शानदार सफलता की शुभकामनाएँ!\n\n'
       '✨ यह नया साल आपको अपने सभी लक्ष्यों के और करीब ले जाए।\n\n'
       'सादर,\n*{libraryName}* 📚';
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // POLITE, STANDARD & HUMAN-FRIENDLY LIBRARY INVITATION PRESETS
+  // ──────────────────────────────────────────────────────────────────────────
+  static const String defaultLibraryInviteTemplate =
+      'Warm greetings from *{libraryName}*,\n\n'
+      'We are pleased to welcome students preparing for competitive and academic examinations. '
+      'Our dedicated study desks are designed to offer a quiet, comfortable, and well-managed environment for focused learning.\n\n'
+      '• Dedicated personal desk with power access\n'
+      '• Peaceful, well-lit hall with high-speed Wi-Fi\n'
+      '• Digital ID Pass & instant verified fee receipts\n\n'
+      'Explore plans & live available desks here:\n{portalUrl}\n\n'
+      'Location: {libraryAddress}\n'
+      '📞 Assistance: {libraryHelpline}\n\n'
+      'Wishing you the very best in your preparation.\n*{libraryName}*';
+
+  static const String libraryInviteMarathi =
+      'सप्रेम नमस्कार,\n\n'
+      '*{libraryName}* मध्ये आपले मनःपूर्वक स्वागत आहे. स्पर्धा परीक्षा आणि शैक्षणिक अभ्यासासाठी '
+      'आम्ही शांत, सुरक्षित आणि सुसज्ज असे स्वतंत्र डेस्क उपलब्ध करून देत आहोत.\n\n'
+      '• प्रत्येक विद्यार्थ्यासाठी स्वतंत्र डेस्क व चार्जिंग सुविधा\n'
+      '• शांत, स्वच्छ हॉल आणि हाय-स्पीड Wi-Fi\n'
+      '• डिजिटल आयडी कार्ड आणि अधिकृत ऑनलाइन पावती\n\n'
+      'प्लॅन्स व उपलब्ध जागा पाहण्यासाठी:\n{portalUrl}\n\n'
+      'पत्ता: {libraryAddress}\n'
+      '📞 संपर्क: {libraryHelpline}\n\n'
+      'आपल्या उज्ज्वल यशासाठी मनःपूर्वक शुभेच्छा!\n*{libraryName}*';
+
+  static const String libraryInviteHindi =
+      'सादर नमस्कार,\n\n'
+      '*{libraryName}* में आपका हार्दिक स्वागत है। प्रतियोगी परीक्षाओं और शैक्षणिक अध्ययन के लिए '
+      'हम शांत, सुरक्षित और सुसज्जित व्यक्तिगत अध्ययन डेस्क उपलब्ध करा रहे हैं।\n\n'
+      '• प्रत्येक विद्यार्थी के लिए व्यक्तिगत डेस्क व चार्जिंग सुविधा\n'
+      '• शांत, स्वच्छ हॉल और हाई-स्पीड Wi-Fi\n'
+      '• डिजिटल आईडी कार्ड और अधिकृत ऑनलाइन रसीद\n\n'
+      'प्लान्स और उपलब्ध सीटें देखने के लिए:\n{portalUrl}\n\n'
+      'पता: {libraryAddress}\n'
+      '📞 सहायता: {libraryHelpline}\n\n'
+      'आपकी उत्कृष्ट सफलता के लिए हार्दिक शुभकामनाएँ!\n*{libraryName}*';
 }

@@ -15588,6 +15588,26 @@ Gender: Female
       expect(settingsSrc.contains('if (TenantConfig.isDemoMode) ...['), isTrue);
     });
 
+    test('Test 244: Polite trilingual library invite preset, QrShareScreen invite card & public microsite 3-step guide', () {
+      expect(MessageTemplateService.getTemplate(type: 'library_invite', language: 'en'), contains('Warm greetings'));
+      expect(MessageTemplateService.getTemplate(type: 'library_invite', language: 'mr'), contains('सप्रेम नमस्कार'));
+      expect(MessageTemplateService.getTemplate(type: 'library_invite', language: 'hi'), contains('सादर नमस्कार'));
+
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final qrSrc = readProjFile('lib/features/qr_share/presentation/screens/qr_share_screen.dart');
+      expect(qrSrc.contains('_buildPoliteInviteCard'), isTrue);
+      expect(qrSrc.contains("library_invite"), isTrue);
+
+      final microSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
+      expect(microSrc.contains('Verified Study Centre'), isTrue);
+      expect(microSrc.contains('How to Join in 3 Simple Steps'), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);
