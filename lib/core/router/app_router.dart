@@ -21,7 +21,6 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/biometric_lock_screen.dart';
 import '../../features/auth/presentation/screens/access_restricted_screen.dart';
 import '../../features/auth/presentation/screens/admin_whitelist_screen.dart';
-import '../../features/super_admin/presentation/screens/super_admin_console_screen.dart';
 import '../../features/onboarding/presentation/screens/setup_wizard_screen.dart';
 
 import '../../features/dashboard/presentation/screens/admin_dashboard_screen.dart';
@@ -741,10 +740,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: Routes.superAdmin,
-        pageBuilder: (context, state) => AppPageTransitions.slideRight(
-          state: state,
-          child: const SuperAdminConsoleScreen(),
-        ),
+        redirect: (context, state) => Routes.adminHome,
       ),
       GoRoute(
         path: '/receipts/:id',

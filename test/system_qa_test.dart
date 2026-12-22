@@ -15767,10 +15767,10 @@ Gender: Female
         return File('study_library/$relPath').readAsStringSync();
       }
 
-      final consoleSrc = readProjFile('lib/features/super_admin/presentation/screens/super_admin_console_screen.dart');
-      expect(consoleSrc.contains('class SuperAdminConsoleScreen'), isTrue);
-      expect(consoleSrc.contains('PackageMakerSheet.show'), isTrue);
-      expect(consoleSrc.contains('UTR Queue'), isTrue);
+      // Legacy in-app SuperAdminConsoleScreen retired in favor of standalone super_admin_app/
+      final legacyConsole = File('lib/features/super_admin/presentation/screens/super_admin_console_screen.dart');
+      final legacyConsoleAlt = File('study_library/lib/features/super_admin/presentation/screens/super_admin_console_screen.dart');
+      expect(legacyConsole.existsSync() || legacyConsoleAlt.existsSync(), isFalse);
 
       final makerSrc = readProjFile('lib/features/super_admin/presentation/widgets/package_maker_sheet.dart');
       expect(makerSrc.contains('Live Auto-Calculator'), isTrue);
