@@ -11,6 +11,7 @@ import 'package:study_library/features/qr_share/presentation/widgets/entrance_po
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/poster_config_service.dart';
 import 'package:study_library/services/a4_entrance_poster_pdf_service.dart';
+import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 
@@ -26,6 +27,7 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
   bool _isSavingImage = false;
   bool _isPrintingPdf = false;
   bool _isDownloadingPdf = false;
+  String _inviteLang = 'en';
 
   Future<void> _savePosterAsImage(String libraryName) async {
     if (_isSavingImage) return;
@@ -337,6 +339,134 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
+            ),
+            const SizedBox(height: 24),
+            _buildPoliteInviteCard(
+              context: context,
+              library: library,
+              libraryName: libraryName,
+              seatMapUrl: seatMapUrl,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPoliteInviteCard({
+    required BuildContext context,
+    required LibraryModel? library,
+    required String libraryName,
+    required String seatMapUrl,
+  }) {
+    final theme = Theme.of(context);
+    final rawTemplate = MessageTemplateService.getTemplate(type: 'library_invite', language: _inviteLang);
+    final inviteMessage = MessageTemplateService.substitute(
+      rawTemplate,
+      libraryName: libraryName,
+      libraryAddress: library?.address.isNotEmpty == true ? library!.address : 'Visit us for directions',
+      libraryHelpline: library?.effectiveHelpline ?? '',
+      portalUrl: seatMapUrl,
+    );
+
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.campaign_rounded, color: theme.colorScheme.primary, size: 20),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Polite Share Message (Poster / WhatsApp)',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Share this respectful, ready-to-post invitation with your unique library details on WhatsApp Status, Instagram, or coaching groups.',
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('English'),
+                  selected: _inviteLang == 'en',
+                  onSelected: (_) => setState(() => _inviteLang = 'en'),
+                ),
+                ChoiceChip(
+                  label: const Text('मराठी'),
+                  selected: _inviteLang == 'mr',
+                  onSelected: (_) => setState(() => _inviteLang = 'mr'),
+                ),
+                ChoiceChip(
+                  label: const Text('हिंदी'),
+                  selected: _inviteLang == 'hi',
+                  onSelected: (_) => setState(() => _inviteLang = 'hi'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: SelectableText(
+                inviteMessage,
+                style: const TextStyle(fontSize: 12.5, height: 1.45),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: inviteMessage));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Polite invitation message copied!'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('Copy Invite'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          text: inviteMessage,
+                          subject: '$libraryName — Admissions & Desk Details',
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Share Invite'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
