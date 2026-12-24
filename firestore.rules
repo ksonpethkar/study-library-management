@@ -590,6 +590,8 @@ service cloud.firestore {
 
       match /audit_logs/{id} {
         allow read, write: if isDemoSandbox(libraryId);
+        allow read, create: if isMasterAdmin() || isOwner(libraryId);
+        allow update, delete: if false; // immutable audit trail
       }
 
       // ── Recycle bin — owner or active staff member ────────────────────────
