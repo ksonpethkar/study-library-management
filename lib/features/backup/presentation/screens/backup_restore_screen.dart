@@ -12,8 +12,6 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/services/backup_service.dart';
-import 'package:go_router/go_router.dart';
-import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
