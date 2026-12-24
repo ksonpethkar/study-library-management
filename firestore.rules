@@ -757,6 +757,11 @@ service cloud.firestore {
       allow read, write: if isMasterAdmin();
     }
 
+    match /saas_licenses/{tenantId} {
+      allow read: if isAuth();
+      allow write: if isMasterAdmin();
+    }
+
     // ── Root recycle bin fallback ───────────────────────────────────────────
     match /recycle_bin/{docId} {
       allow read, write: if isMasterAdmin() ||

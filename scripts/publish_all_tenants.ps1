@@ -36,7 +36,8 @@ $Tag = "v$versionName"
 if (-not (Test-Path $TenantsFile)) {
   throw "Missing $TenantsFile"
 }
-$allTenants = @(Get-Content $TenantsFile -Raw -Encoding UTF8 | ConvertFrom-Json)
+$parsedTenants = Get-Content $TenantsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+$allTenants = if ($parsedTenants -is [System.Array]) { $parsedTenants } else { @($parsedTenants) }
 
 # Filter isolated tenants dynamically from tenants.json
 $isolatedTargets = @($allTenants | Where-Object { $_.mode -eq "isolated" })

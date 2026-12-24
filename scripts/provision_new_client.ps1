@@ -144,6 +144,10 @@ try {
         # Replace Cozy Corner loader img tags with the neutral StudyHub emblem (keep valid favicon links!)
         $c = $c -replace '<img\s+id="loader-logo-img"[\s\S]*?</span>'';">', '<img id="loader-logo-img" src="/app/favicon.png" alt="Logo" style="width:52px;height:52px;border-radius:12px;object-fit:contain;" />'
         $c = $c -replace '<div class="app-icon" id="appLogo">[^<]*</div>', '<div class="app-icon" id="appLogo" style="background:transparent;box-shadow:none;"><img src="/app/favicon.png" alt="Logo" style="width:72px;height:72px;border-radius:18px;object-fit:contain;" /></div>'
+        # Cache-bust favicon links so browsers immediately drop any stale cached tab icon
+        $c = $c -replace 'href="/app/favicon\.ico"', "href=`"/app/favicon.ico?v=$ProjectId`""
+        $c = $c -replace 'href="/app/favicon\.png"', "href=`"/app/favicon.png?v=$ProjectId`""
+        $c = $c -replace 'href="/app/icons/Icon-192\.png"', "href=`"/app/icons/Icon-192.png?v=$ProjectId`""
         $c = $c -replace "background: linear-gradient\(135deg, #78350F 0%, #D97706 100%\);", "background: transparent;"
         $c = $c -replace "background: linear-gradient\(135deg, #B45309 0%, #D97706 100%\);", "background: linear-gradient(135deg, #0F766E 0%, #14B8A6 100%);"
         $c = $c -replace "background: linear-gradient\(135deg, #92400E 0%, #B45309 100%\);", "background: linear-gradient(135deg, #115E59 0%, #0F766E 100%);"
@@ -199,7 +203,13 @@ try {
             }
         }
         $absUpdPath = (Resolve-Path $updPath).Path
-        [System.IO.File]::WriteAllText($absUpdPath, ($u | ConvertTo-Json -Depth 12), (New-Object System.Text.UTF8Encoding($false)))
+        $updJsonText = ($u | ConvertTo-Json -Depth 12)
+        # Scrub any Client #1 brand mentions from shared changelog notes on non-Client-1 tenants
+        $updJsonText = $updJsonText -replace '(?i)The Cozy Corner Study Centre', 'Primary Client'
+        $updJsonText = $updJsonText -replace '(?i)Cozy Corner', 'Primary Client'
+        $updJsonText = $updJsonText -replace '(?i)thecozycornersc@gmail\.com', ''
+        $updJsonText = $updJsonText -replace '(?i)cozycorner', 'library'
+        [System.IO.File]::WriteAllText($absUpdPath, $updJsonText, (New-Object System.Text.UTF8Encoding($false)))
     }
 
     # 3.5 Pre-Deploy Isolation Safety Gate (HARD ABORT on any cross-tenant mismatch OR logo leak)

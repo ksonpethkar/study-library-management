@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/core/widgets/empty_state_widget.dart';
@@ -141,7 +142,7 @@ class PlanListScreen extends ConsumerWidget {
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Text(
-                                          '${plan.duration} ${plan.durationUnit.name}',
+                                          '${plan.duration} ${plan.duration == 1 ? plan.durationUnit.name.replaceFirst(RegExp(r's$'), '') : plan.durationUnit.name}',
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w700,
@@ -149,7 +150,7 @@ class PlanListScreen extends ConsumerWidget {
                                           ),
                                         ),
                                       ),
-                                      // Full-Day Seating Badge
+                                      // Dedicated Seating Badge (no shifts)
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                         decoration: BoxDecoration(
@@ -157,7 +158,7 @@ class PlanListScreen extends ConsumerWidget {
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Text(
-                                          'Full-Day',
+                                          '24×7 Dedicated',
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
@@ -298,7 +299,7 @@ class PlanListScreen extends ConsumerWidget {
                                     children: [
                                       // Discounted / Current Price
                                       Text(
-                                        '₹${plan.price.toStringAsFixed(0)}',
+                                        NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(plan.price),
                                         style: TextStyle(
                                           fontWeight: FontWeight.w900,
                                           fontSize: 22,
@@ -310,7 +311,7 @@ class PlanListScreen extends ConsumerWidget {
                                       // Cut Price / Original MRP Strikethrough
                                       if (hasDiscount)
                                         Text(
-                                          '₹${origPrice.toStringAsFixed(0)}',
+                                          NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(origPrice),
                                           style: TextStyle(
                                             decoration: TextDecoration.lineThrough,
                                             decorationColor: Colors.grey.shade500,
@@ -337,7 +338,7 @@ class PlanListScreen extends ConsumerWidget {
                                               Icon(Icons.local_offer_outlined, size: 11, color: Colors.green.shade800),
                                               const SizedBox(width: 4),
                                               Text(
-                                                '$discPercent% OFF • Save ₹${saved?.toStringAsFixed(0)}',
+                                                '$discPercent% OFF • Save ${NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0).format(saved ?? 0)}',
                                                 style: TextStyle(
                                                   color: Colors.green.shade900,
                                                   fontWeight: FontWeight.bold,

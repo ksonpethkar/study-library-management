@@ -19,7 +19,7 @@
         "demoMode":  false,
         "skipStorage":  true,
         "apkAssetName":  "StudyLibrary-client2-arm64-v8a.apk",
-        "apkSizeLabel":  "56.5 MB",
+        "apkSizeLabel":  "56.7 MB",
         "applicationId":  "com.studyhub.client2",
         "googleServicesPath":  "android_configs\\client2-google-services.json",
         "healthUrl":  "https://client2-library-2026.web.app/app/"
@@ -37,7 +37,7 @@
         "demoMode":  true,
         "skipStorage":  true,
         "apkAssetName":  "StudyLibrary-demo-arm64-v8a.apk",
-        "apkSizeLabel":  "56.5 MB",
+        "apkSizeLabel":  "56.7 MB",
         "applicationId":  "com.studyhub.demo",
         "googleServicesPath":  "android_configs\\demo-google-services.json",
         "healthUrl":  "https://studyhub-demo-2026.web.app/app/"
@@ -55,7 +55,7 @@
         "demoMode":  false,
         "skipStorage":  true,
         "apkAssetName":  "StudyLibrary-client3-arm64-v8a.apk",
-        "apkSizeLabel":  "56.5 MB",
+        "apkSizeLabel":  "56.7 MB",
         "applicationId":  "com.studyhub.client3",
         "googleServicesPath":  "android_configs\\client3-google-services.json",
         "healthUrl":  "https://client3-library-2026.web.app/app/"

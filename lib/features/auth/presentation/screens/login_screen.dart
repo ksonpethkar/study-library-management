@@ -1144,6 +1144,80 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 8),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    'Verified Dedicated Support',
+                                    style: TextStyle(color: Color(0xFFFDE68A), fontSize: 10.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    'Direct WhatsApp & Onboarding',
+                                    style: TextStyle(color: Color(0xFFBBF7D0), fontSize: 10.5, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            // Auto-render approved owner testimonials from Reviews & NPS
+                            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                              stream: FirebaseFirestore.instance
+                                  .collection('saas_feedback')
+                                  .where('isFeatured', isEqualTo: true)
+                                  .limit(2)
+                                  .snapshots(),
+                              builder: (context, snap) {
+                                final docs = snap.data?.docs ?? const [];
+                                if (docs.isEmpty) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Column(
+                                    children: docs.map((d) {
+                                      final m = d.data();
+                                      final rating = (m['rating'] as num?)?.toInt() ?? 5;
+                                      final org = (m['orgName'] ?? '').toString();
+                                      final quote = (m['comment'] ?? '').toString().trim();
+                                      if (quote.isEmpty) return const SizedBox.shrink();
+                                      return Container(
+                                        width: double.infinity,
+                                        margin: const EdgeInsets.only(top: 6),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.08),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          '${'★' * rating.clamp(1, 5)} "$quote" — $org',
+                                          style: const TextStyle(
+                                            color: Color(0xFFE2E8F0),
+                                            fontSize: 11,
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 8),
                             Row(
                               children: [
                                 Expanded(

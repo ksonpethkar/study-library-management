@@ -86,6 +86,9 @@ class LibraryModel {
   final DateTime? lastProvisionalUnlockAt;
   final String? pendingRentUtr;
   final int offlineLicenseGraceHours;
+  final int warningThresholdPct;
+  final String enforcementMode; // 'soft', 'soft_hard', 'strict'
+  final String capWarningMessage;
 
   bool get isGrandfathered =>
       (!TenantConfig.cleanWhiteLabel && id == TenantConfig.defaultLibraryId) ||
@@ -234,6 +237,9 @@ class LibraryModel {
     this.lastProvisionalUnlockAt,
     this.pendingRentUtr,
     this.offlineLicenseGraceHours = 72,
+    this.warningThresholdPct = 80,
+    this.enforcementMode = 'soft_hard',
+    this.capWarningMessage = '',
   });
 
   factory LibraryModel.fromJson(Map<String, dynamic> json) {
@@ -345,6 +351,11 @@ class LibraryModel {
       offlineLicenseGraceHours: json.containsKey('offlineLicenseGraceHours')
           ? FirestoreParse.intVal(json['offlineLicenseGraceHours'], 72)
           : 72,
+      warningThresholdPct: json.containsKey('warningThresholdPct')
+          ? FirestoreParse.intVal(json['warningThresholdPct'], 80).clamp(50, 99)
+          : 80,
+      enforcementMode: (json['enforcementMode'] ?? 'soft_hard').toString(),
+      capWarningMessage: (json['capWarningMessage'] ?? '').toString(),
     );
   }
 
@@ -422,6 +433,9 @@ class LibraryModel {
       if (forceLogoutAt != null) 'forceLogoutAt': forceLogoutAt!.toIso8601String(),
       if (pendingRentUtr != null && pendingRentUtr!.isNotEmpty) 'pendingRentUtr': pendingRentUtr,
       'offlineLicenseGraceHours': offlineLicenseGraceHours,
+      'warningThresholdPct': warningThresholdPct,
+      'enforcementMode': enforcementMode,
+      if (capWarningMessage.isNotEmpty) 'capWarningMessage': capWarningMessage,
     };
   }
 
@@ -497,6 +511,9 @@ class LibraryModel {
     Map<String, bool>? enabledFeatures,
     DateTime? forceLogoutAt,
     int? offlineLicenseGraceHours,
+    int? warningThresholdPct,
+    String? enforcementMode,
+    String? capWarningMessage,
   }) {
     return LibraryModel(
       id: id ?? this.id,
@@ -569,6 +586,9 @@ class LibraryModel {
       enabledFeatures: enabledFeatures ?? this.enabledFeatures,
       forceLogoutAt: forceLogoutAt ?? this.forceLogoutAt,
       offlineLicenseGraceHours: offlineLicenseGraceHours ?? this.offlineLicenseGraceHours,
+      warningThresholdPct: warningThresholdPct ?? this.warningThresholdPct,
+      enforcementMode: enforcementMode ?? this.enforcementMode,
+      capWarningMessage: capWarningMessage ?? this.capWarningMessage,
     );
   }
 

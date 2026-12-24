@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -674,7 +676,12 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
         widget.section?.capacity ??
         totalSeats;
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.adminHome);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(isCreating ? 'Add Section' : 'Edit Section'),
         leading: IconButton(
@@ -1072,6 +1079,7 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
                 ),
               ),
             ),
+    ),
     );
   }
 }

@@ -24,6 +24,8 @@ Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($TargetResDir)) {
   $TargetResDir = Join-Path $root "android\app\src\main\res"
+} elseif (-not [System.IO.Path]::IsPathRooted($TargetResDir)) {
+  $TargetResDir = [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $TargetResDir))
 }
 
 if ($UseNeutralDefault) {

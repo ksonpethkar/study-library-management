@@ -141,7 +141,14 @@ class _ReceiptVerificationScreenState
     final qrStatus = (widget.status ?? '').toLowerCase();
     final isQrVoided = qrStatus == 'voided' || qrStatus == 'cancelled';
 
-    return Scaffold(
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          context.go(FirebaseAuth.instance.currentUser == null ? Routes.login : Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Receipt Verification'),
         leading: IconButton(
@@ -246,6 +253,7 @@ class _ReceiptVerificationScreenState
           ),
         ),
       ),
+    ),
     );
   }
 

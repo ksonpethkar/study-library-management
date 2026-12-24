@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/models/library_model.dart';
 
 /// Shows a first-time "Congratulations! Your Study Centre Is Live" welcome modal
@@ -31,22 +33,46 @@ class _NewClientWelcomeChecklistState
   bool _linkShared = false;
   bool _prefsReady = false;
 
+  bool _firestoreWelcomeSeen = false;
+  bool _firestoreCheckDone = false;
+
   Future<void> _loadPrefs(String libId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final dismissed = prefs.getBool('launch_checklist_dismissed_$libId') ?? false;
       final welcomeSeen = prefs.getBool('welcome_celebration_seen_$libId') ?? false;
       final linkShared = prefs.getBool('launch_link_shared_$libId') ?? false;
+      bool fsSeen = false;
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libId)
+            .get();
+        final data = doc.data();
+        if (data != null) {
+          fsSeen = data['onboardingWelcomeShownAt'] != null ||
+              data['onboardingCompletedAt'] != null ||
+              (data['onboardingStatus']?.toString().toLowerCase() == 'live');
+          if (fsSeen && !welcomeSeen) {
+            await prefs.setBool('welcome_celebration_seen_$libId', true);
+          }
+        }
+      } catch (_) {}
       if (!mounted || _loadedForLibId != libId) return;
       setState(() {
         _dismissed = dismissed;
-        _welcomeShownOnce = welcomeSeen;
+        _welcomeShownOnce = welcomeSeen || fsSeen;
+        _firestoreWelcomeSeen = fsSeen;
+        _firestoreCheckDone = true;
         _linkShared = linkShared;
         _prefsReady = true;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _prefsReady = true);
+      setState(() {
+        _prefsReady = true;
+        _firestoreCheckDone = true;
+      });
     }
   }
 
@@ -54,6 +80,29 @@ class _NewClientWelcomeChecklistState
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('welcome_celebration_seen_$libId', true);
+    } catch (_) {}
+    try {
+      await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libId)
+          .set({
+        'onboardingWelcomeShownAt': FieldValue.serverTimestamp(),
+        'onboardingStatus': 'in_setup',
+      }, SetOptions(merge: true));
+    } catch (_) {}
+  }
+
+  Future<void> _markLibraryEstablished(String libId) async {
+    if (_firestoreWelcomeSeen) return;
+    _firestoreWelcomeSeen = true;
+    try {
+      await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libId)
+          .set({
+        'onboardingWelcomeShownAt': FieldValue.serverTimestamp(),
+        'onboardingStatus': 'live',
+      }, SetOptions(merge: true));
     } catch (_) {}
   }
 
@@ -92,6 +141,7 @@ class _NewClientWelcomeChecklistState
 
   void _showWelcomeModal(BuildContext context, LibraryModel lib) {
     final baseUrl = TenantConfig.webBaseUrl.replaceAll(RegExp(r'/$'), '');
+    final primary = Theme.of(context).colorScheme.primary;
     showDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -108,12 +158,12 @@ class _NewClientWelcomeChecklistState
                   width: 68,
                   height: 68,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F766E).withValues(alpha: 0.14),
+                    color: primary.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.celebration_rounded,
-                    color: Color(0xFF0F766E),
+                    color: primary,
                     size: 36,
                   ),
                 ),
@@ -168,7 +218,7 @@ class _NewClientWelcomeChecklistState
                   width: double.infinity,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F766E),
+                      backgroundColor: primary,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: () => Navigator.of(ctx).pop(),
@@ -194,10 +244,36 @@ class _NewClientWelcomeChecklistState
       Future.microtask(() => _loadPrefs(library.id));
       return const SizedBox.shrink();
     }
-    if (!_prefsReady || _dismissed) return const SizedBox.shrink();
+    if (!_prefsReady || !_firestoreCheckDone || _dismissed) {
+      return const SizedBox.shrink();
+    }
 
+    final plansAsync = ref.watch(plansStreamProvider);
+    final sectionsAsync = ref.watch(sectionsProvider);
+    final studentsAsync = ref.watch(studentsStreamProvider);
+
+    // Wait for ALL core streams (plans, sections, students, AND each section's seats)
+    // before ever deciding a library is brand new.
+    if (plansAsync.isLoading ||
+        !plansAsync.hasValue ||
+        sectionsAsync.isLoading ||
+        !sectionsAsync.hasValue ||
+        studentsAsync.isLoading ||
+        !studentsAsync.hasValue) {
+      return const SizedBox.shrink();
+    }
+
+    final sections = sectionsAsync.value ?? const [];
+    for (final sec in sections) {
+      final secSeatsAsync = ref.watch(seatsProvider(sec.id));
+      if (secSeatsAsync.isLoading || !secSeatsAsync.hasValue) {
+        return const SizedBox.shrink();
+      }
+    }
+
+    final studentsCount = studentsAsync.value?.length ?? 0;
     final seatsCount = ref.watch(allSeatsProvider).length;
-    final plansCount = ref.watch(plansStreamProvider).value?.length ?? 0;
+    final plansCount = plansAsync.value?.length ?? 0;
     final hasLogo = library.logoUrl.trim().isNotEmpty;
     final hasSeats = seatsCount > 0;
     final hasPlans = plansCount > 0;
@@ -207,13 +283,15 @@ class _NewClientWelcomeChecklistState
         (hasPlans ? 1 : 0) +
         (_linkShared ? 1 : 0);
 
-    // Stay completely hidden for established libraries (logo + desks + plans all set)
-    if (hasLogo && hasSeats && hasPlans) {
+    // Established libraries (any existing students, OR both seats & plans configured)
+    // must NEVER see the first-time welcome popup or launch checklist.
+    if (studentsCount > 0 || (hasSeats && hasPlans)) {
+      _markLibraryEstablished(library.id);
       return const SizedBox.shrink();
     }
 
-    // Show the congratulations popup exactly once on first visit to a fresh library
-    if (!_welcomeShownOnce && (!hasSeats || !hasPlans)) {
+    // Show the congratulations popup strictly once on a genuinely fresh library
+    if (!_welcomeShownOnce && studentsCount == 0 && (!hasSeats || !hasPlans)) {
       _welcomeShownOnce = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -223,6 +301,7 @@ class _NewClientWelcomeChecklistState
     }
 
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     final progress = completed / 4.0;
 
     return Container(
@@ -231,14 +310,14 @@ class _NewClientWelcomeChecklistState
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF0F766E).withValues(alpha: 0.32)),
+        border: Border.all(color: primary.withValues(alpha: 0.32)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.rocket_launch_rounded, color: Color(0xFF0F766E), size: 20),
+              Icon(Icons.rocket_launch_rounded, color: primary, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -265,8 +344,8 @@ class _NewClientWelcomeChecklistState
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              color: const Color(0xFF0F766E),
-              backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.14),
+              color: primary,
+              backgroundColor: primary.withValues(alpha: 0.14),
             ),
           ),
           const SizedBox(height: 12),
@@ -306,7 +385,7 @@ class _NewClientWelcomeChecklistState
     required String label,
     required VoidCallback onTap,
   }) {
-    final color = done ? const Color(0xFF059669) : const Color(0xFF0F766E);
+    final color = done ? const Color(0xFF059669) : Theme.of(context).colorScheme.primary;
     return ActionChip(
       avatar: Icon(
         done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,

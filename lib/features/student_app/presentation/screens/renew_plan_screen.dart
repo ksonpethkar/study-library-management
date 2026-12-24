@@ -1692,7 +1692,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                         final cleanStudentName = student.name.replaceAll(RegExp(r'[^a-zA-Z0-9 ]'), '').trim();
                         final sanitizedNote = cleanStudentName.isNotEmpty
                             ? (cleanStudentName.length > 20 ? cleanStudentName.substring(0, 20) : cleanStudentName)
-                            : 'CozyCorner';
+                            : 'StudyLibrary';
                         final tnParam = isMerchant ? '&tn=${Uri.encodeComponent("Renewal $sanitizedNote")}' : '';
 
                         // Smart URI Routing:

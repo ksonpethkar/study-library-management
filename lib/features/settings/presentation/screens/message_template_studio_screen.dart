@@ -35,6 +35,7 @@ enum _TemplateType {
   rejoinOffer,
   waitlistOffer,
   birthdayWish,
+  libraryInvite,
 }
 
 class _MessageTemplateStudioScreenState
@@ -58,6 +59,7 @@ class _MessageTemplateStudioScreenState
   final _rejoinOfferController = TextEditingController();
   final _waitlistController = TextEditingController();
   final _birthdayController = TextEditingController();
+  final _libraryInviteController = TextEditingController();
 
   // Focus nodes
   final _welcomeFocus = FocusNode();
@@ -68,6 +70,7 @@ class _MessageTemplateStudioScreenState
   final _rejoinOfferFocus = FocusNode();
   final _waitlistFocus = FocusNode();
   final _birthdayFocus = FocusNode();
+  final _libraryInviteFocus = FocusNode();
 
   @override
   void initState() {
@@ -97,6 +100,7 @@ class _MessageTemplateStudioScreenState
     _rejoinOfferController.dispose();
     _waitlistController.dispose();
     _birthdayController.dispose();
+    _libraryInviteController.dispose();
 
     _welcomeFocus.dispose();
     _pendingAdmissionFocus.dispose();
@@ -106,6 +110,7 @@ class _MessageTemplateStudioScreenState
     _rejoinOfferFocus.dispose();
     _waitlistFocus.dispose();
     _birthdayFocus.dispose();
+    _libraryInviteFocus.dispose();
     super.dispose();
   }
 
@@ -127,6 +132,8 @@ class _MessageTemplateStudioScreenState
         return _waitlistController;
       case _TemplateType.birthdayWish:
         return _birthdayController;
+      case _TemplateType.libraryInvite:
+        return _libraryInviteController;
     }
   }
 
@@ -148,6 +155,8 @@ class _MessageTemplateStudioScreenState
         return _waitlistFocus;
       case _TemplateType.birthdayWish:
         return _birthdayFocus;
+      case _TemplateType.libraryInvite:
+        return _libraryInviteFocus;
     }
   }
 
@@ -169,6 +178,8 @@ class _MessageTemplateStudioScreenState
         return 'waitlist_offer';
       case _TemplateType.birthdayWish:
         return 'birthday_wish';
+      case _TemplateType.libraryInvite:
+        return 'library_invite';
     }
   }
 
@@ -209,6 +220,9 @@ class _MessageTemplateStudioScreenState
 
       _birthdayController.text = library.customTemplateFor('birthday_wish', _activeLanguage) ??
           MessageTemplateService.getTemplate(type: 'birthday_wish', language: _activeLanguage);
+
+      _libraryInviteController.text = library.customTemplateFor('library_invite', _activeLanguage) ??
+          MessageTemplateService.getTemplate(type: 'library_invite', language: _activeLanguage);
     } else {
       _welcomeController.text = MessageTemplateService.defaultWelcomeTemplate;
       _pendingAdmissionController.text = MessageTemplateService.getTemplate(type: 'pending_admission_payment', language: _activeLanguage);
@@ -218,6 +232,7 @@ class _MessageTemplateStudioScreenState
       _rejoinOfferController.text = MessageTemplateService.getTemplate(type: 'rejoin_offer', language: _activeLanguage);
       _waitlistController.text = MessageTemplateService.defaultWaitlistOfferTemplate;
       _birthdayController.text = MessageTemplateService.defaultBirthdayWishTemplate;
+      _libraryInviteController.text = MessageTemplateService.getTemplate(type: 'library_invite', language: _activeLanguage);
     }
 
     if (mounted) {
@@ -399,6 +414,7 @@ class _MessageTemplateStudioScreenState
       _perLanguageTemplates.putIfAbsent('expiry_reminder', () => {})[_activeLanguage] = _expiryReminderController.text.trim();
       _perLanguageTemplates.putIfAbsent('waitlist_offer', () => {})[_activeLanguage] = _waitlistController.text.trim();
       _perLanguageTemplates.putIfAbsent('birthday_wish', () => {})[_activeLanguage] = _birthdayController.text.trim();
+      _perLanguageTemplates.putIfAbsent('library_invite', () => {})[_activeLanguage] = _libraryInviteController.text.trim();
 
       final dataToUpdate = {
         'whatsappWelcomeTemplate': _welcomeController.text.trim(),
@@ -409,6 +425,7 @@ class _MessageTemplateStudioScreenState
         'whatsappRejoinOfferTemplate': _rejoinOfferController.text.trim(),
         'waitingListNotificationTemplate': _waitlistController.text.trim(),
         'whatsappBirthdayTemplate': _birthdayController.text.trim(),
+        'whatsappLibraryInviteTemplate': _libraryInviteController.text.trim(),
         'whatsappTemplates': _perLanguageTemplates,
         'templateLanguage': _activeLanguage,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -474,6 +491,8 @@ class _MessageTemplateStudioScreenState
         return 'Seat Available';
       case _TemplateType.birthdayWish:
         return 'Birthday Wish';
+      case _TemplateType.libraryInvite:
+        return 'Library Invite';
     }
   }
 
@@ -495,6 +514,8 @@ class _MessageTemplateStudioScreenState
         return Icons.event_seat_rounded;
       case _TemplateType.birthdayWish:
         return Icons.cake_rounded;
+      case _TemplateType.libraryInvite:
+        return Icons.campaign_rounded;
     }
   }
 

@@ -819,7 +819,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                           controller: _upiIdController,
                           decoration: InputDecoration(
                             labelText: 'Library UPI ID / VPA *',
-                            hintText: 'e.g. library@upi or cozycorner@okaxis',
+                            hintText: 'e.g. library@upi or library@okaxis',
                             prefixIcon: const Icon(Icons.alternate_email_rounded),
                             border: const OutlineInputBorder(),
                             errorText: (currentUpi.isNotEmpty && !isUpiValid)
@@ -1009,7 +1009,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                                       ),
                                       SizedBox(height: 4),
                                       Text(
-                                        '4. Copy your Merchant UPI ID (e.g. cozycorner@okbizaxis) and paste it into the Library UPI ID field above, then select "Business Merchant (P2M)".',
+                                        '4. Copy your Merchant UPI ID (e.g. yourlibrary@okbizaxis) and paste it into the Library UPI ID field above, then select "Business Merchant (P2M)".',
                                         style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w600),
                                       ),
                                     ],

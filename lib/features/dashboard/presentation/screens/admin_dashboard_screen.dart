@@ -9,6 +9,7 @@ import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/new_client_welcome_checklist.dart';
+import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/daily_counter_closing_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/services/app_notification_service.dart';
@@ -756,6 +757,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     ),
 
                     const NewClientWelcomeChecklist(),
+                    const OwnerFeedbackMilestoneWatcher(),
 
                     // Priority 1: Real-time Action Required Hero Strip (Pending Admissions, Seat Changes, Renewals)
                     Consumer(

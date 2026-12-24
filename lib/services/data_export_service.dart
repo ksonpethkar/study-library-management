@@ -167,7 +167,7 @@ class DataExportService {
   String _generateFileName(String libraryName, String reportType) {
     final libPrefix = libraryName.trim().isNotEmpty
         ? libraryName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_')
-        : 'cozy_corner';
+        : 'study_library';
     final dateStr = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
     return '${libPrefix}_${reportType}_$dateStr.csv';
   }

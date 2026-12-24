@@ -41,13 +41,13 @@ $backupDir = Join-Path $root "build\c1_backup_tmp"
 if (Test-Path $backupDir) { Remove-Item $backupDir -Recurse -Force }
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
 
-$gsTarget = "android\app\google-services.json"
-$logoTarget = "assets\images\app_logo.png"
-$logoTransTarget = "assets\images\app_logo_transparent.png"
-$resDir = "android\app\src\main\res"
-$colorsTarget = "android\app\src\main\res\values\colors.xml"
-$neutralLogo = "assets\neutral_defaults\app_logo.png"
-$neutralLogoTrans = "assets\neutral_defaults\app_logo_transparent.png"
+$gsTarget = Join-Path $root "android\app\google-services.json"
+$logoTarget = Join-Path $root "assets\images\app_logo.png"
+$logoTransTarget = Join-Path $root "assets\images\app_logo_transparent.png"
+$resDir = Join-Path $root "android\app\src\main\res"
+$colorsTarget = Join-Path $root "android\app\src\main\res\values\colors.xml"
+$neutralLogo = Join-Path $root "assets\neutral_defaults\app_logo.png"
+$neutralLogoTrans = Join-Path $root "assets\neutral_defaults\app_logo_transparent.png"
 $iconRels = @(
   "mipmap-mdpi\ic_launcher.png",
   "mipmap-hdpi\ic_launcher.png",

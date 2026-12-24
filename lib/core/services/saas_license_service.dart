@@ -4,6 +4,34 @@ import 'package:study_library/models/library_model.dart';
 
 enum SaasAccessLevel { active, expiringSoon, grace, suspended }
 
+enum QuotaLevel { ok, warning, critical, blocked }
+
+class QuotaStatus {
+  final QuotaLevel level;
+  final int used;
+  final int limit;
+  final int percent;
+  final bool blockNewCreation;
+  final String message;
+
+  const QuotaStatus({
+    required this.level,
+    required this.used,
+    required this.limit,
+    required this.percent,
+    required this.blockNewCreation,
+    this.message = '',
+  });
+
+  static const unlimited = QuotaStatus(
+    level: QuotaLevel.ok,
+    used: 0,
+    limit: 0,
+    percent: 0,
+    blockNewCreation: false,
+  );
+}
+
 class SaasLicenseState {
   final SaasAccessLevel level;
   final int daysRemaining;
@@ -36,6 +64,68 @@ class SaasLicenseService {
 
   static const int offlineGraceHours = 72;
   static const int paymentGraceDays = 3;
+
+  /// Evaluates 80% / 95% / 100% smart capping state for a resource (students, seats, etc.).
+  /// Existing records, receipts, and exports are NEVER blocked or deleted.
+  static QuotaStatus evaluateQuota({
+    required LibraryModel? library,
+    required String resourceLabel,
+    required int used,
+    required int limit,
+  }) {
+    if (library == null || library.isGrandfathered || limit <= 0) {
+      return QuotaStatus.unlimited;
+    }
+    final pct = ((used / limit) * 100).round();
+    final warnPct = library.warningThresholdPct.clamp(50, 99);
+    final mode = library.enforcementMode.trim().toLowerCase();
+    final customMsg = library.capWarningMessage.trim();
+
+    if (used >= limit) {
+      final shouldBlock = mode != 'soft';
+      return QuotaStatus(
+        level: shouldBlock ? QuotaLevel.blocked : QuotaLevel.critical,
+        used: used,
+        limit: limit,
+        percent: pct,
+        blockNewCreation: shouldBlock,
+        message: customMsg.isNotEmpty
+            ? customMsg
+            : 'You have reached $used of $limit $resourceLabel. All existing records and exports stay safe — upgrade anytime to add more.',
+      );
+    }
+    if (pct >= 95) {
+      return QuotaStatus(
+        level: QuotaLevel.critical,
+        used: used,
+        limit: limit,
+        percent: pct,
+        blockNewCreation: false,
+        message: customMsg.isNotEmpty
+            ? customMsg
+            : 'Almost full ($used/$limit $resourceLabel). Everything works smoothly — upgrade anytime to avoid a pause.',
+      );
+    }
+    if (pct >= warnPct) {
+      return QuotaStatus(
+        level: QuotaLevel.warning,
+        used: used,
+        limit: limit,
+        percent: pct,
+        blockNewCreation: false,
+        message: customMsg.isNotEmpty
+            ? customMsg
+            : 'Heads up! Using $used of $limit $resourceLabel ($pct%). Need more space? View upgrade options anytime.',
+      );
+    }
+    return QuotaStatus(
+      level: QuotaLevel.ok,
+      used: used,
+      limit: limit,
+      percent: pct,
+      blockNewCreation: false,
+    );
+  }
 
   static SaasLicenseState evaluate(LibraryModel? library, {DateTime? now}) {
     if (library == null || library.isGrandfathered) {

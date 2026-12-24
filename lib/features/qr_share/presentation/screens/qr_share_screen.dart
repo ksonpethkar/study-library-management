@@ -360,7 +360,8 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
     required String seatMapUrl,
   }) {
     final theme = Theme.of(context);
-    final rawTemplate = MessageTemplateService.getTemplate(type: 'library_invite', language: _inviteLang);
+    final rawTemplate = library?.customTemplateFor('library_invite', _inviteLang) ??
+        MessageTemplateService.getTemplate(type: 'library_invite', language: _inviteLang);
     final inviteMessage = MessageTemplateService.substitute(
       rawTemplate,
       libraryName: libraryName,

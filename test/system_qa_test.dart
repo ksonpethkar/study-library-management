@@ -15608,6 +15608,23 @@ Gender: Female
       expect(microSrc.contains('How to Join in 3 Simple Steps'), isTrue);
     });
 
+    test('Test 245: MessageTemplateStudio supports editable library_invite tab & QrShareScreen reads custom invite', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final studioSrc = readProjFile('lib/features/settings/presentation/screens/message_template_studio_screen.dart');
+      expect(studioSrc.contains('libraryInvite'), isTrue);
+      expect(studioSrc.contains("'library_invite'"), isTrue);
+      expect(studioSrc.contains('Library Invite'), isTrue);
+      expect(studioSrc.contains('whatsappLibraryInviteTemplate'), isTrue);
+
+      final qrSrc = readProjFile('lib/features/qr_share/presentation/screens/qr_share_screen.dart');
+      expect(qrSrc.contains("customTemplateFor('library_invite', _inviteLang)"), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);

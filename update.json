@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.93",
-                "buildNumber":  4110,
-                "buildDate":  "2026-12-22"
+                "version":  "1.5.94",
+                "buildNumber":  4111,
+                "buildDate":  "2026-12-24"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  false,
@@ -16,6 +16,12 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.94",
+                          "buildNumber":  4111,
+                          "date":  "2026-12-22",
+                          "releaseNotes":  "v1.5.94 (Build 4111): Automatic per-tenant Android launcher icons \u0026 adaptive backgrounds (Cozy Corner Saraswati logo on #FEF6EB for Client #1, custom logoUrl auto-sync for clients, and exact #8F4C36 on #FFDBD0 neutral icon for Demo \u0026 fresh clients)."
+                      },
                       {
                           "version":  "1.5.93",
                           "buildNumber":  4110,
@@ -557,24 +563,24 @@
                       ],
     "android":  {
                     "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen",
-                    "apkSize":  "55.4 MB",
-                    "arm64ApkSize":  "55.4 MB",
-                    "versionCode":  4110,
-                    "versionName":  "1.5.93+4110",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.93",
-                    "releasedAt":  "2026-12-22T05:14:05Z"
+                    "apkSize":  "55.6 MB",
+                    "arm64ApkSize":  "55.6 MB",
+                    "versionCode":  4111,
+                    "versionName":  "1.5.94+4111",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.94",
+                    "releasedAt":  "2026-12-22T10:45:28Z"
                 },
-    "apkSize":  "55.4 MB",
-    "arm64ApkSize":  "55.4 MB",
+    "apkSize":  "55.6 MB",
+    "arm64ApkSize":  "55.6 MB",
     "releaseNotes":  "v1.5.92 (Build 4109): Unified all-tenant release (Client #1 Cozy Corner, Client #2, and StudyHub Demo APKs + Web synced).",
-    "versionCode":  4110,
-    "latestVersionCode":  4110,
-    "latestBuild":  4110,
-    "latestVersion":  "1.5.93",
-    "versionName":  "1.5.93+4110",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.93/StudyLibrary-arm64-v8a.apk"
+    "versionCode":  4111,
+    "latestVersionCode":  4111,
+    "latestBuild":  4111,
+    "latestVersion":  "1.5.94",
+    "versionName":  "1.5.94+4111",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk"
 }
