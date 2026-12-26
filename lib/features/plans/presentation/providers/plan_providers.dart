@@ -83,7 +83,8 @@ class PlanActionNotifier extends Notifier<PlanActionState> {
     try {
       await _repository.reorderPlans(_libraryId, planIds);
     } catch (e) {
-      // Handle error
+      state = PlanActionState(isLoading: false, error: e.toString());
+      rethrow;
     }
   }
 }

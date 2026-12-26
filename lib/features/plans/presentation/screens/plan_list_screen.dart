@@ -12,15 +12,84 @@ import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 
-class PlanListScreen extends ConsumerWidget {
+class PlanListScreen extends ConsumerStatefulWidget {
   const PlanListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlanListScreen> createState() => _PlanListScreenState();
+}
+
+class _PlanListScreenState extends ConsumerState<PlanListScreen> {
+  List<String>? _optimisticOrderIds;
+  bool _isReordering = false;
+
+  List<PlanModel> _applyOrder(List<PlanModel> plans) {
+    final ids = _optimisticOrderIds;
+    if (ids == null || ids.length != plans.length) return plans;
+    final byId = {for (final p in plans) p.id: p};
+    final ordered = <PlanModel>[];
+    for (final id in ids) {
+      final p = byId[id];
+      if (p != null) ordered.add(p);
+    }
+    return ordered.length == plans.length ? ordered : plans;
+  }
+
+  Future<void> _commitReorder(List<PlanModel> currentPlans, int oldIndex, int newIndex) async {
+    if (_isReordering || oldIndex == newIndex) return;
+    if (oldIndex < 0 || oldIndex >= currentPlans.length) return;
+    if (newIndex < 0 || newIndex >= currentPlans.length) return;
+
+    final list = List<PlanModel>.from(currentPlans);
+    final item = list.removeAt(oldIndex);
+    list.insert(newIndex, item);
+    final newIds = list.map((e) => e.id).toList();
+
+    setState(() {
+      _optimisticOrderIds = newIds;
+      _isReordering = true;
+    });
+
+    try {
+      await ref.read(planActionProvider.notifier).reorder(newIds);
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Plan sequence updated ✓'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _optimisticOrderIds = null);
+        AppSnackbar.showError(context, e);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isReordering = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final plansAsync = ref.watch(plansStreamProvider);
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        } else {
+          context.go('/admin/home');
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)?.membershipPlans ?? 'Membership Plans'),
         leading: IconButton(
@@ -54,20 +123,18 @@ class PlanListScreen extends ConsumerWidget {
               );
             }
 
-            final baseMonthly = PlanCalculatorService.getBaseMonthlyPrice(plans);
+            final orderedPlans = _applyOrder(plans);
+            final baseMonthly = PlanCalculatorService.getBaseMonthlyPrice(orderedPlans);
 
             return ReorderableListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: plans.length,
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 88),
+              buildDefaultDragHandles: false,
+              itemCount: orderedPlans.length,
               onReorderItem: (oldIndex, newIndex) {
-                if (newIndex > oldIndex) newIndex -= 1;
-                final list = List<PlanModel>.from(plans);
-                final item = list.removeAt(oldIndex);
-                list.insert(newIndex, item);
-                ref.read(planActionProvider.notifier).reorder(list.map((e) => e.id).toList());
+                _commitReorder(orderedPlans, oldIndex, newIndex);
               },
               itemBuilder: (context, index) {
-                final plan = plans[index];
+                final plan = orderedPlans[index];
                 final origPrice = plan.getEffectiveOriginalPrice(baseMonthlyPrice: baseMonthly);
                 final discPercent = plan.getDiscountPercent(baseMonthlyPrice: baseMonthly);
                 final saved = plan.getSavingsAmount(baseMonthlyPrice: baseMonthly);
@@ -412,10 +479,15 @@ class PlanListScreen extends ConsumerWidget {
 
                             const SizedBox(height: 10),
 
-                            // ── 4. Footer Row: Grace period + Action Buttons (Edit & Delete) ──
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
+                            // ── 4. Footer Row: Grace period + Sequence Controls + Action Buttons (Edit & Delete) ──
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
                                 if (plan.gracePeriodDays > 0)
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -442,6 +514,63 @@ class PlanListScreen extends ConsumerWidget {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    // Sequence controls (reliable on Web/Desktop mouse & Mobile)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '#${index + 1}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          IconButton(
+                                            icon: const Icon(Icons.arrow_upward_rounded, size: 16),
+                                            tooltip: 'Move Up',
+                                            visualDensity: VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                            onPressed: (index > 0 && !_isReordering)
+                                                ? () => _commitReorder(orderedPlans, index, index - 1)
+                                                : null,
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.arrow_downward_rounded, size: 16),
+                                            tooltip: 'Move Down',
+                                            visualDensity: VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                                            onPressed: (index < orderedPlans.length - 1 && !_isReordering)
+                                                ? () => _commitReorder(orderedPlans, index, index + 1)
+                                                : null,
+                                          ),
+                                          ReorderableDragStartListener(
+                                            index: index,
+                                            child: Tooltip(
+                                              message: 'Drag to reorder',
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                child: Icon(
+                                                  Icons.drag_indicator_rounded,
+                                                  size: 18,
+                                                  color: theme.colorScheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
                                     OutlinedButton.icon(
                                       style: OutlinedButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -462,6 +591,7 @@ class PlanListScreen extends ConsumerWidget {
                                   ],
                                 ),
                               ],
+                            ),
                             ),
                           ],
                         ),
@@ -488,6 +618,7 @@ class PlanListScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _navigateToAddPlan(context, null),
         child: const Icon(Icons.add),
+      ),
       ),
     );
   }

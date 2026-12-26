@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/config/tenant_config.dart';
@@ -177,7 +178,10 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                         '$available of $total Desks Available',
                         style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
                       ),
-                      subtitle: const Text('Live seat availability synced in real time'),
+                      subtitle: Text(
+                        AppLocalizations.of(context)?.liveSeatSyncLabel ??
+                            'Live seat availability synced in real time',
+                      ),
                     ),
                   );
                 },
@@ -266,7 +270,12 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
               }
               final docs = snap.data?.docs ?? const [];
               final List<Map<String, dynamic>> displayPlans = docs.isNotEmpty
-                  ? docs.map((d) => d.data()).toList()
+                  ? (docs.map((d) => d.data()).toList()
+                    ..sort((a, b) {
+                      final oa = (a['displayOrder'] as num?)?.toInt() ?? 9999;
+                      final ob = (b['displayOrder'] as num?)?.toInt() ?? 9999;
+                      return oa.compareTo(ob);
+                    }))
                   : ((TenantConfig.isDemoMode || libraryId == 'demo_library')
                       ? const [
                           {'name': 'Monthly Plan', 'duration': 1, 'durationUnit': 'months', 'price': 1000.0},
@@ -313,7 +322,7 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Own StudyHub for Your Library',
+                      'Own LibSpace for Your Library',
                       style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 4),
