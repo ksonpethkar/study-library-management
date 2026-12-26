@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../config/tenant_config.dart';
 import 'page_transitions.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -11,8 +12,7 @@ import 'package:study_library/features/staff/presentation/providers/staff_provid
 import 'package:study_library/features/dashboard/presentation/screens/finance_hub_screen.dart'
     deferred as deferred_finance_hub;
 import '../../features/students/presentation/screens/edit_student_screen.dart';
-import '../../features/students/presentation/screens/bulk_import_screen.dart'
-    deferred as deferred_bulk_import;
+import '../../features/students/presentation/screens/bulk_import_screen.dart';
 import 'admin_shell.dart';
 import 'student_shell.dart';
 
@@ -20,8 +20,10 @@ import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/biometric_lock_screen.dart';
 import '../../features/auth/presentation/screens/access_restricted_screen.dart';
-import '../../features/auth/presentation/screens/admin_whitelist_screen.dart';
-import '../../features/onboarding/presentation/screens/setup_wizard_screen.dart';
+import '../../features/auth/presentation/screens/admin_whitelist_screen.dart'
+    deferred as deferred_admin_whitelist;
+import '../../features/onboarding/presentation/screens/setup_wizard_screen.dart'
+    deferred as deferred_setup_wizard;
 
 import '../../features/dashboard/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/seats/presentation/screens/seat_map_screen.dart';
@@ -33,28 +35,37 @@ import '../../features/seats/presentation/screens/section_detail_screen.dart';
 import '../../features/students/presentation/screens/add_student_screen.dart';
 // import '../../features/students/presentation/screens/bulk_import_screen.dart';
 import '../../features/students/presentation/screens/student_detail_screen.dart';
-import '../../features/students/presentation/screens/student_history_screen.dart';
+import '../../features/students/presentation/screens/student_history_screen.dart'
+    deferred as deferred_student_history;
 import '../../features/plans/presentation/screens/plan_list_screen.dart';
 import '../../features/plans/presentation/screens/add_plan_screen.dart';
 import '../../features/payments/presentation/screens/record_payment_screen.dart';
-import '../../features/receipts/presentation/screens/receipt_list_screen.dart';
-import '../../features/receipts/presentation/screens/receipt_preview_screen.dart';
-import '../../features/receipts/presentation/screens/receipt_verification_screen.dart';
-import '../../features/receipts/presentation/screens/generate_receipt_screen.dart';
+import '../../features/receipts/presentation/screens/receipt_list_screen.dart'
+    deferred as deferred_receipt_list;
+import '../../features/receipts/presentation/screens/receipt_preview_screen.dart'
+    deferred as deferred_receipt_preview;
+import '../../features/receipts/presentation/screens/receipt_verification_screen.dart'
+    deferred as deferred_receipt_verify;
+import '../../features/receipts/presentation/screens/generate_receipt_screen.dart'
+    deferred as deferred_generate_receipt;
 import '../../features/settings/presentation/screens/receipt_template_screen.dart'
     deferred as deferred_receipt_template;
 import '../../features/settings/presentation/screens/message_template_studio_screen.dart'
     deferred as deferred_message_studio;
-import '../../features/requests/presentation/screens/request_list_screen.dart';
-import '../../features/requests/presentation/screens/request_detail_screen.dart';
+import '../../features/requests/presentation/screens/request_list_screen.dart'
+    deferred as deferred_request_list;
+import '../../features/requests/presentation/screens/request_detail_screen.dart'
+    deferred as deferred_request_detail;
 import '../../features/announcements/presentation/screens/announcement_list_screen.dart';
 import '../../features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import '../../features/feedback/presentation/screens/feedback_list_screen.dart';
 import '../../features/settings/presentation/screens/library_profile_screen.dart';
 import '../../features/settings/presentation/screens/form_customizer_screen.dart'
     deferred as deferred_form_customizer;
-import '../../features/settings/presentation/screens/payment_methods_screen.dart';
-import '../../features/settings/presentation/screens/communications_hub_screen.dart';
+import '../../features/settings/presentation/screens/payment_methods_screen.dart'
+    deferred as deferred_payment_methods;
+import '../../features/settings/presentation/screens/communications_hub_screen.dart'
+    deferred as deferred_communications_hub;
 import '../../features/backup/presentation/screens/backup_restore_screen.dart'
     deferred as deferred_backup;
 import '../../features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart'
@@ -63,10 +74,16 @@ import '../../features/audit_log/presentation/screens/audit_log_screen.dart'
     deferred as deferred_audit_log;
 import '../../features/recycle_bin/presentation/screens/recycle_bin_screen.dart'
     deferred as deferred_recycle_bin;
-import '../../features/settings/presentation/screens/policies_hub_screen.dart';
-import '../../features/waiting_list/presentation/screens/waiting_list_screen.dart';
-import '../../features/staff/presentation/screens/staff_list_screen.dart';
-import '../../features/qr_share/presentation/screens/qr_share_screen.dart';
+import '../../features/settings/presentation/screens/system_safety_hub_screen.dart'
+    deferred as deferred_safety_hub;
+import '../../features/settings/presentation/screens/policies_hub_screen.dart'
+    deferred as deferred_policies_hub;
+import '../../features/waiting_list/presentation/screens/waiting_list_screen.dart'
+    deferred as deferred_waiting_list;
+import '../../features/staff/presentation/screens/staff_list_screen.dart'
+    deferred as deferred_staff_list;
+import '../../features/qr_share/presentation/screens/qr_share_screen.dart'
+    deferred as deferred_qr_share;
 import '../../features/admin_qr/presentation/screens/admin_qr_scanner_screen.dart'
     deferred as deferred_qr_scanner;
 import '../../features/settings/presentation/screens/id_card_customizer_screen.dart'
@@ -84,16 +101,23 @@ import '../../features/student_app/presentation/screens/renew_plan_screen.dart';
 import '../../features/student_app/presentation/screens/my_id_card_screen.dart';
 import '../../features/student_app/presentation/screens/student_seat_map_screen.dart';
 import '../../features/student_app/presentation/screens/student_announcements_screen.dart';
-import '../../features/id_cards/presentation/screens/id_card_preview_screen.dart';
+import '../../features/id_cards/presentation/screens/id_card_preview_screen.dart'
+    deferred as deferred_id_card_preview;
 import '../../features/students/presentation/providers/student_providers.dart';
-import '../../features/settings/presentation/screens/account_deletion_screen.dart';
+import '../../features/settings/presentation/screens/account_deletion_screen.dart'
+    deferred as deferred_account_deletion;
 import 'package:study_library/features/legal/presentation/screens/onboarding_consent_screen.dart';
-import 'package:study_library/features/legal/presentation/screens/terms_screen.dart';
-import 'package:study_library/features/legal/presentation/screens/privacy_policy_screen.dart';
+import 'package:study_library/features/legal/presentation/screens/terms_screen.dart'
+    deferred as deferred_terms;
+import 'package:study_library/features/legal/presentation/screens/privacy_policy_screen.dart'
+    deferred as deferred_privacy_policy;
 import 'package:study_library/features/onboarding/presentation/screens/public_library_micro_site_screen.dart';
-import 'package:study_library/features/onboarding/presentation/screens/public_pricing_contracts_screen.dart';
-import 'package:study_library/features/onboarding/presentation/screens/public_system_showcase_screen.dart';
-import 'package:study_library/features/onboarding/presentation/screens/live_demo_preview_screen.dart';
+import 'package:study_library/features/onboarding/presentation/screens/public_pricing_contracts_screen.dart'
+    deferred as deferred_public_pricing;
+import 'package:study_library/features/onboarding/presentation/screens/public_system_showcase_screen.dart'
+    deferred as deferred_public_showcase;
+import 'package:study_library/features/onboarding/presentation/screens/live_demo_preview_screen.dart'
+    deferred as deferred_live_demo;
 import '../widgets/not_found_screen.dart';
 
 class Routes {
@@ -169,10 +193,10 @@ class Routes {
   static const adminBackup = '/admin/backup';
   static const adminMaintenance = '/admin/maintenance';
   static const sentinelDiagnostics = '/admin/sentinel';
+  static const adminSafetyHub = '/admin/safety-hub';
   static const adminDataExport = '/admin/data-export';
   static const adminAuditLog = '/admin/audit-log';
   static const adminRecycleBin = '/admin/recycle-bin';
-  static const superAdmin = '/super-admin';
 
   // Student routes
   static const studentHome = '/student/home';
@@ -258,6 +282,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         Routes.verifyReceipt,
         Routes.notFound,
       ];
+      // LibSpace SaaS Sales Plans & Features Showcase are strictly for Demo App only.
+      // Client apps' own plans belong to their students (/explore), never SaaS sales.
+      if (!TenantConfig.isDemoMode &&
+          (path == Routes.publicPlans ||
+              path.startsWith('${Routes.publicPlans}/') ||
+              path == Routes.publicFeatures ||
+              path.startsWith('${Routes.publicFeatures}/'))) {
+        return Routes.exploreLibrary;
+      }
+
       if (publicRoutes.any((r) => path == r || path.startsWith(r))) {
         return null; // allow
       }
@@ -306,22 +340,55 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final activeLib = ref.read(currentLibraryProvider).value;
       bool featureOn(String key) => activeLib?.isFeatureEnabled(key) ?? true;
 
-      if ((cleanPath == Routes.adminRevenue || cleanPath == Routes.adminExpenses) &&
+      if (cleanPath == Routes.adminRevenue &&
           (!canViewRevenue || !featureOn('enableRevenueDashboard'))) {
         return Routes.adminHome;
       }
+      if (cleanPath == Routes.adminExpenses &&
+          (!canViewRevenue || !featureOn('enableExpenses'))) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminIdCardTemplate && !featureOn('enableCustomIdTemplate')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminReceiptTemplate && !featureOn('enableCustomReceiptTemplate')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminAnnouncements && !featureOn('enableAnnouncements')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminHolidays && !featureOn('enableHolidays')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminFeedback && !featureOn('enableFeedback')) {
+        return Routes.adminHome;
+      }
       if (cleanPath == Routes.adminStudentImport &&
-          (!ref.read(canManageStudentsProvider) || !featureOn('enableBulkImport'))) {
+          (!ref.read(canManageStudentsProvider) ||
+              !featureOn('enableBulkImport') ||
+              !featureOn('enableCsvBulkImport'))) {
         return Routes.adminHome;
       }
       if (cleanPath == Routes.adminQrScanner && !featureOn('enableQrScan')) {
         return Routes.adminHome;
       }
-      if (cleanPath == Routes.adminWaitingQueue && !featureOn('enableWaitingList')) {
+      if ((cleanPath == Routes.adminWaitingQueue || cleanPath == Routes.adminWaitingList) &&
+          !featureOn('enableWaitingList')) {
         return Routes.adminHome;
       }
       if (cleanPath == Routes.adminDataExport &&
-          (!ref.read(canExportDataProvider) || !featureOn('enableDataExport'))) {
+          (!ref.read(canExportDataProvider) ||
+              !featureOn('enableDataExport') ||
+              !featureOn('enableCsvExport'))) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminStaff && !featureOn('enableStaffRbac')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.adminMessageTemplates && !featureOn('enableWhatsappStudio')) {
+        return Routes.adminHome;
+      }
+      if (cleanPath == Routes.exploreLibrary && !featureOn('enablePublicMicroSite')) {
         return Routes.adminHome;
       }
       if (cleanPath == Routes.adminRecycleBin &&
@@ -441,7 +508,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.setupWizard,
         pageBuilder: (context, state) => AppPageTransitions.slideUp(
-          state: state, child: const SetupWizardScreen(),
+          state: state,
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_setup_wizard.loadLibrary,
+            builder: () => deferred_setup_wizard.SetupWizardScreen(),
+          ),
         ),
       ),
       GoRoute(
@@ -454,8 +525,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.terms,
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           state: state,
-          child: TermsScreen(
-            libraryId: (state.extra as String?) ?? state.uri.queryParameters['libraryId'],
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_terms.loadLibrary,
+            builder: () => deferred_terms.TermsScreen(
+              libraryId: (state.extra as String?) ?? state.uri.queryParameters['libraryId'],
+            ),
           ),
         ),
       ),
@@ -463,8 +537,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.privacyPolicy,
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
           state: state,
-          child: PrivacyPolicyScreen(
-            libraryId: (state.extra as String?) ?? state.uri.queryParameters['libraryId'],
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_privacy_policy.loadLibrary,
+            builder: () => deferred_privacy_policy.PrivacyPolicyScreen(
+              libraryId: (state.extra as String?) ?? state.uri.queryParameters['libraryId'],
+            ),
           ),
         ),
       ),
@@ -479,21 +556,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.publicPlans,
         pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
           state: state,
-          child: const PublicPricingContractsScreen(),
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_public_pricing.loadLibrary,
+            builder: () => deferred_public_pricing.PublicPricingContractsScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: Routes.publicFeatures,
         pageBuilder: (context, state) => AppPageTransitions.fadeThrough(
           state: state,
-          child: const PublicSystemShowcaseScreen(),
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_public_showcase.loadLibrary,
+            builder: () => deferred_public_showcase.PublicSystemShowcaseScreen(),
+          ),
         ),
       ),
       GoRoute(
         path: Routes.liveDemo,
         pageBuilder: (context, state) => AppPageTransitions.slideUp(
           state: state,
-          child: const LiveDemoPreviewScreen(),
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_live_demo.loadLibrary,
+            builder: () => deferred_live_demo.LiveDemoPreviewScreen(),
+          ),
         ),
       ),
 
@@ -574,10 +660,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStudentImport, pageBuilder: (context, state) => AppPageTransitions.slideUp(
         state: state,
-        child: _DeferredRouteLoader(
-          loadLibrary: deferred_bulk_import.loadLibrary,
-          builder: () => deferred_bulk_import.BulkImportScreen(),
-        ),
+        child: const BulkImportScreen(),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStudentDetail, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: StudentDetailScreen(
@@ -593,7 +676,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStudentHistory, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: StudentHistoryScreen(studentId: state.pathParameters['id'] ?? ''),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_student_history.loadLibrary,
+          builder: () => deferred_student_history.StudentHistoryScreen(studentId: state.pathParameters['id'] ?? ''),
+        ),
       )),
       GoRoute(
         path: '/admin/id-cards/preview/:id',
@@ -614,7 +701,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 final studentAsync = ref.watch(studentDetailProvider(studentId));
                 return studentAsync.when(
                   data: (student) => student != null
-                      ? IdCardPreviewScreen(student: student)
+                      ? _DeferredRouteLoader(
+                          loadLibrary: deferred_id_card_preview.loadLibrary,
+                          builder: () => deferred_id_card_preview.IdCardPreviewScreen(student: student),
+                        )
                       : const Scaffold(body: Center(child: Text('Student not found'))),
                   loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
                   error: (e, _) => Scaffold(body: Center(child: Text('Error loading ID Card'))),
@@ -661,7 +751,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         }));
       }),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminReceipts, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const ReceiptListScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_receipt_list.loadLibrary,
+          builder: () => deferred_receipt_list.ReceiptListScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRevenue, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state,
@@ -698,12 +792,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // Use query-param amount if provided, otherwise look up latest payment
                 final amount = amountParam != null ? (double.tryParse(amountParam) ?? 0.0) : 0.0;
                 final paymentMethod = methodParam ?? 'Cash';
-                return GenerateReceiptScreen(
-                  studentId: studentId,
-                  studentName: data['name'] ?? 'Student',
-                  studentPhone: data['phone'] ?? '',
-                  amount: amount,
-                  paymentMethod: paymentMethod,
+                return _DeferredRouteLoader(
+                  loadLibrary: deferred_generate_receipt.loadLibrary,
+                  builder: () => deferred_generate_receipt.GenerateReceiptScreen(
+                    studentId: studentId,
+                    studentName: data['name'] ?? 'Student',
+                    studentPhone: data['phone'] ?? '',
+                    amount: amount,
+                    paymentMethod: paymentMethod,
+                  ),
                 );
               },
             );
@@ -734,13 +831,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.adminReceiptPreview,
         pageBuilder: (context, state) => AppPageTransitions.slideRight(
-          state: state, child: ReceiptPreviewScreen(receiptId: state.pathParameters['id'] ?? ''),
+          state: state,
+          child: _DeferredRouteLoader(
+            loadLibrary: deferred_receipt_preview.loadLibrary,
+            builder: () => deferred_receipt_preview.ReceiptPreviewScreen(receiptId: state.pathParameters['id'] ?? ''),
+          ),
         ),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: Routes.superAdmin,
-        redirect: (context, state) => Routes.adminHome,
       ),
       GoRoute(
         path: '/receipts/:id',
@@ -760,22 +856,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final qp = state.uri.queryParameters;
           return AppPageTransitions.slideRight(
             state: state,
-            child: ReceiptVerificationScreen(
-              receiptNumber: qp['rec'],
-              receiptId: qp['id'],
-              libraryId: qp['lib'],
-              amount: qp['amt'],
-              date: qp['dt'],
-              status: qp['st'],
+            child: _DeferredRouteLoader(
+              loadLibrary: deferred_receipt_verify.loadLibrary,
+              builder: () => deferred_receipt_verify.ReceiptVerificationScreen(
+                receiptNumber: qp['rec'],
+                receiptId: qp['id'],
+                libraryId: qp['lib'],
+                amount: qp['amt'],
+                date: qp['dt'],
+                status: qp['st'],
+              ),
             ),
           );
         },
       ),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRequests, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const RequestListScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_request_list.loadLibrary,
+          builder: () => deferred_request_list.RequestListScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRequestDetail, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: RequestDetailScreen(requestId: state.pathParameters['id'] ?? ''),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_request_detail.loadLibrary,
+          builder: () => deferred_request_detail.RequestDetailScreen(requestId: state.pathParameters['id'] ?? ''),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminAnnouncements, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state, child: const AnnouncementListScreen(),
@@ -800,16 +907,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminPaymentMethods, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const PaymentMethodsScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_payment_methods.loadLibrary,
+          builder: () => deferred_payment_methods.PaymentMethodsScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminCommunications, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const CommunicationsHubScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_communications_hub.loadLibrary,
+          builder: () => deferred_communications_hub.CommunicationsHubScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminNotifications, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const CommunicationsHubScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_communications_hub.loadLibrary,
+          builder: () => deferred_communications_hub.CommunicationsHubScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminMessaging, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const CommunicationsHubScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_communications_hub.loadLibrary,
+          builder: () => deferred_communications_hub.CommunicationsHubScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminBackup, pageBuilder: (context, state) => AppPageTransitions.slideRight(
         state: state,
@@ -823,6 +946,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         child: _DeferredRouteLoader(
           loadLibrary: deferred_sentinel.loadLibrary,
           builder: () => deferred_sentinel.SentinelDiagnosticScreen(),
+        ),
+      )),
+      GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminSafetyHub, pageBuilder: (context, state) => AppPageTransitions.slideRight(
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_safety_hub.loadLibrary,
+          builder: () => deferred_safety_hub.SystemSafetyHubScreen(),
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.sentinelDiagnostics, pageBuilder: (context, state) => AppPageTransitions.slideRight(
@@ -854,25 +984,55 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminRules, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const PoliciesHubScreen(initialTab: 1),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_policies_hub.loadLibrary,
+          builder: () => deferred_policies_hub.PoliciesHubScreen(initialTab: 1),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminWaitingList, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const WaitingListScreen(initialTab: 1),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_waiting_list.loadLibrary,
+          builder: () => deferred_waiting_list.WaitingListScreen(initialTab: 1),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminWaitingQueue, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const WaitingListScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_waiting_list.loadLibrary,
+          builder: () => deferred_waiting_list.WaitingListScreen(
+            autoOpenAdd: state.uri.queryParameters['add'] == '1',
+          ),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminWhitelist, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const AdminWhitelistScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_admin_whitelist.loadLibrary,
+          builder: () => deferred_admin_whitelist.AdminWhitelistScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminStaff, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const StaffListScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_staff_list.loadLibrary,
+          builder: () => deferred_staff_list.StaffListScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminGracePeriod, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const PoliciesHubScreen(initialTab: 0),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_policies_hub.loadLibrary,
+          builder: () => deferred_policies_hub.PoliciesHubScreen(initialTab: 0),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminQrShare, pageBuilder: (context, state) => AppPageTransitions.slideRight(
-        state: state, child: const QrShareScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_qr_share.loadLibrary,
+          builder: () => deferred_qr_share.QrShareScreen(),
+        ),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.adminQrScanner, pageBuilder: (context, state) => AppPageTransitions.slideUp(
         state: state,
@@ -957,7 +1117,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         state: state, child: const StudentAnnouncementsScreen(),
       )),
       GoRoute(parentNavigatorKey: _rootNavigatorKey, path: Routes.accountDeletion, pageBuilder: (context, state) => AppPageTransitions.slideUp(
-        state: state, child: const AccountDeletionScreen(),
+        state: state,
+        child: _DeferredRouteLoader(
+          loadLibrary: deferred_account_deletion.loadLibrary,
+          builder: () => deferred_account_deletion.AccountDeletionScreen(),
+        ),
       )),
     ],
   );
@@ -1078,7 +1242,16 @@ class _DeferredRouteLoaderState extends State<_DeferredRouteLoader> {
                   children: [
                     const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.orange),
                     const SizedBox(height: 12),
-                    const Text('Could not load this module. Please check your connection.'),
+                    const Text(
+                      'Could not load this module. A newer version may have been deployed or your connection dropped.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Try Retry, or hard-refresh the page (Ctrl+Shift+R) to load the latest version.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: () => setState(() {
