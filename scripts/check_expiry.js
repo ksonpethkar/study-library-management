@@ -35,6 +35,33 @@ function parseDateValue(raw) {
   return null;
 }
 
+async function sendAdminFcmPush(libraryId, adminFcmToken, title, body, data = {}) {
+  const safeLibId = String(libraryId || '').replace(/[^a-zA-Z0-9-_.~%]/g, '_');
+  const payload = {
+    notification: { title, body },
+    android: {
+      priority: 'high',
+      notification: {
+        channelId: 'fee_alerts',
+        sound: 'default',
+      },
+    },
+    data: Object.fromEntries(
+      Object.entries({ libraryId: String(libraryId || ''), ...data }).map(([k, v]) => [k, String(v ?? '')])
+    ),
+  };
+  if (adminFcmToken && String(adminFcmToken).trim()) {
+    try {
+      await admin.messaging().send({ token: String(adminFcmToken).trim(), ...payload });
+    } catch (_) {}
+  }
+  if (safeLibId) {
+    try {
+      await admin.messaging().send({ topic: `admin-${safeLibId}`, ...payload });
+    } catch (_) {}
+  }
+}
+
 async function sendFreeTelegramMessage(botToken, chatId, text) {
   if (!botToken || !chatId || !text) return;
   try {
@@ -108,7 +135,7 @@ async function runExpiryCheck() {
       const { rules: commsRules, channels: commsChannels, secrets: commsSecrets } =
         await getCommsConfig(libraryId);
 
-      // 1) Release expired 5-minute registration soft-locks (free Spark seat cleanup)
+      // 1) Release expired registration soft-locks using per-library seatHoldMinutes (free Spark seat cleanup)
       let expiredHoldsReleased = 0;
       if (commsRules.waitlistCascade !== false) {
         try {
@@ -267,6 +294,54 @@ async function runExpiryCheck() {
         await Promise.all(commits);
       }
 
+      // 4) DPDP Act 2023 — Optional ID Photo Auto-Purge (preserves kycVerified + last 4 digits)
+      let purgedIdPhotos = 0;
+      try {
+        const privacyDoc = await db.collection(`libraries/${libraryId}/settings`).doc('privacy').get();
+        if (privacyDoc.exists) {
+          const pData = privacyDoc.data() || {};
+          const retentionDays = typeof pData.idPhotoRetentionDays === 'number' ? pData.idPhotoRetentionDays : 0;
+          const purgeOnArchive = pData.purgeOnArchive !== false;
+          if (retentionDays > 0 || purgeOnArchive) {
+            const allStudentsSnap = await db.collection(`libraries/${libraryId}/students`).get();
+            const purgeBatch = db.batch();
+            let purgeOps = 0;
+            for (const stDoc of allStudentsSnap.docs) {
+              const st = stDoc.data() || {};
+              const hasFront = typeof st.govIdImageUrl === 'string' && st.govIdImageUrl.trim().length > 0;
+              const hasBack = typeof st.govIdBackImageUrl === 'string' && st.govIdBackImageUrl.trim().length > 0;
+              if (!hasFront && !hasBack) continue;
+              const status = String(st.membershipStatus || '').toLowerCase();
+              const isArchived = status === 'archived' || status === 'deleted' || st.deletedAt != null;
+              let shouldPurge = purgeOnArchive && isArchived;
+              if (!shouldPurge && retentionDays > 0 && st.kycVerified === true) {
+                const verifiedAt = parseDateValue(st.kycVerifiedAt || st.admissionDate || st.createdAt);
+                if (verifiedAt) {
+                  const ageDays = (nowDate.getTime() - verifiedAt.getTime()) / (24 * 60 * 60 * 1000);
+                  if (ageDays >= retentionDays) shouldPurge = true;
+                }
+              }
+              if (shouldPurge) {
+                purgeBatch.update(stDoc.ref, {
+                  govIdImageUrl: '',
+                  govIdBackImageUrl: null,
+                  govIdPurgedAt: nowTs,
+                  updatedAt: nowTs,
+                });
+                purgeOps++;
+                purgedIdPhotos++;
+              }
+            }
+            if (purgeOps > 0) await purgeBatch.commit();
+            if (purgedIdPhotos > 0) {
+              console.log(`[${libraryName}] Auto-purged raw ID photos for ${purgedIdPhotos} student(s) (retention=${retentionDays}d).`);
+            }
+          }
+        }
+      } catch (privacyErr) {
+        console.warn(`[${libraryName}] ID photo auto-purge warning:`, privacyErr.message);
+      }
+
       await db.collection('libraries').doc(libraryId).set(
         {
           lastAutomationRunAt: nowDate.toISOString(),
@@ -276,6 +351,7 @@ async function runExpiryCheck() {
             totalGrace: libraryGrace,
             totalExpired: libraryExpired,
             totalReleasedSeats: libraryReleased,
+            purgedIdPhotos,
             source: 'github_actions_cron',
           },
         },
@@ -320,7 +396,8 @@ async function runExpiryCheck() {
           let activeCount = 0;
           let graceCount = 0;
           let expiringSoonCount = 0;
-          const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+          const reminderDays = Math.min(Math.max(Number(libData.renewalReminderDays) || 7, 1), 30);
+          const reminderWindowMs = reminderDays * 24 * 60 * 60 * 1000;
 
           for (const st of allStudentsSnap.docs) {
             const d = st.data() || {};
@@ -332,18 +409,74 @@ async function runExpiryCheck() {
               (mStatus === 'active' || mStatus === 'grace') &&
               pEnd &&
               pEnd >= nowDate &&
-              pEnd.getTime() - nowDate.getTime() <= threeDaysMs
+              pEnd.getTime() - nowDate.getTime() <= reminderWindowMs
             ) {
               expiringSoonCount++;
             }
           }
 
           const title = isMorning ? '☀️ Morning Library Briefing' : '🌙 Nightly Library Summary';
+
+          // Weekly Backup Verification Digest (Sundays on Morning Briefing)
+          let backupNote = '';
+          if (isMorning && nowDate.getDay() === 0) {
+            const lastBackup = parseDateValue(libData.lastBackupAt || libData.lastBackupDate);
+            backupNote = lastBackup
+              ? ` • Backup: ${lastBackup.toLocaleDateString('en-IN')}`
+              : ' • Backup: Recommended this week';
+          }
+
+          // Owner Anomaly Detection Alert (high daily voids/deletes in audit_log)
+          let anomalyCount = 0;
+          if (!isMorning) {
+            try {
+              const dayAgoTs = admin.firestore.Timestamp.fromDate(new Date(nowDate.getTime() - 24 * 60 * 60 * 1000));
+              const recentAuditSnap = await db
+                .collection(`libraries/${libraryId}/audit_log`)
+                .where('timestamp', '>=', dayAgoTs)
+                .get();
+              anomalyCount = recentAuditSnap.docs.filter((doc) => {
+                const a = String(doc.data()?.action || '').toLowerCase();
+                return a === 'voided' || a === 'deleted';
+              }).length;
+              if (anomalyCount >= 5) {
+                const anomalyTitle = '⚠️ High Void / Delete Activity Alert';
+                const anomalyBody = `${anomalyCount} voided/deleted actions recorded in the last 24 hours. Please review Audit Log.`;
+                await db.collection(`libraries/${libraryId}/notifications`).add({
+                  title: anomalyTitle,
+                  body: anomalyBody,
+                  targetRole: 'admin',
+                  type: 'system_health',
+                  actionRoute: '/admin/audit-log',
+                  createdAt: nowTs,
+                  read: false,
+                });
+                await sendAdminFcmPush(libraryId, libData.adminFcmToken, anomalyTitle, anomalyBody, {
+                  type: 'system_health',
+                  actionRoute: '/admin/audit-log',
+                });
+                if (commsChannels.telegramEnabled === true) {
+                  const botToken = (commsSecrets.telegramBotToken || '').trim();
+                  const chatId = (commsSecrets.telegramChatId || '').trim();
+                  if (botToken && chatId) {
+                    await sendFreeTelegramMessage(
+                      botToken,
+                      chatId,
+                      `<b>${anomalyTitle} — ${libraryName}</b>\n${anomalyBody}`
+                    );
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+
           const summaryBody =
-            `Active: ${activeCount} • Grace: ${graceCount} • Expiring ≤3d: ${expiringSoonCount}` +
+            `Active: ${activeCount} • Grace: ${graceCount} • Expiring ≤${reminderDays}d: ${expiringSoonCount}` +
             (libraryExpired > 0 || libraryReleased > 0
               ? ` • Today Expired: ${libraryExpired}, Seats Released: ${libraryReleased}`
-              : '');
+              : '') +
+            backupNote +
+            (anomalyCount >= 5 ? ` • ⚠️ ${anomalyCount} voids/deletes (24h)` : '');
 
           // Auto-mark older unread digest notifications as read so only the latest briefing stays unread.
           try {
@@ -371,6 +504,10 @@ async function runExpiryCheck() {
             actionRoute: '/admin/home',
             createdAt: nowTs,
             read: false,
+          });
+          await sendAdminFcmPush(libraryId, libData.adminFcmToken, title, summaryBody, {
+            type: 'digest',
+            actionRoute: '/admin/home',
           });
 
           if (commsChannels.telegramEnabled === true) {
@@ -579,6 +716,13 @@ async function runExpiryCheck() {
                   notification: {
                     title: `🎂 Happy Birthday, ${firstName}! 🎉`,
                     body: `Warm wishes from ${libraryName}! Wishing you a bright and successful year ahead.`,
+                  },
+                  android: {
+                    priority: 'high',
+                    notification: {
+                      channelId: 'announcements',
+                      sound: 'default',
+                    },
                   },
                   data: {
                     type: 'birthday_wish',

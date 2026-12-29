@@ -12,9 +12,9 @@ import 'package:study_library/core/utils/permission_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/router/app_router.dart';
 
-/// Top-level background message handler (must be top-level function)
+/// Top-level background message handler (must be top-level function, registered before runApp)
 @pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (kDebugMode) debugPrint('FCM background message: ${message.messageId}');
 }
 
@@ -34,8 +34,8 @@ class NotificationService {
     if (_initialized) return;
     _initialized = true;
 
-    // Register background handler
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    // Background handler is registered before runApp() in main.dart; re-register safely if needed
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
     // Request permission (Android 13+ and iOS) safely
     try {

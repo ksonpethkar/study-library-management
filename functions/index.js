@@ -768,6 +768,13 @@ exports.dailyMorningOwnerDigest = onSchedule(
             title: `🌅 Morning Briefing — ${occupancyPct}% Occupied`,
             body: `${occupiedSeats}/${totalSeats} desks full. ${expiringToday.length} expiring today, ${waitlistCount} on waiting list.`,
           },
+          android: {
+            priority: 'high',
+            notification: {
+              channelId: 'fee_alerts',
+              sound: 'default',
+            },
+          },
           data: {
             type: 'morning_digest',
             libraryId,
@@ -879,6 +886,13 @@ exports.dailyNightlyOwnerDigest = onSchedule(
           notification: {
             title: `🌙 Nightly Settlement: ₹${totalRevenue.toLocaleString('en-IN')} Collected`,
             body: `UPI: ₹${upiRevenue} | Cash: ₹${cashRevenue} across ${totalReceipts} receipts. ${newAdmissionsCount} new admissions.`,
+          },
+          android: {
+            priority: 'high',
+            notification: {
+              channelId: 'fee_alerts',
+              sound: 'default',
+            },
           },
           data: {
             type: 'nightly_digest',
@@ -1516,6 +1530,13 @@ exports.onNotificationCreated = onDocumentCreated(
       if (targetRole === 'admin' && !isStudentAnnouncement) {
         const payload = {
           notification: { title, body },
+          android: {
+            priority: 'high',
+            notification: {
+              channelId: type === 'announcement' ? 'announcements' : 'fee_alerts',
+              sound: 'default',
+            },
+          },
           data: {
             notificationId,
             libraryId,
@@ -1596,6 +1617,13 @@ exports.onNotificationCreated = onDocumentCreated(
               await admin.messaging().send({
                 token: studentFcmToken,
                 notification: { title, body },
+                android: {
+                  priority: 'high',
+                  notification: {
+                    channelId: type === 'announcement' ? 'announcements' : 'fee_alerts',
+                    sound: 'default',
+                  },
+                },
                 data: {
                   notificationId,
                   libraryId,
@@ -1613,6 +1641,13 @@ exports.onNotificationCreated = onDocumentCreated(
             await admin.messaging().send({
               topic: `student-${libraryId}`,
               notification: { title, body },
+              android: {
+                priority: 'high',
+                notification: {
+                  channelId: 'announcements',
+                  sound: 'default',
+                },
+              },
               data: {
                 notificationId,
                 libraryId,

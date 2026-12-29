@@ -17,6 +17,8 @@
     <application
         android:label="${appName}"
         android:name="${applicationName}"
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -78,6 +80,9 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="fee_alerts" />
 
         <!-- FileProvider for installing downloaded APK updates -->
         <provider

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -35,6 +36,19 @@ void main() async {
   ]);
   final prefs = results[1] as SharedPreferences;
   await RuntimeTenantResolver.resolveForWebStartup();
+
+  // Register FCM background handler BEFORE runApp() so closed/killed Android apps receive pushes reliably
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
+
+  // Bind Crashlytics / FlutterError / PlatformDispatcher hooks early so Frame #1 crashes are captured
+  unawaited(
+    TelemetryService.initialize(
+      appVersion: AppConstants.appVersion,
+      buildNumber: '${AppConstants.buildNumber}',
+    ).catchError((_) {}),
+  );
 
   // Enable Firestore offline persistence with a smart bounded cache (40 MB Web / 100 MB Mobile)
   // to prevent IndexedDB/SQLite bloat while preserving fast offline hydration.
