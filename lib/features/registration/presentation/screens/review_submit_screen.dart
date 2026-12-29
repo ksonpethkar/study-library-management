@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -26,6 +27,9 @@ import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/duplicate_detection_service.dart';
+import 'package:study_library/services/inactivity_lock_service.dart';
+import 'package:study_library/services/upi_intent_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ReviewSubmitScreen extends ConsumerStatefulWidget {
   const ReviewSubmitScreen({super.key});
@@ -34,9 +38,13 @@ class ReviewSubmitScreen extends ConsumerStatefulWidget {
   ConsumerState<ReviewSubmitScreen> createState() => _ReviewSubmitScreenState();
 }
 
-class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
+class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen>
+    with WidgetsBindingObserver {
   bool _agreedToRules = false;
   bool _isSubmitting = false;
+  bool _payOnlineViaUpi = false;
+  final _utrController = TextEditingController();
+  UpiPaymentResult? _lastUpiResult;
   String _statusMessage = 'Submitting request...';
   bool _submitted = false;
   String? _requestId;
@@ -47,6 +55,99 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
   
   int _submitAttempts = 0;
   static const _maxAttempts = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _utrController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _payOnlineViaUpi) {
+      _checkClipboardForUtr();
+    }
+  }
+
+  Future<void> _checkClipboardForUtr() async {
+    try {
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = clip?.text?.trim() ?? '';
+      final match = RegExp(r'\b\d{12}\b').firstMatch(text);
+      if (match != null && mounted && _utrController.text.trim().isEmpty) {
+        final utr = match.group(0)!;
+        setState(() => _utrController.text = utr);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✨ Auto-detected 12-digit UTR: $utr'),
+            backgroundColor: const Color(0xFF059669),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _launchSelfRegUpi({
+    required String upiUri,
+    required String amountStr,
+  }) async {
+    await Clipboard.setData(ClipboardData(text: amountStr));
+    if (UpiIntentService.isSupported) {
+      InactivityLockService.setExternalDialogActive(true);
+      UpiPaymentResult result;
+      try {
+        result = await UpiIntentService.launch(upiUri);
+      } finally {
+        InactivityLockService.setExternalDialogActive(false);
+      }
+      if (result.status != UpiPaymentStatus.unavailable) {
+        final autoUtr = result.extract12DigitUtr();
+        if (mounted) {
+          setState(() {
+            _lastUpiResult = result;
+            if (autoUtr != null &&
+                (result.status == UpiPaymentStatus.success ||
+                    result.status == UpiPaymentStatus.pending)) {
+              _utrController.text = autoUtr;
+            }
+          });
+        }
+        if (autoUtr == null &&
+            (result.status == UpiPaymentStatus.success ||
+                result.status == UpiPaymentStatus.pending ||
+                result.status == UpiPaymentStatus.unknown)) {
+          await _checkClipboardForUtr();
+        }
+        return;
+      }
+    }
+    try {
+      InactivityLockService.setExternalDialogActive(true);
+      final launched = await launchUrl(Uri.parse(upiUri), mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open UPI app directly. Please copy the UPI ID and pay manually.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
+      }
+    } finally {
+      InactivityLockService.setExternalDialogActive(false);
+    }
+  }
 
   /// Converts DD/MM/YYYY display format (used by date picker) to ISO 8601 string.
   /// StudentModel._parseDate() uses DateTime.tryParse which requires ISO 8601.
@@ -202,6 +303,19 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         const SnackBar(content: Text('Please read and agree to the library rules before submitting.')),
       );
       return;
+    }
+
+    if (_payOnlineViaUpi) {
+      final utr = _utrController.text.trim();
+      if (!RegExp(r'^\d{12}$').hasMatch(utr)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please enter a valid 12-digit UPI UTR number, or switch to Pay at Desk.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
     }
 
     final regData = ref.read(registrationNotifierProvider);
@@ -443,7 +557,11 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         'cycleStartDate': smartCalc?.startDate.toIso8601String(),
         'cycleEndDate': smartCalc?.endDate.toIso8601String(),
         'isProrated': smartCalc?.isProrated ?? false,
-        'paymentMode': 'desk_collection',
+        'paymentMode': _payOnlineViaUpi ? 'upi' : 'desk_collection',
+        if (_payOnlineViaUpi && _utrController.text.trim().isNotEmpty) ...{
+          'transactionRef': _utrController.text.trim(),
+          'utr': _utrController.text.trim(),
+        },
         'userId': effectiveUid,
         'requestedSeatId': seatDetails.isAutoAssign ? null : seatDetails.seatId,
         'requestedSeatLabel': seatDetails.isAutoAssign ? 'Auto-Assign' : seatDetails.seatLabel,
@@ -474,7 +592,11 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
         'cycleStartDate': smartCalc?.startDate.toIso8601String(),
         'cycleEndDate': smartCalc?.endDate.toIso8601String(),
         'isProrated': smartCalc?.isProrated ?? false,
-        'paymentMode': 'desk_collection',
+        'paymentMode': _payOnlineViaUpi ? 'upi' : 'desk_collection',
+        if (_payOnlineViaUpi && _utrController.text.trim().isNotEmpty) ...{
+          'transactionRef': _utrController.text.trim(),
+          'utr': _utrController.text.trim(),
+        },
         'requestedSeatId': seatDetails.isAutoAssign ? null : seatDetails.seatId,
         'requestedSeatLabel': seatDetails.isAutoAssign ? 'Auto-Assign' : seatDetails.seatLabel,
         'requestedSectionId': seatDetails.sectionId,
@@ -1354,6 +1476,212 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen> {
                         },
                       ),
                       const SizedBox(height: 20),
+
+                      // Optional Online UPI Payment Card — ONLY visible when Admin enables UPI toggle & configures UPI ID
+                      Builder(
+                        builder: (ctx) {
+                          final lib = ref.watch(currentLibraryProvider).value;
+                          final libId = ref.watch(currentLibraryIdProvider) ??
+                              CurrentLibraryNotifier.defaultLibraryId;
+                          final selectedPlanId = ref.watch(selectedPlanProvider);
+                          final plans = ref.watch(plansStreamProvider).value ?? [];
+                          final selectedPlan = plans.where((p) => p.id == selectedPlanId).firstOrNull;
+                          if (selectedPlan == null || libId.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          final smartCalc = PlanCalculatorService.calculateSmartPlan(plan: selectedPlan);
+                          final amount = smartCalc.proratedPrice;
+                          final amountStr = amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2);
+
+                          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                            stream: FirebaseFirestore.instance
+                                .collection('libraries')
+                                .doc(libId)
+                                .collection('settings')
+                                .doc('payment_methods')
+                                .snapshots(),
+                            builder: (context, paySnap) {
+                              final payData = paySnap.data?.data() ?? {};
+                              final customUpi = (payData['upiId'] ?? '').toString().trim();
+                              final libUpi = (lib?.upiId ?? '').trim();
+                              final upiId = customUpi.isNotEmpty ? customUpi : libUpi;
+                              final hasValidUpi = upiId.isNotEmpty && upiId.contains('@');
+
+                              final libEnabled = lib?.enabledPaymentMethods ?? const ['cash', 'upi'];
+                              final methodsList = (payData['methods'] is List)
+                                  ? (payData['methods'] as List)
+                                      .map((e) => Map<String, dynamic>.from(e as Map))
+                                      .toList()
+                                  : <Map<String, dynamic>>[];
+
+                              final isUpiActive = methodsList.isNotEmpty
+                                  ? ((methodsList.firstWhere(
+                                        (m) => m['id'] == 'upi',
+                                        orElse: () => {'active': false},
+                                      )['active'] ==
+                                          true) &&
+                                      hasValidUpi)
+                                  : (libEnabled.contains('upi') && hasValidUpi);
+
+                              if (!isUpiActive) {
+                                if (_payOnlineViaUpi) {
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    if (mounted) setState(() => _payOnlineViaUpi = false);
+                                  });
+                                }
+                                return const SizedBox.shrink();
+                              }
+
+                              final payeeName = (lib?.name.isNotEmpty == true ? lib!.name : 'Study Library');
+                              final upiUri = amount >= 2000
+                                  ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&cu=INR'
+                                  : 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&am=$amountStr&cu=INR';
+                              final autoUtr = _lastUpiResult?.extract12DigitUtr();
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 16),
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: _payOnlineViaUpi
+                                        ? const Color(0xFF00796B)
+                                        : theme.colorScheme.outlineVariant,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.payments_outlined, color: Color(0xFF00796B), size: 20),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Payment Method (Optional Online UPI)',
+                                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        ChoiceChip(
+                                          label: const Text('Pay at Desk'),
+                                          selected: !_payOnlineViaUpi,
+                                          onSelected: (_) => setState(() => _payOnlineViaUpi = false),
+                                        ),
+                                        ChoiceChip(
+                                          label: Text('Pay ₹$amountStr via UPI Now'),
+                                          selected: _payOnlineViaUpi,
+                                          onSelected: (_) => setState(() => _payOnlineViaUpi = true),
+                                        ),
+                                      ],
+                                    ),
+                                    if (_payOnlineViaUpi) ...[
+                                      const SizedBox(height: 12),
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: FilledButton.icon(
+                                          onPressed: () => _launchSelfRegUpi(
+                                            upiUri: upiUri,
+                                            amountStr: amountStr,
+                                          ),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: const Color(0xFF00796B),
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.flash_on_rounded, size: 18),
+                                          label: Text('Open UPI App & Pay ₹$amountStr'),
+                                        ),
+                                      ),
+                                      if (_lastUpiResult != null &&
+                                          _lastUpiResult!.status != UpiPaymentStatus.unavailable &&
+                                          _lastUpiResult!.status != UpiPaymentStatus.unknown) ...[
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            color: _lastUpiResult!.status == UpiPaymentStatus.success
+                                                ? const Color(0xFFECFDF5)
+                                                : (_lastUpiResult!.status == UpiPaymentStatus.pending
+                                                    ? const Color(0xFFFFFBEB)
+                                                    : const Color(0xFFFEF2F2)),
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: _lastUpiResult!.status == UpiPaymentStatus.success
+                                                  ? const Color(0xFF10B981)
+                                                  : (_lastUpiResult!.status == UpiPaymentStatus.pending
+                                                      ? const Color(0xFFF59E0B)
+                                                      : const Color(0xFFEF4444)),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                _lastUpiResult!.status == UpiPaymentStatus.success
+                                                    ? Icons.check_circle_rounded
+                                                    : (_lastUpiResult!.status == UpiPaymentStatus.pending
+                                                        ? Icons.hourglass_top_rounded
+                                                        : Icons.error_outline_rounded),
+                                                size: 18,
+                                                color: _lastUpiResult!.status == UpiPaymentStatus.success
+                                                    ? const Color(0xFF065F46)
+                                                    : (_lastUpiResult!.status == UpiPaymentStatus.pending
+                                                        ? const Color(0xFF92400E)
+                                                        : const Color(0xFF991B1B)),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  _lastUpiResult!.status == UpiPaymentStatus.success
+                                                      ? (autoUtr != null
+                                                          ? 'Payment successful! UTR $autoUtr auto-filled.'
+                                                          : 'Returned from UPI app. Paste your 12-digit UTR below.')
+                                                      : (_lastUpiResult!.status == UpiPaymentStatus.pending
+                                                          ? 'Payment pending with bank. Wait a moment before retrying.'
+                                                          : 'Payment failed/cancelled. Tap Retry or choose Pay at Desk.'),
+                                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                                ),
+                                              ),
+                                              if (_lastUpiResult!.status != UpiPaymentStatus.success)
+                                                TextButton(
+                                                  onPressed: () => _launchSelfRegUpi(
+                                                    upiUri: upiUri,
+                                                    amountStr: amountStr,
+                                                  ),
+                                                  child: const Text('Retry'),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 10),
+                                      TextField(
+                                        controller: _utrController,
+                                        keyboardType: TextInputType.number,
+                                        maxLength: 12,
+                                        decoration: const InputDecoration(
+                                          labelText: '12-digit UPI UTR / Ref No.',
+                                          hintText: 'Auto-filled on return or paste here',
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                          counterText: '',
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
 
                       // Rules Agreement Card with Clickable Dialog
                       Builder(

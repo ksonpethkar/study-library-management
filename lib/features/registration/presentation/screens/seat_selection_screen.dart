@@ -56,7 +56,10 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
       final left = _holdExpiresAt!.difference(DateTime.now());
       if (left.isNegative || left.inSeconds <= 0) {
         timer.cancel();
-        setState(() => _holdRemaining = Duration.zero);
+        setState(() {
+          _holdRemaining = Duration.zero;
+          _holdExpiresAt = null;
+        });
       } else {
         setState(() => _holdRemaining = left);
       }
@@ -572,9 +575,13 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
                           return;
                         }
 
-                        final activeCount =
-                            existingEntries.where((e) => e.status == 'waiting').length;
-                        final nextPosition = activeCount + 1;
+                        final activePositions = existingEntries
+                            .where((e) => e.status == 'waiting' || e.status == 'offered')
+                            .map((e) => e.position);
+                        final maxPos = activePositions.isEmpty
+                            ? 0
+                            : activePositions.reduce((a, b) => a > b ? a : b);
+                        final nextPosition = maxPos + 1;
                         final normalizedGender =
                             studentGenderStr == 'male' || studentGenderStr == 'female'
                                 ? studentGenderStr
@@ -819,7 +826,7 @@ class _SeatSelectionScreenState extends ConsumerState<SeatSelectionScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 800),
+                constraints: const BoxConstraints(maxWidth: double.infinity),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
