@@ -193,13 +193,17 @@ class ForceUpdateService extends Notifier<UpdateState> {
   static const _channel = MethodChannel('com.studylibrary.app/installer');
   static const _prefDismissedVersionKey = 'dismissed_update_version';
   static const _prefDismissedTimeKey = 'dismissed_update_time';
+  static const _prefBgDownloadIdKey = 'bg_apk_download_id';
+  static const _prefBgDownloadPathKey = 'bg_apk_download_path';
   static const _metadataUrl = '${TenantConfig.webBaseUrl}/update.json';
 
   final FirebaseRemoteConfig _remoteConfig = FirebaseRemoteConfig.instance;
 
-  // Active download tracking (for pause/resume)
+  // Active download tracking (for pause/resume & native background DownloadManager)
   bool _isPaused = false;
   HttpClient? _activeClient;
+  int? _activeBgDownloadId;
+  Timer? _bgPollTimer;
 
   @override
   UpdateState build() {
@@ -229,6 +233,26 @@ class ForceUpdateService extends Notifier<UpdateState> {
 
   /// Verifies that the remote APK file is actually reachable on the CDN/server before advertising an update.
   /// Prevents phantom updates and 404 download errors.
+  static const String _libSpaceFleetConfigUrl =
+      'https://firestore.googleapis.com/v1/projects/studyhub-saas-control-2026/databases/(default)/documents/app_config/default';
+
+  Future<int?> _fetchFleetMinVersionCode() async {
+    try {
+      final res = await http
+          .get(Uri.parse(_libSpaceFleetConfigUrl))
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode != 200) return null;
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final fields = json['fields'] as Map<String, dynamic>?;
+      final minField = fields?['minSupportedVersionCode'] as Map<String, dynamic>?;
+      final raw = minField?['integerValue'] ?? minField?['doubleValue'];
+      if (raw == null) return null;
+      return int.tryParse(raw.toString());
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> _verifyApkExists(String apkUrl) async {
     if (apkUrl.isEmpty || !apkUrl.startsWith('https://')) return false;
     try {
@@ -356,7 +380,17 @@ class ForceUpdateService extends Notifier<UpdateState> {
         isRemoteForce = (remoteForceUpdate && currentVersionCode < minVersionCode);
       } catch (_) { /* intentionally silent */ }
 
+      // LibSpace HQ central Fleet Version & Force Update control (public read-only doc).
+      bool isFleetForce = false;
+      try {
+        final fleetMin = await _fetchFleetMinVersionCode();
+        if (fleetMin != null && currentVersionCode < fleetMin) {
+          isFleetForce = true;
+        }
+      } catch (_) { /* intentionally silent */ }
+
       final isForce = isRemoteForce ||
+          isFleetForce ||
           (updateInfo.isForceUpdate && currentVersionCode < updateInfo.versionCode);
 
       final hasNewerVersion = _isNewerVersion(
@@ -366,7 +400,7 @@ class ForceUpdateService extends Notifier<UpdateState> {
         currentVersionCode,
       );
 
-      if (hasNewerVersion) {
+      if (hasNewerVersion || isFleetForce) {
         // GHOST RELEASE PREVENTION:
         // Only trigger update banner if the actual APK binary is live and verified on the CDN/Download page.
         if (!isIos && updateInfo.apkUrl.isNotEmpty) {
@@ -552,7 +586,106 @@ class ForceUpdateService extends Notifier<UpdateState> {
     } catch (_) { /* intentionally silent */ }
 
     _isPaused = false;
+    if (!kIsWeb && Platform.isAndroid) {
+      final startedBg = await _startBackgroundDownload(info.apkUrl, info.versionName);
+      if (startedBg) return;
+    }
     await _doDownload(apkFile, info.apkUrl, resumeFrom: 0);
+  }
+
+  /// Uses Android system DownloadManager so downloads continue cleanly even if user presses Back or locks screen.
+  Future<bool> _startBackgroundDownload(String apkUrl, String versionName) async {
+    try {
+      final safeVer = versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
+      final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'startBackgroundDownload',
+        {
+          'url': apkUrl,
+          'fileName': 'StudyLibrary-$safeVer.apk',
+          'title': 'Downloading Update v$versionName',
+        },
+      );
+      if (res == null) return false;
+      final downloadId = (res['downloadId'] as num?)?.toInt();
+      final filePath = res['filePath']?.toString() ?? '';
+      if (downloadId == null || downloadId <= 0 || filePath.isEmpty) return false;
+
+      _activeBgDownloadId = downloadId;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefBgDownloadIdKey, downloadId);
+      await prefs.setString(_prefBgDownloadPathKey, filePath);
+
+      state = state.copyWith(
+        downloadState: DownloadState.downloading,
+        progress: 0.0,
+        downloadedBytes: 0,
+        errorMessage: null,
+      );
+      _pollBackgroundDownload(downloadId, filePath);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _pollBackgroundDownload(int downloadId, String filePath) {
+    _bgPollTimer?.cancel();
+    _bgPollTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
+      try {
+        final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+          'getDownloadStatus',
+          {'downloadId': downloadId},
+        );
+        if (res == null) return;
+        final status = res['status']?.toString() ?? 'unknown';
+        final downloaded = (res['bytesDownloaded'] as num?)?.toInt() ?? 0;
+        final total = (res['totalBytes'] as num?)?.toInt() ?? 0;
+        final prog = total > 0 ? (downloaded / total).clamp(0.0, 1.0) : 0.0;
+
+        if (status == 'running' || status == 'pending') {
+          state = state.copyWith(
+            downloadState: DownloadState.downloading,
+            progress: prog,
+            downloadedBytes: downloaded,
+            totalBytes: total,
+          );
+        } else if (status == 'paused') {
+          state = state.copyWith(
+            downloadState: DownloadState.paused,
+            progress: prog,
+            downloadedBytes: downloaded,
+            totalBytes: total,
+          );
+        } else if (status == 'successful') {
+          timer.cancel();
+          _bgPollTimer = null;
+          _activeBgDownloadId = null;
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(_prefBgDownloadIdKey);
+          await prefs.remove(_prefBgDownloadPathKey);
+          state = state.copyWith(
+            downloadState: DownloadState.completed,
+            downloadedApkPath: filePath,
+            progress: 1.0,
+            downloadedBytes: total > 0 ? total : downloaded,
+            totalBytes: total > 0 ? total : downloaded,
+          );
+        } else if (status == 'failed' || status == 'unknown') {
+          timer.cancel();
+          _bgPollTimer = null;
+          _activeBgDownloadId = null;
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(_prefBgDownloadIdKey);
+          await prefs.remove(_prefBgDownloadPathKey);
+          state = state.copyWith(
+            downloadState: DownloadState.failed,
+            errorMessage: 'Download failed. Tap to try again.',
+          );
+        }
+      } catch (_) {
+        // Keep polling transiently if channel call glitches while backgrounding
+      }
+    });
   }
 
   /// Pause an active download
@@ -566,6 +699,25 @@ class ForceUpdateService extends Notifier<UpdateState> {
   /// Cancel an active or paused download, delete partial file, and reset to idle
   Future<void> cancelUpdate() async {
     _isPaused = true;
+    _bgPollTimer?.cancel();
+    _bgPollTimer = null;
+    if (_activeBgDownloadId != null && !kIsWeb && Platform.isAndroid) {
+      try {
+        await _channel.invokeMethod('cancelBackgroundDownload', {'downloadId': _activeBgDownloadId});
+      } catch (_) { /* intentionally silent */ }
+      _activeBgDownloadId = null;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedId = prefs.getInt(_prefBgDownloadIdKey);
+      if (savedId != null && !kIsWeb && Platform.isAndroid) {
+        try {
+          await _channel.invokeMethod('cancelBackgroundDownload', {'downloadId': savedId});
+        } catch (_) { /* intentionally silent */ }
+      }
+      await prefs.remove(_prefBgDownloadIdKey);
+      await prefs.remove(_prefBgDownloadPathKey);
+    } catch (_) { /* intentionally silent */ }
     _activeClient?.close(force: true);
     _activeClient = null;
     try {
