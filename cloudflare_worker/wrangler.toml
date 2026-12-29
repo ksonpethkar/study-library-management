@@ -1,0 +1,3 @@
+name = "studyhub-fcm-push"
+main = "fcm_push_worker.js"
+compatibility_date = "2025-01-01"

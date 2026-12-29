@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 import 'package:study_library/models/app_notification_model.dart';
+import 'package:study_library/services/cloudflare_fcm_client.dart';
 import 'package:study_library/services/notification_service.dart';
 
 /// Stream of all notifications for the given library
@@ -540,6 +541,22 @@ class AppNotificationService {
           body: body,
           channelId: channelId,
           payload: actionRoute,
+        );
+      }
+
+      // Free Cloudflare Worker + FCM HTTP v1 closed-app push dispatch (non-blocking).
+      if (pushChannelEnabled && libraryId.isNotEmpty) {
+        unawaited(
+          CloudflareFcmClient.sendPush(
+            libraryId: libraryId,
+            title: title,
+            body: body,
+            type: type,
+            targetRole: targetRole,
+            targetUserId: targetUserId,
+            actionRoute: actionRoute,
+            notificationId: docRef.id,
+          ),
         );
       }
 
