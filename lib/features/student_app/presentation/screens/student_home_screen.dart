@@ -19,6 +19,7 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/features/announcements/presentation/screens/announcement_list_screen.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_notice_detail_sheet.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_daily_focus_card.dart';
+import 'package:study_library/features/student_app/presentation/widgets/student_daily_engagement_hub.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_home_widgets.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
@@ -1273,6 +1274,10 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                             StudentDailyFocusCard(
                               student: student,
                               seatLabel: seatLabel,
+                            ),
+                            const SizedBox(height: 14),
+                            StudentDailyEngagementHub(
+                              student: student,
                             ),
                           ],
                         ),
