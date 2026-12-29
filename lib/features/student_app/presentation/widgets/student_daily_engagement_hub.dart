@@ -1,24 +1,30 @@
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/models/student_model.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Phase 1 Daily Student Engagement Hub — 100% Offline, ₹0 Firebase cost,
+/// Daily Student Engagement Hub — 100% Zero-Storage-Bloat,
 /// Zero Streaks / Zero Gamification, Trilingual (EN / HI / MR).
 ///
 /// Includes:
 /// 1. Automatic Daily Morning Quote (EN/HI/MR based on app locale)
-/// 2. Spaced Repetition Revision Queue (1 -> 3 -> 7 -> 21 days)
-/// 3. Weekly Study Log (reads existing StudentDailyFocusCard timer keys)
-/// 4. Mistake & Formula Pocket (offline searchable scratchpad/notes)
+/// 2. 24-Hr Expiring Library Resources Feed (reads announcements with expiry; 0 KB Storage)
+/// 3. Spaced Repetition Revision Queue (1 -> 3 -> 7 -> 21 days)
+/// 4. Weekly Study Log (reads existing StudentDailyFocusCard timer keys)
+/// 5. Mistake & Formula Pocket (offline searchable scratchpad/notes)
+/// 6. Private Mock Test / PYQ Score Tracker (offline, zero leaderboards)
 class StudentDailyEngagementHub extends StatefulWidget {
   final StudentModel student;
+  final String libraryId;
 
   const StudentDailyEngagementHub({
     super.key,
     required this.student,
+    this.libraryId = '',
   });
 
   @override
@@ -29,7 +35,7 @@ class StudentDailyEngagementHub extends StatefulWidget {
 class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
   static const List<int> _revisionIntervalsDays = [1, 3, 7, 21];
 
-  int _selectedTab = 0; // 0 = Revision, 1 = Weekly Log, 2 = Mistake & Notes
+  int _selectedTab = 0; // 0=Revision, 1=Weekly, 2=Notes, 3=Tests
   bool _loading = true;
 
   // Spaced repetition items: {id, title, subject, stage, nextReviewDate}
@@ -44,8 +50,12 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
   String _noteFilter = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
+  // Private Mock Test / PYQ scores: {id, name, score, total, date}
+  List<Map<String, dynamic>> _mockTests = [];
+
   String get _revPrefKey => 'student_spaced_revisions_${widget.student.id}';
   String get _notesPrefKey => 'student_mistake_notes_${widget.student.id}';
+  String get _testsPrefKey => 'student_mock_tests_${widget.student.id}';
   String get _todayKey => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
   static const List<Map<String, String>> _dailyQuotes = [
@@ -199,12 +209,26 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
         }
       }
 
+      // 4. Private Mock Test / PYQ scores
+      final rawTests = prefs.getString(_testsPrefKey);
+      List<Map<String, dynamic>> testList = [];
+      if (rawTests != null && rawTests.isNotEmpty) {
+        final decoded = jsonDecode(rawTests);
+        if (decoded is List) {
+          testList = decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _revisions = revList;
         _weeklyDays = days;
         _weekTotalSec = total;
         _notes = noteList;
+        _mockTests = testList;
         _loading = false;
       });
     } catch (_) {
@@ -220,6 +244,367 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
   Future<void> _saveNotes() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_notesPrefKey, jsonEncode(_notes));
+  }
+
+  Future<void> _saveTests() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_testsPrefKey, jsonEncode(_mockTests));
+  }
+
+  Future<void> _showAddTestDialog(String lang) async {
+    final nameCtrl = TextEditingController();
+    final scoreCtrl = TextEditingController();
+    final totalCtrl = TextEditingController(text: '100');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t(lang, 'Log Mock Test Score', 'मॉक टेस्ट स्कोर जोड़ें',
+            'मॉक टेस्ट गुण जोडा')),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: _t(lang, 'Test / PYQ name', 'टेस्ट / PYQ नाम',
+                        'टेस्ट / PYQ नाव'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: scoreCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: _t(lang, 'Score', 'अंक', 'गुण'),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: totalCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: _t(lang, 'Out of', 'कुल अंक', 'एकूण गुण'),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_t(lang, 'Cancel', 'रद्द करें', 'रद्द करा')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final s = double.tryParse(scoreCtrl.text.trim());
+              final t = double.tryParse(totalCtrl.text.trim());
+              if (nameCtrl.text.trim().isEmpty || s == null || t == null || t <= 0) {
+                return;
+              }
+              Navigator.pop(ctx, true);
+            },
+            child: Text(_t(lang, 'Save', 'सेव करें', 'सेव्ह करा')),
+          ),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final score = double.tryParse(scoreCtrl.text.trim()) ?? 0;
+      final total = double.tryParse(totalCtrl.text.trim()) ?? 100;
+      setState(() {
+        _mockTests.insert(0, {
+          'id': DateTime.now().microsecondsSinceEpoch.toString(),
+          'name': nameCtrl.text.trim(),
+          'score': score,
+          'total': total > 0 ? total : 100,
+          'date': _todayKey,
+        });
+      });
+      await _saveTests();
+    }
+    nameCtrl.dispose();
+    scoreCtrl.dispose();
+    totalCtrl.dispose();
+  }
+
+  Future<void> _deleteTest(String id) async {
+    setState(() => _mockTests.removeWhere((t) => t['id'] == id));
+    await _saveTests();
+  }
+
+  Widget _build24hResourcesBanner(String lang, ThemeData theme, ColorScheme cs) {
+    final libId = widget.libraryId.trim();
+    if (libId.isEmpty) return const SizedBox.shrink();
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libId)
+          .collection('announcements')
+          .limit(12)
+          .snapshots(),
+      builder: (context, snap) {
+        if (!snap.hasData) return const SizedBox.shrink();
+        final now = DateTime.now();
+        final urlRegex = RegExp(r'https?://[^\s]+', caseSensitive: false);
+        final items = snap.data!.docs.map((doc) {
+          final data = doc.data();
+          final expRaw = data['expiresAt'];
+          DateTime? exp;
+          if (expRaw is Timestamp) exp = expRaw.toDate();
+          final body = (data['message'] ?? data['body'] ?? '').toString();
+          final title = (data['title'] ?? '').toString();
+          final linkMatch = urlRegex.firstMatch('$title $body');
+          final link = (data['resourceUrl'] ?? linkMatch?.group(0) ?? '').toString().trim();
+          return {
+            'id': doc.id,
+            'title': title,
+            'body': body,
+            'expiresAt': exp,
+            'link': link,
+          };
+        }).where((it) {
+          final exp = it['expiresAt'] as DateTime?;
+          if (exp == null) return false;
+          final diff = exp.difference(now);
+          return diff.inMinutes > 0 && diff.inHours <= 48;
+        }).toList();
+
+        if (items.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFD97706).withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xFFD97706).withValues(alpha: 0.35),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.schedule_rounded,
+                      size: 18, color: Color(0xFFB45309)),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _t(lang, 'Limited-Time Study Material',
+                          'सीमित समय अध्ययन सामग्री', 'मर्यादित वेळेचे अभ्यास साहित्य'),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              ...items.take(3).map((it) {
+                final exp = it['expiresAt'] as DateTime;
+                final rem = exp.difference(now);
+                final remText = rem.inHours >= 1
+                    ? _t(lang, '${rem.inHours}h left', '${rem.inHours} घंटे बाकी',
+                        '${rem.inHours} तास बाकी')
+                    : _t(lang, '${rem.inMinutes}m left', '${rem.inMinutes} मिनट बाकी',
+                        '${rem.inMinutes} मिनिटे बाकी');
+                final link = it['link'] as String;
+                return Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: cs.surface,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              it['title'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              remText,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFB45309),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (link.isNotEmpty)
+                        TextButton.icon(
+                          icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                          label: Text(_t(lang, 'Open', 'खोलें', 'उघडा')),
+                          onPressed: () async {
+                            final uri = Uri.tryParse(link);
+                            if (uri != null) {
+                              await launchUrl(uri,
+                                  mode: LaunchMode.externalApplication);
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTestsTab(String lang, ThemeData theme, ColorScheme cs) {
+    final pcts = _mockTests.map((t) {
+      final s = (t['score'] as num?)?.toDouble() ?? 0;
+      final tot = (t['total'] as num?)?.toDouble() ?? 100;
+      return tot > 0 ? ((s / tot) * 100).clamp(0.0, 100.0) : 0.0;
+    }).toList();
+    final avg = pcts.isEmpty
+        ? 0.0
+        : pcts.reduce((a, b) => a + b) / pcts.length;
+    final best = pcts.isEmpty
+        ? 0.0
+        : pcts.reduce((a, b) => a > b ? a : b);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _miniStat(
+                label: _t(lang, 'Average', 'औसत', 'सरासरी'),
+                value: '${avg.toStringAsFixed(0)}%',
+                color: cs.primary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _miniStat(
+                label: _t(lang, 'Best', 'सर्वश्रेष्ठ', 'सर्वोत्तम'),
+                value: '${best.toStringAsFixed(0)}%',
+                color: const Color(0xFF059669),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => _showAddTestDialog(lang),
+            icon: const Icon(Icons.add_rounded, size: 17),
+            label: Text(_t(lang, 'Log Test', 'टेस्ट जोड़ें', 'टेस्ट जोडा')),
+          ),
+        ),
+        if (_mockTests.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              _t(
+                lang,
+                'Track your own PYQ & mock test scores privately — zero rankings, just personal progress.',
+                'अपने PYQ और मॉक टेस्ट स्कोर निजी रूप से ट्रैक करें — कोई रैंकिंग नहीं।',
+                'तुमचे PYQ व मॉक टेस्ट गुण खाजगीपणे नोंदवा — कोणतेही रँकिंग नाही.',
+              ),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          ..._mockTests.take(8).map((t) {
+            final s = (t['score'] as num?)?.toDouble() ?? 0;
+            final tot = (t['total'] as num?)?.toDouble() ?? 100;
+            final pct = tot > 0 ? ((s / tot) * 100).clamp(0.0, 100.0) : 0.0;
+            return Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                t['name']?.toString() ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Text(
+                              '${s.toStringAsFixed(s % 1 == 0 ? 0 : 1)}/${tot.toStringAsFixed(tot % 1 == 0 ? 0 : 1)} (${pct.toStringAsFixed(0)}%)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: cs.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: pct / 100.0,
+                            minHeight: 6,
+                            backgroundColor:
+                                cs.outlineVariant.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _deleteTest(t['id']?.toString() ?? ''),
+                  ),
+                ],
+              ),
+            );
+          }),
+      ],
+    );
   }
 
   int get _dueTodayCount {
@@ -492,7 +877,10 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
         ),
         const SizedBox(height: 14),
 
-        // 2. Offline Daily Study Tools Card (Revision | Weekly Log | Mistake Pocket)
+        // 1b. Limited-time (24-48h) Library Resources / Current Affairs Feed (0 KB Firebase Storage)
+        _build24hResourcesBanner(lang, theme, cs),
+
+        // 2. Offline Daily Study Tools Card (Revision | Weekly | Notes | Tests)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -567,6 +955,14 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
                       label: _t(lang, 'Notes', 'नोट्स', 'नोट्स'),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _hubTabButton(
+                      index: 3,
+                      icon: Icons.flag_rounded,
+                      label: _t(lang, 'Tests', 'टेस्ट', 'टेस्ट'),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -585,8 +981,10 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
                 _buildRevisionTab(lang, theme, cs)
               else if (_selectedTab == 1)
                 _buildWeeklyLogTab(lang, theme, cs)
+              else if (_selectedTab == 2)
+                _buildNotesTab(lang, theme, cs)
               else
-                _buildNotesTab(lang, theme, cs),
+                _buildTestsTab(lang, theme, cs),
             ],
           ),
         ),

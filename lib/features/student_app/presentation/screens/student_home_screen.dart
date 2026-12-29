@@ -1278,6 +1278,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                             const SizedBox(height: 14),
                             StudentDailyEngagementHub(
                               student: student,
+                              libraryId: library?.id ?? ref.read(currentLibraryIdProvider) ?? '',
                             ),
                           ],
                         ),
