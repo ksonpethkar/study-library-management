@@ -27,6 +27,8 @@ import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
+import 'package:study_library/services/inactivity_lock_service.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 
 enum RenewalTiming { advance, continuousGrace, immediate }
 enum RenewalPaymentMode { upi, bank, deskCash }
@@ -50,6 +52,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
   final _transactionRefController = TextEditingController();
   bool _isSubmitting = false;
   String? _paymentProofDataUrl;
+  UpiPaymentResult? _lastUpiResult;
 
   @override
   void initState() {
@@ -184,7 +187,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                     ),
                   ],
                 ),
-                backgroundColor: const Color(0xFF0D9488),
+                backgroundColor: Theme.of(context).colorScheme.primary,
                 behavior: SnackBarBehavior.floating,
                 duration: const Duration(seconds: 4),
               ),
@@ -250,6 +253,215 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         );
       }
     }
+  }
+
+  Future<void> _launchUpiPayment({
+    required BuildContext context,
+    required String activeUpiUri,
+    required String planPriceStr,
+    required bool isAboveLimit,
+  }) async {
+    await Clipboard.setData(ClipboardData(text: planPriceStr));
+    if (UpiIntentService.isSupported) {
+      InactivityLockService.setExternalDialogActive(true);
+      UpiPaymentResult result;
+      try {
+        result = await UpiIntentService.launch(activeUpiUri);
+      } finally {
+        InactivityLockService.setExternalDialogActive(false);
+      }
+
+      if (result.status != UpiPaymentStatus.unavailable) {
+        final autoUtr = result.extract12DigitUtr();
+        if (mounted) {
+          setState(() {
+            _lastUpiResult = result;
+            if (autoUtr != null &&
+                (result.status == UpiPaymentStatus.success ||
+                    result.status == UpiPaymentStatus.pending)) {
+              _transactionRefController.text = autoUtr;
+            }
+          });
+          _saveDraft();
+        }
+        if (autoUtr == null &&
+            (result.status == UpiPaymentStatus.success ||
+                result.status == UpiPaymentStatus.pending ||
+                result.status == UpiPaymentStatus.unknown)) {
+          await _checkClipboardForUtr();
+        }
+        if (!context.mounted) return;
+        switch (result.status) {
+          case UpiPaymentStatus.success:
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  autoUtr != null
+                      ? '✅ Payment successful! 12-digit UTR $autoUtr auto-filled. Tap Submit below.'
+                      : '✅ Returned from UPI app. Paste your 12-digit UTR below & tap Submit.',
+                ),
+                backgroundColor: const Color(0xFF059669),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            break;
+          case UpiPaymentStatus.pending:
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  '⏳ Payment is pending with your bank. Wait a moment or verify in your UPI app before submitting.',
+                ),
+                backgroundColor: Color(0xFFD97706),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            break;
+          case UpiPaymentStatus.failed:
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  '❌ Payment failed in UPI app. You can retry or choose another payment method.',
+                ),
+                backgroundColor: Color(0xFFDC2626),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            break;
+          case UpiPaymentStatus.cancelled:
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Payment cancelled. Tap Retry whenever you are ready.'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            break;
+          case UpiPaymentStatus.unknown:
+          case UpiPaymentStatus.unavailable:
+            break;
+        }
+        return;
+      }
+    }
+
+    // Fallback for Web or devices without direct UPI Intent chooser
+    final uri = Uri.parse(activeUpiUri);
+    try {
+      InactivityLockService.setExternalDialogActive(true);
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (context.mounted) {
+        if (isAboveLimit && launched) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('UPI App opened! Amount ₹$planPriceStr copied. Enter amount & UPI PIN to pay.'),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        } else if (!launched) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not launch UPI app directly. Please scan the QR code above or copy the UPI ID.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
+      }
+    } finally {
+      InactivityLockService.setExternalDialogActive(false);
+    }
+  }
+
+  Widget _buildUpiStatusBanner({
+    required BuildContext context,
+    required VoidCallback onRetry,
+  }) {
+    final res = _lastUpiResult;
+    if (res == null || res.status == UpiPaymentStatus.unavailable || res.status == UpiPaymentStatus.unknown) {
+      return const SizedBox.shrink();
+    }
+    final utr = res.extract12DigitUtr();
+    final (Color bg, Color border, Color fg, IconData icon, String title, String subtitle, bool showRetry) =
+        switch (res.status) {
+      UpiPaymentStatus.success => (
+          const Color(0xFFECFDF5),
+          const Color(0xFF10B981),
+          const Color(0xFF065F46),
+          Icons.check_circle_rounded,
+          'Payment Successful!',
+          utr != null
+              ? '12-digit UTR ($utr) has been auto-filled below. Just tap Submit for admin verification.'
+              : 'Returned from UPI app. Please enter/paste the 12-digit UTR below and tap Submit.',
+          false,
+        ),
+      UpiPaymentStatus.pending => (
+          const Color(0xFFFFFBEB),
+          const Color(0xFFF59E0B),
+          const Color(0xFF92400E),
+          Icons.hourglass_top_rounded,
+          'Payment Pending',
+          utr != null
+              ? 'Bank status is pending (UTR: $utr auto-filled). Wait for confirmation or check your UPI app.'
+              : 'Your payment is still processing with the bank. Please wait a moment before retrying so you are not charged twice.',
+          true,
+        ),
+      _ => (
+          const Color(0xFFFEF2F2),
+          const Color(0xFFEF4444),
+          const Color(0xFF991B1B),
+          Icons.error_outline_rounded,
+          res.status == UpiPaymentStatus.cancelled ? 'Payment Cancelled' : 'Payment Failed',
+          'No renewal request was submitted. You can retry payment or use Copy UPI ID / Pay at Desk.',
+          true,
+        ),
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border.withValues(alpha: 0.65)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: fg, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: fg),
+                ),
+              ),
+              if (showRetry)
+                TextButton.icon(
+                  onPressed: onRetry,
+                  style: TextButton.styleFrom(
+                    foregroundColor: fg,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 15),
+                  label: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 11.5, color: fg, height: 1.35),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _submitRenewal({
@@ -803,24 +1015,24 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            const Color(0xFF0F766E).withValues(alpha: 0.12),
-                            const Color(0xFF0D9488).withValues(alpha: 0.05),
+                            Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                            Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF14B8A6).withValues(alpha: 0.35)),
+                        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0D9488).withValues(alpha: 0.18),
+                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.18),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.shield_rounded, color: Color(0xFF0D9488), size: 22),
+                            child: Icon(Icons.shield_rounded, color: Theme.of(context).colorScheme.primary, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -832,18 +1044,18 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                     Expanded(
                                       child: Text(
                                         '🔒 ${SeatHelper.formatDeskLabel(seatId: effectiveDeskId)} Held For You',
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F766E)),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Theme.of(context).colorScheme.primary),
                                       ),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF0D9488).withValues(alpha: 0.15),
+                                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Guaranteed',
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0D9488)),
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                                       ),
                                     ),
                                   ],
@@ -1276,6 +1488,68 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                         ],
                       ),
                     ),
+                  if (selectedPlan != null)
+                    Builder(
+                      builder: (context) {
+                        final actualDays = endDate.difference(startDate).inDays + 1;
+                        final baseDays = selectedPlan.durationUnit == DurationUnit.days
+                            ? selectedPlan.duration
+                            : selectedPlan.durationUnit == DurationUnit.weeks
+                                ? selectedPlan.duration * 7
+                                : (selectedPlan.duration > 0 ? selectedPlan.duration * 30 : 30);
+                        final extraDays = actualDays - baseDays;
+                        if (extraDays <= 0) return const SizedBox.shrink();
+                        final basePrice = selectedPlan.price;
+                        final perDay = basePrice / (baseDays > 0 ? baseDays : 30);
+                        final extraCost = (perDay * extraDays).roundToDouble();
+                        final totalSuggested = basePrice + extraCost;
+                        return Container(
+                          margin: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Bundle Price Breakdown',
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Base Plan ($baseDays days)', style: const TextStyle(fontSize: 12)),
+                                  Text('₹${basePrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Extra Days (+$extraDays d × ₹${perDay.toStringAsFixed(2)}/day)',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  Text('+₹${extraCost.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.deepOrange)),
+                                ],
+                              ),
+                              const Divider(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text('Fair Total ($actualDays days)', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                  Text('₹${totalSuggested.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   const SizedBox(height: 16),
 
                   // Keep or Reclaim Seat Toggle
@@ -1358,15 +1632,11 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                           : <String, dynamic>{};
                       final refundPolicy = policies['refundPolicy']?.toString() ?? '';
 
-                      // UPI checks
-                      final customUpi = payData['upiId']?.toString().trim();
-                      final libUpi = library?.upiId.trim();
-                      final upiId = (customUpi != null && customUpi.isNotEmpty)
-                          ? customUpi
-                          : ((libUpi != null && libUpi.isNotEmpty)
-                              ? libUpi
-                              : (rawContactPhone.isNotEmpty ? '$rawContactPhone@upi' : 'library@upi'));
-                      final hasUpiConfigured = upiId.isNotEmpty;
+                      // UPI checks — NEVER fabricate a fake fallback UPI ID (e.g. phone@upi or library@upi)
+                      final customUpi = payData['upiId']?.toString().trim() ?? '';
+                      final libUpi = library?.upiId.trim() ?? '';
+                      final upiId = customUpi.isNotEmpty ? customUpi : libUpi;
+                      final hasUpiConfigured = upiId.isNotEmpty && upiId.contains('@');
 
                       // Dynamic active status evaluation - Single Source of Truth
                       final libEnabled = library?.enabledPaymentMethods ?? const ['cash', 'upi'];
@@ -1906,38 +2176,22 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                 ),
-                                onPressed: () async {
-                                  // Auto-copy exact amount to clipboard for seamless user convenience
-                                  await Clipboard.setData(ClipboardData(text: planPriceStr));
+                                onPressed: () => _launchUpiPayment(
+                                  context: context,
+                                  activeUpiUri: activeUpiUri,
+                                  planPriceStr: planPriceStr,
+                                  isAboveLimit: isAboveLimit,
+                                ),
+                              ),
 
-                                  final uri = Uri.parse(activeUpiUri);
-                                  try {
-                                    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                    if (context.mounted) {
-                                      if (isAboveLimit && launched) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('UPI App opened! Amount ₹$planPriceStr copied. Enter amount & UPI PIN to pay.'),
-                                            backgroundColor: const Color(0xFF0D9488),
-                                            behavior: SnackBarBehavior.floating,
-                                            duration: const Duration(seconds: 4),
-                                          ),
-                                        );
-                                      } else if (!launched) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Could not launch UPI app directly. Please scan the QR code above or copy the UPI ID.'),
-                                            backgroundColor: Colors.orange,
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
-                                    }
-                                  }
-                                },
+                              _buildUpiStatusBanner(
+                                context: context,
+                                onRetry: () => _launchUpiPayment(
+                                  context: context,
+                                  activeUpiUri: activeUpiUri,
+                                  planPriceStr: planPriceStr,
+                                  isAboveLimit: isAboveLimit,
+                                ),
                               ),
 
                               // PhonePe & GPay Direct Pay Card
