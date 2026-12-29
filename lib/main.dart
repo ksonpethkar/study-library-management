@@ -16,6 +16,7 @@ import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/core/security/legacy_key_migration_service.dart';
 import 'package:study_library/core/security/encryption_service.dart';
 import 'package:study_library/services/telemetry_service.dart';
+import 'package:study_library/services/performance_service.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/sentinel/sentinel_provider_observer.dart';
 import 'package:study_library/core/sentinel/sentinel_service.dart';
@@ -36,6 +37,7 @@ void main() async {
   ]);
   final prefs = results[1] as SharedPreferences;
   await RuntimeTenantResolver.resolveForWebStartup();
+  unawaited(PerformanceService.initializeAndStartAppTrace());
 
   // Register FCM background handler BEFORE runApp() so closed/killed Android apps receive pushes reliably
   if (!kIsWeb) {
@@ -138,6 +140,7 @@ Future<void> _initializeDeferredServices() async {
     RemoteConfigService.initialize(waitForFetch: false).catchError((_) {}),
     FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true).catchError((_) {}),
   ]);
+  unawaited(PerformanceService.stopAppStartTrace());
 
   // Initialize push notifications, badges, schedulers & key migration on mobile
   if (!kIsWeb) {

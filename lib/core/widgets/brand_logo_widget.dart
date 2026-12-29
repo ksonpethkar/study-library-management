@@ -84,7 +84,7 @@ class BrandLogoWidget extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       padding: EdgeInsets.all(size * 0.08),
       child: Image.asset(
-        'assets/images/app_logo_transparent.png',
+        'assets/images/app_logo_transparent.webp',
         fit: BoxFit.contain,
         cacheWidth: (size * 2).round().clamp(48, 512),
         errorBuilder: (_, _, _) => Icon(

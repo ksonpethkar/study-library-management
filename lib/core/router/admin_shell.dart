@@ -27,7 +27,6 @@ import 'package:study_library/features/seats/presentation/providers/seat_provide
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/services/backup_service.dart';
-import 'package:study_library/core/widgets/pulsing_glow_container.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/core/widgets/offline_status_banner.dart';
 import 'package:study_library/core/widgets/subscription_gate_banner.dart';
@@ -298,23 +297,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
           count > 99 ? '99+' : '$count',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
         ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            baseIcon,
-            Positioned(
-              top: -2,
-              right: -3,
-              child: IgnorePointer(
-                child: LiveRadarDot(
-                  color: const Color(0xFFEA580C),
-                  size: 5,
-                ),
-              ),
-            ),
-          ],
-        ),
+        child: baseIcon,
       ),
     );
   }
@@ -366,7 +349,6 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                   payload: notif.actionRoute,
                 );
               }
-              break;
             }
           }
         }
@@ -432,7 +414,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                 _handlingForceLogout = true;
                 WidgetsBinding.instance.addPostFrameCallback((_) async {
                   try {
-                    await FirebaseAuth.instance.signOut();
+                    await FirebaseAuth.instance.signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
                   } catch (_) {}
                   if (context.mounted) context.go(Routes.login);
                 });
@@ -656,17 +638,22 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                       )
                     : bodyContent,
                 floatingActionButton: (isMainTab && currentIndex == 0 && !isDesktop)
-                    ? FloatingActionButton(
-                        heroTag: 'admin_fab',
-                        onPressed: () {
-                          AppHaptics.medium();
-                          if (ref.read(saasLicenseProvider).isReadOnlyAdmin) {
-                            showSaasGateSnack(context, 'Subscription suspended: Admin is in Read-Only / CSV Export mode.');
-                            return;
-                          }
-                          _showQuickActions(context);
-                        },
-                        child: const Icon(Icons.add_rounded),
+                    ? Semantics(
+                        button: true,
+                        label: 'Open quick actions menu',
+                        child: FloatingActionButton(
+                          heroTag: 'admin_fab',
+                          tooltip: 'Quick Actions',
+                          onPressed: () {
+                            AppHaptics.medium();
+                            if (ref.read(saasLicenseProvider).isReadOnlyAdmin) {
+                              showSaasGateSnack(context, 'Subscription suspended: Admin is in Read-Only / CSV Export mode.');
+                              return;
+                            }
+                            _showQuickActions(context);
+                          },
+                          child: const Icon(Icons.add_rounded),
+                        ),
                       )
                     : null,
                 floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

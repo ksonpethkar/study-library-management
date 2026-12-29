@@ -26,8 +26,16 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 2. Compile Web Release (dart2js + CanvasKit) with Base Href /app/
+$recaptchaKey = $env:RECAPTCHA_V3_KEY
+$webBuildArgs = @("build", "web", "--release", "--no-wasm-dry-run", "--base-href", "/app/")
+if ($recaptchaKey) {
+    Write-Host "  [App Check] Enabling Web ReCaptchaV3 via RECAPTCHA_V3_KEY" -ForegroundColor Green
+    $webBuildArgs += "--dart-define=RECAPTCHA_V3_KEY=$recaptchaKey"
+} else {
+    Write-Host "  [App Check Notice] RECAPTCHA_V3_KEY env var not set; Web App Check will stay inactive." -ForegroundColor DarkYellow
+}
 Write-Host "`n[2/4] Compiling Flutter Web bundle (dart2js + CanvasKit, --base-href /app/)..." -ForegroundColor Yellow
-flutter build web --release --no-wasm-dry-run --base-href /app/
+& flutter @webBuildArgs
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: Flutter Web build failed. Aborting." -ForegroundColor Red
     exit 1

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/config/tenant_config.dart';
-import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/services/saas_license_service.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
@@ -277,7 +277,7 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
               _handlingForceLogout = true;
               WidgetsBinding.instance.addPostFrameCallback((_) async {
                 try {
-                  await FirebaseAuth.instance.signOut();
+                  await ref.read(authRepositoryProvider).signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
                 } catch (_) {}
                 if (context.mounted) context.go(Routes.login);
               });
@@ -317,7 +317,10 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
                       ),
                     ),
                   ),
-                  child: NavigationBar(
+                  child: Semantics(
+                    container: true,
+                    label: 'Student bottom navigation bar',
+                    child: NavigationBar(
                     backgroundColor: Colors.transparent,
                     surfaceTintColor: Colors.transparent,
                     selectedIndex: _getSelectedIndex(context),
@@ -387,6 +390,7 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
                         label: AppLocalizations.of(context)?.navProfile ?? 'Profile',
                       ),
                     ],
+                    ),
                   ),
                 ),
               )

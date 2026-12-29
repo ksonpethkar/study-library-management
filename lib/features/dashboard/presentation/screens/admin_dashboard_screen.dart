@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/core/services/saas_license_service.dart';
+import 'package:study_library/core/widgets/saas_quota_banner.dart';
 import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -19,6 +22,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/auth/services/auth_role_service.dart';
 import 'package:study_library/services/badge_service.dart';
+import 'package:study_library/services/seat_widget_service.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
@@ -84,6 +88,7 @@ class DashboardMetrics {
           expiredToday == other.expiredToday &&
           renewalsDue == other.renewalsDue &&
           activeStudentsCount == other.activeStudentsCount &&
+          graceStudentsCount == other.graceStudentsCount &&
           totalStudentsCount == other.totalStudentsCount &&
           defaultersCount == other.defaultersCount &&
           churnRiskCount == other.churnRiskCount &&
@@ -96,6 +101,7 @@ class DashboardMetrics {
         expiredToday,
         renewalsDue,
         activeStudentsCount,
+        graceStudentsCount,
         totalStudentsCount,
         defaultersCount,
         churnRiskCount,
@@ -184,6 +190,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
   int _renewalsDue = 0;
   int _pendingCount = 0;
   int _lastBadgeCount = -1;
+  String _lastWidgetSyncSig = '';
   bool _didSilentSentinelScan = false;
   StreamSubscription<QuerySnapshot>? _pendingRequestsSub;
 
@@ -251,6 +258,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
   }
 
   Future<void> _loadTodayStats() async {
+    // Skip redundant server count queries once live students stream is already loaded
+    if (ref.read(studentsStreamProvider).hasValue) return;
     final libraryId = ref.read(currentLibraryIdProvider) ?? '';
     if (libraryId.isEmpty) return;
     final now = DateTime.now();
@@ -369,10 +378,26 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
       error: (_, _) => 'Study Library',
     );
 
+    final occData = occupancy.value;
+    if (occData != null) {
+      final occTotal = occData['total'] ?? 0;
+      final occUsed = occData['occupied'] ?? 0;
+      final sig = '$libraryName|$occUsed|$occTotal';
+      if (sig != _lastWidgetSyncSig && occTotal > 0) {
+        _lastWidgetSyncSig = sig;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          SeatWidgetService.updateSeatCounts(
+            occupied: occUsed,
+            total: occTotal,
+            libraryName: libraryName,
+          );
+        });
+      }
+    }
+
     final libId = ref.watch(currentLibraryIdProvider);
 
-    final currentStaff = ref.watch(currentUserStaffProvider).value;
-    final canViewRevenue = currentStaff?.canViewRevenue ?? true;
+    final canViewRevenue = ref.watch(canViewRevenueProvider);
 
     final metrics = ref.watch(dashboardMetricsProvider);
     final hasLiveStudents = studentsAsync.hasValue;
@@ -389,16 +414,29 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
               bottom: false,
               child: Container(
                 width: double.infinity,
-                color: Colors.amber.shade100,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFD97706).withValues(alpha: 0.22)
+                    : Colors.amber.shade100,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                    Icon(
+                      Icons.info_outline,
+                      size: 16,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFFCD34D)
+                          : Colors.orange,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         RemoteConfigService.appNoticeBanner,
-                        style: const TextStyle(fontSize: 13, color: Colors.black87),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFFEF3C7)
+                              : Colors.black87,
+                        ),
                       ),
                     ),
                   ],
@@ -454,49 +492,116 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
         child: CustomScrollView(
           slivers: [
             SliverAppBar(
-              floating: true,
-              title: Row(
-                children: [
-                  Builder(
-                    builder: (_) {
-                      final logoProvider = ImageService.getAvatarProvider(library.value?.logoUrl, size: 120);
-                      return GestureDetector(
-                        onTap: () => context.push(Routes.adminLibraryProfile),
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: theme.colorScheme.primaryContainer,
-                          backgroundImage: logoProvider,
-                          child: logoProvider == null
-                              ? Icon(Icons.local_library_rounded, color: theme.colorScheme.primary, size: 20)
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          libraryName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+              pinned: true,
+              expandedHeight: 118,
+              automaticallyImplyLeading: false,
+              backgroundColor: theme.colorScheme.surface,
+              surfaceTintColor: theme.colorScheme.surfaceTint,
+              flexibleSpace: LayoutBuilder(
+                builder: (context, constraints) {
+                  final topPadding = MediaQuery.of(context).padding.top;
+                  final collapsedHeight = kToolbarHeight + topPadding;
+                  final currentHeight = constraints.biggest.height;
+                  final expandedTotal = 118.0 + topPadding;
+                  final t = ((currentHeight - collapsedHeight) /
+                          (expandedTotal - collapsedHeight).clamp(1.0, double.infinity))
+                      .clamp(0.0, 1.0);
+                  final isCollapsed = t < 0.35;
+                  final logoProvider = ImageService.getAvatarProvider(library.value?.logoUrl, size: 120);
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Collapsed compact toolbar row (shown when scrolled down)
+                      if (isCollapsed)
+                        Positioned(
+                          top: topPadding,
+                          left: 16,
+                          right: 104,
+                          height: kToolbarHeight,
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                onTap: () => context.push(Routes.adminLibraryProfile),
+                                child: CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: theme.colorScheme.primaryContainer,
+                                  backgroundImage: logoProvider,
+                                  child: logoProvider == null
+                                      ? Icon(Icons.local_library_rounded, color: theme.colorScheme.primary, size: 18)
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  libraryName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          '${_localizedGreeting(context)}, $displayName',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
+                      // Expanded header: Logo + FULL Library Name beside it, Greeting neatly underneath
+                      if (t > 0.05)
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          bottom: 10,
+                          child: Opacity(
+                            opacity: t,
+                            child: GestureDetector(
+                              onTap: () => context.push(Routes.adminLibraryProfile),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  CircleAvatar(
+                                    radius: 24,
+                                    backgroundColor: theme.colorScheme.primaryContainer,
+                                    backgroundImage: logoProvider,
+                                    child: logoProvider == null
+                                        ? Icon(Icons.local_library_rounded, color: theme.colorScheme.primary, size: 24)
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          libraryName,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 19,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${_localizedGreeting(context)}, $displayName',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            color: theme.colorScheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
               actions: [
                 // 1. Admin Notification Center with Live Unread Badge (Urgent Passive Visibility)
@@ -517,12 +622,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     final displayBadgeCount = totalUnread > 0 ? totalUnread : (reqCounts.hasAnyActionable ? 1 : 0);
                     if (displayBadgeCount != _lastBadgeCount) {
                       _lastBadgeCount = displayBadgeCount;
-                      BadgeService.updateBadge(displayBadgeCount);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        BadgeService.updateBadge(displayBadgeCount);
+                      });
                     }
 
-                    return IconButton(
-                      padding: EdgeInsets.zero,
-                      tooltip: 'Admin Notifications ($displayBadgeCount)',
+                    return Semantics(
+                      button: true,
+                      label: 'Admin notifications, $displayBadgeCount unread',
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Admin Notifications ($displayBadgeCount)',
                       onPressed: () {
                         HapticFeedback.lightImpact();
                         NotificationCenterSheet.show(
@@ -590,6 +700,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             ),
                         ],
                       ),
+                    ),
                     );
                   },
                 ),
@@ -609,9 +720,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                     final totalUnread = unreadNotifsCount + unreadSystemCards;
                     final reqCounts = ref.watch(requestModuleCountsProvider);
                     final displayBadgeCount = totalUnread > 0 ? totalUnread : (reqCounts.hasAnyActionable ? 1 : 0);
-                    return IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: Cozy3DIconBadge(
+                    return Semantics(
+                      button: true,
+                      label: 'Quick controls and security hub',
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: Cozy3DIconBadge(
                         icon: Icons.tune_rounded,
                         color: Theme.of(context).colorScheme.primary,
                         size: 34,
@@ -630,6 +744,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                           totalBadgeCount: displayBadgeCount,
                         );
                       },
+                    ),
                     );
                   },
                 ),
@@ -637,8 +752,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
               ],
             ),
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 110.0),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 110.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -676,82 +794,236 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                 a.severity == SentinelSeverity.warning)
                             .toList();
                         final dbIssues = healthAlert?.issueCount ?? 0;
+                        final staleCleanup = healthAlert?.staleCleanupCount ?? 0;
                         final totalUrgent = dbIssues > actionableSentinel.length
                             ? dbIssues
                             : actionableSentinel.length;
-                        if (totalUrgent <= 0) {
+                        if (totalUrgent <= 0 && staleCleanup <= 0) {
                           return const SizedBox.shrink();
                         }
-                        final headline = dbIssues > 0 && healthAlert != null
-                            ? healthAlert.headline
-                            : actionableSentinel.first.title;
                         final isDark = theme.brightness == Brightness.dark;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: InkWell(
-                            onTap: () => context.push(Routes.sentinelDiagnostics),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF7F1D1D).withValues(alpha: 0.3)
-                                    : const Color(0xFFFEF2F2),
+                        final children = <Widget>[];
+                        if (totalUrgent > 0) {
+                          final headline = dbIssues > 0 && healthAlert != null
+                              ? healthAlert.headline
+                              : actionableSentinel.first.title;
+                          children.add(
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: InkWell(
+                                onTap: () => context.push(Routes.sentinelDiagnostics),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0xFFEF4444).withValues(alpha: 0.45),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF7F1D1D).withValues(alpha: 0.3)
+                                        : const Color(0xFFFEF2F2),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFEF4444).withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEF4444).withValues(alpha: 0.18),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.healing_rounded,
+                                          size: 20,
+                                          color: Color(0xFFDC2626),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '$totalUrgent System Health Issue${totalUrgent == 1 ? '' : 's'} Detected',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '$headline · Tap to inspect & auto-fix.',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        size: 14,
+                                        color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444).withValues(alpha: 0.18),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.healing_rounded,
-                                      size: 20,
-                                      color: Color(0xFFDC2626),
+                            ),
+                          );
+                        }
+                        if (staleCleanup > 0) {
+                          final staleNotifs = healthAlert?.staleNotificationsCount ?? 0;
+                          final staleTrash = healthAlert?.expiredRecycleBinCount ?? 0;
+                          children.add(
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: InkWell(
+                                onTap: () => context.push(Routes.adminMaintenance),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF78350F).withValues(alpha: 0.28)
+                                        : const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFD97706).withValues(alpha: 0.45),
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '$totalUrgent System Health Issue${totalUrgent == 1 ? '' : 's'} Detected',
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.bold,
-                                            color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
-                                          ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFD97706).withValues(alpha: 0.16),
+                                          shape: BoxShape.circle,
                                         ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '$headline · Tap to inspect & auto-heal.',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
-                                          ),
+                                        child: const Icon(
+                                          Icons.cleaning_services_rounded,
+                                          size: 20,
+                                          color: Color(0xFFD97706),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '$staleCleanup Old Record${staleCleanup == 1 ? '' : 's'} Ready to Clean (30+ Days)',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '$staleNotifs read notice${staleNotifs == 1 ? '' : 's'} & $staleTrash recycle bin item${staleTrash == 1 ? '' : 's'}. Active students & fees stay safe.',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        size: 14,
+                                        color: isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E),
+                                      ),
+                                    ],
                                   ),
-                                  Icon(
-                                    Icons.arrow_forward_ios_rounded,
-                                    size: 14,
-                                    color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
-                          ),
+                          );
+                        }
+                        return Column(children: children);
+                      },
+                    ),
+
+                    // Live Super Admin Quota & Subscription Enforcement Banners
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final lib = ref.watch(currentLibraryProvider).value;
+                        final license = ref.watch(saasLicenseProvider);
+                        final sections = ref.watch(sectionsProvider).value ?? const [];
+                        final totalSeatsCap = sections
+                            .where((s) => s.isActive)
+                            .fold<int>(0, (total, s) => total + s.capacity);
+                        final studentCount = ref.watch(studentsStreamProvider).value?.length ?? 0;
+
+                        final seatQuota = SaasLicenseService.evaluateQuota(
+                          library: lib,
+                          resourceLabel: 'desks',
+                          used: totalSeatsCap,
+                          limit: lib?.maxSeats ?? 0,
+                        );
+                        final studentQuota = SaasLicenseService.evaluateQuota(
+                          library: lib,
+                          resourceLabel: 'students',
+                          used: studentCount,
+                          limit: lib?.maxStudents ?? 0,
+                        );
+
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (license.isReadOnlyAdmin)
+                              Container(
+                                margin: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFDC2626).withValues(alpha: 0.16)
+                                      : const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.lock_rounded, color: Color(0xFFDC2626), size: 20),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        license.message.isNotEmpty
+                                            ? license.message
+                                            : 'Subscription suspended. Read-only & CSV export mode active.',
+                                        style: TextStyle(
+                                          color: Theme.of(context).brightness == Brightness.dark
+                                              ? const Color(0xFFFCA5A5)
+                                              : const Color(0xFF991B1B),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            SaasQuotaBanner(
+                              status: seatQuota,
+                              resourceLabel: 'desks',
+                              margin: const EdgeInsets.fromLTRB(0, 0, 0, 10),
+                            ),
+                            SaasQuotaBanner(
+                              status: studentQuota,
+                              resourceLabel: 'students',
+                              margin: const EdgeInsets.fromLTRB(0, 0, 0, 10),
+                            ),
+                          ],
                         );
                       },
                     ),
@@ -966,8 +1238,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       const SizedBox(height: 12),
                     ],
 
-                    // Predictive Churn & Retention Alert Card
-                    if (metrics.churnRiskCount > 0) ...[
+                    // Predictive Churn & Retention Alert Card (only show standalone when Renewal banner is not already shown)
+                    if (effectiveRenewalsDue == 0 && metrics.churnRiskCount > 0) ...[
                       InkWell(
                         onTap: () {
                           HapticFeedback.lightImpact();
@@ -1013,7 +1285,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '${metrics.churnRiskCount} Student${metrics.churnRiskCount > 1 ? "s" : ""} at Risk of Churn',
+                                      '${metrics.churnRiskCount} Student${metrics.churnRiskCount > 1 ? "s" : ""} May Leave Soon',
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
@@ -1133,8 +1405,11 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             itemCount: metrics.recentStudents.length,
                             itemBuilder: (context, index) {
                               final student = metrics.recentStudents[index];
+                              final graceSettings = ref.read(gracePeriodSettingsStreamProvider).value;
+                              final studentGraceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: student.planId);
+                              final effStatus = student.effectiveStatusWithGrace(studentGraceDays);
                               Color statusColor;
-                              switch (student.membershipStatus) {
+                              switch (effStatus) {
                                 case MembershipStatus.active:
                                   statusColor = const Color(0xFF10B981);
                                   break;
@@ -1160,7 +1435,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                   scaleFactor: 0.98,
                                   onTap: () {
                                     HapticFeedback.lightImpact();
-                                    context.push('/admin/students/${student.id}');
+                                    context.push('/admin/students/${student.id}', extra: student);
                                   },
                                   child: Container(
                                     decoration: BoxDecoration(
@@ -1253,7 +1528,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                                               borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: Text(
-                                              student.membershipStatus.name.toUpperCase(),
+                                              effStatus.name.toUpperCase(),
                                               style: TextStyle(
                                                 color: statusColor,
                                                 fontSize: 10,
@@ -1273,6 +1548,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             },
                           )
                   ],
+                ),
+                  ),
                 ),
               ),
             ),
@@ -2194,45 +2471,57 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
             ),
           ),
         ),
-        // Primary 4-Action Dock
-        Row(
-          children: [
-            Expanded(
-              child: _AdminDockTile(
-                icon: Icons.person_add_rounded,
-                label: l10n?.addStudent ?? 'Add Student',
-                color: const Color(0xFF2563EB),
-                onTap: () => context.push(Routes.adminStudentAdd),
+        // Primary 4-Action Dock (RBAC gated)
+        Builder(
+          builder: (context) {
+            final staff = ref.watch(currentUserStaffProvider).value;
+            final canManageStudents = staff?.canManageStudents ?? true;
+            final canRecordPayments = staff?.canRecordPayments ?? true;
+            final tiles = <Widget>[
+              if (canManageStudents)
+                Expanded(
+                  child: _AdminDockTile(
+                    icon: Icons.person_add_rounded,
+                    label: l10n?.addStudent ?? 'Add Student',
+                    color: const Color(0xFF2563EB),
+                    onTap: () => context.push(Routes.adminStudentAdd),
+                  ),
+                ),
+              if (canRecordPayments)
+                Expanded(
+                  child: _AdminDockTile(
+                    icon: Icons.payments_rounded,
+                    label: l10n?.collectFee ?? 'Collect Fee',
+                    color: const Color(0xFF059669),
+                    onTap: () => _showRecordPaymentPicker(context),
+                  ),
+                ),
+              Expanded(
+                child: _AdminDockTile(
+                  icon: Icons.chair_rounded,
+                  label: l10n?.seatRadar ?? 'Seat Radar',
+                  color: const Color(0xFF7C3AED),
+                  onTap: () => context.go(Routes.adminSeats),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _AdminDockTile(
-                icon: Icons.payments_rounded,
-                label: l10n?.collectFee ?? 'Collect Fee',
-                color: const Color(0xFF059669),
-                onTap: () => _showRecordPaymentPicker(context),
+              Expanded(
+                child: _AdminDockTile(
+                  icon: Icons.campaign_rounded,
+                  label: l10n?.announceLabel ?? 'Announce',
+                  color: const Color(0xFFD97706),
+                  onTap: () => context.push(Routes.adminAnnouncements),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _AdminDockTile(
-                icon: Icons.chair_rounded,
-                label: l10n?.seatRadar ?? 'Seat Radar',
-                color: const Color(0xFF7C3AED),
-                onTap: () => context.go(Routes.adminSeats),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _AdminDockTile(
-                icon: Icons.campaign_rounded,
-                label: l10n?.announceLabel ?? 'Announce',
-                color: const Color(0xFFD97706),
-                onTap: () => context.push(Routes.adminAnnouncements),
-              ),
-            ),
-          ],
+            ];
+            return Row(
+              children: [
+                for (int i = 0; i < tiles.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  tiles[i],
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 10),
         // Secondary Utilities Ribbon
@@ -2548,6 +2837,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
     double rev30d = 0;
     int graceCount = 0;
     int dueCount = 0;
+    int uniqueGraceOrDueCount = 0;
     double dueTotal = 0;
 
     for (final s in students) {
@@ -2557,12 +2847,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
       if (eff == MembershipStatus.archived || eff == MembershipStatus.blocked) continue;
 
       final fee = s.customPlanFee ?? planById[s.planId]?.price ?? 0;
-      if ((s.pendingDueBalance ?? 0) > 0) {
+      final hasDue = (s.pendingDueBalance ?? 0) > 0;
+      final isGrace = eff == MembershipStatus.grace;
+      if (hasDue) {
         dueCount++;
         dueTotal += s.pendingDueBalance!;
       }
-      if (eff == MembershipStatus.grace) {
+      if (isGrace) {
         graceCount++;
+      }
+      if (hasDue || isGrace) {
+        uniqueGraceOrDueCount++;
       }
 
       final end = s.planEndDate;
@@ -2656,7 +2951,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                 child: _forecastTile(
                   theme: theme,
                   label: 'Grace / Dues',
-                  count: '${graceCount + dueCount}',
+                  count: '$uniqueGraceOrDueCount',
                   sub: canViewRevenue && dueTotal > 0 ? '₹${fmt.format(dueTotal)} due' : '$graceCount grace',
                   color: const Color(0xFFDC2626),
                   onTap: () => context.go('${Routes.adminStudents}?filter=${dueCount > 0 ? 'has_dues' : 'grace'}'),

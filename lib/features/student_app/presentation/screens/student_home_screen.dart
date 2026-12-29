@@ -27,6 +27,7 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/plan_model.dart';
 import 'package:study_library/services/image_service.dart';
+import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
@@ -68,7 +69,12 @@ final pendingRequestProvider = StreamProvider<Map<String, dynamic>?>((ref) {
       .collection('libraries')
       .doc(libraryId)
       .collection('requests')
-      .where('studentId', isEqualTo: uid)
+      .where(
+        Filter.or(
+          Filter('studentId', isEqualTo: uid),
+          Filter('userId', isEqualTo: uid),
+        ),
+      )
       .snapshots()
       .handleError((_) {})
       .map((snap) {
@@ -297,7 +303,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('âœ¨ Synchronized latest library & profile data'),
+          content: Text('✨ Synchronized latest library & profile data'),
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 2),
         ),
@@ -415,8 +421,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 isLabelVisible: unreadCount > 0,
                 label: Text('$unreadCount'),
                 backgroundColor: Colors.redAccent,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
+                child: Semantics(
+                  button: true,
+                  label: 'My notifications, $unreadCount unread',
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
                   icon: Cozy3DIconBadge(
                     icon: unreadCount > 0
                         ? Icons.notifications_active_rounded
@@ -440,6 +449,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     );
                   },
                 ),
+                ),
               );
             },
           ),
@@ -458,9 +468,12 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   : [];
               final unreadCount = notifs.where((n) => !n.read).length;
 
-              return IconButton(
-                padding: EdgeInsets.zero,
-                icon: Cozy3DIconBadge(
+              return Semantics(
+                button: true,
+                label: 'Quick controls and security hub',
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  icon: Cozy3DIconBadge(
                   icon: Icons.tune_rounded,
                   color: Theme.of(context).colorScheme.primary,
                   size: 34,
@@ -478,6 +491,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     unreadNotificationsCount: unreadCount,
                   );
                 },
+              ),
               );
             },
           ),
@@ -519,7 +533,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     )
                   : null);
 
-          // No student doc yet â€” check for a pending registration request in real-time
+          // No student doc yet — check for a pending registration request in real-time
           if (student == null) {
             final pendingAsync = ref.watch(pendingRequestProvider);
             return pendingAsync.when(
@@ -529,11 +543,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     (reqStatus == 'pending' ||
                         reqStatus == 'desk_payment_pending' ||
                         reqStatus == 'payment_pending')) {
-                  // Student has an active/pending request â€” show waiting UI
+                  // Student has an active/pending request — show waiting UI
                   // This view auto-disappears when admin completes/activates it
                   return buildRealTimePendingView(context, theme, request);
                 }
-                // No request and no student profile yet â€” show friendly sync screen
+                // No request and no student profile yet — show friendly sync screen
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(28.0),
@@ -550,7 +564,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          'Setting up your student dashboardâ€¦',
+                          'Setting up your student dashboard…',
                           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
                         ),
@@ -574,7 +588,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                             await prefs.remove('cached_current_user_role');
                             await prefs.remove('persisted_role');
                             await prefs.remove('persisted_uid');
-                            await FirebaseAuth.instance.signOut();
+                            await ref.read(authRepositoryProvider).signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
                             if (context.mounted) context.go(Routes.login);
                           },
                           child: const Text('Sign Out / Switch Account'),
@@ -584,7 +598,31 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   ),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Connecting to your dashboard...',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton.icon(
+                        onPressed: () {
+                          ref.invalidate(currentStudentProvider);
+                          ref.invalidate(pendingRequestProvider);
+                        },
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: Text(AppLocalizations.of(context)?.retryConnection ?? 'Retry Connection'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               error: (err, _) => Scaffold(
                 body: Center(
                   child: Padding(
@@ -617,7 +655,13 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         TextButton(
                           onPressed: () async {
                             ref.read(userRoleProvider.notifier).clear();
-                            await FirebaseAuth.instance.signOut();
+                            try {
+                              final prefs = await SharedPreferences.getInstance();
+                              await prefs.remove('cached_current_user_role');
+                              await prefs.remove('persisted_role');
+                              await prefs.remove('persisted_uid');
+                            } catch (_) {}
+                            await ref.read(authRepositoryProvider).signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
                             if (context.mounted) context.go(Routes.login);
                           },
                           child: Text(AppLocalizations.of(context)?.signOut ?? 'Sign Out'),
@@ -874,11 +918,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Wallet Credit Balance: â‚¹${student.walletBalance!.toStringAsFixed(0)}',
+                                'Wallet Credit Balance: ₹${student.walletBalance!.toStringAsFixed(0)}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Color(0xFF047857)),
                               ),
                               const Text(
-                                'Available for your next renewal â€¢ Auto-deducted at billing',
+                                'Available for your next renewal • Auto-deducted at billing',
                                 style: TextStyle(fontSize: 11, color: Color(0xFF065F46)),
                               ),
                             ],
@@ -1012,7 +1056,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       const Text(
-                                        'Admission Approved â€” Pay Fee to Activate',
+                                        'Admission Approved — Pay Fee to Activate',
                                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                                       ),
                                       const SizedBox(height: 4),
@@ -1060,7 +1104,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   },
                 ),
 
-                // Pinned Urgent Announcements Banner (remains until student taps "Got it âœ“")
+                // Pinned Urgent Announcements Banner (remains until student taps "Got it ✓")
                 _buildPinnedAnnouncementsBanner(
                   context,
                   theme,
@@ -1068,17 +1112,52 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   library?.id ?? ref.read(currentLibraryIdProvider) ?? '',
                 ),
 
-                // Dynamic Outstanding Fee Balance / Due Payment Card
-                if ((student.pendingDueBalance ?? 0) > 0) ...[
-                  _buildPendingDueCard(
-                    context: context,
-                    ref: ref,
-                    student: student,
-                    library: library,
-                    theme: theme,
-                  ),
-                  const SizedBox(height: 14),
-                ],
+                // Dynamic Outstanding Fee Balance / Auto-Generated Post-Grace Renewal Due Card
+                Builder(
+                  builder: (context) {
+                    final double storedDue = (student.pendingDueBalance ?? 0).toDouble();
+                    final MembershipStatus effStatus = student.effectiveStatusWithGrace(_gracePeriodDays);
+                    final bool isAutoRenewalDue = storedDue <= 0 &&
+                        (effStatus == MembershipStatus.grace ||
+                            effStatus == MembershipStatus.expired) &&
+                        student.planEndDate != null;
+                    final double autoPlanFee =
+                        ((student.planId == 'custom' || student.isStickyCustomPrice) &&
+                                (student.customPlanFee ?? 0) > 0)
+                            ? student.customPlanFee!
+                            : (((plan?.price as num?)?.toDouble() ?? 0.0) +
+                                (student.hasPowerSurcharge
+                                    ? (student.powerSurchargeAmount ?? 0).toDouble()
+                                    : 0.0));
+                    final double effectiveDue =
+                        storedDue > 0 ? storedDue : (isAutoRenewalDue ? autoPlanFee : 0.0);
+                    if (effectiveDue <= 0) return const SizedBox.shrink();
+                    final DateTime? nextCycleStart = isAutoRenewalDue && student.planEndDate != null
+                        ? DateTime(
+                            student.planEndDate!.year,
+                            student.planEndDate!.month,
+                            student.planEndDate!.day + 1,
+                          )
+                        : null;
+                    final DateTime? nextCycleEnd = nextCycleStart != null
+                        ? DateTime(nextCycleStart.year, nextCycleStart.month + 1, 0)
+                        : null;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _buildPendingDueCard(
+                        context: context,
+                        ref: ref,
+                        student: student,
+                        library: library,
+                        theme: theme,
+                        overrideDue: effectiveDue,
+                        isAutoRenewalDue: isAutoRenewalDue,
+                        nextCycleStart: nextCycleStart,
+                        nextCycleEnd: nextCycleEnd,
+                      ),
+                    );
+                  },
+                ),
 
                 // 1. 3D Holographic Flip Smart Access Pass
                 _buildDigitalSmartPass(
@@ -1298,45 +1377,45 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
       final deskNum = SeatHelper.formatSeatNumberOnly(seatId: student.seatId, rawLabel: seatLabel);
       final deskName = deskNum.isNotEmpty ? SeatHelper.formatDeskLabel(rawLabel: deskNum) : seatLabel;
       if (isExpired) {
-        titleText = 'âš ï¸ $deskName In Grace Hold';
+        titleText = '⚠️ $deskName In Grace Hold';
         bodyText = 'Your membership has ended. $deskName is reserved temporarily before reallocation. Renew now to retain your spot.';
-        buttonLabel = 'ðŸ”’ Keep $deskName â€¢ 1-Tap Renew';
+        buttonLabel = '🔒 Keep $deskName • 1-Tap Renew';
       } else if (isInGrace || days < 0) {
         final overdueDays = days < 0 ? days.abs() : 1;
         titleText = 'â³ $deskName In Grace Hold ($overdueDays Day${overdueDays > 1 ? "s" : ""} Past Expiry)';
-        bodyText = 'Your plan ended on ${student.planEndDate != null ? DateFormat("dd MMM yyyy").format(student.planEndDate!) : "recently"}. $deskName is protected during your grace periodâ€”renew now to keep it locked.';
-        buttonLabel = 'ðŸ”’ Keep $deskName â€¢ 1-Tap Renew';
+        bodyText = 'Your plan ended on ${student.planEndDate != null ? DateFormat("dd MMM yyyy").format(student.planEndDate!) : "recently"}. $deskName is protected during your grace period—renew now to keep it locked.';
+        buttonLabel = '🔒 Keep $deskName • 1-Tap Renew';
       } else if (days == 0) {
-        titleText = 'ðŸ”’ $deskName Held â€¢ Expires Today';
+        titleText = '🔒 $deskName Held • Expires Today';
         bodyText = 'Keep your personal study $deskName locked in with 1-tap instant renewal without interruption.';
-        buttonLabel = 'ðŸ”’ Keep $deskName â€¢ 1-Tap Renew';
+        buttonLabel = '🔒 Keep $deskName • 1-Tap Renew';
       } else if (days <= 3) {
-        titleText = 'ðŸ”’ $deskName Held For You ($days Day${days > 1 ? "s" : ""} Left)';
+        titleText = '🔒 $deskName Held For You ($days Day${days > 1 ? "s" : ""} Left)';
         bodyText = 'Your dedicated $deskName is protected. Renew online anytime to keep your spot guaranteed.';
-        buttonLabel = 'ðŸ”’ Keep $deskName â€¢ 1-Tap Renew';
+        buttonLabel = '🔒 Keep $deskName • 1-Tap Renew';
       } else {
-        titleText = 'ðŸ”’ $deskName Reservation Active';
+        titleText = '🔒 $deskName Reservation Active';
         bodyText = 'Valid until ${student.planEndDate != null ? DateFormat("dd MMM yyyy").format(student.planEndDate!) : "soon"} ($days days). Renew early to guarantee your desk stays locked.';
-        buttonLabel = 'ðŸ”’ Keep $deskName â€¢ 1-Tap Renew';
+        buttonLabel = '🔒 Keep $deskName • 1-Tap Renew';
       }
     } else {
       if (isExpired) {
         titleText = 'Membership Expired';
         bodyText = 'Your plan has ended. Renew online to immediately restore your digital library pass and facilities.';
-        buttonLabel = 'âš¡ 1-Tap Renew Membership';
+        buttonLabel = '⚡ 1-Tap Renew Membership';
       } else if (isInGrace || days < 0) {
         final overdueDays = days < 0 ? days.abs() : 1;
         titleText = 'â³ Grace Period Active ($overdueDays Day${overdueDays > 1 ? "s" : ""} Past Expiry)';
         bodyText = 'Plan ended on ${student.planEndDate != null ? DateFormat("dd MMM yyyy").format(student.planEndDate!) : "recently"}. Renew during grace to continue without losing your spot.';
-        buttonLabel = 'âš¡ 1-Tap Renew Plan';
+        buttonLabel = '⚡ 1-Tap Renew Plan';
       } else if (days == 0) {
         titleText = 'Plan Expires Today!';
         bodyText = 'Renew today to maintain continuous access to high-speed Wi-Fi, air conditioning, and library perks.';
-        buttonLabel = 'âš¡ 1-Tap Renew Plan';
+        buttonLabel = '⚡ 1-Tap Renew Plan';
       } else {
         titleText = 'Plan Expires in $days Day${days > 1 ? "s" : ""}';
         bodyText = 'Valid until ${student.planEndDate != null ? DateFormat("dd MMM yyyy").format(student.planEndDate!) : "soon"}. Renew now to enjoy uninterrupted library access.';
-        buttonLabel = 'âš¡ 1-Tap Renew Plan';
+        buttonLabel = '⚡ 1-Tap Renew Plan';
       }
     }
 
@@ -1388,7 +1467,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                               ? (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
                               : (days <= 3 || isInGrace
                                   ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
-                                  : (isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E))),
+                                  : Theme.of(context).colorScheme.primary),
                         ),
                       ),
                     ),
@@ -1422,7 +1501,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     visualDensity: VisualDensity.compact,
                     backgroundColor: isExpired
                         ? const Color(0xFFDC2626)
-                        : (days <= 3 || isInGrace ? const Color(0xFFD97706) : const Color(0xFF0D9488)),
+                        : (days <= 3 || isInGrace ? const Color(0xFFD97706) : Theme.of(context).colorScheme.primary),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1973,7 +2052,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 child: Text(
                   student.isCurrentlyFrozen
                       ? (student.freezeEndDate != null
-                          ? 'Pass Frozen â€¢ Resumes ${DateFormat('dd MMM yyyy').format(student.freezeEndDate!.add(const Duration(days: 1)))}'
+                          ? 'Pass Frozen • Resumes ${DateFormat('dd MMM yyyy').format(student.freezeEndDate!.add(const Duration(days: 1)))}'
                           : 'Pass Frozen (Study Leave)')
                       : (daysLeft == 1
                           ? (AppLocalizations.of(context)?.oneDayRemaining ?? '1 Day Remaining')
@@ -1983,7 +2062,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                   ? 'Expires Today'
                                   : (student.planEndDate != null
                                       ? 'Expired ${-daysLeft}d ago'
-                                      : (student.seatId != null ? 'Admission Approved â€¢ Awaiting Fee' : 'No Active Plan'))))),
+                                      : (student.seatId != null ? 'Admission Approved • Awaiting Fee' : 'No Active Plan'))))),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -2001,7 +2080,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     const Icon(Icons.warning_amber_rounded, size: 12, color: Color(0xFFF59E0B)),
                     const SizedBox(width: 4),
                     Text(
-                      'Due â‚¹${(student.pendingDueBalance ?? 0).toStringAsFixed(0)} Pending',
+                      'Due ₹${(student.pendingDueBalance ?? 0).toStringAsFixed(0)} Pending',
                       style: const TextStyle(
                         color: Color(0xFFFBBF24),
                         fontSize: 11,
@@ -2014,7 +2093,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFF59E0B)),
                     const SizedBox(width: 4),
                     Text(
-                      plan != null ? 'Fee â‚¹${plan.price.toStringAsFixed(0)} Pending' : 'Payment Awaiting',
+                      plan != null ? 'Fee ₹${plan.price.toStringAsFixed(0)} Pending' : 'Payment Awaiting',
                       style: const TextStyle(
                         color: Color(0xFFFDE68A),
                         fontSize: 11,
@@ -2025,7 +2104,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     const Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF10B981)),
                     const SizedBox(width: 4),
                     Text(
-                      plan != null ? 'â‚¹${plan.price.toStringAsFixed(0)} ${l10n?.feeSettledLabel ?? "Settled"}' : (l10n?.activePassBadge ?? 'Active Pass'),
+                      plan != null ? '₹${plan.price.toStringAsFixed(0)} ${l10n?.feeSettledLabel ?? "Settled"}' : (l10n?.activePassBadge ?? 'Active Pass'),
                       style: const TextStyle(
                         color: Color(0xFF94A3B8),
                         fontSize: 11,
@@ -2056,7 +2135,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  AppLocalizations.of(context)?.tapCardToFlip ?? 'Tap card to flip for Barcode & Emergency Contacts ðŸ”„',
+                  AppLocalizations.of(context)?.tapCardToFlip ?? 'Tap card to flip for Barcode & Emergency Contacts 🔄',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -2188,7 +2267,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('â€¢ ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
+                      const Text('• ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
                       Expanded(
                         child: Text(
                           rule,
@@ -2209,7 +2288,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
               child: Row(
                 children: [
                   if (savedSettings.showFatherName && student.fatherName.isNotEmpty) ...[
-                    const Text('â€¢ ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
+                    const Text('• ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
                     Expanded(
                       child: Text('Guardian: ${student.fatherName}',
                           maxLines: 1,
@@ -2219,7 +2298,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   ],
                   if (savedSettings.showBloodGroup && student.bloodGroup != null && student.bloodGroup!.isNotEmpty) ...[
                     if (savedSettings.showFatherName && student.fatherName.isNotEmpty) const SizedBox(width: 8),
-                    const Text('â€¢ ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
+                    const Text('• ', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5)),
                     Text('Blood: ${student.bloodGroup}',
                         style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 9.5)),
                   ],
@@ -2317,7 +2396,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       ),
                       const SizedBox(height: 2),
                       const Text(
-                        'ðŸ” Tap to Zoom',
+                        '🔍 Tap to Zoom',
                         style: TextStyle(
                           color: Color(0xFF38BDF8),
                           fontSize: 8,
@@ -2405,7 +2484,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
               Icon(Icons.flip_to_front_rounded, size: 11, color: Colors.white.withValues(alpha: 0.6)),
               const SizedBox(width: 5),
               Text(
-                AppLocalizations.of(context)?.tapCardToFlipBack ?? 'Tap card to flip back ðŸ”„',
+                AppLocalizations.of(context)?.tapCardToFlipBack ?? 'Tap card to flip back 🔄',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.6),
                   fontSize: 10,
@@ -2541,7 +2620,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
               ),
               const SizedBox(height: 4),
               Text(
-                'Desk: ${seatLabel.isNotEmpty ? seatLabel : (student.seatId ?? "Seat Assigned")} â€¢ $libraryName',
+                'Desk: ${seatLabel.isNotEmpty ? seatLabel : (student.seatId ?? "Seat Assigned")} • $libraryName',
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2875,7 +2954,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$reqTitle Update â€¢ Action Required',
+                      '$reqTitle Update • Action Required',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -2964,7 +3043,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                label: const Text('Contact Reception ðŸ’¬', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                label: const Text('Contact Reception 💬', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                 onPressed: () async {
                   HapticFeedback.lightImpact();
                   final message = 'Hello ${library?.name ?? 'Reception'}, my $reqTitle was not approved (Reason: "$reason"). Please help me with the next steps.';
@@ -3118,7 +3197,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       ? 'Expired on ${DateFormat('dd MMM yyyy').format(end)}'
                       : (daysLeft == 0
                           ? 'Expires Today (${DateFormat('dd MMM yyyy').format(end)})'
-                          : 'Valid till ${DateFormat('dd MMM yyyy').format(end)} â€¢ $daysLeft of $totalDays days left'),
+                          : 'Valid till ${DateFormat('dd MMM yyyy').format(end)} • $daysLeft of $totalDays days left'),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
@@ -3280,7 +3359,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  isDeskPayment ? 'PAY CASH AT RECEPTION' : 'PAYMENT UNDER REVIEW ðŸ™',
+                  isDeskPayment ? 'PAY CASH AT RECEPTION' : 'PAYMENT UNDER REVIEW 🙏',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -3313,8 +3392,8 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       isDeskPayment
                           ? 'Please deposit fee at reception to activate pass'
                           : (refNumber.isNotEmpty && !refNumber.startsWith('Desk')
-                              ? 'Payment Reference: $refNumber â€¢ Under Review'
-                              : 'Payment received at bank â€¢ Pass activating shortly'),
+                              ? 'Payment Reference: $refNumber • Under Review'
+                              : 'Payment received at bank • Pass activating shortly'),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
@@ -3332,7 +3411,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   border: Border.all(color: borderColor),
                 ),
                 child: Text(
-                  'â‚¹${amount.toStringAsFixed(0)}',
+                  '₹${amount.toStringAsFixed(0)}',
                   style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
@@ -3403,7 +3482,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         if (rawPhone.isNotEmpty) {
                           final targetPhone = rawPhone.length == 10 ? '91$rawPhone' : rawPhone;
                           final msg = Uri.encodeComponent(
-                            'Hi, I have submitted a renewal request for $planName (â‚¹${amount.toStringAsFixed(0)}). ${refNumber.isNotEmpty && !refNumber.startsWith("Desk") ? "UTR: $refNumber" : ""}\nPlease review and activate.',
+                            'Hi, I have submitted a renewal request for $planName (₹${amount.toStringAsFixed(0)}). ${refNumber.isNotEmpty && !refNumber.startsWith("Desk") ? "UTR: $refNumber" : ""}\nPlease review and activate.',
                           );
                           final uri = Uri.parse('https://wa.me/$targetPhone?text=$msg');
                           try {
@@ -3461,7 +3540,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error: $e')),
+                              SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
                             );
                           }
                         }
@@ -3483,10 +3562,14 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     required StudentModel student,
     required dynamic library,
     required ThemeData theme,
+    double? overrideDue,
+    bool isAutoRenewalDue = false,
+    DateTime? nextCycleStart,
+    DateTime? nextCycleEnd,
   }) {
-    final due = (student.pendingDueBalance ?? 0).toDouble();
+    final due = overrideDue ?? (student.pendingDueBalance ?? 0).toDouble();
     final isDark = theme.brightness == Brightness.dark;
-    final libraryId = library?.id ?? ref.read(currentLibraryIdProvider) ?? 'lib_cozy_corner';
+    final libraryId = library?.id ?? ref.read(currentLibraryIdProvider) ?? RemoteConfigService.defaultLibraryId;
     final libraryName = library?.name?.toString() ?? 'Study Library';
     
     // Dynamically watch Payment Methods settings configured by Admin
@@ -3537,15 +3620,17 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Outstanding Fee Balance',
-                      style: TextStyle(
+                    Text(
+                      isAutoRenewalDue ? 'Renewal Fee Due (Auto-Calculated)' : 'Outstanding Fee Balance',
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14.5,
                       ),
                     ),
                     Text(
-                      'Please clear dues to keep your desk reserved',
+                      isAutoRenewalDue && nextCycleStart != null && nextCycleEnd != null
+                          ? 'Plan & grace period ended. Next cycle: ${DateFormat('dd MMM').format(nextCycleStart)} – ${DateFormat('dd MMM yyyy').format(nextCycleEnd)}'
+                          : 'Please clear dues to keep your desk reserved',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),
@@ -3561,7 +3646,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  'â‚¹${due.toInt()}',
+                  '₹${due.toInt()}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -3653,7 +3738,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Amount Due: â‚¹${amount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Amount Due: ₹${amount.toInt()}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 12),
             const Text('UPI ID:'),
             const SizedBox(height: 4),
@@ -3685,7 +3770,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             ),
             const SizedBox(height: 12),
             const Text(
-              'Please copy the UPI ID above and complete the payment using any UPI app (GPay, PhonePe, Paytm). Once done, tap "Submit Payment Proof" or visit reception so our team can immediately activate your pass. ðŸ™',
+              'Please copy the UPI ID above and complete the payment using any UPI app (GPay, PhonePe, Paytm). Once done, tap "Submit Payment Proof" or visit reception so our team can immediately activate your pass. 🙏',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
@@ -3819,7 +3904,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Clearing Outstanding Balance of â‚¹${dueAmount.toInt()}',
+                        'Clearing Outstanding Balance of ₹${dueAmount.toInt()}',
                         style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
                       ),
                       const SizedBox(height: 16),
@@ -3947,7 +4032,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                 }
                               },
                               icon: const Icon(Icons.attach_file_rounded, size: 16),
-                              label: Text(paymentProofDataUrl == null ? 'Attach Screenshot (Optional)' : 'Screenshot Attached âœ…'),
+                              label: Text(paymentProofDataUrl == null ? 'Attach Screenshot (Optional)' : 'Screenshot Attached ✅'),
                             ),
                             if (paymentProofDataUrl != null) ...[
                               const SizedBox(width: 8),
@@ -4016,7 +4101,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                     // Dispatch admin in-app notification
                                     AppNotificationService.sendNotification(
                                       libraryId: libraryId,
-                                      title: 'Due Payment Clearance Submitted â€¢ â‚¹${dueAmount.toStringAsFixed(0)} ðŸ’°',
+                                      title: 'Due Payment Clearance Submitted • ₹${dueAmount.toStringAsFixed(0)} 💰',
                                       body: '${student.name} submitted $selectedMode proof to clear pending fee dues. Tap to verify and approve.',
                                       type: 'due_clearance',
                                       targetRole: 'admin',
@@ -4053,7 +4138,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                                     setModalState(() => isSubmitting = false);
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('Submission failed: $e')),
+                                        SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
                                       );
                                     }
                                   }
@@ -4214,14 +4299,14 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             children: [
               Text(
                 isExpired
-                    ? 'Desk access inactive â€¢ Renew to reactivate'
+                    ? 'Desk access inactive • Renew to reactivate'
                     : (hasPendingChange
-                        ? 'Requested move to $targetSeatLabel ($targetSecName) â€¢ Waiting for admin approval'
+                        ? 'Requested move to $targetSeatLabel ($targetSecName) • Waiting for admin approval'
                         : (isGrace
-                            ? 'Desk temporarily reserved â€¢ Grace active'
+                            ? 'Desk temporarily reserved • Grace active'
                             : (!hasSeat
-                                ? 'No desk assigned yet â€¢ Tap Select Seat to pick your desk'
-                                : (sectionName.isNotEmpty ? 'Section: $sectionName â€¢ Tap Change Desk to choose a new seat' : 'Reserved Study Desk â€¢ Tap Change Desk to choose a new seat')))),
+                                ? 'No desk assigned yet • Tap Select Seat to pick your desk'
+                                : (sectionName.isNotEmpty ? 'Section: $sectionName • Tap Change Desk to choose a new seat' : 'Reserved Study Desk • Tap Change Desk to choose a new seat')))),
                 style: TextStyle(
                   color: isExpired
                       ? const Color(0xFFEF4444)
@@ -4240,7 +4325,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Text(
-                    'Pin Drop Silence ðŸŸ¢',
+                    'Pin Drop Silence 🟢',
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF059669)),
                   ),
                 ),
@@ -4453,7 +4538,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '1-Tap silent alert to Reception â€¢ ${[
+                        '1-Tap silent alert to Reception • ${[
                           if (library?.hasSilentZone ?? true) 'Noise',
                           if (library?.hasAirConditioning ?? false) 'AC',
                           if (library?.hasWifi ?? false) 'Wi-Fi',
@@ -4804,8 +4889,8 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
         final subCol = isToday ? const Color(0xFFB91C1C) : const Color(0xFFB45309);
 
         final titleText = isToday
-            ? 'ðŸ”’ Library Closed Today'
-            : 'ðŸ“… Upcoming Holiday: ${daysUntil == 1 ? "Tomorrow" : "in $daysUntil days"} (${DateFormat("dd MMM").format(holiday.date)})';
+            ? '🔒 Library Closed Today'
+            : '📅 Upcoming Holiday: ${daysUntil == 1 ? "Tomorrow" : "in $daysUntil days"} (${DateFormat("dd MMM").format(holiday.date)})';
 
         return Container(
           width: double.infinity,
@@ -5006,7 +5091,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             child: Opacity(
               opacity: 0.18,
               child: Text(
-                'ðŸŽ‰',
+                '🎉',
                 style: TextStyle(fontSize: 84),
               ),
             ),
@@ -5024,7 +5109,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         color: Colors.white.withValues(alpha: 0.22),
                         shape: BoxShape.circle,
                       ),
-                      child: const Text('ðŸŽ‚', style: TextStyle(fontSize: 22)),
+                      child: const Text('🎂', style: TextStyle(fontSize: 22)),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -5038,21 +5123,21 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: const Text(
-                              'SPECIAL CELEBRATION',
+                              'BIRTHDAY WISH',
                               style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
                                 color: Colors.white,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Text(
-                            'Happy Birthday, $firstName! ðŸŽ‰',
+                            'Happy Birthday, $firstName! 🎉',
                             style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
                               color: Colors.white,
                               letterSpacing: -0.2,
                             ),
@@ -5070,21 +5155,25 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'The entire team at $libraryName wishes you a joyful birthday filled with wisdom, good health, and glorious success in your ${course.isNotEmpty ? course : 'competitive studies'}! Keep shining bright! âœ¨',
+                  'Warm birthday wishes from everyone at $libraryName! Wishing you good health, calm focus, and great success in ${course.isNotEmpty ? 'your $course journey' : 'all your exams ahead'}. ✨',
                   style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: Colors.white.withValues(alpha: 0.95),
+                    fontSize: 13,
+                    height: 1.45,
+                    color: Colors.white.withValues(alpha: 0.96),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -5092,38 +5181,38 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                           Icon(Icons.star_rounded, size: 14, color: Colors.amberAccent),
                           SizedBox(width: 4),
                           Text(
-                            'VIP Study Day',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                            'Special Day',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
                           ),
                         ],
                       ),
                     ),
-                    const Spacer(),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        OutlinedButton(
+                        OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white54),
+                            side: const BorderSide(color: Colors.white70),
                             visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                           onPressed: () => _showBirthdayGreetingCardDialog(context, student, libraryName),
-                          child: const Text('View Card ðŸŽ', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          icon: const Icon(Icons.card_giftcard_rounded, size: 15),
+                          label: const Text('Open Card', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                         FilledButton.tonal(
                           style: FilledButton.styleFrom(
                             backgroundColor: Colors.white,
                             foregroundColor: const Color(0xFF92400E),
                             visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                           onPressed: () => _dismissBirthdayBanner(student.id),
-                          child: const Text('Thank You! â¤ï¸', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          child: const Text('Thank You ❤️', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
@@ -5156,7 +5245,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
           ),
           child: Row(
             children: [
-              const Text('ðŸŽ‚', style: TextStyle(fontSize: 18)),
+              const Text('🎂', style: TextStyle(fontSize: 18)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -5207,7 +5296,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('ðŸŽ‚âœ¨ðŸŽ‰', style: TextStyle(fontSize: 36)),
+                const Text('🎂✨🎉', style: TextStyle(fontSize: 36)),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -5468,7 +5557,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             const Icon(Icons.wifi_rounded, color: Colors.white, size: 20),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('âœ… Wi-Fi password copied! Network: "$ssid"'),
+              child: Text('✅ Wi-Fi password copied! Network: "$ssid"'),
             ),
           ],
         ),
@@ -5573,7 +5662,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   });
                 } catch (_) {}
               },
-              child: const Text('Got it âœ“', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+              child: const Text('Got it ✓', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -5646,7 +5735,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () => _showEditTargetExamDialog(context, student, libraryId),
-              child: const Text('Set Goal ðŸŽ¯', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              child: const Text('Set Goal 🎯', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -5785,7 +5874,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   ),
                   child: Row(
                     children: [
-                      const Text('ðŸ’¬', style: TextStyle(fontSize: 12)),
+                      const Text('💬', style: TextStyle(fontSize: 12)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -5853,7 +5942,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       Icon(Icons.track_changes_rounded, color: Color(0xFF6366F1), size: 24),
                       SizedBox(width: 8),
                       Text(
-                        'Set Exam Countdown ðŸŽ¯',
+                        'Set Exam Countdown 🎯',
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -5956,7 +6045,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('ðŸŽ¯ Target countdown set for "$examName"! Keep going!'),
+                                content: Text('🎯 Target countdown set for "$examName"! Keep going!'),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );

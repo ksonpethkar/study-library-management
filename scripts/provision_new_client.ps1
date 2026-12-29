@@ -21,7 +21,8 @@ param(
     [switch]$DemoMode,
     [switch]$SkipStorage,
     [string]$ApkAssetName = "",
-    [string]$ApkSizeLabel = "56.2 MB"
+    [string]$ApkSizeLabel = "56.2 MB",
+    [string]$RecaptchaV3Key = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,18 +66,28 @@ try {
     # 2. Build clean, plain white-label Flutter Web bundle
     Write-Host "`n[2/4] Compiling clean Flutter Web bundle for https://$ProjectId.web.app..." -ForegroundColor Yellow
     $demoFlag = if ($DemoMode) { "true" } else { "false" }
-    flutter build web --release --no-wasm-dry-run --base-href /app/ `
-        --dart-define=APP_NAME="$OrgName" `
-        --dart-define=DEFAULT_LIBRARY_ID="$LibraryId" `
-        --dart-define=WEB_BASE_URL="https://$ProjectId.web.app" `
-        --dart-define=CLEAN_WHITE_LABEL=true `
-        --dart-define=IS_DEMO_MODE=$demoFlag `
-        --dart-define=FB_API_KEY="$ApiKey" `
-        --dart-define=FB_APP_ID="$AppId" `
-        --dart-define=FB_SENDER_ID="$SenderId" `
-        --dart-define=FB_PROJECT_ID="$ProjectId" `
-        --dart-define=FB_AUTH_DOMAIN="$ProjectId.firebaseapp.com" `
-        --dart-define=FB_STORAGE_BUCKET="$ProjectId.firebasestorage.app"
+    $effectiveRecaptchaKey = if ($RecaptchaV3Key) { $RecaptchaV3Key } else { $env:RECAPTCHA_V3_KEY }
+    $buildArgs = @(
+        "build", "web", "--release", "--no-wasm-dry-run", "--base-href", "/app/",
+        "--dart-define=APP_NAME=$OrgName",
+        "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId",
+        "--dart-define=WEB_BASE_URL=https://$ProjectId.web.app",
+        "--dart-define=CLEAN_WHITE_LABEL=true",
+        "--dart-define=IS_DEMO_MODE=$demoFlag",
+        "--dart-define=FB_API_KEY=$ApiKey",
+        "--dart-define=FB_APP_ID=$AppId",
+        "--dart-define=FB_SENDER_ID=$SenderId",
+        "--dart-define=FB_PROJECT_ID=$ProjectId",
+        "--dart-define=FB_AUTH_DOMAIN=$ProjectId.firebaseapp.com",
+        "--dart-define=FB_STORAGE_BUCKET=$ProjectId.firebasestorage.app"
+    )
+    if ($effectiveRecaptchaKey) {
+        Write-Host "  [App Check] Enabling Web ReCaptchaV3 via RECAPTCHA_V3_KEY" -ForegroundColor Green
+        $buildArgs += "--dart-define=RECAPTCHA_V3_KEY=$effectiveRecaptchaKey"
+    } else {
+        Write-Host "  [App Check Notice] RECAPTCHA_V3_KEY not provided; Web App Check will stay inactive." -ForegroundColor DarkYellow
+    }
+    & flutter @buildArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Flutter Web build failed."
     }
@@ -98,8 +109,9 @@ try {
         "Icon-512.png"             = @("icons\Icon-512.png", "app\icons\Icon-512.png")
         "Icon-maskable-192.png"    = @("icons\Icon-maskable-192.png", "app\icons\Icon-maskable-192.png")
         "Icon-maskable-512.png"    = @("icons\Icon-maskable-512.png", "app\icons\Icon-maskable-512.png")
-        "app_logo.png"             = @("app\assets\assets\images\app_logo.png", "app\assets\assets\images\app_logo_chocolate.png")
-        "app_logo_transparent.png" = @("app\assets\assets\images\app_logo_transparent.png")
+        "app_logo.png"              = @("app\assets\assets\images\app_logo.png", "app\assets\assets\images\app_logo_chocolate.png")
+        "app_logo_transparent.png"  = @("app\assets\assets\images\app_logo_transparent.png")
+        "app_logo_transparent.webp" = @("app\assets\assets\images\app_logo_transparent.webp")
     }
     foreach ($srcName in $iconCopyMap.Keys) {
         $srcPath = Join-Path $neutralDir $srcName
@@ -223,14 +235,14 @@ try {
 
     # SHA-256 binary guard: never ship Client #1's logo or favicon inside another tenant
     $forbiddenHashes = @{}
-    foreach ($c1Img in @("assets\images\app_logo.png", "assets\images\app_logo_transparent.png", "web\favicon.png")) {
+    foreach ($c1Img in @("assets\images\app_logo.png", "assets\images\app_logo_transparent.png", "assets\images\app_logo_transparent.webp", "web\favicon.png")) {
         if (Test-Path $c1Img) {
             $h = (Get-FileHash -Path $c1Img -Algorithm SHA256).Hash
             $forbiddenHashes[$h] = $c1Img
         }
     }
     if ($ProjectId -ne "study-lib-mgmt-2026") {
-        foreach ($stagedRel in @("favicon.png", "app\favicon.png", "app\icons\Icon-192.png", "app\assets\assets\images\app_logo.png", "app\assets\assets\images\app_logo_transparent.png")) {
+        foreach ($stagedRel in @("favicon.png", "app\favicon.png", "app\icons\Icon-192.png", "app\assets\assets\images\app_logo_transparent.webp")) {
             $sp = Join-Path $stagePublic $stagedRel
             if (-not (Test-Path $sp)) {
                 throw "ISOLATION GATE ABORT: Missing required neutral image '$stagedRel'!"

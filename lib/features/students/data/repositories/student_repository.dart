@@ -12,6 +12,7 @@ import 'package:study_library/core/utils/sequence_counter.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/models/student_model.dart';
+import 'package:study_library/services/performance_service.dart';
 
 class StudentRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -130,7 +131,9 @@ class StudentRepository {
             final libDoc = await _firestore.collection(FirestorePaths.libraries).doc(libraryId).get();
             final p = (libDoc.data()?['membershipPrefix'] as String?)?.trim().toUpperCase();
             if (p != null && p.isNotEmpty) fallbackPrefix = p;
-          } catch (_) {}
+          } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
           membershipNumber = '$fallbackPrefix${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(9)}';
         }
       }
@@ -275,7 +278,9 @@ class StudentRepository {
             ],
           );
         }
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
 
       await _firestore
           .collection(FirestorePaths.libraries)
@@ -382,7 +387,9 @@ class StudentRepository {
           } catch (_) {
             try {
               WaitingListRepository().notifyNextInLine(libraryId);
-            } catch (_) {}
+            } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
           }
         }
       } catch (_) { /* intentionally silent */ }
@@ -451,7 +458,9 @@ class StudentRepository {
                 seatLabel: seatId,
               )
               .ignore();
-        } catch (_) {}
+        } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
       }
     } catch (e) {
       throw Exception('Failed to deactivate student: $e');
@@ -602,25 +611,34 @@ class StudentRepository {
         .collection(FirestorePaths.students)
         .orderBy('name')
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => _parseStudentDoc(doc, libraryId)).toList());
+        .map((snapshot) => snapshot.docs
+            .where((doc) => doc.data()['onWaitingList'] != true)
+            .map((doc) => _parseStudentDoc(doc, libraryId))
+            .toList());
   }
 
   Future<StudentModel?> getStudentById(String libraryId, String studentId) async {
-    try {
-      final doc = await _firestore
-          .collection(FirestorePaths.libraries)
-          .doc(libraryId)
-          .collection(FirestorePaths.students)
-          .doc(studentId)
-          .get();
-          
-      if (doc.exists) {
-        return _parseStudentDoc(doc, libraryId);
-      }
-      return null;
-    } catch (e) {
-      throw Exception('Failed to fetch student details.');
-    }
+    return PerformanceService.traceAsync(
+      'firestore_get_student_by_id',
+      () async {
+        try {
+          final doc = await _firestore
+              .collection(FirestorePaths.libraries)
+              .doc(libraryId)
+              .collection(FirestorePaths.students)
+              .doc(studentId)
+              .get();
+
+          if (doc.exists) {
+            return _parseStudentDoc(doc, libraryId);
+          }
+          return null;
+        } catch (e) {
+          throw Exception('Failed to fetch student details.');
+        }
+      },
+      attributes: {'library_id': libraryId},
+    );
   }
 
   Future<List<StudentModel>> searchStudents(String libraryId, String query) async {
@@ -651,7 +669,10 @@ class StudentRepository {
         .collection(FirestorePaths.students)
         .where('membershipStatus', isEqualTo: status)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => _parseStudentDoc(doc, libraryId)).toList());
+        .map((snapshot) => snapshot.docs
+            .where((doc) => doc.data()['onWaitingList'] != true)
+            .map((doc) => _parseStudentDoc(doc, libraryId))
+            .toList());
   }
 
   Future<List<StudentModel>> getExpiringStudents(String libraryId, int daysAhead) async {
@@ -1014,7 +1035,9 @@ class StudentRepository {
             .doc('grace_period')
             .get();
         graceSettings = graceSnap.data();
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
 
       // Direct call to client-side automation engine
       final snapshot = await _firestore
@@ -1109,7 +1132,9 @@ class StudentRepository {
     try {
       final snap = await studentRef.get();
       studentName = (snap.data()?['name'] ?? 'Student').toString();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
     await batch.commit();
     AuditLogger().log(
       action: AuditAction.updated,
@@ -1134,7 +1159,9 @@ class StudentRepository {
     try {
       final snap = await studentRef.get();
       studentName = (snap.data()?['name'] ?? 'Student').toString();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
     await studentRef.update({
       'membershipStatus': 'active',
       'blockedReason': FieldValue.delete(),
@@ -1189,6 +1216,8 @@ class StudentRepository {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StudentRepo] ignored error: $e');
+    }
   }
 }
