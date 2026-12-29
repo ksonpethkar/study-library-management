@@ -112,20 +112,38 @@ class AppTheme {
       }
     }
 
-    // Standard ColorScheme.fromSeed with contrast guarantees
+    // Preserve the exact chosen brand color as primary instead of Material 3
+    // tonal desaturation (e.g. vivid #E64513 stays #E64513 instead of muted brown).
     final raw = ColorScheme.fromSeed(
       seedColor: seedColor,
       brightness: brightness,
     );
 
     if (isDark) {
+      final darkPrimary = seedColor.computeLuminance() < 0.12
+          ? Color.lerp(seedColor, Colors.white, 0.35)!
+          : seedColor;
+      final darkOnPrimary = darkPrimary.computeLuminance() > 0.45
+          ? const Color(0xFF0F172A)
+          : Colors.white;
       return raw.copyWith(
+        primary: darkPrimary,
+        onPrimary: darkOnPrimary,
+        primaryContainer: darkPrimary.withValues(alpha: 0.22),
+        onPrimaryContainer: Color.lerp(darkPrimary, Colors.white, 0.72)!,
         onSurface: const Color(0xFFFAFAFA),
         onSurfaceVariant: const Color(0xFFCBD5E1),
         outlineVariant: raw.outlineVariant.withValues(alpha: 0.35),
       );
     } else {
+      final lightOnPrimary = seedColor.computeLuminance() > 0.48
+          ? const Color(0xFF0F172A)
+          : Colors.white;
       return raw.copyWith(
+        primary: seedColor,
+        onPrimary: lightOnPrimary,
+        primaryContainer: seedColor.withValues(alpha: 0.13),
+        onPrimaryContainer: Color.lerp(seedColor, Colors.black, 0.38)!,
         onSurface: const Color(0xFF0F172A), // Slate 900
         onSurfaceVariant: const Color(0xFF334155), // Slate 700
         outline: const Color(0xFF64748B), // Slate 500
@@ -158,24 +176,34 @@ class AppTheme {
         'sans-serif',
       ],
       scaffoldBackgroundColor: colorScheme.surface,
+      splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.onSurface,
         elevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.transparent,
         centerTitle: true,
       ),
       cardTheme: CardThemeData(
         color: isDark ? colorScheme.surfaceContainer : Colors.white,
-        elevation: isDark ? 2 : 1,
+        elevation: 0,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.35 : 0.65),
+            width: 1,
+          ),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(

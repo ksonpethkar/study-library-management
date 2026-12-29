@@ -27,6 +27,7 @@ import 'package:study_library/features/seats/presentation/providers/seat_provide
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/revenue_chart.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/admin_occupancy_donut_card.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/app_update_banner.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
@@ -1051,10 +1052,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                             .doc(libId)
                             .collection('feedback')
                             .where('feedbackType', isEqualTo: 'silent_alert')
-                            .where('status', isEqualTo: 'unread')
                             .snapshots(),
                         builder: (context, alertSnap) {
-                          final unreadAlerts = alertSnap.data?.docs ?? [];
+                          // Show ALL unresolved Quiet Desk Alerts (unread, read, open, etc.)
+                          // until actually resolved/replied — zero composite-index needed.
+                          final unreadAlerts = (alertSnap.data?.docs ?? [])
+                              .where((d) => (d.data()['status'] ?? '').toString().toLowerCase().trim() != 'resolved')
+                              .toList();
                           if (unreadAlerts.isEmpty) return const SizedBox.shrink();
 
                           final topAlert = unreadAlerts.first.data();
@@ -1562,148 +1566,340 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
   );
   }
 
-  /// Priority 1 Hero Action Strip that pulses and breathes when actionable items
-  /// (e.g. pending student admissions, seat changes, renewals) exist.
+  /// Priority 1 Hero Action Strips — cleanly separated by module so every card
+  /// opens its exact destination screen with zero duplicate Quiet Desk Alerts.
   Widget _buildHeroActionStrip({
     required BuildContext context,
     required ThemeData theme,
     required RequestModuleCounts reqCounts,
   }) {
-    if (!reqCounts.hasAnyActionable) return const SizedBox.shrink();
-
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = reqCounts.admissionsPending > 0
-        ? const Color(0xFFEA580C) // Rich Orange for new admission
-        : const Color(0xFFD97706); // Warm Amber for other requests
-
-    // Build concise, impactful headline
-    String headline;
-    if (reqCounts.admissionsPending > 0) {
-      headline = '${reqCounts.admissionsPending} Student Admission${reqCounts.admissionsPending > 1 ? "s" : ""} Waiting for Approval';
-    } else if (reqCounts.seatChangesPending > 0) {
-      headline = '${reqCounts.seatChangesPending} Seat Change Request${reqCounts.seatChangesPending > 1 ? "s" : ""} Pending';
-    } else if (reqCounts.renewalsPending > 0) {
-      headline = '${reqCounts.renewalsPending} Membership Renewal${reqCounts.renewalsPending > 1 ? "s" : ""} to Confirm';
-    } else if (reqCounts.openFeedbackCount > 0) {
-      headline = '${reqCounts.openFeedbackCount} Student Feedback / Desk Alert${reqCounts.openFeedbackCount > 1 ? "s" : ""} Open';
-    } else if (reqCounts.waitingListCount > 0) {
-      headline = '${reqCounts.waitingListCount} Student${reqCounts.waitingListCount > 1 ? "s" : ""} on Waiting List';
-    } else {
-      headline = '${reqCounts.totalActionableItems} Operational Item${reqCounts.totalActionableItems > 1 ? "s" : ""} Need Action';
+    final hasRequests = reqCounts.totalPending > 0;
+    final hasFeedback = reqCounts.openFeedbackCount > 0;
+    final hasWaitlist = reqCounts.waitingListCount > 0;
+    if (!hasRequests && !hasFeedback && !hasWaitlist) {
+      return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14.0),
-      child: PulsingGlowContainer(
-        isPulsing: true,
-        glowColor: primaryColor,
-        borderRadius: BorderRadius.circular(16),
-        backgroundColor: isDark ? const Color(0xFF2C180B) : const Color(0xFFFFF7ED),
-        borderWidth: 1.5,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.push(Routes.adminRequests);
-        },
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final isDark = theme.brightness == Brightness.dark;
+    final children = <Widget>[];
+
+    // 1. Pending Requests Card (Admissions, Seat Changes, Renewals, Dues, Profile, Other)
+    if (hasRequests) {
+      final primaryColor = reqCounts.admissionsPending > 0
+          ? const Color(0xFFEA580C) // Rich Orange for new admissions
+          : const Color(0xFFD97706); // Warm Amber for other pending requests
+
+      final String headline;
+      final String subtitle;
+      final IconData heroIcon;
+      if (reqCounts.admissionsPending > 0) {
+        headline = '${reqCounts.admissionsPending} Student Admission${reqCounts.admissionsPending > 1 ? "s" : ""} Waiting for Approval';
+        subtitle = 'Tap to review submitted details, verify Gov ID & finalize seat allocation.';
+        heroIcon = Icons.how_to_reg_rounded;
+      } else if (reqCounts.seatChangesPending > 0) {
+        headline = '${reqCounts.seatChangesPending} Seat Change Request${reqCounts.seatChangesPending > 1 ? "s" : ""} Pending';
+        subtitle = 'Tap to review requested desk switches & approve seat transfers.';
+        heroIcon = Icons.swap_horiz_rounded;
+      } else if (reqCounts.renewalsPending > 0) {
+        headline = '${reqCounts.renewalsPending} Membership Renewal${reqCounts.renewalsPending > 1 ? "s" : ""} to Confirm';
+        subtitle = 'Tap to verify pending renewal payments & extend membership dates.';
+        heroIcon = Icons.autorenew_rounded;
+      } else {
+        headline = '${reqCounts.totalPending} Pending Request${reqCounts.totalPending > 1 ? "s" : ""} Need Action';
+        subtitle = 'Tap to review & clear all open operational requests.';
+        heroIcon = Icons.pending_actions_rounded;
+      }
+
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12.0),
+          child: PulsingGlowContainer(
+            isPulsing: true,
+            glowColor: primaryColor,
+            borderRadius: BorderRadius.circular(16),
+            backgroundColor: isDark ? const Color(0xFF2C180B) : const Color(0xFFFFF7ED),
+            borderWidth: 1.5,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              context.push(Routes.adminRequests);
+            },
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                LiveRadarBadge(
-                  label: 'ACTION REQUIRED',
-                  color: primaryColor,
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    reqCounts.summaryText,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? const Color(0xFFFED7AA) : const Color(0xFF9A3412),
+                Row(
+                  children: [
+                    LiveRadarBadge(
+                      label: 'ACTION REQUIRED',
+                      color: primaryColor,
                     ),
-                  ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        reqCounts.requestsSummaryText,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? const Color(0xFFFED7AA) : const Color(0xFF9A3412),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: primaryColor.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(heroIcon, color: primaryColor, size: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            headline,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                              color: isDark ? const Color(0xFFFFEDD5) : const Color(0xFF7C2D12),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        context.push(Routes.adminRequests);
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Review (${reqCounts.totalPending})',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.arrow_forward_rounded, size: 14),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: primaryColor.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    reqCounts.admissionsPending > 0
-                        ? Icons.how_to_reg_rounded
-                        : Icons.pending_actions_rounded,
-                    color: primaryColor,
-                    size: 24,
+          ),
+        ),
+      );
+    }
+
+    // 2. Separate Student Feedback Card (excludes silent_alert so zero duplicate count)
+    if (hasFeedback) {
+      const feedbackColor = Color(0xFFD97706);
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12.0),
+          child: Material(
+            color: isDark ? const Color(0xFF2B2110) : const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.push(Routes.adminFeedback);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: feedbackColor.withValues(alpha: isDark ? 0.45 : 0.35),
+                    width: 1.2,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        headline,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
-                          color: isDark ? const Color(0xFFFFEDD5) : const Color(0xFF7C2D12),
-                        ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: feedbackColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Tap to review submitted details, verify Gov ID & finalize seat allocation.',
+                      child: const Icon(
+                        Icons.feedback_outlined,
+                        color: feedbackColor,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${reqCounts.openFeedbackCount} Student Feedback Open',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Tap to read student feedback & respond or mark resolved.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: feedbackColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Open →',
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                FilledButton.tonal(
-                  onPressed: () {
-                    HapticFeedback.lightImpact();
-                    context.push(Routes.adminRequests);
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: primaryColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Review (${reqCounts.totalActionableItems})',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward_rounded, size: 14),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ],
+          ),
         ),
-      ),
+      );
+    }
+
+    // 3. Separate Waiting List Alert Card (navigates directly to /admin/waiting-queue)
+    if (hasWaitlist) {
+      const waitlistColor = Color(0xFF4F46E5);
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12.0),
+          child: Material(
+            color: isDark ? const Color(0xFF1A1E36) : const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.push(Routes.adminWaitingQueue);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: waitlistColor.withValues(alpha: isDark ? 0.45 : 0.30),
+                    width: 1.2,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: waitlistColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.hourglass_top_rounded,
+                        color: waitlistColor,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${reqCounts.waitingListCount} Student${reqCounts.waitingListCount > 1 ? "s" : ""} on Waiting List',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? const Color(0xFFC7D2FE) : const Color(0xFF312E81),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Tap to review waiting queue & assign desks when available.',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: waitlistColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'Queue →',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     );
   }
 
@@ -1981,6 +2177,13 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
           );
         },
       ),
+          const SizedBox(height: 12),
+          AdminOccupancyDonutCard(
+            occupied: occupiedSeats,
+            available: availableSeats,
+            reserved: occ['reserved'] ?? 0,
+            onTapSeats: () => context.go(Routes.adminSeats),
+          ),
           if (waitingCount > 0) ...[
             const SizedBox(height: 10),
             InkWell(

@@ -977,14 +977,22 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
                     ),
                   ),
                 )
-              else if (_selectedTab == 0)
-                _buildRevisionTab(lang, theme, cs)
-              else if (_selectedTab == 1)
-                _buildWeeklyLogTab(lang, theme, cs)
-              else if (_selectedTab == 2)
-                _buildNotesTab(lang, theme, cs)
               else
-                _buildTestsTab(lang, theme, cs),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: KeyedSubtree(
+                    key: ValueKey<int>(_selectedTab),
+                    child: _selectedTab == 0
+                        ? _buildRevisionTab(lang, theme, cs)
+                        : _selectedTab == 1
+                            ? _buildWeeklyLogTab(lang, theme, cs)
+                            : _selectedTab == 2
+                                ? _buildNotesTab(lang, theme, cs)
+                                : _buildTestsTab(lang, theme, cs),
+                  ),
+                ),
             ],
           ),
         ),
@@ -1006,10 +1014,13 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: () {
+          HapticFeedback.selectionClick();
           setState(() => _selectedTab = index);
           if (index == 1) _loadAll(); // Refresh weekly log after focus timer sessions
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           decoration: BoxDecoration(
             color: active
