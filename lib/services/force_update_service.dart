@@ -630,6 +630,7 @@ class ForceUpdateService extends Notifier<UpdateState> {
 
   void _pollBackgroundDownload(int downloadId, String filePath) {
     _bgPollTimer?.cancel();
+    int zeroByteTicks = 0;
     _bgPollTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
       try {
         final res = await _channel.invokeMethod<Map<dynamic, dynamic>>(
@@ -643,6 +644,35 @@ class ForceUpdateService extends Notifier<UpdateState> {
         final prog = total > 0 ? (downloaded / total).clamp(0.0, 1.0) : 0.0;
 
         if (status == 'running' || status == 'pending') {
+          if (downloaded == 0) {
+            zeroByteTicks++;
+          } else {
+            zeroByteTicks = 0;
+          }
+          // Auto-fallback: if Android DownloadManager stays stuck at 0 bytes for 10s,
+          // cancel it and stream directly over HTTPS so the user never stares at 0%.
+          if (zeroByteTicks >= 10) {
+            timer.cancel();
+            _bgPollTimer = null;
+            _activeBgDownloadId = null;
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove(_prefBgDownloadIdKey);
+            await prefs.remove(_prefBgDownloadPathKey);
+            try {
+              await _channel.invokeMethod('cancelBackgroundDownload', {'downloadId': downloadId});
+            } catch (_) { /* intentionally silent */ }
+            final info = state.info;
+            if (info != null && info.apkUrl.isNotEmpty) {
+              final fallbackFile = await _getApkFile();
+              await _doDownload(fallbackFile, info.apkUrl, resumeFrom: 0);
+            } else {
+              state = state.copyWith(
+                downloadState: DownloadState.failed,
+                errorMessage: 'Download stalled. Tap to try again.',
+              );
+            }
+            return;
+          }
           state = state.copyWith(
             downloadState: DownloadState.downloading,
             progress: prog,
