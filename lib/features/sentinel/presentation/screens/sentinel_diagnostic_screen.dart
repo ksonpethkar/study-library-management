@@ -148,6 +148,45 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     }
   }
 
+  Future<void> _handleAssignInitialsAvatars(List<SentinelAnomaly> anomalies) async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    if (libraryId == null || libraryId.isEmpty) return;
+
+    final missing = anomalies.where((a) => a.id.startsWith('missing_photo_')).toList();
+    if (missing.isEmpty) return;
+
+    setState(() => _isAutoHealing = true);
+    AppHaptics.medium();
+
+    try {
+      final count = await ref.read(sentinelServiceProvider).assignInitialsAvatarsForMissing(
+            libraryId: libraryId,
+            missingPhotoAnomalies: missing,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('✓ Assigned initials avatars to $count student(s)'),
+            backgroundColor: const Color(0xFF059669),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to assign initials avatars: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAutoHealing = false);
+    }
+  }
+
   Future<void> _handleAutoHealAll(List<SentinelAnomaly> anomalies) async {
     final libraryId = ref.read(currentLibraryIdProvider);
     if (libraryId == null || libraryId.isEmpty) return;
@@ -526,6 +565,16 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (anomalies.any((a) => a.id.startsWith('missing_photo_')))
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.face_retouching_natural_rounded, size: 18),
+                          label: Text(
+                            'Assign Initials Avatars (${anomalies.where((a) => a.id.startsWith('missing_photo_')).length})',
+                          ),
+                          onPressed: _isAutoHealing
+                              ? null
+                              : () => _handleAssignInitialsAvatars(anomalies),
+                        ),
                       if (anomalies.any((a) => a.canAutoHeal))
                         FilledButton.tonalIcon(
                           icon: const Icon(Icons.auto_fix_high_rounded, size: 18),

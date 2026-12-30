@@ -15709,6 +15709,31 @@ Gender: Female
       expect(homeSrc.contains('Waiting List Position #'), isTrue);
     });
 
+    test('Test 247: Auto initials avatar clears missing photo advisory & student upload sets avatarType photo', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final avatarSrc = readProjFile('lib/core/widgets/student_initials_avatar.dart');
+      expect(avatarSrc.contains('class StudentInitialsAvatar'), isTrue);
+      expect(avatarSrc.contains('initialsFromName'), isTrue);
+
+      final engineSrc = readProjFile('lib/core/sentinel/sentinel_invariant_engine.dart');
+      expect(engineSrc.contains("student.avatarType == 'initials'"), isTrue);
+
+      final serviceSrc = readProjFile('lib/core/sentinel/sentinel_service.dart');
+      expect(serviceSrc.contains('assignInitialsAvatarsForMissing'), isTrue);
+
+      final screenSrc = readProjFile('lib/features/sentinel/presentation/screens/sentinel_diagnostic_screen.dart');
+      expect(screenSrc.contains('Assign Initials Avatars'), isTrue);
+
+      final profileSrc = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(profileSrc.contains("'avatarType': 'photo'"), isTrue);
+      expect(profileSrc.contains('Add your photo for Digital ID'), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);

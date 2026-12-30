@@ -762,9 +762,9 @@ class MyMembershipScreen extends ConsumerWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => context.push(Routes.studentIdCard),
                               icon: const Icon(Icons.badge_rounded, size: 16, color: Color(0xFF818CF8)),
-                              label: const FittedBox(
+                              label: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text('Digital ID Card', maxLines: 1, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white)),
+                                child: Text(AppLocalizations.of(context)?.digitalIdCard ?? 'Digital ID Card', maxLines: 1, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white)),
                               ),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: Color(0xFF4338CA)),
@@ -948,7 +948,7 @@ class MyMembershipScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry'),
+                  label: Text(AppLocalizations.of(context)?.retry ?? 'Retry'),
                   onPressed: () {
                     ref.invalidate(currentStudentProvider);
                     ref.invalidate(plansStreamProvider);
@@ -1274,7 +1274,7 @@ class MyMembershipScreen extends ConsumerWidget {
                     }
                   },
                   icon: const Icon(Icons.flash_on_rounded, size: 16),
-                  label: const Text('Pay via UPI'),
+                  label: Text(AppLocalizations.of(context)?.payViaUpi ?? 'Pay via UPI'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFD97706),
                     foregroundColor: Colors.white,
@@ -1285,7 +1285,7 @@ class MyMembershipScreen extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () => context.push(Routes.studentRenew),
                 icon: const Icon(Icons.upload_file_rounded, size: 16),
-                label: const Text('Submit Payment Proof / Pay at Reception'),
+                label: Text(AppLocalizations.of(context)?.submitPaymentProofOrReception ?? 'Submit Payment Proof / Pay at Reception'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFD97706),
                   side: const BorderSide(color: Color(0xFFD97706)),
@@ -1304,11 +1304,11 @@ class MyMembershipScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.qr_code_rounded, color: Color(0xFFD97706)),
-            SizedBox(width: 8),
-            Text('Pay Outstanding Due'),
+            const Icon(Icons.qr_code_rounded, color: Color(0xFFD97706)),
+            const SizedBox(width: 8),
+            Text(AppLocalizations.of(ctx)?.payOutstandingDueTitle ?? 'Pay Outstanding Due'),
           ],
         ),
         content: Column(
@@ -1328,18 +1328,18 @@ class MyMembershipScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(AppLocalizations.of(ctx)?.close ?? 'Close'),
           ),
           FilledButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: upiId));
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('UPI ID copied to clipboard')),
+                SnackBar(content: Text(AppLocalizations.of(context)?.upiIdCopied ?? 'UPI ID copied to clipboard')),
               );
             },
             icon: const Icon(Icons.copy_rounded, size: 16),
-            label: const Text('Copy UPI ID'),
+            label: Text(AppLocalizations.of(ctx)?.copyUpiId ?? 'Copy UPI ID'),
           ),
         ],
       ),
@@ -1492,12 +1492,12 @@ class _StudentTransactionsSection extends StatelessWidget {
                               color: Colors.blue.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.picture_as_pdf_rounded, size: 10, color: Colors.blue),
-                                SizedBox(width: 3),
-                                Text('RECEIPT', style: TextStyle(color: Colors.blue, fontSize: 9, fontWeight: FontWeight.bold)),
+                                const Icon(Icons.picture_as_pdf_rounded, size: 10, color: Colors.blue),
+                                const SizedBox(width: 3),
+                                Text(AppLocalizations.of(context)?.receiptBadge ?? 'RECEIPT', style: const TextStyle(color: Colors.blue, fontSize: 9, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           )
@@ -1508,12 +1508,12 @@ class _StudentTransactionsSection extends StatelessWidget {
                               color: Colors.teal.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.verified_rounded, size: 10, color: Colors.teal),
-                                SizedBox(width: 3),
-                                Text('VERIFIED RECORD', style: TextStyle(color: Colors.teal, fontSize: 9, fontWeight: FontWeight.bold)),
+                                const Icon(Icons.verified_rounded, size: 10, color: Colors.teal),
+                                const SizedBox(width: 3),
+                                Text(AppLocalizations.of(context)?.verifiedRecordBadge ?? 'VERIFIED RECORD', style: const TextStyle(color: Colors.teal, fontSize: 9, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           )
@@ -1524,12 +1524,12 @@ class _StudentTransactionsSection extends StatelessWidget {
                               color: Colors.orange.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.hourglass_top_rounded, size: 10, color: Colors.orange),
-                                SizedBox(width: 3),
-                                Text('PENDING VERIFICATION', style: TextStyle(color: Colors.orange, fontSize: 9, fontWeight: FontWeight.bold)),
+                                const Icon(Icons.hourglass_top_rounded, size: 10, color: Colors.orange),
+                                const SizedBox(width: 3),
+                                Text(AppLocalizations.of(context)?.pendingVerificationBadge ?? 'PENDING VERIFICATION', style: const TextStyle(color: Colors.orange, fontSize: 9, fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
@@ -1685,7 +1685,7 @@ class _StudentTransactionsSection extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Transaction Date:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text(AppLocalizations.of(sheetCtx)?.transactionDateLabel ?? 'Transaction Date:', style: const TextStyle(fontSize: 12, color: Colors.grey)),
                         Text(dateStr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -1693,7 +1693,7 @@ class _StudentTransactionsSection extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Payment Mode:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text(AppLocalizations.of(sheetCtx)?.paymentModeLabel ?? 'Payment Mode:', style: const TextStyle(fontSize: 12, color: Colors.grey)),
                         Text(method, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -1712,7 +1712,7 @@ class _StudentTransactionsSection extends StatelessWidget {
                 width: double.infinity,
                 child: FilledButton.tonal(
                   onPressed: () => Navigator.pop(sheetCtx),
-                  child: const Text('Got it'),
+                  child: Text(AppLocalizations.of(sheetCtx)?.gotIt ?? 'Got it'),
                 ),
               ),
             ],

@@ -119,6 +119,7 @@ class StudentModel {
   final DateTime? kycVerifiedAt;
   final String? kycVerifiedBy;
   final String photoUrl;
+  final String avatarType; // 'photo', 'initials', or ''
   final String college;
   final String course;
   final String year;
@@ -286,6 +287,7 @@ class StudentModel {
     this.kycVerifiedAt,
     this.kycVerifiedBy,
     required this.photoUrl,
+    this.avatarType = '',
     required this.college,
     required this.course,
     required this.year,
@@ -392,6 +394,7 @@ class StudentModel {
               json['imageUrl'] ??
               json['image'] ??
               json['userPhoto']),
+      avatarType: FirestoreParse.str(json['avatarType']),
       college: FirestoreParse.str(json['college']),
       course: FirestoreParse.str(json['course']),
       year: FirestoreParse.str(json['year']),
@@ -485,6 +488,7 @@ class StudentModel {
       if (kycVerifiedAt != null) 'kycVerifiedAt': kycVerifiedAt!.toIso8601String(),
       if (kycVerifiedBy != null) 'kycVerifiedBy': kycVerifiedBy,
       'photoUrl': photoUrl,
+      if (avatarType.isNotEmpty) 'avatarType': avatarType,
       'college': college,
       'course': course,
       'year': year,
@@ -559,6 +563,7 @@ class StudentModel {
     DateTime? kycVerifiedAt,
     String? kycVerifiedBy,
     String? photoUrl,
+    String? avatarType,
     String? college,
     String? course,
     String? year,
@@ -636,6 +641,7 @@ class StudentModel {
       kycVerifiedAt: kycVerifiedAt ?? this.kycVerifiedAt,
       kycVerifiedBy: kycVerifiedBy ?? this.kycVerifiedBy,
       photoUrl: photoUrl ?? this.photoUrl,
+      avatarType: avatarType ?? this.avatarType,
       college: college ?? this.college,
       course: course ?? this.course,
       year: year ?? this.year,

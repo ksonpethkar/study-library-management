@@ -137,7 +137,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       case 'At Risk':
         return s.isAtChurnRisk;
       case 'Incomplete':
-        return s.photoUrl.trim().isEmpty ||
+        final hasAvatar = s.photoUrl.trim().isNotEmpty || s.avatarType == 'initials';
+        return !hasAvatar ||
             s.email.trim().isEmpty ||
             s.phone.trim().isEmpty;
       case 'Active':

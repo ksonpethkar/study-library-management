@@ -579,7 +579,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get copyUpiId => 'UPI आईडी कॉपी करें';
 
   @override
-  String get upiIdCopied => 'UPI आईडी कॉपी की गई';
+  String get upiIdCopied => 'UPI ID क्लिपबोर्ड पर कॉपी हो गई';
 
   @override
   String get cashLabel => 'नकद';
@@ -597,7 +597,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get planServiceLabel => 'प्लान / सेवा:';
 
   @override
-  String get paymentModeLabel => 'भुगतान माध्यम:';
+  String get paymentModeLabel => 'भुगतान का माध्यम:';
 
   @override
   String get validityPeriodLabel => 'वैधता अवधि:';
@@ -1405,4 +1405,26 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get saveQrToGallery => 'QR फ़ोटो / डाउनलोड में सहेजें';
+
+  @override
+  String get pressBackAgainToExit => 'बाहर निकलने के लिए फिर से बैक दबाएं';
+
+  @override
+  String get payOutstandingDueTitle => 'बकाया शुल्क भुगतान करें';
+
+  @override
+  String get submitPaymentProofOrReception =>
+      'भुगतान प्रमाण जमा करें / रिसेप्शन पर दें';
+
+  @override
+  String get transactionDateLabel => 'लेन-देन की तारीख:';
+
+  @override
+  String get pendingVerificationBadge => 'सत्यापन लंबित';
+
+  @override
+  String get verifiedRecordBadge => 'सत्यापित रिकॉर्ड';
+
+  @override
+  String get receiptBadge => 'रसीद';
 }

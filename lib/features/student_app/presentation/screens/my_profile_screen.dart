@@ -35,6 +35,7 @@ import 'package:study_library/core/widgets/facility_tour_sheet.dart';
 import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/core/widgets/dynamic_form_field_renderer.dart';
+import 'package:study_library/core/widgets/student_initials_avatar.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
 import 'package:study_library/services/quick_actions_service.dart';
@@ -69,6 +70,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
             .doc(student.id)
             .update({
           'photoUrl': photoUrl,
+          'avatarType': 'photo',
           'updatedAt': DateTime.now().toIso8601String(),
         });
         final uidToSync = (student.userId != null && student.userId!.isNotEmpty)
@@ -880,18 +882,17 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                                             width: 92,
                                             height: 92,
                                             fit: BoxFit.cover,
-                                            errorBuilder: (context, error, stackTrace) => Center(
-                                              child: Text(
-                                                student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-                                                style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold),
-                                              ),
+                                            errorBuilder: (context, error, stackTrace) =>
+                                                StudentInitialsAvatar(
+                                              name: student.name,
+                                              seed: student.id,
+                                              radius: 46,
                                             ),
                                           )
-                                        : Center(
-                                            child: Text(
-                                              student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-                                              style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold),
-                                            ),
+                                        : StudentInitialsAvatar(
+                                            name: student.name,
+                                            seed: student.id,
+                                            radius: 46,
                                           ),
                                   ),
                                 );
@@ -926,6 +927,21 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (!hasPhoto) ...[
+                      Center(
+                        child: ActionChip(
+                          avatar: const Icon(Icons.add_a_photo_rounded, size: 15, color: Colors.white),
+                          backgroundColor: const Color(0xFF4F46E5),
+                          side: BorderSide.none,
+                          label: const Text(
+                            'Add your photo for Digital ID',
+                            style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                          onPressed: () => _changePhoto(student, libraryId),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
 
                     Text(
                       student.name,

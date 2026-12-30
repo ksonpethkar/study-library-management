@@ -292,6 +292,11 @@ class SentinelInvariantEngine {
       if (student.membershipStatus == MembershipStatus.active) {
         final photo = student.photoUrl.trim();
         if (photo.isEmpty) {
+          // Students with an auto-assigned initials avatar are intentionally
+          // resolved until they upload a real photo from My Profile.
+          if (student.avatarType == 'initials') {
+            continue;
+          }
           anomalies.add(
             SentinelAnomaly(
               id: 'missing_photo_${student.id}',
@@ -303,7 +308,7 @@ class SentinelInvariantEngine {
               detectedAt: DateTime.now(),
               canAutoHeal: false,
               rootCauseDiagnosis: 'Student was registered without uploading a passport photo or photo capture was skipped.',
-              remediationSuggestion: 'Open student profile and upload a passport-size photo.',
+              remediationSuggestion: 'Assign an initials avatar (1-tap) or open student profile to upload a photo.',
               metadata: {'studentId': student.id},
             ),
           );

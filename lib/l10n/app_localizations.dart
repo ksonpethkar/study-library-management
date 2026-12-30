@@ -2799,6 +2799,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save QR to Photos / Downloads'**
   String get saveQrToGallery;
+
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get pressBackAgainToExit;
+
+  /// No description provided for @payOutstandingDueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Outstanding Due'**
+  String get payOutstandingDueTitle;
+
+  /// No description provided for @submitPaymentProofOrReception.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Payment Proof / Pay at Reception'**
+  String get submitPaymentProofOrReception;
+
+  /// No description provided for @transactionDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Date:'**
+  String get transactionDateLabel;
+
+  /// No description provided for @pendingVerificationBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING VERIFICATION'**
+  String get pendingVerificationBadge;
+
+  /// No description provided for @verifiedRecordBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'VERIFIED RECORD'**
+  String get verifiedRecordBadge;
+
+  /// No description provided for @receiptBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'RECEIPT'**
+  String get receiptBadge;
 }
 
 class _AppLocalizationsDelegate

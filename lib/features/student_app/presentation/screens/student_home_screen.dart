@@ -1408,7 +1408,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 FilledButton.icon(
                   onPressed: _refreshAll,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('Retry Connection'),
+                  label: Text(AppLocalizations.of(context)?.retryConnection ?? 'Retry Connection'),
                 ),
               ],
             ),
@@ -2866,7 +2866,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                         foregroundColor: Colors.red.shade700,
                       ),
                       icon: const Icon(Icons.cancel_outlined, size: 15),
-                      label: const Text('Cancel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                       onPressed: () => _confirmCancelSeatChange(context, libraryId, requestId),
                     ),
                   ],
@@ -2933,7 +2933,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Cancel Request'),
+                child: Text(AppLocalizations.of(context)?.cancelRequest ?? 'Cancel Request'),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -3297,7 +3297,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                 backgroundColor: ringColor.withValues(alpha: 0.14),
                 foregroundColor: ringColor,
               ),
-              child: const Text('Renew', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                child: Text(AppLocalizations.of(context)?.renewLabel ?? 'Renew', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
           ],
         ],
@@ -3616,7 +3616,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                             FilledButton(
                               style: FilledButton.styleFrom(backgroundColor: Colors.red),
                               onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Cancel Request'),
+                              child: Text(AppLocalizations.of(context)?.cancelRequest ?? 'Cancel Request'),
                             ),
                           ],
                         ),
@@ -3806,7 +3806,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     }
                   },
                   icon: const Icon(Icons.flash_on_rounded, size: 16),
-                  label: const Text('Pay via UPI'),
+                  label: Text(AppLocalizations.of(context)?.payViaUpi ?? 'Pay via UPI'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFD97706),
                     foregroundColor: Colors.white,
@@ -3827,7 +3827,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   );
                 },
                 icon: const Icon(Icons.upload_file_rounded, size: 16),
-                label: const Text('Submit Payment Proof / Pay at Reception'),
+                label: Text(AppLocalizations.of(context)?.submitPaymentProofOrReception ?? 'Submit Payment Proof / Pay at Reception'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFD97706),
                   side: const BorderSide(color: Color(0xFFD97706)),
@@ -3846,11 +3846,13 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.qr_code_rounded, color: Color(0xFFD97706)),
-            SizedBox(width: 8),
-            Text('Pay Outstanding Due'),
+            const Icon(Icons.qr_code_rounded, color: Color(0xFFD97706)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(AppLocalizations.of(ctx)?.payOutstandingDueTitle ?? 'Pay Outstanding Due'),
+            ),
           ],
         ),
         content: Column(
@@ -3880,7 +3882,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: upiId));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('UPI ID copied to clipboard!')),
+                        SnackBar(content: Text(AppLocalizations.of(context)?.upiIdCopied ?? 'UPI ID copied to clipboard!')),
                       );
                     },
                   ),
@@ -3897,7 +3899,7 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
+            child: Text(AppLocalizations.of(ctx)?.close ?? 'Close'),
           ),
         ],
       ),

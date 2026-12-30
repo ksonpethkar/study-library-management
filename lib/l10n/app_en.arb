@@ -454,5 +454,14 @@
   "upiPaymentFailedTitle": "Payment Failed",
   "upiPaymentCancelledTitle": "Payment Cancelled",
   "shareReceipt": "Share Receipt",
-  "saveQrToGallery": "Save QR to Photos / Downloads"
+  "saveQrToGallery": "Save QR to Photos / Downloads",
+  "pressBackAgainToExit": "Press back again to exit",
+  "payOutstandingDueTitle": "Pay Outstanding Due",
+  "submitPaymentProofOrReception": "Submit Payment Proof / Pay at Reception",
+  "upiIdCopied": "UPI ID copied to clipboard",
+  "transactionDateLabel": "Transaction Date:",
+  "paymentModeLabel": "Payment Mode:",
+  "pendingVerificationBadge": "PENDING VERIFICATION",
+  "verifiedRecordBadge": "VERIFIED RECORD",
+  "receiptBadge": "RECEIPT"
 }

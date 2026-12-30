@@ -454,5 +454,14 @@
   "upiPaymentFailedTitle": "पेमेंट अयशस्वी",
   "upiPaymentCancelledTitle": "पेमेंट रद्द केले",
   "shareReceipt": "पावती शेअर करा",
-  "saveQrToGallery": "QR फोटो / डाउनलोडमध्ये सेव्ह करा"
+  "saveQrToGallery": "QR फोटो / डाउनलोडमध्ये सेव्ह करा",
+  "pressBackAgainToExit": "बाहेर पडण्यासाठी पुन्हा बॅक दाबा",
+  "payOutstandingDueTitle": "थकीत शुल्क भरा",
+  "submitPaymentProofOrReception": "पेमेंट पुरावा सबमिट करा / रिसेप्शनवर भरा",
+  "upiIdCopied": "UPI ID कॉपी झाला आहे",
+  "transactionDateLabel": "व्यवहार तारीख:",
+  "paymentModeLabel": "पेमेंट पद्धत:",
+  "pendingVerificationBadge": "पडताळणी प्रलंबित",
+  "verifiedRecordBadge": "पडताळलेली नोंद",
+  "receiptBadge": "पावती"
 }

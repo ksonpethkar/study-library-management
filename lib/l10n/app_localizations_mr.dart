@@ -580,7 +580,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get copyUpiId => 'UPI आयडी कॉपी करा';
 
   @override
-  String get upiIdCopied => 'UPI आयडी कॉपी केला';
+  String get upiIdCopied => 'UPI ID कॉपी झाला आहे';
 
   @override
   String get cashLabel => 'रोख';
@@ -1405,4 +1405,26 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get saveQrToGallery => 'QR फोटो / डाउनलोडमध्ये सेव्ह करा';
+
+  @override
+  String get pressBackAgainToExit => 'बाहेर पडण्यासाठी पुन्हा बॅक दाबा';
+
+  @override
+  String get payOutstandingDueTitle => 'थकीत शुल्क भरा';
+
+  @override
+  String get submitPaymentProofOrReception =>
+      'पेमेंट पुरावा सबमिट करा / रिसेप्शनवर भरा';
+
+  @override
+  String get transactionDateLabel => 'व्यवहार तारीख:';
+
+  @override
+  String get pendingVerificationBadge => 'पडताळणी प्रलंबित';
+
+  @override
+  String get verifiedRecordBadge => 'पडताळलेली नोंद';
+
+  @override
+  String get receiptBadge => 'पावती';
 }

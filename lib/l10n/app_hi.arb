@@ -454,5 +454,14 @@
   "upiPaymentFailedTitle": "भुगतान विफल",
   "upiPaymentCancelledTitle": "भुगतान रद्द",
   "shareReceipt": "रसीद शेयर करें",
-  "saveQrToGallery": "QR फ़ोटो / डाउनलोड में सहेजें"
+  "saveQrToGallery": "QR फ़ोटो / डाउनलोड में सहेजें",
+  "pressBackAgainToExit": "बाहर निकलने के लिए फिर से बैक दबाएं",
+  "payOutstandingDueTitle": "बकाया शुल्क भुगतान करें",
+  "submitPaymentProofOrReception": "भुगतान प्रमाण जमा करें / रिसेप्शन पर दें",
+  "upiIdCopied": "UPI ID क्लिपबोर्ड पर कॉपी हो गई",
+  "transactionDateLabel": "लेन-देन की तारीख:",
+  "paymentModeLabel": "भुगतान का माध्यम:",
+  "pendingVerificationBadge": "सत्यापन लंबित",
+  "verifiedRecordBadge": "सत्यापित रिकॉर्ड",
+  "receiptBadge": "रसीद"
 }

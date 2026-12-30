@@ -1414,4 +1414,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveQrToGallery => 'Save QR to Photos / Downloads';
+
+  @override
+  String get pressBackAgainToExit => 'Press back again to exit';
+
+  @override
+  String get payOutstandingDueTitle => 'Pay Outstanding Due';
+
+  @override
+  String get submitPaymentProofOrReception =>
+      'Submit Payment Proof / Pay at Reception';
+
+  @override
+  String get transactionDateLabel => 'Transaction Date:';
+
+  @override
+  String get pendingVerificationBadge => 'PENDING VERIFICATION';
+
+  @override
+  String get verifiedRecordBadge => 'VERIFIED RECORD';
+
+  @override
+  String get receiptBadge => 'RECEIPT';
 }

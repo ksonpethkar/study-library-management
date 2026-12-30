@@ -313,6 +313,47 @@ class SentinelService {
     return success;
   }
 
+  /// Bulk-assigns `avatarType: 'initials'` to all active students whose
+  /// `photoUrl` is empty so they display deterministic name-based avatars and
+  /// clear `Missing Profile Photo` advisories without creating duplicate photo URLs.
+  Future<int> assignInitialsAvatarsForMissing({
+    required String libraryId,
+    required List<SentinelAnomaly> missingPhotoAnomalies,
+  }) async {
+    final studentIds = missingPhotoAnomalies
+        .where((a) => a.id.startsWith('missing_photo_'))
+        .map((a) => (a.metadata['studentId'] as String?) ?? a.entityId ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (studentIds.isEmpty) return 0;
+
+    final firestore = FirebaseFirestore.instance;
+    final col = firestore.collection('libraries').doc(libraryId).collection('students');
+    int updated = 0;
+
+    for (var i = 0; i < studentIds.length; i += 400) {
+      final chunk = studentIds.sublist(i, i + 400 > studentIds.length ? studentIds.length : i + 400);
+      final batch = firestore.batch();
+      for (final id in chunk) {
+        batch.update(col.doc(id), {
+          'avatarType': 'initials',
+          'updatedAt': DateTime.now().toIso8601String(),
+        });
+      }
+      await batch.commit();
+      updated += chunk.length;
+    }
+
+    for (final a in missingPhotoAnomalies) {
+      if (a.id.startsWith('missing_photo_')) {
+        clearAnomaly(a.id);
+      }
+    }
+    _notifyListeners();
+    return updated;
+  }
+
   void _runLightweightBackgroundAudit(String libraryId) {
     // Lightweight check without loading full records
     _lastAuditTime = DateTime.now();

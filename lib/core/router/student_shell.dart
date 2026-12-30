@@ -247,9 +247,9 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
           if (context.mounted) {
             ScaffoldMessenger.of(context).removeCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Press back again to exit'),
-                duration: Duration(seconds: 2),
+              SnackBar(
+                content: Text(AppLocalizations.of(context)?.pressBackAgainToExit ?? 'Press back again to exit'),
+                duration: const Duration(seconds: 2),
                 behavior: SnackBarBehavior.floating,
               ),
             );
