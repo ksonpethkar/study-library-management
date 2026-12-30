@@ -107,6 +107,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   String? _studentUserId;
   bool _isLoadingStudent = true;
   bool _hasUnpaidCurrentCycle = false;
+  bool _currentCycleAlreadyPaid = false;
+  String? _paidCycleReceiptNumber;
+  DateTime? _paidCycleStart;
+  DateTime? _paidCycleEnd;
 
   double _studentWalletBalance = 0.0;
   double _appliedWalletCredit = 0.0;
@@ -413,6 +417,74 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           }
           _isLoadingStudent = false;
         });
+
+        // Smart Receipt Overlap Check: detect if the student's current cycle
+        // (e.g. 01 Dec - 31 Dec) already has a settled active receipt. Applies to
+        // both Clear Due (deleted later receipt leaving pendingDueBalance) and
+        // Renew Plan so renewals never overlap or duplicate an already-paid cycle.
+        if (start != null && end != null) {
+          try {
+            final receiptsSnap = await FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('receipts')
+                .where('studentId', isEqualTo: widget.studentId)
+                .limit(25)
+                .get()
+                .timeout(const Duration(seconds: 8));
+
+            final targetStartDay = DateTime(start.year, start.month, start.day);
+            final targetEndDay = DateTime(end.year, end.month, end.day);
+
+            for (final rDoc in receiptsSnap.docs) {
+              final rData = rDoc.data();
+              if (rData['deletedAt'] != null) continue;
+              final rStatus = (rData['status'] ?? 'active').toString().toLowerCase();
+              if (rStatus == 'voided' || rStatus == 'cancelled') continue;
+              final rRemDue = (rData['remainingDue'] as num?)?.toDouble() ?? 0.0;
+              if (rRemDue > 0) continue;
+
+              DateTime? rFrom;
+              final rFromRaw = rData['validFrom'];
+              if (rFromRaw is Timestamp) {
+                rFrom = rFromRaw.toDate();
+              } else if (rFromRaw is String) {
+                rFrom = DateTime.tryParse(rFromRaw);
+              }
+              DateTime? rTo;
+              final rToRaw = rData['validTo'];
+              if (rToRaw is Timestamp) {
+                rTo = rToRaw.toDate();
+              } else if (rToRaw is String) {
+                rTo = DateTime.tryParse(rToRaw);
+              }
+              if (rFrom == null || rTo == null) continue;
+
+              final rFromDay = DateTime(rFrom.year, rFrom.month, rFrom.day);
+              final rToDay = DateTime(rTo.year, rTo.month, rTo.day);
+
+              final coversCurrentCycle =
+                  !rFromDay.isAfter(targetStartDay.add(const Duration(days: 1))) &&
+                  !rToDay.isBefore(targetEndDay.subtract(const Duration(days: 1)));
+
+              if (coversCurrentCycle && mounted) {
+                final recNum = (rData['receiptNumber'] ?? '').toString().trim();
+                setState(() {
+                  _currentCycleAlreadyPaid = true;
+                  _paidCycleReceiptNumber = recNum.isNotEmpty ? recNum : null;
+                  _paidCycleStart = rFromDay;
+                  _paidCycleEnd = rToDay;
+                  _extendValidity = true;
+                  _customStartDate = null;
+                  _customCustomExpiryDate = null;
+                });
+                break;
+              }
+            }
+          } catch (_) {
+            // Non-blocking best-effort overlap check
+          }
+        }
 
         if (sectionId != null && sectionId.isNotEmpty) {
           try {
@@ -851,7 +923,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       final libraryId = _effectiveLibraryId;
 
       // 1. Duplicate check (amount within 5 mins)
-      final isDup = await repo.checkDuplicatePayment(libraryId, widget.studentId, amount);
+      final isDup = await repo
+          .checkDuplicatePayment(libraryId, widget.studentId, amount)
+          .timeout(const Duration(seconds: 15), onTimeout: () => false);
       if (!mounted) return;
       if (isDup) {
         final confirm = await showDialog<bool>(
@@ -874,7 +948,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       // 1b. Duplicate UTR / Transaction Reference check across library
       final refNum = _referenceController.text.trim();
       if (refNum.isNotEmpty && refNum.length >= 6) {
-        final dupPayment = await repo.findDuplicateUtr(libraryId, refNum);
+        final dupPayment = await repo
+            .findDuplicateUtr(libraryId, refNum)
+            .timeout(const Duration(seconds: 15), onTimeout: () => null);
         if (dupPayment != null) {
           if (!mounted) return;
           final dateStr = '${dupPayment.date.day}/${dupPayment.date.month}/${dupPayment.date.year}';
@@ -949,7 +1025,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       String receiptNumber = '$fallbackPrefix-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
       if (_generateReceipt) {
         final receiptRepo = ReceiptRepository();
-        receiptNumber = await receiptRepo.getNextReceiptNumber(libraryId);
+        receiptNumber = await receiptRepo
+            .getNextReceiptNumber(libraryId)
+            .timeout(const Duration(seconds: 15));
 
         final currentLib = ref.read(currentLibraryProvider).value;
         final gst = ReceiptRepository.calculateGstBreakdown(
@@ -1017,11 +1095,13 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           createdAt: DateTime.now(),
         );
 
-        createdReceiptId = await receiptRepo.generateReceipt(
-          libraryId,
-          newReceipt,
-          recordMatchingPayment: false,
-        );
+        createdReceiptId = await receiptRepo
+            .generateReceipt(
+              libraryId,
+              newReceipt,
+              recordMatchingPayment: false,
+            )
+            .timeout(const Duration(seconds: 15));
       }
 
       // 4. Save Payment Record linked to receipt
@@ -1061,7 +1141,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         createdAt: DateTime.now(),
       );
 
-      await repo.recordPayment(libraryId, widget.studentId, payment);
+      await repo
+          .recordPayment(libraryId, widget.studentId, payment)
+          .timeout(const Duration(seconds: 15));
 
       // 5. Update Student in Firestore (Due balance & validity)
       final studentUpdates = <String, dynamic>{
@@ -1202,16 +1284,20 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       if (_appliedWalletCredit > 0) {
         final remainingWallet =
             (_studentWalletBalance - _appliedWalletCredit).clamp(0.0, double.infinity);
-        await WalletLedgerService.recordTransaction(
-          libraryId: libraryId,
-          studentId: widget.studentId,
-          type: WalletTxType.renewalApplied,
-          amountDelta: -_appliedWalletCredit,
-          balanceAfter: remainingWallet,
-          title: 'Applied on Fee Payment ($effectivePlanName)',
-          reason: receiptNumber.isNotEmpty ? 'Receipt #$receiptNumber' : null,
-          sourceId: receiptNumber.isNotEmpty ? receiptNumber : null,
-        );
+        try {
+          await WalletLedgerService.recordTransaction(
+            libraryId: libraryId,
+            studentId: widget.studentId,
+            type: WalletTxType.renewalApplied,
+            amountDelta: -_appliedWalletCredit,
+            balanceAfter: remainingWallet,
+            title: 'Applied on Fee Payment ($effectivePlanName)',
+            reason: receiptNumber.isNotEmpty ? 'Receipt #$receiptNumber' : null,
+            sourceId: receiptNumber.isNotEmpty ? receiptNumber : null,
+          ).timeout(const Duration(seconds: 8));
+        } catch (e) {
+          debugPrint('Wallet ledger sync timeout/note: $e');
+        }
       }
 
       // 6. Update Monthly Revenue Aggregate only if ReceiptRepository did not already apply it
@@ -1234,7 +1320,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               .collection('requests')
               .where('studentId', isEqualTo: widget.studentId)
               .where('type', isEqualTo: 'renewal')
-              .get();
+              .get()
+              .timeout(const Duration(seconds: 10));
           for (final doc in pendingReqs.docs) {
             final st = (doc.data()['status'] ?? '').toString().toLowerCase();
             if (st == 'pending' || st == 'desk_payment_pending' || st == 'payment_pending') {
@@ -1281,16 +1368,22 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       }
 
       final hub = ref.read(messagingHubServiceProvider);
-      await hub.dispatchPaymentConfirmation(
-        libraryId: libraryId,
-        studentName: widget.studentName,
-        studentPhone: widget.studentPhone,
-        libraryName: libraryName,
-        amount: amount,
-        receiptNumber: receiptNumber,
-        paymentMethod: _paymentMethod,
-        remainingDue: remainingDue,
-      );
+      hub
+          .dispatchPaymentConfirmation(
+            libraryId: libraryId,
+            studentName: widget.studentName,
+            studentPhone: widget.studentPhone,
+            libraryName: libraryName,
+            amount: amount,
+            receiptNumber: receiptNumber,
+            paymentMethod: _paymentMethod,
+            remainingDue: remainingDue,
+          )
+          .timeout(const Duration(seconds: 8))
+          .catchError((e) {
+            debugPrint('Payment confirmation dispatch note: $e');
+            return <String, bool>{};
+          });
 
       HapticFeedback.heavyImpact();
 
@@ -1449,7 +1542,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           }
           context.pushReplacement('/admin/receipts/$createdReceiptId');
         } else {
-          context.pop(true);
+          if (context.canPop()) {
+            context.pop(true);
+          } else {
+            context.go(Routes.adminHome);
+          }
         }
       }
     } catch (e, stack) {
@@ -1549,19 +1646,29 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         title: Text(AppLocalizations.of(context)?.recordPaymentTitle ?? 'Record Payment'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(Routes.adminHome);
+            }
+          },
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_suggest_rounded),
             tooltip: 'Payment Settings',
-            onPressed: () => _openSettingsSheet(context),
+            onPressed: _isLoading ? null : () => _openSettingsSheet(context),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
+      body: Stack(
+        children: [
+          AbsorbPointer(
+            absorbing: _isLoading,
+            child: Opacity(
+              opacity: _isLoading ? 0.65 : 1.0,
+              child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -1841,6 +1948,37 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                     const SizedBox(height: 16),
 
                     // Quick Intent Switcher when student has a pending due
+                    if (_currentCycleAlreadyPaid && _paidCycleStart != null && _paidCycleEnd != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDBEAFE),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.45)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.verified_rounded, color: Color(0xFF1D4ED8), size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Already Paid: ${DateFormat('dd MMM yyyy').format(_paidCycleStart!)} → ${DateFormat('dd MMM yyyy').format(_paidCycleEnd!)}'
+                                '${_paidCycleReceiptNumber != null ? " (Receipt #$_paidCycleReceiptNumber)" : ""}. '
+                                'Pending due appears to be for the next cycle — auto-switched to Renew Plan so you don\'t duplicate this period.',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1E3A8A),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if ((widget.pendingDue ?? 0) > 0) ...[
                       Builder(builder: (_) {
                         final dueVal = widget.pendingDue!;
@@ -3445,6 +3583,55 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 ),
               ),
             ),
+          ),
+          ),
+          if (_isLoading)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          if (_isLoading)
+            Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(20),
+                  color: theme.colorScheme.inverseSurface,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: theme.colorScheme.onInverseSurface,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Recording payment...',
+                          style: TextStyle(
+                            color: theme.colorScheme.onInverseSurface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
     );
   }

@@ -311,7 +311,7 @@ class ReceiptRepository {
           {
             'totalRevenue': FieldValue.increment(amt),
             'totalPayments': FieldValue.increment(1),
-            'monthlyRevenue.$month': FieldValue.increment(amt),
+            'monthlyRevenue': {month: FieldValue.increment(amt)},
             'lastUpdated': FieldValue.serverTimestamp(),
           },
           SetOptions(merge: true),

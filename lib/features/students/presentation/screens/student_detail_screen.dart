@@ -1240,8 +1240,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         }
       }
     }
-    Navigator.push(
-      context,
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => RecordPaymentScreen(
           studentId: widget.studentId,
@@ -3548,8 +3547,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     }
     final effectivePrice = overridePlanPrice ?? (due > 0 ? due : resolvedPlanPrice);
     final isDueOrExplicitCycle = due > 0 || initialStartDate != null || initialEndDate != null;
-    Navigator.push(
-      context,
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (context) => RecordPaymentScreen(
           studentId: widget.studentId,
