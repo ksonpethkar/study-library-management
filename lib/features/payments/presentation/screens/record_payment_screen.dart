@@ -773,7 +773,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     if (_customStartDate != null) {
       return _customStartDate!;
     }
-    if (widget.initialStartDate != null) {
+    if (!_extendValidity && widget.initialStartDate != null) {
       return widget.initialStartDate!;
     }
     if (!_extendValidity && _studentPlanStartDate != null) {
@@ -808,7 +808,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     if (_customCustomExpiryDate != null) {
       return _customCustomExpiryDate!;
     }
-    if (widget.initialEndDate != null) {
+    if (!_extendValidity && widget.initialEndDate != null) {
       return widget.initialEndDate!;
     }
     if (!_extendValidity && _studentPlanEndDate != null) {
@@ -2001,7 +2001,32 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                               Expanded(
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(9),
-                                  onTap: () {
+                                  onTap: () async {
+                                    if (_currentCycleAlreadyPaid && _paidCycleStart != null && _paidCycleEnd != null) {
+                                      final proceed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (dlgCtx) => AlertDialog(
+                                          title: const Text('Cycle Already Paid'),
+                                          content: Text(
+                                            '${DateFormat('dd MMM yyyy').format(_paidCycleStart!)} → ${DateFormat('dd MMM yyyy').format(_paidCycleEnd!)}'
+                                            '${_paidCycleReceiptNumber != null ? " (Receipt #$_paidCycleReceiptNumber)" : ""} is already settled.\n\n'
+                                            'Switch to Clear Due for this same period anyway?',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(dlgCtx, false),
+                                              child: const Text('Keep Renew Plan'),
+                                            ),
+                                            FilledButton(
+                                              onPressed: () => Navigator.pop(dlgCtx, true),
+                                              child: const Text('Switch Anyway'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (proceed != true) return;
+                                    }
+                                    if (!mounted) return;
                                     setState(() {
                                       _extendValidity = false;
                                       _customStartDate = _studentPlanStartDate;

@@ -628,9 +628,27 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     );
   }
 
+  bool _isCorePaymentMethod(Map<String, dynamic>? method) {
+    if (method == null) return false;
+    final id = (method['id'] ?? '').toString().toLowerCase();
+    final name = (method['name'] ?? '').toString().toLowerCase();
+    return id == 'cash' ||
+        id == 'upi' ||
+        id == 'card' ||
+        id == 'bank' ||
+        id == 'cheque' ||
+        name.contains('cash') ||
+        name.contains('upi') ||
+        name.contains('qr') ||
+        name.contains('card') ||
+        name.contains('bank') ||
+        name.contains('cheque');
+  }
+
   void _showAddEditDialog({int? index}) {
     final isEditing = index != null;
     final current = isEditing ? _methods[index] : null;
+    final isCore = _isCorePaymentMethod(current);
 
     final nameController = TextEditingController(text: current?['name'] ?? '');
     final detailsController = TextEditingController(text: current?['details'] ?? '');
@@ -664,6 +682,12 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                 const SizedBox(height: 12),
                 SwitchListTile(
                   title: const Text('Active'),
+                  subtitle: isCore
+                      ? const Text(
+                          'Core method — toggle ON/OFF to preserve payment history',
+                          style: TextStyle(fontSize: 11.5),
+                        )
+                      : null,
                   value: isActive,
                   onChanged: (val) => setDialogState(() => isActive = val),
                   contentPadding: EdgeInsets.zero,
@@ -672,11 +696,33 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
             ),
           ),
           actions: [
-            if (isEditing)
+            if (isEditing && !isCore)
               TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  setState(() => _methods.removeAt(index));
+                onPressed: () async {
+                  final confirm = await showDialog<bool>(
+                    context: ctx,
+                    builder: (confirmCtx) => AlertDialog(
+                      title: const Text('Delete Payment Method?'),
+                      content: const Text(
+                        'To keep past records clean, consider turning Active OFF instead. Delete this custom method permanently?',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(confirmCtx, false),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                          onPressed: () => Navigator.pop(confirmCtx, true),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true && ctx.mounted) {
+                    Navigator.pop(ctx);
+                    setState(() => _methods.removeAt(index));
+                  }
                 },
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: const Text('Delete'),
