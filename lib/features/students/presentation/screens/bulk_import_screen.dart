@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,6 +18,7 @@ import 'package:study_library/core/utils/sequence_counter.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/models/student_model.dart';
+import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 
 enum ImportRowStatus {
@@ -39,6 +41,7 @@ class ParsedImportRow {
   final String address;
   final String bloodGroup;
   final DateTime? admissionDate;
+  final Map<String, dynamic> customFields;
   ImportRowStatus status;
   String? errorReason;
 
@@ -55,6 +58,7 @@ class ParsedImportRow {
     required this.address,
     required this.bloodGroup,
     this.admissionDate,
+    this.customFields = const {},
     this.status = ImportRowStatus.valid,
     this.errorReason,
   });
@@ -247,7 +251,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'receipt');
+        AppErrorFormatter.showErrorSnackBar(context, e);
       }
     }
   }
@@ -349,6 +353,25 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     final bloodGroupIdx = _findColumnIndex(headers, _bloodGroupKeys);
     final admissionDateIdx = _findColumnIndex(headers, _admissionDateKeys);
 
+    // Map any active Form Builder custom fields by normalized id or label
+    final formFields = ref.read(formConfigStreamProvider).value ??
+        await FormConfigService.fetchFormConfig(libraryId);
+    final customFieldDefs = FormConfigService.getExportCustomFields(formFields);
+    final customColMap = <String, int>{};
+    for (final def in customFieldDefs) {
+      final id = (def['id'] ?? '').toString().trim();
+      final label = (def['label'] ?? '').toString().trim();
+      if (id.isEmpty) continue;
+      final idx = _findColumnIndex(
+        headers,
+        [
+          BulkImportScreen.normalizeHeader(id),
+          if (label.isNotEmpty) BulkImportScreen.normalizeHeader(label),
+        ],
+      );
+      if (idx != -1) customColMap[id] = idx;
+    }
+
     if (nameIdx == -1) {
       _showError('CSV is missing a required "Name" column.');
       return;
@@ -391,6 +414,11 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
       final rawBloodGroup = _getCell(row, bloodGroupIdx).toUpperCase();
       final rawAdmissionDate = _getCell(row, admissionDateIdx);
       final rowAdmissionDate = BulkImportScreen.tryParseFlexibleDate(rawAdmissionDate);
+      final rowCustomFields = <String, dynamic>{};
+      for (final entry in customColMap.entries) {
+        final val = _getCell(row, entry.value);
+        if (val.isNotEmpty) rowCustomFields[entry.key] = val;
+      }
 
       final parsedRow = ParsedImportRow(
         rowIndex: i,
@@ -405,6 +433,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         address: rawAddress,
         bloodGroup: rawBloodGroup,
         admissionDate: rowAdmissionDate,
+        customFields: rowCustomFields,
       );
 
       // Validation Step 0: Explicit AdmissionDate format if provided
@@ -633,7 +662,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                 ? BulkImportScreen.normalizePhone(row.emergencyContact)
                 : '',
             membershipStatus: MembershipStatus.active,
-            customFields: {},
+            customFields: row.customFields,
             membershipNumber: admissionId,
             bloodGroup: row.bloodGroup.isNotEmpty ? row.bloodGroup : null,
             admissionDate: effectiveAdmDate,
@@ -733,7 +762,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
             tooltip: 'Back',
             onPressed: handleBack,
           ),
-          title: const Text('Bulk Student Import'),
+          title: Text(AppLocalizations.of(context)?.bulkStudentImportTitle ?? 'Bulk Student Import'),
         ),
         body: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
