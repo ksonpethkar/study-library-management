@@ -10,6 +10,7 @@ import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/whatsapp_service.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/new_client_welcome_checklist.dart';
 import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
@@ -798,11 +799,73 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                         final totalUrgent = dbIssues > actionableSentinel.length
                             ? dbIssues
                             : actionableSentinel.length;
-                        if (totalUrgent <= 0 && staleCleanup <= 0) {
+                        final libModel = ref.watch(currentLibraryProvider).value;
+                        final needsMerchantUpi = libModel != null &&
+                            libModel.id != 'demo_library' &&
+                            !UpiIntentService.isValidVpa(libModel.upiId);
+                        if (totalUrgent <= 0 && staleCleanup <= 0 && !needsMerchantUpi) {
                           return const SizedBox.shrink();
                         }
                         final isDark = theme.brightness == Brightness.dark;
                         final children = <Widget>[];
+                        if (needsMerchantUpi) {
+                          children.add(
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: InkWell(
+                                onTap: () => context.push(Routes.adminPaymentMethods),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF78350F).withValues(alpha: 0.3)
+                                        : const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.qr_code_2_rounded,
+                                        size: 22,
+                                        color: Color(0xFFD97706),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Merchant UPI ID Required for Online Renewals',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                                color: isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Students cannot pay via UPI/QR until you add your Business Merchant UPI ID. Tap to configure.',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF78350F),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(Icons.chevron_right_rounded, color: Color(0xFFD97706)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
                         if (totalUrgent > 0) {
                           final headline = dbIssues > 0 && healthAlert != null
                               ? healthAlert.headline

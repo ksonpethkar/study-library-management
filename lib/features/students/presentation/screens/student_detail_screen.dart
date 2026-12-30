@@ -1249,6 +1249,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           studentPhone: s.phone,
           planPrice: resolvedPrice > 0 ? resolvedPrice : (due > 0 ? due : 0.0),
           pendingDue: 0.0,
+          isRenewalMode: true,
           // Do NOT pin initialStartDate/initialEndDate on renewal so RecordPaymentScreen
           // defaults to extendValidity=true and queues right after current planEndDate.
         ),
@@ -2922,24 +2923,30 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   onTap: () => _showPhotoActionSheet(context, s),
                   child: Stack(
                     children: [
-                      ClipOval(
-                        child: Container(
-                          width: 80,
-                          height: 80,
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          child: s.photoUrl.trim().isNotEmpty
-                              ? ImageService.buildImageWidget(
-                                  s.photoUrl,
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                )
-                              : Center(
-                                  child: Text(
-                                    s.name.isNotEmpty ? s.name[0].toUpperCase() : '?',
-                                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
+                      HeroMode(
+                        enabled: !widget.isEmbeddedInSplitView,
+                        child: Hero(
+                          tag: 'student-avatar-${s.id}',
+                          child: ClipOval(
+                            child: Container(
+                              width: 80,
+                              height: 80,
+                              color: Theme.of(context).colorScheme.primaryContainer,
+                              child: s.photoUrl.trim().isNotEmpty
+                                  ? ImageService.buildImageWidget(
+                                      s.photoUrl,
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Center(
+                                      child: Text(
+                                        s.name.isNotEmpty ? s.name[0].toUpperCase() : '?',
+                                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                            ),
+                          ),
                         ),
                       ),
                       Positioned(
@@ -4404,6 +4411,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildDuplicateProfileWarning(s),
+        _buildPendingStudentRequestsBanner(libraryId, s),
         Card(
           child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -4629,6 +4637,104 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               ),
             ),
       ],
+    );
+  }
+
+  Widget _buildPendingStudentRequestsBanner(String libraryId, StudentModel student) {
+    if (libraryId.isEmpty || widget.studentId.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('requests')
+          .where('studentId', isEqualTo: widget.studentId)
+          .snapshots()
+          .handleError((_) {}),
+      builder: (context, snapshot) {
+        final docs = (snapshot.data?.docs ?? []).where((d) {
+          final rd = d.data();
+          final st = (rd['status'] ?? '').toString().toLowerCase();
+          final isPending = st == 'pending' ||
+              st == 'desk_payment_pending' ||
+              st == 'payment_pending' ||
+              st == 'submitted';
+          if (!isPending) return false;
+          if ((rd['type'] ?? '').toString().toLowerCase() == 'renewal' &&
+              student.membershipStatus == MembershipStatus.active &&
+              student.planEndDate != null) {
+            final reqEnd = StudentModel.parseDateStatic(rd['cycleEndDate']);
+            if (reqEnd != null) {
+              final stuEndDay = DateTime(student.planEndDate!.year, student.planEndDate!.month, student.planEndDate!.day);
+              final reqEndDay = DateTime(reqEnd.year, reqEnd.month, reqEnd.day);
+              if (!stuEndDay.isBefore(reqEndDay)) return false;
+            }
+          }
+          return true;
+        }).toList();
+        if (docs.isEmpty) return const SizedBox.shrink();
+
+        final doc = docs.first;
+        final data = doc.data();
+        final reqType = (data['type'] ?? 'request').toString().toLowerCase();
+        final planName = (data['requestedPlanName'] ?? data['planName'] ?? '').toString();
+        final amt = (data['amount'] as num?)?.toDouble();
+        final isRenewal = reqType == 'renewal';
+        final title = isRenewal
+            ? 'Pending Renewal Request${planName.isNotEmpty ? ': $planName' : ''}'
+            : 'Pending ${reqType.replaceAll('_', ' ').toUpperCase()} Request';
+        final subtitle = amt != null && amt > 0
+            ? '₹${amt.toStringAsFixed(0)} • Tap to review & approve in Requests Hub'
+            : 'Tap to review & approve in Requests Hub';
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF93C5FD), width: 1.2),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.pending_actions_rounded, color: Color(0xFF1D4ED8), size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Color(0xFF1E3A8A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E40AF)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF1D4ED8),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => context.push('/admin/requests/${doc.id}'),
+                child: const Text('Review', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

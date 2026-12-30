@@ -350,7 +350,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             if (!mounted) return;
             ref.read(currentLibraryIdProvider.notifier).set(libId);
             ref.read(userRoleProvider.notifier).setRole(AppUserRole.admin);
-            final isLocked = await BiometricService.isLockEnabled(isAdmin: true);
+            final isLocked = await BiometricService.isLockEnabled(isAdmin: true)
+                .timeout(const Duration(seconds: 2), onTimeout: () => false);
             if (!mounted) return;
             context.go(isLocked ? Routes.biometricLock : Routes.adminHome);
             return;
@@ -811,7 +812,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       displayName: user.displayName ?? '',
       role: AppUserRole.admin,
       libraryId: libId,
-    );
+    ).timeout(const Duration(seconds: 4), onTimeout: () {});
     AuditLogger().log(
       action: AuditAction.login,
       entityType: AuditEntity.library,
@@ -874,7 +875,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       displayName: user.displayName ?? '',
       role: AppUserRole.student,
       libraryId: effectiveLibId,
-    );
+    ).timeout(const Duration(seconds: 4), onTimeout: () {});
     AuditLogger().log(
       action: AuditAction.login,
       entityType: AuditEntity.library,

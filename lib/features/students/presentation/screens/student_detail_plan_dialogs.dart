@@ -1879,6 +1879,38 @@ extension _StudentDetailPlanDialogs on _StudentDetailScreenState {
                             debugPrint('Failed to sync adjusted dates to receipts: $recSyncErr');
                           }
 
+                          if (selectedPlanEndDate != null) {
+                            try {
+                              final coveredEndDay = DateTime(
+                                selectedPlanEndDate!.year,
+                                selectedPlanEndDate!.month,
+                                selectedPlanEndDate!.day,
+                              );
+                              final pendingReqs = await FirebaseFirestore.instance
+                                  .collection('libraries')
+                                  .doc(libraryId)
+                                  .collection('requests')
+                                  .where('studentId', isEqualTo: s.id)
+                                  .where('type', isEqualTo: 'renewal')
+                                  .get();
+                              for (final doc in pendingReqs.docs) {
+                                final d = doc.data();
+                                final st = (d['status'] ?? '').toString().toLowerCase();
+                                if (st == 'pending' || st == 'desk_payment_pending' || st == 'payment_pending') {
+                                  final reqEnd = StudentModel.parseDateStatic(d['cycleEndDate']);
+                                  final reqEndDay = reqEnd != null ? DateTime(reqEnd.year, reqEnd.month, reqEnd.day) : null;
+                                  if (reqEndDay == null || !coveredEndDay.isBefore(reqEndDay)) {
+                                    await doc.reference.update({
+                                      'status': 'approved',
+                                      'fulfilledVia': 'adjust_dates',
+                                      'resolvedAt': FieldValue.serverTimestamp(),
+                                    });
+                                  }
+                                }
+                              }
+                            } catch (_) {}
+                          }
+
                           AuditLogger().log(
                             action: AuditAction.updated,
                             entityType: AuditEntity.student,

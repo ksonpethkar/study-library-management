@@ -127,7 +127,10 @@ class NotificationService {
       final canDisplay = await _shouldDisplayIncomingPush(message.data);
       if (!canDisplay) return;
 
-      final channelId = message.data['channel_id'] ?? channelFeeAlerts;
+      final channelId = (message.data['channelId'] ??
+              message.data['channel_id'] ??
+              channelFeeAlerts)
+          .toString();
       final routePayload = _extractValidActionRoute(message.data) ?? '';
       _showLocalNotification(
         title: notification.title ?? 'Library Notice',
@@ -173,20 +176,39 @@ class NotificationService {
     unawaited(syncTokenForCurrentUser());
   }
 
-  /// Non-blocking FCM token sync for auto-logged-in sessions on app startup.
+  /// Non-blocking FCM token + topic sync for auto-logged-in sessions on app startup.
   static Future<void> syncTokenForCurrentUser() async {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
       final token = await getToken();
-      if (token == null || token.isEmpty) return;
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .set({
-            'fcmToken': token,
-            'tokenUpdatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+      if (token != null && token.isNotEmpty) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .set({
+              'fcmToken': token,
+              'tokenUpdatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+      }
+      // Also re-sync library FCM topic subscriptions on every cold start so
+      // upgraded / auto-logged-in devices never silently miss closed-app pushes.
+      final prefs = await SharedPreferences.getInstance();
+      final libId = (prefs.getString('cached_current_library_id') ??
+              prefs.getString('persisted_library_id') ??
+              '')
+          .trim();
+      final role = (prefs.getString('cached_current_user_role') ??
+              prefs.getString('persisted_role') ??
+              '')
+          .trim()
+          .toLowerCase();
+      if (libId.isNotEmpty && (role == 'admin' || role == 'student')) {
+        await subscribeToLibraryTopics(
+          libraryId: libId,
+          isAdmin: role == 'admin',
+        );
+      }
     } catch (e) {
       if (kDebugMode) debugPrint('[NotificationService] Auto-login token sync note: $e');
     }

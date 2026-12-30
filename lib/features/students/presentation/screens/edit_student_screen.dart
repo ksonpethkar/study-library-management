@@ -384,10 +384,27 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
       final repo = ref.read(studentRepositoryProvider);
       await repo.updateStudent(libraryId, updated);
 
-      // Auto-release assigned desk if status is switched to Archived, Blocked, or Inactive
+      // Auto-release assigned desk if status is switched to Archived, Blocked, Inactive,
+      // or Expired (when library cancellation_policy.autoReleaseSeat is enabled).
+      bool releaseOnExpired = false;
+      if (_membershipStatus == MembershipStatus.expired) {
+        releaseOnExpired = true;
+        try {
+          final cancelDoc = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('settings')
+              .doc('cancellation_policy')
+              .get();
+          if (cancelDoc.exists && cancelDoc.data()?['autoReleaseSeat'] == false) {
+            releaseOnExpired = false;
+          }
+        } catch (_) {}
+      }
       final shouldReleaseDesk = _membershipStatus == MembershipStatus.archived ||
           _membershipStatus == MembershipStatus.blocked ||
-          _membershipStatus == MembershipStatus.inactive;
+          _membershipStatus == MembershipStatus.inactive ||
+          releaseOnExpired;
       final oldSeatId = updated.seatId;
       final oldSectionId = updated.sectionId;
       if (shouldReleaseDesk && oldSeatId != null && oldSeatId.isNotEmpty) {

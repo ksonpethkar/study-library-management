@@ -857,22 +857,26 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             if (reqCycleStart != null && reqCycleEnd != null) {
               newStartDate = reqCycleStart;
               newEndDate = reqCycleEnd;
+            } else if (plan != null) {
+              final student = StudentModel.fromJson({...sData, 'id': studentId});
+              final renewalCalc = PlanCalculatorService.calculateRenewal(
+                student: student,
+                plan: plan,
+                chooseBridgeBundle: data['isBridgeBundle'] == true,
+              );
+              newStartDate = renewalCalc.startDate;
+              newEndDate = renewalCalc.endDate;
             } else {
               if (currentPlanEndDate != null && currentPlanEndDate.isAfter(DateTime.now())) {
-                newStartDate = currentPlanEndDate.add(const Duration(days: 1));
+                newStartDate = DateTime(
+                  currentPlanEndDate.year,
+                  currentPlanEndDate.month,
+                  currentPlanEndDate.day + 1,
+                );
               } else {
                 newStartDate = DateTime.now();
               }
-
-              if (plan != null) {
-                if (plan.durationUnit.name == 'months') {
-                  newEndDate = DateTime(newStartDate.year, newStartDate.month + plan.duration, newStartDate.day);
-                } else {
-                  newEndDate = newStartDate.add(Duration(days: plan.duration));
-                }
-              } else {
-                newEndDate = newStartDate.add(const Duration(days: 30));
-              }
+              newEndDate = DateTime(newStartDate.year, newStartDate.month + 1, 0, 23, 59, 59);
             }
 
             finalPlanStartDate = newStartDate;
@@ -1135,15 +1139,15 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         }
       }
 
-      // Mark request approved
+      // Mark request approved (for renewal, hold in payment_pending until payment is actually recorded)
       await FirebaseFirestore.instance
           .collection('libraries')
           .doc(libraryId)
           .collection('requests')
           .doc(widget.requestId)
           .update({
-        'status': 'approved',
-        'approvedAt': FieldValue.serverTimestamp(),
+        'status': type == 'renewal' ? 'payment_pending' : 'approved',
+        if (type != 'renewal') 'approvedAt': FieldValue.serverTimestamp(),
         'createdStudentId': _newCreatedStudentId,
       });
 
@@ -1205,8 +1209,10 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 '')
             .toString();
         final studentUserId = ((_requestData?['studentData'] as Map<String, dynamic>?)?['userId'] ??
-                _requestData?['studentId'] ??
+                _requestData?['studentUserId'] ??
+                _requestData?['userId'] ??
                 _liveStudent?.userId ??
+                _requestData?['studentId'] ??
                 '')
             .toString();
 
@@ -6534,7 +6540,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Renewal approved. $studentName will be activated once payment is recorded.'),
+                        content: Text('Renewal kept in payment pending. $studentName will activate once payment is recorded.'),
                         backgroundColor: Colors.orange.shade800,
                       ),
                     );
@@ -6814,6 +6820,23 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           .collection('students')
           .doc(studentId)
           .update(studentUpdates);
+
+      if ((_requestData?['type'] ?? '').toString().toLowerCase() == 'renewal') {
+        await FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('requests')
+            .doc(widget.requestId)
+            .update({
+          'status': 'approved',
+          'paymentStatus': 'paid',
+          'receiptId': createdReceiptId,
+          'receiptNumber': receiptNum,
+          'approvedAt': FieldValue.serverTimestamp(),
+          'resolvedAt': FieldValue.serverTimestamp(),
+        });
+        await _loadRequest();
+      }
 
       AuditLogger().log(
         action: AuditAction.created,

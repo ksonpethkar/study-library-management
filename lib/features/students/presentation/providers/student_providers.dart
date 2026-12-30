@@ -428,7 +428,11 @@ final studentPendingRenewalProvider = StreamProvider<Map<String, dynamic>?>((ref
       final docs = snap.docs.where((d) {
         final data = d.data();
         final status = (data['status'] ?? 'pending').toString().toLowerCase();
-        if (status != 'pending' && status != 'desk_payment_pending') return false;
+        if (status != 'pending' &&
+            status != 'desk_payment_pending' &&
+            status != 'payment_pending') {
+          return false;
+        }
 
         final sId = (data['studentId'] ?? '').toString();
         final sUid = (data['studentUserId'] ?? data['userId'] ?? '').toString();

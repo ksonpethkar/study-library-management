@@ -540,7 +540,11 @@ class StudentProvisioningService {
               if (newStartDate == null || newEndDate == null) {
                 final currentPlanEndDate = StudentModel.parseDateStatic(sData['planEndDate']);
                 if (currentPlanEndDate != null && currentPlanEndDate.isAfter(DateTime.now())) {
-                  newStartDate = currentPlanEndDate;
+                  newStartDate = DateTime(
+                    currentPlanEndDate.year,
+                    currentPlanEndDate.month,
+                    currentPlanEndDate.day + 1,
+                  );
                 } else {
                   newStartDate = DateTime.now();
                 }

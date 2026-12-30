@@ -70,6 +70,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Container(
@@ -138,6 +139,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     final confirm = await showModalBottomSheet<bool>(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Container(
@@ -271,6 +273,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Container(
@@ -356,6 +359,7 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Container(

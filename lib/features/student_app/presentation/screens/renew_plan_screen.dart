@@ -614,7 +614,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               .get();
           final hasActiveRenewal = existingReqs.docs.any((d) {
             final st = (d.data()['status'] ?? '').toString().toLowerCase();
-            return st == 'pending' || st == 'desk_payment_pending';
+            return st == 'pending' ||
+                st == 'desk_payment_pending' ||
+                st == 'payment_pending';
           });
           if (hasActiveRenewal) {
             if (mounted) {
@@ -794,6 +796,44 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           if (student == null || libraryId == null) {
             return const Center(child: Text('Student profile not found. Please log in again.'));
           }
+          if (student.membershipStatus == MembershipStatus.blocked ||
+              student.membershipStatus == MembershipStatus.archived ||
+              student.membershipStatus == MembershipStatus.pending ||
+              student.deletedAt != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      student.membershipStatus == MembershipStatus.blocked
+                          ? Icons.block_rounded
+                          : Icons.lock_outline_rounded,
+                      size: 56,
+                      color: student.membershipStatus == MembershipStatus.blocked
+                          ? Colors.red
+                          : Colors.orange,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      student.membershipStatus == MembershipStatus.blocked
+                          ? 'Account Blocked'
+                          : student.membershipStatus == MembershipStatus.pending
+                              ? 'Approval Pending'
+                              : 'Membership Archived',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Plan renewal is disabled for your current account status. Please contact the library admin.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
 
           return plansAsync.when(
             data: (plans) {
@@ -911,6 +951,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               }
 
               return ListView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 children: [
                   if (appliedWalletCredit > 0) ...[
@@ -2416,7 +2457,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                           ? 'Accepted Payment Mode: UPI / QR Code'
                                           : (activeMode == RenewalPaymentMode.bank
                                               ? 'Accepted Payment Mode: Direct Bank Transfer'
-                                              : 'Accepted Payment Mode: Pay at Reception Desk'),
+                                              : (!hasUpiConfigured
+                                                  ? 'Accepted Payment Mode: Pay at Reception Desk (Online UPI not configured by library yet)'
+                                                  : 'Accepted Payment Mode: Pay at Reception Desk')),
                                       style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 13,

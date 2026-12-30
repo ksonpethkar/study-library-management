@@ -325,20 +325,23 @@ Future<void> persistUserRole({
     await prefs.setString('cached_current_library_id', libraryId);
     await prefs.setString('cached_current_user_role', role.name); // fixed: was 'user_role' (orphan key)
 
-    await FirebaseFirestore.instance.collection('users').doc(uid).set({
-      'role': role.name, // 'admin' | 'student' | 'none'
-      'libraryId': libraryId,
-      'email': email,
-      'displayName': displayName,
-      'lastLoginAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    // Persist to Firestore with bounded timeout (never hang login UI on slow/throttled network)
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'role': role.name, // 'admin' | 'student' | 'none'
+        'libraryId': libraryId,
+        'email': email,
+        'displayName': displayName,
+        'lastLoginAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 4));
+    } catch (_) { /* non-fatal: local cache already saved */ }
 
-    // Keep FCM topics synchronized with the active authenticated role
+    // Keep FCM topics synchronized in the background (never block login navigation)
     if (libraryId.isNotEmpty && role != AppUserRole.none) {
-      await NotificationService.subscribeToLibraryTopics(
+      NotificationService.subscribeToLibraryTopics(
         libraryId: libraryId,
         isAdmin: role == AppUserRole.admin,
-      );
+      ).timeout(const Duration(seconds: 4), onTimeout: () {}).catchError((_) {});
     }
   } catch (_) { /* intentionally silent */ }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -288,6 +289,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
     final choice = await showModalBottomSheet<String>(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1871,6 +1873,9 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                                     helperText: 'Generates prefixed IDs like ${(_membershipPrefixController.text.trim().isNotEmpty ? _membershipPrefixController.text.trim().toUpperCase() : 'CC')}${DateTime.now().year}0001',
                                   ),
                                   textCapitalization: TextCapitalization.characters,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z]')),
+                                  ],
                                   maxLength: 4,
                                 ),
                                 Align(

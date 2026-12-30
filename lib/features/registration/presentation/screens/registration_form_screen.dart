@@ -350,6 +350,7 @@ class _RegistrationFormScreenState
     final source = await showModalBottomSheet<ImageSource>(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),

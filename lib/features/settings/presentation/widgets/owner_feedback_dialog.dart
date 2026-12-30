@@ -121,87 +121,106 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
       _errorText = null;
     });
 
-    final lib = ref.read(currentLibraryProvider).value;
-    final user = ref.read(currentUserProvider);
-    final student = widget.isStudent ? ref.read(currentStudentProvider).value : null;
-    final role = widget.isStudent ? 'student' : 'owner';
-
-    final comment = _commentCtrl.text.trim();
-    final safeComment = comment.length > 1500 ? comment.substring(0, 1500) : comment;
-
-    // Library-scoped private record (includes contact only for owners)
-    final libPayload = <String, dynamic>{
-      'libraryId': lib?.id ?? '',
-      'orgName': lib?.name ?? 'Study Library',
-      'ownerName': widget.isStudent ? (student?.name ?? user?.displayName ?? '') : (user?.displayName ?? ''),
-      'ownerEmail': widget.isStudent ? '' : (user?.email ?? ''),
-      'ownerPhone': widget.isStudent ? '' : (lib?.contact ?? ''),
-      'reviewerRole': role,
-      'rating': _rating,
-      'npsScore': _nps,
-      'comment': safeComment,
-      'allowPublicQuote': _allowPublic,
-      'isFeatured': false,
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
-    // Root Super-Admin HQ record (strictly PII-free for students)
-    final saasPayload = <String, dynamic>{
-      'libraryId': lib?.id ?? '',
-      'orgName': lib?.name ?? 'Study Library',
-      'ownerName': widget.isStudent ? (student?.name ?? user?.displayName ?? 'Student') : (user?.displayName ?? 'Library Owner'),
-      'reviewerRole': role,
-      'rating': _rating,
-      'npsScore': _nps,
-      'comment': safeComment,
-      'allowPublicQuote': _allowPublic,
-      'isFeatured': false,
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
     bool savedAny = false;
     Object? lastError;
 
-    // 1. Primary write inside the library's own collection
-    if (lib != null && lib.id.isNotEmpty) {
-      try {
-        await FirebaseFirestore.instance
-            .collection('libraries')
-            .doc(lib.id)
-            .collection('owner_feedback')
-            .add(libPayload)
-            .timeout(const Duration(seconds: 8));
-        savedAny = true;
-      } catch (e) {
-        lastError = e;
-      }
-    }
-
-    // 2. Mirror to root saas_feedback for Super-Admin HQ aggregation
     try {
-      await FirebaseFirestore.instance
-          .collection('saas_feedback')
-          .add(saasPayload)
-          .timeout(const Duration(seconds: 8));
-      savedAny = true;
+      final lib = ref.read(currentLibraryProvider).value;
+      final resolvedLibId = (lib?.id.isNotEmpty == true)
+          ? lib!.id
+          : (ref.read(currentLibraryIdProvider) ?? '');
+      final user = ref.read(currentUserProvider);
+      final student = widget.isStudent ? ref.read(currentStudentProvider).value : null;
+      final role = widget.isStudent ? 'student' : 'owner';
+
+      final comment = _commentCtrl.text.trim();
+      final safeComment = comment.length > 1500 ? comment.substring(0, 1500) : comment;
+
+      // Library-scoped private record (includes contact only for owners)
+      final libPayload = <String, dynamic>{
+        'libraryId': resolvedLibId,
+        'orgName': lib?.name ?? 'Study Library',
+        'ownerName': widget.isStudent ? (student?.name ?? user?.displayName ?? '') : (user?.displayName ?? ''),
+        'ownerEmail': widget.isStudent ? '' : (user?.email ?? ''),
+        'ownerPhone': widget.isStudent ? '' : (lib?.contact ?? ''),
+        'reviewerRole': role,
+        'rating': _rating,
+        'npsScore': _nps,
+        'comment': safeComment,
+        'allowPublicQuote': _allowPublic,
+        'isFeatured': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      // Root Super-Admin HQ record (strictly PII-free for students)
+      final saasPayload = <String, dynamic>{
+        'libraryId': resolvedLibId,
+        'orgName': lib?.name ?? 'Study Library',
+        'ownerName': widget.isStudent ? (student?.name ?? user?.displayName ?? 'Student') : (user?.displayName ?? 'Library Owner'),
+        'reviewerRole': role,
+        'rating': _rating,
+        'npsScore': _nps,
+        'comment': safeComment,
+        'allowPublicQuote': _allowPublic,
+        'isFeatured': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      final futures = <Future<void>>[];
+
+      // 1. Primary write inside the library's own collection
+      if (resolvedLibId.isNotEmpty) {
+        futures.add(
+          FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(resolvedLibId)
+              .collection('owner_feedback')
+              .add(libPayload)
+              .timeout(const Duration(seconds: 8))
+              .then((_) {
+            savedAny = true;
+          }).catchError((Object e) {
+            lastError ??= e;
+          }),
+        );
+      }
+
+      // 2. Mirror to root saas_feedback for Super-Admin HQ aggregation (parallel)
+      futures.add(
+        FirebaseFirestore.instance
+            .collection('saas_feedback')
+            .add(saasPayload)
+            .timeout(const Duration(seconds: 8))
+            .then((_) {
+          savedAny = true;
+        }).catchError((Object e) {
+          lastError ??= e;
+        }),
+      );
+
+      await Future.wait(futures);
     } catch (e) {
       lastError ??= e;
-    }
-
-    if (!mounted) return;
-    if (savedAny) {
-      setState(() {
-        _submitting = false;
-        _submitted = true;
-      });
-    } else {
-      final msg = lastError is TimeoutException
-          ? t['timeout']!
-          : AppErrorFormatter.toUserFriendly(lastError ?? t['genericErr']!);
-      setState(() {
-        _submitting = false;
-        _errorText = msg;
-      });
+    } finally {
+      if (mounted) {
+        if (savedAny) {
+          setState(() {
+            _submitting = false;
+            _submitted = true;
+          });
+        } else {
+          final msg = lastError is TimeoutException
+              ? t['timeout']!
+              : AppErrorFormatter.toUserFriendly(
+                  lastError ?? t['genericErr']!,
+                  actionContext: 'feedback',
+                );
+          setState(() {
+            _submitting = false;
+            _errorText = msg;
+          });
+        }
+      }
     }
   }
 

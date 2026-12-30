@@ -11,6 +11,7 @@ import 'package:study_library/services/notification_service.dart';
 class AuthRepository {
   final FirebaseAuth _auth;
   bool _googleSignInInitialized = false;
+  Future<void>? _googleSignInInitFuture;
 
   AuthRepository({FirebaseAuth? auth})
       : _auth = auth ?? FirebaseAuth.instance;
@@ -99,29 +100,31 @@ class AuthRepository {
   static const String serverClientId =
       '670017745754-k4gjhigg2oabuon0a86vp3vaurhqefmg.apps.googleusercontent.com';
 
+  Future<void> _ensureGoogleSignInInitialized() {
+    if (kIsWeb || _googleSignInInitialized) return Future.value();
+    _googleSignInInitFuture ??= GoogleSignIn.instance
+        .initialize(serverClientId: serverClientId)
+        .timeout(const Duration(seconds: 10))
+        .then((_) {
+          _googleSignInInitialized = true;
+        })
+        .catchError((Object e) {
+          if (kDebugMode) debugPrint('GoogleSignIn init note: $e');
+          _googleSignInInitialized = false;
+          _googleSignInInitFuture = null;
+        });
+    return _googleSignInInitFuture!;
+  }
+
   Future<void> warmUpGoogleSignIn() async {
-    if (!kIsWeb && !_googleSignInInitialized) {
-      try {
-        await GoogleSignIn.instance.initialize(serverClientId: serverClientId);
-        _googleSignInInitialized = true;
-      } catch (e) {
-        if (kDebugMode) debugPrint('GoogleSignIn warm-up: $e');
-      }
+    if (!kIsWeb) {
+      await _ensureGoogleSignInInitialized();
     }
   }
 
   Future<UserCredential> _nativeGoogleSignIn() async {
-    // Initialize GoogleSignIn once with serverClientId so OIDC idToken is generated
-    if (!_googleSignInInitialized) {
-      try {
-        await GoogleSignIn.instance
-            .initialize(serverClientId: serverClientId)
-            .timeout(const Duration(seconds: 10));
-      } catch (e) {
-        if (kDebugMode) debugPrint('GoogleSignIn init note: $e');
-      }
-      _googleSignInInitialized = true;
-    }
+    // Initialize GoogleSignIn once (deduplicated so warmUp + tap never race)
+    await _ensureGoogleSignInInitialized();
 
     // Trigger native sign-in
     final GoogleSignInAccount account = await GoogleSignIn.instance.authenticate();

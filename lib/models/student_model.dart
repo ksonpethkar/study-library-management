@@ -136,6 +136,9 @@ class StudentModel {
   final DateTime? planStartDate;
   final DateTime? planEndDate;
   final DateTime? graceEndDate;
+  final bool advanceRenewalActive;
+  final DateTime? advanceStartDate;
+  final DateTime? advanceEndDate;
   final MembershipStatus membershipStatus;
   final Map<String, dynamic> customFields;
   final String? notes;
@@ -300,6 +303,9 @@ class StudentModel {
     this.planStartDate,
     this.planEndDate,
     this.graceEndDate,
+    this.advanceRenewalActive = false,
+    this.advanceStartDate,
+    this.advanceEndDate,
     required this.membershipStatus,
     required this.customFields,
     this.notes,
@@ -415,6 +421,9 @@ class StudentModel {
       planStartDate: _parseDate(json['planStartDate']),
       planEndDate: _parseDate(json['planEndDate']),
       graceEndDate: _parseDate(json['graceEndDate']),
+      advanceRenewalActive: json['advanceRenewalActive'] == true,
+      advanceStartDate: _parseDate(json['advanceStartDate']),
+      advanceEndDate: _parseDate(json['advanceEndDate']),
       membershipStatus: _parseMembershipStatus(json['membershipStatus'] as String?),
       customFields: (json['customFields'] as Map<String, dynamic>?) ?? {},
       notes: json['notes'] as String?,
@@ -812,9 +821,11 @@ class StudentModel {
   }
 
   /// Dynamic evaluation: student is genuinely active ONLY if:
-  /// 1. Status is marked active or grace
-  /// 2. Plan end date is in the future (or within grace period)
+  /// 1. Not currently frozen on study leave
+  /// 2. Status is marked active or grace
+  /// 3. Plan end date is in the future (or within grace period)
   bool get isEffectivelyActive {
+    if (isCurrentlyFrozen) return false;
     if (membershipStatus != MembershipStatus.active &&
         membershipStatus != MembershipStatus.grace) {
       return false;
@@ -844,6 +855,18 @@ class StudentModel {
       return true;
     }
     return false;
+  }
+
+  /// Grace-aware active check using live library [gracePeriodDays].
+  bool isEffectivelyActiveWithGrace(int gracePeriodDays) {
+    if (isCurrentlyFrozen || planEndDate == null) return false;
+    final eff = effectiveStatusWithGrace(gracePeriodDays);
+    return eff == MembershipStatus.active || eff == MembershipStatus.grace;
+  }
+
+  /// Grace-aware expiry check using live library [gracePeriodDays].
+  bool isExpiredWithGrace(int gracePeriodDays) {
+    return effectiveStatusWithGrace(gracePeriodDays) == MembershipStatus.expired;
   }
 
   /// True if the student's plan has expired based on current time and grace period

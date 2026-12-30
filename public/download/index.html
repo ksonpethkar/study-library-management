@@ -526,11 +526,6 @@
             <span id="downloadBtnText">Download Android APK (64-Bit ARM)</span>
           </a>
 
-          <!-- GitHub Mirror Link -->
-          <a id="githubReleaseAssetsBtn" href="https://github.com/ksonpethkar/study-library-management/releases/latest" class="seat-btn" target="_blank" rel="noopener" style="border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: #059669; font-weight: 700;">
-            <span>⚡ View Release Assets on GitHub</span>
-          </a>
-
           <!-- Live Seat Map Direct Link -->
           <a href="/seats/?lib=aPSMq8xSAjuZQh2fTtuY" class="seat-btn" id="seatMapBtn">
             <span>🪑 View Live Seat Map</span>
@@ -753,7 +748,6 @@
         var arm64Url = android.arm64DownloadUrl || android.downloadUrl || android.apkUrl || data.arm64DownloadUrl || data.downloadUrl;
         var legacy32Url = android.legacy32DownloadUrl || data.legacy32DownloadUrl;
         var universalUrl = android.universalDownloadUrl || data.universalDownloadUrl;
-        var releaseTagUrl = android.releaseUrl || (semVer ? 'https://github.com/ksonpethkar/study-library-management/releases/tag/v' + semVer : '');
 
         var latestChangelog = (Array.isArray(data.changelog) && data.changelog.length > 0) ? data.changelog[0] : null;
         var whatsNewVer = (latestChangelog && latestChangelog.version) ? latestChangelog.version : (web.version || semVer || ver);
@@ -810,11 +804,6 @@
             }
           }
         }
-        if (releaseTagUrl) {
-          var ghBtn = document.getElementById('githubReleaseAssetsBtn');
-          if (ghBtn) ghBtn.href = releaseTagUrl;
-        }
-
         var studentItems = (latestChangelog && latestChangelog.studentFeatures && latestChangelog.studentFeatures.length)
           ? latestChangelog.studentFeatures
           : data.studentFeatures;

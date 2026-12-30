@@ -47,6 +47,7 @@ class RecordPaymentScreen extends ConsumerStatefulWidget {
   final double? pendingDue;
   final DateTime? initialStartDate;
   final DateTime? initialEndDate;
+  final bool isRenewalMode;
 
   const RecordPaymentScreen({
     super.key,
@@ -57,6 +58,7 @@ class RecordPaymentScreen extends ConsumerStatefulWidget {
     this.pendingDue,
     this.initialStartDate,
     this.initialEndDate,
+    this.isRenewalMode = false,
   });
 
   @override
@@ -261,8 +263,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
         final due = (data['pendingDueBalance'] as num?)?.toDouble() ?? 0.0;
         final hasActivePlanDue = due > 0 && end != null && end.isAfter(DateTime.now().subtract(const Duration(days: 30)));
+        final resolvedUid = (data['userId'] ?? data['studentUserId'] ?? '').toString().trim();
         bool hasUnpaidCurrentCycle = false;
-        if (start != null &&
+        if (!widget.isRenewalMode &&
+            start != null &&
             end != null &&
             widget.initialStartDate == null &&
             widget.initialEndDate == null) {
@@ -272,11 +276,22 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 .collection('payments')
                 .where('studentId', isEqualTo: widget.studentId)
                 .get();
-            final hasAnyValidPayment = paySnap.docs.any((d) {
+            var hasAnyValidPayment = paySnap.docs.any((d) {
               final st = (d.data()['status'] as String? ?? 'paid').toLowerCase();
               final amt = (d.data()['amount'] as num?)?.toDouble() ?? 0.0;
               return amt > 0 && st != 'voided' && st != 'cancelled' && st != 'refunded';
             });
+            if (!hasAnyValidPayment && resolvedUid.isNotEmpty && resolvedUid != widget.studentId) {
+              final uidPaySnap = await libRef
+                  .collection('payments')
+                  .where('studentUserId', isEqualTo: resolvedUid)
+                  .get();
+              hasAnyValidPayment = uidPaySnap.docs.any((d) {
+                final st = (d.data()['status'] as String? ?? 'paid').toLowerCase();
+                final amt = (d.data()['amount'] as num?)?.toDouble() ?? 0.0;
+                return amt > 0 && st != 'voided' && st != 'cancelled' && st != 'refunded';
+              });
+            }
             if (!hasAnyValidPayment) {
               hasUnpaidCurrentCycle = true;
             } else {
@@ -284,9 +299,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   .collection('receipts')
                   .where('studentId', isEqualTo: widget.studentId)
                   .get();
+              final recDocs = [...recSnap.docs];
+              if (resolvedUid.isNotEmpty && resolvedUid != widget.studentId) {
+                final uidRecSnap = await libRef
+                    .collection('receipts')
+                    .where('studentUserId', isEqualTo: resolvedUid)
+                    .get();
+                recDocs.addAll(uidRecSnap.docs);
+              }
               final cycleStartDay = DateTime(start.year, start.month, start.day);
               final cycleEndDay = DateTime(end.year, end.month, end.day);
-              final hasReceiptCoveringCycle = recSnap.docs.any((d) {
+              final hasReceiptCoveringCycle = recDocs.any((d) {
                 final rd = d.data();
                 final rst = (rd['status'] as String? ?? 'active').toLowerCase();
                 if (rst == 'voided' || rst == 'cancelled' || rst == 'refunded') return false;
@@ -375,7 +398,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             }
           }
           _hasUnpaidCurrentCycle = hasUnpaidCurrentCycle;
-          if (hasActivePlanDue || hasUnpaidCurrentCycle) {
+          if (!widget.isRenewalMode && (hasActivePlanDue || hasUnpaidCurrentCycle)) {
             _extendValidity = false; // Paying current plan due / unpaid cycle does not advance expiry
           }
           if (widget.initialStartDate != null) {
@@ -562,6 +585,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     final picked = await showModalBottomSheet<XFile?>(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1199,6 +1223,34 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           paymentsDelta: 1,
           referenceDate: DateTime.now(),
         ).catchError((e) => debugPrint('Aggregate error: $e'));
+      }
+
+      // 6.5 Auto-fulfill any pending renewal requests for this student when validity is extended
+      if (_extendValidity || widget.isRenewalMode) {
+        try {
+          final pendingReqs = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libraryId)
+              .collection('requests')
+              .where('studentId', isEqualTo: widget.studentId)
+              .where('type', isEqualTo: 'renewal')
+              .get();
+          for (final doc in pendingReqs.docs) {
+            final st = (doc.data()['status'] ?? '').toString().toLowerCase();
+            if (st == 'pending' || st == 'desk_payment_pending' || st == 'payment_pending') {
+              await doc.reference.update({
+                'status': 'approved',
+                'paymentStatus': 'paid',
+                'receiptId': ?createdReceiptId,
+                'receiptNumber': receiptNumber,
+                'fulfilledVia': 'record_payment',
+                'resolvedAt': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        } catch (e) {
+          debugPrint('Pending renewal sync note: $e');
+        }
       }
 
       // 7. Dispatch Free Confirmation Notifications
@@ -3760,6 +3812,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Padding(

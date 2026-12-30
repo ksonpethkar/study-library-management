@@ -420,6 +420,32 @@ class MyMembershipScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 18),
 
+                      if (student.advanceRenewalActive && student.advanceEndDate != null) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0284C7).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.45)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.event_repeat_rounded, color: Color(0xFF38BDF8), size: 16),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  student.advanceStartDate != null
+                                      ? 'Next Cycle Queued: ${dateFormat.format(student.advanceStartDate!)} → ${dateFormat.format(student.advanceEndDate!)}'
+                                      : 'Advance Renewal Active till ${dateFormat.format(student.advanceEndDate!)}',
+                                  style: const TextStyle(color: Color(0xFFBAE6FD), fontWeight: FontWeight.w700, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
                       if ((student.walletBalance ?? 0) > 0) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

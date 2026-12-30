@@ -542,8 +542,8 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
-      backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (sheetCtx) => Align(
         alignment: Alignment.bottomCenter,
         child: Container(
@@ -824,6 +824,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
     showModalBottomSheet(
       useRootNavigator: true,
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

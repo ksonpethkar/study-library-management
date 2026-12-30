@@ -47,6 +47,10 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
   late PaymentStatus _selectedStatus;
   late String _selectedMethod;
   bool _syncReceipt = true;
+  bool _syncStudentValidity = true;
+  DateTime? _receiptValidFrom;
+  DateTime? _receiptValidTo;
+  bool _validityDatesEdited = false;
   bool _isSaving = false;
 
   final List<String> _availableMethods = [
@@ -73,6 +77,8 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
     _bankNameController = TextEditingController(text: widget.payment.methodDetails ?? '');
     _selectedDate = widget.payment.date;
     _selectedStatus = widget.payment.status;
+    _receiptValidFrom = widget.student.planStartDate;
+    _receiptValidTo = widget.student.planEndDate;
 
     _selectedMethod = widget.payment.method.isNotEmpty
         ? widget.payment.method
@@ -90,6 +96,34 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
     }
 
     _loadPaymentMethods();
+    _loadLinkedReceiptDates();
+  }
+
+  Future<void> _loadLinkedReceiptDates() async {
+    final targetReceiptId = widget.payment.receiptId;
+    if (targetReceiptId == null || targetReceiptId.isEmpty) return;
+    try {
+      final col = FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(widget.libraryId)
+          .collection('receipts');
+      DocumentSnapshot<Map<String, dynamic>> doc = await col.doc(targetReceiptId).get();
+      if (!doc.exists) {
+        final q = await col.where('receiptNumber', isEqualTo: targetReceiptId).limit(1).get();
+        if (q.docs.isNotEmpty) doc = q.docs.first;
+      }
+      if (doc.exists && doc.data() != null && mounted && !_validityDatesEdited) {
+        final rd = doc.data()!;
+        final vf = StudentModel.parseDateStatic(rd['validFrom']);
+        final vt = StudentModel.parseDateStatic(rd['validTo']);
+        if (vf != null || vt != null) {
+          setState(() {
+            if (vf != null) _receiptValidFrom = vf;
+            if (vt != null) _receiptValidTo = vt;
+          });
+        }
+      }
+    } catch (_) { /* intentionally silent */ }
   }
 
   Future<void> _loadPaymentMethods() async {
@@ -323,6 +357,16 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           } else if (currentReceiptDue != null) {
             receiptUpdate['remainingDue'] = (currentReceiptDue - deltaPaid).clamp(0.0, double.infinity);
           }
+          if (_receiptValidFrom != null) {
+            receiptUpdate['validFrom'] = Timestamp.fromDate(
+              DateTime(_receiptValidFrom!.year, _receiptValidFrom!.month, _receiptValidFrom!.day),
+            );
+          }
+          if (_receiptValidTo != null) {
+            receiptUpdate['validTo'] = Timestamp.fromDate(
+              DateTime(_receiptValidTo!.year, _receiptValidTo!.month, _receiptValidTo!.day, 23, 59, 59),
+            );
+          }
           tx.update(targetReceiptRef, receiptUpdate);
         }
 
@@ -330,6 +374,22 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           'pendingDueBalance': finalStudentDue,
           'updatedAt': FieldValue.serverTimestamp(),
         };
+        if (_syncStudentValidity && (_validityDatesEdited || _receiptValidFrom != null || _receiptValidTo != null)) {
+          if (_receiptValidFrom != null) {
+            final startTs = Timestamp.fromDate(
+              DateTime(_receiptValidFrom!.year, _receiptValidFrom!.month, _receiptValidFrom!.day),
+            );
+            studentUpdates['planStartDate'] = startTs;
+            studentUpdates['validFrom'] = startTs;
+          }
+          if (_receiptValidTo != null) {
+            final endTs = Timestamp.fromDate(
+              DateTime(_receiptValidTo!.year, _receiptValidTo!.month, _receiptValidTo!.day, 23, 59, 59),
+            );
+            studentUpdates['planEndDate'] = endTs;
+            studentUpdates['validTo'] = endTs;
+          }
+        }
         if (finalStudentDue <= 0.0) {
           final currentNotes = (studentData['notes'] ?? '').toString();
           if (currentNotes.contains('Pending Fee Payment')) {
@@ -358,6 +418,43 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           paymentsDelta: aggPaymentsDelta,
           referenceDate: _selectedDate,
         ).ignore();
+      }
+
+      // Auto-fulfill any pending renewal requests now covered by edited validity dates
+      if (_syncStudentValidity &&
+          _receiptValidTo != null &&
+          _selectedStatus == PaymentStatus.paid) {
+        try {
+          final coveredEndDay = DateTime(
+            _receiptValidTo!.year,
+            _receiptValidTo!.month,
+            _receiptValidTo!.day,
+          );
+          final pendingReqs = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(widget.libraryId)
+              .collection('requests')
+              .where('studentId', isEqualTo: widget.student.id)
+              .where('type', isEqualTo: 'renewal')
+              .get();
+          for (final doc in pendingReqs.docs) {
+            final d = doc.data();
+            final st = (d['status'] ?? '').toString().toLowerCase();
+            if (st == 'pending' || st == 'desk_payment_pending' || st == 'payment_pending') {
+              final reqEnd = StudentModel.parseDateStatic(d['cycleEndDate']);
+              final reqEndDay = reqEnd != null ? DateTime(reqEnd.year, reqEnd.month, reqEnd.day) : null;
+              if (reqEndDay == null || !coveredEndDay.isBefore(reqEndDay)) {
+                await doc.reference.update({
+                  'status': 'approved',
+                  'paymentStatus': 'paid',
+                  if (widget.payment.receiptId != null) 'receiptId': widget.payment.receiptId,
+                  'fulfilledVia': 'edit_payment',
+                  'resolvedAt': FieldValue.serverTimestamp(),
+                });
+              }
+            }
+          }
+        } catch (_) {}
       }
 
       // 4. Audit Log Entry
@@ -1046,6 +1143,92 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                     ),
                     if (displayReceiptNum != null) ...[
                       const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _receiptValidFrom ?? DateTime.now(),
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2032),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _receiptValidFrom = picked;
+                                    _validityDatesEdited = true;
+                                  });
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: InputDecorator(
+                                decoration: const InputDecoration(
+                                  labelText: 'Plan Start Date',
+                                  prefixIcon: Icon(Icons.event_available_rounded, size: 18),
+                                  border: OutlineInputBorder(),
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                ),
+                                child: Text(
+                                  _receiptValidFrom != null
+                                      ? DateFormat('dd MMM yyyy').format(_receiptValidFrom!)
+                                      : 'Select',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _receiptValidTo ?? _receiptValidFrom ?? DateTime.now(),
+                                  firstDate: _receiptValidFrom ?? DateTime(2020),
+                                  lastDate: DateTime(2032),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _receiptValidTo = picked;
+                                    _validityDatesEdited = true;
+                                  });
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: InputDecorator(
+                                decoration: const InputDecoration(
+                                  labelText: 'Plan End Date',
+                                  prefixIcon: Icon(Icons.event_busy_rounded, size: 18),
+                                  border: OutlineInputBorder(),
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                ),
+                                child: Text(
+                                  _receiptValidTo != null
+                                      ? DateFormat('dd MMM yyyy').format(_receiptValidTo!)
+                                      : 'Select',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        value: _syncStudentValidity,
+                        title: const Text(
+                          'Sync validity dates to Student Pass',
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          'Updates student plan start & end dates alongside the receipt.',
+                          style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                        onChanged: (v) => setState(() => _syncStudentValidity = v),
+                      ),
+                      const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(

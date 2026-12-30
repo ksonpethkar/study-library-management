@@ -2729,17 +2729,23 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     children: [
                       Stack(
                         children: [
-                          CircleAvatar(
-                            key: ValueKey('avatar_${student.id}_${student.photoUrl.hashCode}'),
-                            radius: 21,
-                            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                            backgroundImage: ImageService.getAvatarProvider(student.photoUrl),
-                            child: ImageService.getAvatarProvider(student.photoUrl) == null
-                                ? Text(
-                                    student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
-                                    style: const TextStyle(fontWeight: FontWeight.bold),
-                                  )
-                                : null,
+                          HeroMode(
+                            enabled: MediaQuery.sizeOf(context).width < 900,
+                            child: Hero(
+                              tag: 'student-avatar-${student.id}',
+                              child: CircleAvatar(
+                                key: ValueKey('avatar_${student.id}_${student.photoUrl.hashCode}'),
+                                radius: 21,
+                                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                                backgroundImage: ImageService.getAvatarProvider(student.photoUrl),
+                                child: ImageService.getAvatarProvider(student.photoUrl) == null
+                                    ? Text(
+                                        student.name.isNotEmpty ? student.name[0].toUpperCase() : '?',
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      )
+                                    : null,
+                              ),
+                            ),
                           ),
                           Positioned(
                             right: 0,

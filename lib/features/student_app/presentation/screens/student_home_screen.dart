@@ -1043,7 +1043,28 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   builder: (context, ref, _) {
                     final pendingRenewal = ref.watch(studentPendingRenewalProvider).value;
                     final rejectedRequest = ref.watch(studentRecentRejectedRequestProvider).value;
-                    if (pendingRenewal != null) {
+                    bool isRenewalAlreadyFulfilled = false;
+                    if (pendingRenewal != null &&
+                        student.membershipStatus == MembershipStatus.active &&
+                        student.planEndDate != null) {
+                      final reqCycleEnd = StudentModel.parseDateStatic(pendingRenewal['cycleEndDate']);
+                      if (reqCycleEnd != null) {
+                        final studentEndDay = DateTime(
+                          student.planEndDate!.year,
+                          student.planEndDate!.month,
+                          student.planEndDate!.day,
+                        );
+                        final reqEndDay = DateTime(
+                          reqCycleEnd.year,
+                          reqCycleEnd.month,
+                          reqCycleEnd.day,
+                        );
+                        if (!studentEndDay.isBefore(reqEndDay)) {
+                          isRenewalAlreadyFulfilled = true;
+                        }
+                      }
+                    }
+                    if (pendingRenewal != null && !isRenewalAlreadyFulfilled) {
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3448,6 +3469,27 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       ),
                     ),
                     const SizedBox(height: 2),
+                    if (pendingData['cycleStartDate'] != null && pendingData['cycleEndDate'] != null) ...[
+                      Builder(
+                        builder: (_) {
+                          final cs = StudentModel.parseDateStatic(pendingData['cycleStartDate']);
+                          final ce = StudentModel.parseDateStatic(pendingData['cycleEndDate']);
+                          if (cs == null || ce == null) return const SizedBox.shrink();
+                          final df = DateFormat('dd MMM yyyy');
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              'New Cycle: ${df.format(cs)} → ${df.format(ce)}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: isDeskPayment ? const Color(0xFF0369A1) : const Color(0xFF047857),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                     Text(
                       isDeskPayment
                           ? 'Please deposit fee at reception to activate pass'

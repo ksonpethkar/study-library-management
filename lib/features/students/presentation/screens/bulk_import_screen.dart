@@ -169,6 +169,7 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
   // Batch Admission & Billing Cycle Alignment
   DateTime _batchAdmissionDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
   bool _alignWithCalendarMonth = true;
+  bool _markImportedAsActive = true;
   final bool _suppressNotifications = true;
 
   int _importedSuccessCount = 0;
@@ -233,9 +234,44 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     super.dispose();
   }
 
+  Future<List<Map<String, dynamic>>> _loadActiveFormFields() async {
+    final libraryId = ref.read(currentLibraryIdProvider);
+    final cached = ref.read(formConfigStreamProvider).value;
+    if (cached != null) return cached;
+    if (libraryId != null && libraryId.isNotEmpty) {
+      return FormConfigService.fetchFormConfig(libraryId);
+    }
+    return FormConfigService.defaultBuiltinFields;
+  }
+
+  static String _csvEscape(String raw) {
+    if (raw.contains(',') || raw.contains('"') || raw.contains('\n')) {
+      return '"${raw.replaceAll('"', '""')}"';
+    }
+    return raw;
+  }
+
   Future<void> _downloadSampleCsv() async {
     try {
-      final bytes = utf8.encode(_sampleCsvContent);
+      final formFields = await _loadActiveFormFields();
+      final customFieldDefs = FormConfigService.getExportCustomFields(formFields);
+      String csvContent = _sampleCsvContent;
+      if (customFieldDefs.isNotEmpty) {
+        final extraHeaders = customFieldDefs
+            .map((f) => _csvEscape((f['label'] ?? f['id'] ?? '').toString().trim()))
+            .where((h) => h.isNotEmpty)
+            .toList();
+        final extraPlaceholders = List.filled(extraHeaders.length, '').join(',');
+        final lines = _sampleCsvContent.split('\r\n');
+        if (lines.isNotEmpty) {
+          final updatedLines = <String>[
+            '${lines.first},${extraHeaders.join(',')}',
+            for (final line in lines.skip(1)) '$line,$extraPlaceholders',
+          ];
+          csvContent = updatedLines.join('\r\n');
+        }
+      }
+      final bytes = utf8.encode(csvContent);
       await FileDownloadHelper.downloadFile(
         fileName: 'sample_students_import.csv',
         bytes: bytes,
@@ -256,16 +292,25 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
     }
   }
 
-  void _copySampleHeader() {
-    Clipboard.setData(const ClipboardData(
-      text: 'Name,Mobile,Email,Gender,AdmissionDate,College,Course,Year,EmergencyContact,Address,BloodGroup',
-    ));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('CSV Header columns copied to clipboard!'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _copySampleHeader() async {
+    final formFields = await _loadActiveFormFields();
+    final customFieldDefs = FormConfigService.getExportCustomFields(formFields);
+    final baseHeader =
+        'Name,Mobile,Email,Gender,AdmissionDate,College,Course,Year,EmergencyContact,Address,BloodGroup';
+    final extraHeaders = customFieldDefs
+        .map((f) => _csvEscape((f['label'] ?? f['id'] ?? '').toString().trim()))
+        .where((h) => h.isNotEmpty)
+        .toList();
+    final fullHeader = extraHeaders.isEmpty ? baseHeader : '$baseHeader,${extraHeaders.join(',')}';
+    await Clipboard.setData(ClipboardData(text: fullHeader));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('CSV Header columns copied to clipboard!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _pickAndAnalyzeFile() async {
@@ -338,24 +383,32 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
       return;
     }
 
-    // 1. Map columns from header row
+    // 1. Map columns from header row (including Form Builder custom labels & custom fields)
     final headers = csv[0].map(BulkImportScreen.normalizeHeader).toList();
+    final formFields = ref.read(formConfigStreamProvider).value ??
+        await FormConfigService.fetchFormConfig(libraryId);
 
-    final nameIdx = _findColumnIndex(headers, _nameKeys);
-    final phoneIdx = _findColumnIndex(headers, _phoneKeys);
-    final emailIdx = _findColumnIndex(headers, _emailKeys);
-    final genderIdx = _findColumnIndex(headers, _genderKeys);
-    final collegeIdx = _findColumnIndex(headers, _collegeKeys);
-    final courseIdx = _findColumnIndex(headers, _courseKeys);
-    final yearIdx = _findColumnIndex(headers, _yearKeys);
-    final emergencyIdx = _findColumnIndex(headers, _emergencyKeys);
-    final addressIdx = _findColumnIndex(headers, _addressKeys);
-    final bloodGroupIdx = _findColumnIndex(headers, _bloodGroupKeys);
+    List<String> withFormLabel(String fieldId, List<String> defaults) {
+      final customLabel = BulkImportScreen.normalizeHeader(
+        FormConfigService.getFieldLabel(formFields, fieldId, ''),
+      );
+      if (customLabel.isEmpty || defaults.contains(customLabel)) return defaults;
+      return [...defaults, customLabel];
+    }
+
+    final nameIdx = _findColumnIndex(headers, withFormLabel('name', _nameKeys));
+    final phoneIdx = _findColumnIndex(headers, withFormLabel('phone', _phoneKeys));
+    final emailIdx = _findColumnIndex(headers, withFormLabel('email', _emailKeys));
+    final genderIdx = _findColumnIndex(headers, withFormLabel('gender', _genderKeys));
+    final collegeIdx = _findColumnIndex(headers, withFormLabel('college', _collegeKeys));
+    final courseIdx = _findColumnIndex(headers, withFormLabel('course', _courseKeys));
+    final yearIdx = _findColumnIndex(headers, withFormLabel('year', _yearKeys));
+    final emergencyIdx = _findColumnIndex(headers, withFormLabel('emergencyContact', _emergencyKeys));
+    final addressIdx = _findColumnIndex(headers, withFormLabel('address', _addressKeys));
+    final bloodGroupIdx = _findColumnIndex(headers, withFormLabel('bloodGroup', _bloodGroupKeys));
     final admissionDateIdx = _findColumnIndex(headers, _admissionDateKeys);
 
     // Map any active Form Builder custom fields by normalized id or label
-    final formFields = ref.read(formConfigStreamProvider).value ??
-        await FormConfigService.fetchFormConfig(libraryId);
     final customFieldDefs = FormConfigService.getExportCustomFields(formFields);
     final customColMap = <String, int>{};
     for (final def in customFieldDefs) {
@@ -482,7 +535,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         continue;
       }
 
-      // Validation Step 5: Optional Email
+      // Validation Step 5: Email (respect Form Builder required rule)
+      final emailRequired = FormConfigService.isFieldVisible(formFields, 'email') &&
+          FormConfigService.isFieldRequired(formFields, 'email');
+      if (emailRequired && rawEmail.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'email', 'Email')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
       if (rawEmail.isNotEmpty) {
         final emailErr = AppValidators.email(rawEmail);
         if (emailErr != null) {
@@ -493,7 +554,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         }
       }
 
-      // Validation Step 6: Optional College
+      // Validation Step 6: College
+      if (FormConfigService.isFieldVisible(formFields, 'college') &&
+          FormConfigService.isFieldRequired(formFields, 'college') &&
+          rawCollege.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'college', 'College')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
       if (rawCollege.isNotEmpty) {
         final collegeErr = AppValidators.collegeName(rawCollege);
         if (collegeErr != null) {
@@ -504,7 +573,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         }
       }
 
-      // Validation Step 7: Optional Year
+      // Validation Step 7: Year
+      if (FormConfigService.isFieldVisible(formFields, 'year') &&
+          FormConfigService.isFieldRequired(formFields, 'year') &&
+          rawYear.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'year', 'Year')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
       if (rawYear.isNotEmpty) {
         final yearErr = AppValidators.yearOrSem(rawYear);
         if (yearErr != null) {
@@ -515,7 +592,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         }
       }
 
-      // Validation Step 8: Optional Blood Group
+      // Validation Step 8: Blood Group
+      if (FormConfigService.isFieldVisible(formFields, 'bloodGroup') &&
+          FormConfigService.isFieldRequired(formFields, 'bloodGroup') &&
+          rawBloodGroup.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'bloodGroup', 'Blood Group')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
       if (rawBloodGroup.isNotEmpty) {
         final bgErr = AppValidators.bloodGroup(rawBloodGroup);
         if (bgErr != null) {
@@ -526,7 +611,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
         }
       }
 
-      // Validation Step 9: Optional Emergency Contact
+      // Validation Step 9: Emergency Contact & Address
+      if (FormConfigService.isFieldVisible(formFields, 'emergencyContact') &&
+          FormConfigService.isFieldRequired(formFields, 'emergencyContact') &&
+          rawEmergency.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'emergencyContact', 'Emergency Contact')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
       if (rawEmergency.isNotEmpty) {
         final emErr = AppValidators.phone(rawEmergency, required: false);
         if (emErr != null) {
@@ -535,6 +628,35 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
           rows.add(parsedRow);
           continue;
         }
+      }
+      if (FormConfigService.isFieldVisible(formFields, 'address') &&
+          FormConfigService.isFieldRequired(formFields, 'address') &&
+          rawAddress.isEmpty) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = '${FormConfigService.getFieldLabel(formFields, 'address', 'Address')} is required by Form Builder';
+        rows.add(parsedRow);
+        continue;
+      }
+
+      // Validation Step 10: Form Builder Custom Fields (required + value validation)
+      String? customFieldError;
+      for (final def in customFieldDefs) {
+        final id = (def['id'] ?? '').toString().trim();
+        if (id.isEmpty) continue;
+        final val = (rowCustomFields[id] ?? '').toString().trim();
+        if (def['required'] == true || val.isNotEmpty) {
+          final err = FormConfigService.validateFieldValue(val, def);
+          if (err != null) {
+            customFieldError = err;
+            break;
+          }
+        }
+      }
+      if (customFieldError != null) {
+        parsedRow.status = ImportRowStatus.error;
+        parsedRow.errorReason = customFieldError;
+        rows.add(parsedRow);
+        continue;
       }
 
       rows.add(parsedRow);
@@ -661,13 +783,15 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
             emergencyContact: row.emergencyContact.isNotEmpty
                 ? BulkImportScreen.normalizePhone(row.emergencyContact)
                 : '',
-            membershipStatus: MembershipStatus.active,
+            membershipStatus: _markImportedAsActive
+                ? MembershipStatus.active
+                : MembershipStatus.inactive,
             customFields: row.customFields,
             membershipNumber: admissionId,
             bloodGroup: row.bloodGroup.isNotEmpty ? row.bloodGroup : null,
             admissionDate: effectiveAdmDate,
-            planStartDate: effectivePlanStart,
-            planEndDate: effectivePlanEnd,
+            planStartDate: _markImportedAsActive ? effectivePlanStart : null,
+            planEndDate: _markImportedAsActive ? effectivePlanEnd : null,
             createdAt: effectiveAdmDate,
             updatedAt: DateTime.now(),
           );
@@ -1109,6 +1233,22 @@ class _BulkImportScreenState extends ConsumerState<BulkImportScreen>
                         _alignWithCalendarMonth
                             ? 'Subscriptions expire on the last day of the admission month (${DateFormat('dd MMM yyyy').format(DateTime(_batchAdmissionDate.year, _batchAdmissionDate.month + 1, 0))}).'
                             : 'Subscriptions expire exactly 30 days after admission date.',
+                        style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ),
+
+                    SwitchListTile(
+                      value: _markImportedAsActive,
+                      onChanged: (val) => setState(() => _markImportedAsActive = val),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Mark Imported Students as Active Pass',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        _markImportedAsActive
+                            ? 'Students are imported as ACTIVE with plan validity dates.'
+                            : 'Students are imported as INACTIVE (Awaiting Payment) until fee is collected.',
                         style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                       ),
                     ),
