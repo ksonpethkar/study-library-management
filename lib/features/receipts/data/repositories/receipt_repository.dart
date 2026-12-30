@@ -665,6 +665,55 @@ class ReceiptRepository {
             'planEndDate': null,
             'updatedAt': now.toIso8601String(),
           });
+        } else {
+          // Reconcile student plan dates to the highest remaining active receipt
+          // and remember the deleted cycle bounds so Clear Due / Renew never
+          // point back to an already-settled month.
+          DateTime? maxFrom;
+          DateTime? maxTo;
+          for (final d in otherActiveReceipts) {
+            final rData = d.data();
+            if (rData['deletedAt'] != null) continue;
+            final rToRaw = rData['validTo'];
+            final rFromRaw = rData['validFrom'];
+            DateTime? rTo = rToRaw is Timestamp
+                ? rToRaw.toDate()
+                : (rToRaw is String ? DateTime.tryParse(rToRaw) : null);
+            DateTime? rFrom = rFromRaw is Timestamp
+                ? rFromRaw.toDate()
+                : (rFromRaw is String ? DateTime.tryParse(rFromRaw) : null);
+            if (rTo != null && (maxTo == null || rTo.isAfter(maxTo))) {
+              maxTo = rTo;
+              maxFrom = rFrom;
+            }
+          }
+          final delFromRaw = data['validFrom'];
+          final delToRaw = data['validTo'];
+          DateTime? delFrom = delFromRaw is Timestamp
+              ? delFromRaw.toDate()
+              : (delFromRaw is String ? DateTime.tryParse(delFromRaw) : null);
+          DateTime? delTo = delToRaw is Timestamp
+              ? delToRaw.toDate()
+              : (delToRaw is String ? DateTime.tryParse(delToRaw) : null);
+          if (maxTo != null) {
+            final reconcileUpdates = <String, dynamic>{
+              if (maxFrom != null) 'planStartDate': maxFrom.toIso8601String(),
+              'planEndDate': maxTo.toIso8601String(),
+              'updatedAt': now.toIso8601String(),
+            };
+            if (delTo != null && delTo.isAfter(maxTo)) {
+              if (delFrom != null) {
+                reconcileUpdates['dueCycleStart'] = delFrom.toIso8601String();
+              }
+              reconcileUpdates['dueCycleEnd'] = delTo.toIso8601String();
+            }
+            await _firestore
+                .collection('libraries')
+                .doc(libraryId)
+                .collection('students')
+                .doc(studentId)
+                .set(reconcileUpdates, SetOptions(merge: true));
+          }
         }
       } catch (_) { /* intentionally silent */ }
     }

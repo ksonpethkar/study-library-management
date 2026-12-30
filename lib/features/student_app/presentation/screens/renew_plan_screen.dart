@@ -18,6 +18,8 @@ import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/expiry_scheduler_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/core/utils/student_ledger_helper.dart';
+import 'package:study_library/models/receipt_model.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/error/error_handler.dart';
 import 'package:study_library/core/widgets/pressable_scale.dart';
@@ -55,6 +57,36 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
   UpiPaymentResult? _lastUpiResult;
   String? _pendingTxnRef;
   String? _pendingTxnPlanId;
+  String? _coverageLoadedForId;
+  DateTime? _latestSettledReceiptEnd;
+
+  Future<void> _loadReceiptCoverage(String libraryId, StudentModel student) async {
+    final key = '$libraryId:${student.id}';
+    if (_coverageLoadedForId == key) return;
+    _coverageLoadedForId = key;
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('receipts')
+          .where('studentId', isEqualTo: student.id)
+          .limit(25)
+          .get()
+          .timeout(const Duration(seconds: 8));
+      final receipts = snap.docs
+          .map((d) => ReceiptModel.fromJson({...d.data(), 'id': d.id}))
+          .toList();
+      final coverage = StudentLedgerHelper.analyzeReceiptCoverage(
+        receipts: receipts,
+        student: student,
+      );
+      if (mounted && coverage.latestSettledValidTo != null) {
+        setState(() => _latestSettledReceiptEnd = coverage.latestSettledValidTo);
+      }
+    } catch (_) {
+      // Non-blocking best-effort receipt coverage check
+    }
+  }
 
   String _getOrCreateTxnRef({required String planId, required String studentId}) {
     if (_pendingTxnRef != null && _pendingTxnPlanId == planId) {
@@ -894,9 +926,21 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                 _timingMode = RenewalTiming.advance;
               }
 
+              if (libraryId.isNotEmpty && _coverageLoadedForId != '$libraryId:${student.id}') {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _loadReceiptCoverage(libraryId, student);
+                });
+              }
+
+              final effectiveStudentForRenewal = (_latestSettledReceiptEnd != null &&
+                      (student.planEndDate == null ||
+                          _latestSettledReceiptEnd!.isAfter(student.planEndDate!)))
+                  ? student.copyWith(planEndDate: _latestSettledReceiptEnd)
+                  : student;
+
               final renewalCalc = selectedPlan != null
                   ? PlanCalculatorService.calculateRenewal(
-                      student: student,
+                      student: effectiveStudentForRenewal,
                       plan: selectedPlan,
                       chooseBridgeBundle: _isBridgeSelected,
                       gracePeriodDays: graceDays,

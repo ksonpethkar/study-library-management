@@ -16314,5 +16314,79 @@ Gender: Female
       final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
       expect(renewSrc.contains('Online UPI not configured by library yet'), isTrue);
     });
+
+    test('Test 262: EditPaymentScreen guards missing docs, merges customFields safely, only writes edited validity dates, and uses payment_update errors', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final editSrc = readProjFile('lib/features/payments/presentation/screens/edit_payment_screen.dart');
+      expect(editSrc.contains("if (!paymentSnap.exists)"), isTrue);
+      expect(editSrc.contains("if (_syncStudentValidity && _validityDatesEdited)"), isTrue);
+      expect(editSrc.contains("'customFields': mergedCustomFields"), isTrue);
+      expect(editSrc.contains("actionContext: 'payment_update'"), isTrue);
+      expect(editSrc.contains("displayReceiptNum.startsWith('DRAFT-')"), isTrue);
+
+      final errSrc = readProjFile('lib/core/utils/error_formatter.dart');
+      expect(errSrc.contains("actionContext == 'payment_update'"), isTrue);
+      expect(errSrc.contains("not-found"), isTrue);
+    });
+
+    test('Test 263: StudentLedgerHelper.analyzeReceiptCoverage identifies settled cycle, next unpaid start, and open due receipts', () {
+      final student = createTestStudent(
+        id: 'stud_vikrant',
+        name: 'Vikrant Dhondge',
+        planStartDate: DateTime(2026, 12, 1),
+        planEndDate: DateTime(2026, 12, 31),
+        pendingDueBalance: 700,
+      );
+
+      final decSettled = ReceiptModel(
+        id: 'rec_dec',
+        libraryId: 'lib_1',
+        receiptNumber: 'CC-26-0010',
+        studentId: 'stud_vikrant',
+        planId: 'plan_monthly',
+        amount: 700,
+        remainingDue: 0,
+        paymentMethod: 'Cash',
+        validFrom: DateTime(2026, 12, 1),
+        validTo: DateTime(2026, 12, 31),
+        status: ReceiptStatus.active,
+        customFields: const {},
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 1),
+      );
+
+      final janVoided = ReceiptModel(
+        id: 'rec_jan_void',
+        libraryId: 'lib_1',
+        receiptNumber: 'CC-26-0011',
+        studentId: 'stud_vikrant',
+        planId: 'plan_monthly',
+        amount: 700,
+        remainingDue: 0,
+        paymentMethod: 'Cash',
+        validFrom: DateTime(2027, 1, 1),
+        validTo: DateTime(2027, 1, 31),
+        status: ReceiptStatus.voided,
+        customFields: const {},
+        createdAt: DateTime(2026, 12, 20),
+        updatedAt: DateTime(2026, 12, 20),
+      );
+
+      final coverage = StudentLedgerHelper.analyzeReceiptCoverage(
+        receipts: [decSettled, janVoided],
+        student: student,
+      );
+
+      expect(coverage.currentCycleAlreadyPaid, isTrue);
+      expect(coverage.latestSettledReceipt?.receiptNumber, equals('CC-26-0010'));
+      expect(coverage.latestSettledValidTo, equals(DateTime(2026, 12, 31)));
+      expect(coverage.nextUnpaidStartDate, equals(DateTime(2027, 1, 1)));
+      expect(coverage.totalOpenReceiptDues, equals(0.0));
+    });
   });
 }

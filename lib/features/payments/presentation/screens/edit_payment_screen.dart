@@ -52,6 +52,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
   DateTime? _receiptValidTo;
   bool _validityDatesEdited = false;
   bool _isSaving = false;
+  String? _inlineError;
 
   final List<String> _availableMethods = [
     'Cash / Pay at Reception',
@@ -68,9 +69,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
     _remainingDueController = TextEditingController(
       text: widget.payment.remainingDue != null && widget.payment.remainingDue! > 0
           ? widget.payment.remainingDue!.toStringAsFixed(0)
-          : (widget.student.pendingDueBalance != null && widget.student.pendingDueBalance! > 0
-              ? widget.student.pendingDueBalance!.toStringAsFixed(0)
-              : ''),
+          : '',
     );
     _refController = TextEditingController(text: widget.payment.referenceNumber ?? '');
     _notesController = TextEditingController(text: widget.payment.notes ?? '');
@@ -179,9 +178,15 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_isSaving) return;
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _inlineError = null;
+    });
 
     try {
+      if (widget.payment.id.trim().isEmpty || widget.student.id.trim().isEmpty) {
+        throw Exception('Payment record could not be located. Please refresh and try again.');
+      }
       final newAmount = _currentAmount;
       final newRef = _refController.text.trim();
       final newNotes = _notesController.text.trim();
@@ -296,15 +301,31 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
             .collection('students')
             .doc(widget.student.id);
 
+        final paymentSnap = await tx.get(paymentRef);
+        if (!paymentSnap.exists) {
+          throw Exception('This payment record no longer exists. Please refresh the page.');
+        }
+
         final studentSnap = await tx.get(studentRef);
+        if (!studentSnap.exists) {
+          throw Exception('Student profile could not be found. Please refresh the page.');
+        }
         final studentData = studentSnap.data() ?? {};
 
         double? currentReceiptDue;
+        Map<String, dynamic> existingReceiptCustomFields = {};
+        bool receiptExists = false;
         if (targetReceiptRef != null) {
           final receiptSnap = await tx.get(targetReceiptRef);
           if (receiptSnap.exists) {
-            final rData = receiptSnap.data() as Map<String, dynamic>? ?? {};
+            receiptExists = true;
+            final rawReceipt = receiptSnap.data();
+            final rData = rawReceipt is Map ? Map<String, dynamic>.from(rawReceipt) : <String, dynamic>{};
             currentReceiptDue = (rData['remainingDue'] as num?)?.toDouble();
+            final rawCustom = rData['customFields'];
+            if (rawCustom is Map) {
+              existingReceiptCustomFields = Map<String, dynamic>.from(rawCustom);
+            }
           }
         }
 
@@ -334,14 +355,24 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         }
         tx.update(paymentRef, updateData);
 
-        if (targetReceiptRef != null) {
+        if (targetReceiptRef != null && receiptExists) {
+          final mergedCustomFields = Map<String, dynamic>.from(existingReceiptCustomFields);
+          if (newNotes.isNotEmpty) {
+            mergedCustomFields['notes'] = newNotes;
+          } else {
+            mergedCustomFields.remove('notes');
+          }
+          if (newRef.isNotEmpty) {
+            mergedCustomFields['reference'] = newRef;
+          } else {
+            mergedCustomFields.remove('reference');
+          }
           final receiptUpdate = <String, dynamic>{
             'amount': newAmount,
             'paidAmount': newEffectivePaid,
             'paymentMethod': _selectedMethod,
             'createdAt': Timestamp.fromDate(_selectedDate),
-            'customFields.notes': newNotes.isNotEmpty ? newNotes : null,
-            'customFields.reference': newRef.isNotEmpty ? newRef : null,
+            'customFields': mergedCustomFields,
             'updatedAt': FieldValue.serverTimestamp(),
           };
           if (_selectedStatus == PaymentStatus.voided ||
@@ -374,7 +405,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           'pendingDueBalance': finalStudentDue,
           'updatedAt': FieldValue.serverTimestamp(),
         };
-        if (_syncStudentValidity && (_validityDatesEdited || _receiptValidFrom != null || _receiptValidTo != null)) {
+        if (_syncStudentValidity && _validityDatesEdited) {
           if (_receiptValidFrom != null) {
             final startTs = Timestamp.fromDate(
               DateTime(_receiptValidFrom!.year, _receiptValidFrom!.month, _receiptValidFrom!.day),
@@ -454,7 +485,9 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
               }
             }
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[EditPaymentScreen] linked receipt cleanup query failed: $e');
+        }
       }
 
       // 4. Audit Log Entry
@@ -498,9 +531,12 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         );
         Navigator.of(context).pop(true);
       }
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[EditPaymentScreen] _saveChanges failed: $e\n$st');
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
+        final friendly = AppErrorFormatter.toUserFriendly(e, actionContext: 'payment_update');
+        setState(() => _inlineError = friendly);
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment_update');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -599,7 +635,9 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
               });
             }
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[EditPaymentScreen] linked receipt cleanup query failed: $e');
+        }
 
         // Restore due balance on student from live Firestore value (avoid stale widget snapshot)
         final studentRef = FirebaseFirestore.instance
@@ -1229,6 +1267,29 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                         onChanged: (v) => setState(() => _syncStudentValidity = v),
                       ),
                       const SizedBox(height: 8),
+                      if (displayReceiptNum.startsWith('DRAFT-')) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.45)),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFFB45309)),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'This receipt was created with a temporary DRAFT number while offline or during a sync error.',
+                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
@@ -1244,7 +1305,9 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            'Updates official PDF receipt amount, date, and status in real-time.',
+                            _syncReceipt
+                                ? 'Updates official PDF receipt amount, date, and status in real-time.'
+                                : 'Receipt sync is OFF — only the payment record will be updated.',
                             style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                           ),
                           onChanged: (v) => setState(() => _syncReceipt = v),
@@ -1255,6 +1318,34 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                 ),
 
                 const SizedBox(height: 10),
+
+                if (_inlineError != null) ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.5)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _inlineError!,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF991B1B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 // 5. Save Button
                 SizedBox(
@@ -1279,7 +1370,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                SizedBox(height: 80 + MediaQuery.of(context).padding.bottom),
               ],
             ),
           ),

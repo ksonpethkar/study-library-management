@@ -68,12 +68,21 @@ class AppErrorFormatter {
       }
     }
 
-    if (actionContext == 'payment' || actionContext == 'fee') {
+    if (actionContext == 'payment' || actionContext == 'payment_update' || actionContext == 'fee') {
+      final isUpdate = actionContext == 'payment_update';
+      final actionVerb = isUpdate ? 'update' : 'record';
+      final pastVerb = isUpdate ? 'updated' : 'recorded';
       if (str.contains('permission-denied') || str.contains('unauthorized')) {
-        return 'You do not have permission to record payments. Please check with the library owner.';
+        return 'You do not have permission to $actionVerb payments. Please check with the library owner.';
+      }
+      if (str.contains('not-found') || str.contains('no document to update') || str.contains('no longer exists')) {
+        return 'This payment or linked record could not be found. Please refresh the page and try again.';
+      }
+      if (str.contains('failed-precondition') || str.contains('invalid-argument')) {
+        return 'Payment could not be $pastVerb due to invalid or conflicting data. Please check the fields and try again.';
       }
       if (str.contains('network') || str.contains('socket') || str.contains('offline') || str.contains('timeout')) {
-        return 'Network connection issue while recording payment. Please check your internet connection.';
+        return 'Network connection issue while ${isUpdate ? "updating" : "recording"} payment. Please check your internet connection.';
       }
       if (str.contains('duplicate') || str.contains('already recorded') || str.contains('utr')) {
         String customMsg = error.toString().replaceAll('Exception: ', '').trim();
@@ -85,7 +94,7 @@ class AppErrorFormatter {
           return clean;
         }
       }
-      return 'Payment could not be recorded. Please verify the amount and payment details and try again.';
+      return 'Payment could not be $pastVerb. Please verify the amount and payment details and try again.';
     }
 
     if (actionContext == 'receipt') {

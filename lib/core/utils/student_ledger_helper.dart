@@ -100,6 +100,79 @@ class StudentLedgerHelper {
     return (validFrom: effectiveValidFrom, validTo: effectiveValidTo);
   }
 
+  /// Single source of truth analyzing a student's real historical receipts.
+  /// Determines whether the current plan cycle is already settled, the highest
+  /// paid validTo date, the next unpaid cycle start date, and any open due receipt.
+  static ({
+    ReceiptModel? latestSettledReceipt,
+    DateTime? latestSettledValidTo,
+    DateTime? nextUnpaidStartDate,
+    bool currentCycleAlreadyPaid,
+    double totalOpenReceiptDues,
+    ReceiptModel? oldestOpenDueReceipt,
+  }) analyzeReceiptCoverage({
+    required List<ReceiptModel> receipts,
+    required StudentModel student,
+  }) {
+    final activeReceipts = receipts
+        .where((r) => r.deletedAt == null && r.status != ReceiptStatus.voided)
+        .toList();
+
+    ReceiptModel? latestSettled;
+    DateTime? latestSettledValidTo;
+    double totalOpenDues = 0.0;
+    ReceiptModel? oldestOpenDue;
+
+    final studentStart = student.planStartDate != null
+        ? DateTime(student.planStartDate!.year, student.planStartDate!.month, student.planStartDate!.day)
+        : null;
+    final studentEnd = student.planEndDate != null
+        ? DateTime(student.planEndDate!.year, student.planEndDate!.month, student.planEndDate!.day)
+        : null;
+    bool currentCycleAlreadyPaid = false;
+
+    for (final r in activeReceipts) {
+      final rFrom = DateTime(r.validFrom.year, r.validFrom.month, r.validFrom.day);
+      final rTo = DateTime(r.validTo.year, r.validTo.month, r.validTo.day);
+      final remDue = r.remainingDue ?? 0.0;
+
+      if (remDue > 0) {
+        totalOpenDues += remDue;
+        if (oldestOpenDue == null || rFrom.isBefore(DateTime(oldestOpenDue.validFrom.year, oldestOpenDue.validFrom.month, oldestOpenDue.validFrom.day))) {
+          oldestOpenDue = r;
+        }
+      } else {
+        if (latestSettledValidTo == null || rTo.isAfter(latestSettledValidTo)) {
+          latestSettledValidTo = rTo;
+          latestSettled = r;
+        }
+        if (studentStart != null && studentEnd != null) {
+          final coversCurrentCycle =
+              !rFrom.isAfter(studentStart.add(const Duration(days: 1))) &&
+              !rTo.isBefore(studentEnd.subtract(const Duration(days: 1)));
+          if (coversCurrentCycle) {
+            currentCycleAlreadyPaid = true;
+          }
+        }
+      }
+    }
+
+    DateTime? anchorEnd = latestSettledValidTo;
+    if (studentEnd != null && (anchorEnd == null || studentEnd.isAfter(anchorEnd))) {
+      anchorEnd = studentEnd;
+    }
+    final nextUnpaidStart = anchorEnd?.add(const Duration(days: 1));
+
+    return (
+      latestSettledReceipt: latestSettled,
+      latestSettledValidTo: latestSettledValidTo,
+      nextUnpaidStartDate: nextUnpaidStart,
+      currentCycleAlreadyPaid: currentCycleAlreadyPaid,
+      totalOpenReceiptDues: totalOpenDues,
+      oldestOpenDueReceipt: oldestOpenDue,
+    );
+  }
+
   /// Returns true only when Soundbox audio announcement should fire on request approval.
   /// Pure approval of registration, seat_change, profile_update, freeze, or ₹0 collected
   /// renewals must NEVER trigger payment announcements.

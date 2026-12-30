@@ -134,44 +134,22 @@ try {
   $isDemoStr = if ($DemoMode) { "true" } else { "false" }
   $webBase = "https://$ProjectId.web.app"
 
-  if (-not [string]::IsNullOrWhiteSpace($ShorebirdAppId) -and (Get-Command shorebird -ErrorAction SilentlyContinue)) {
-    Set-Content -Path $shorebirdTarget -Value "app_id: $ShorebirdAppId`n" -Encoding UTF8
-    Write-Host "  [Shorebird] Building OTA-enabled release for app_id: $ShorebirdAppId" -ForegroundColor Cyan
-    & shorebird release android --artifact=apk --flutter-version=3.47.4 --target-platform=android-arm64 --no-tree-shake-icons `
-      "--dart-define=APP_NAME=$AppName" `
-      "--dart-define=WEB_BASE_URL=$webBase" `
-      "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
-      "--dart-define=CLEAN_WHITE_LABEL=true" `
-      "--dart-define=IS_DEMO_MODE=$isDemoStr" `
-      "--dart-define=FB_PROJECT_ID=$fbProjectId" `
-      "--dart-define=FB_SENDER_ID=$fbSenderId" `
-      "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
-      "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
-      "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId" `
-      -- "--android-project-arg=APP_ID=$ApplicationId" `
-      "--android-project-arg=APP_NAME=$AppName" `
-      "--android-project-arg=APP_HOST=$ProjectId.web.app"
-    if ($LASTEXITCODE -ne 0) {
-      throw "shorebird release android failed for $ProjectId"
-    }
-  } else {
-    flutter build apk --release --target-platform android-arm64 `
-      "--android-project-arg=APP_ID=$ApplicationId" `
-      "--android-project-arg=APP_NAME=$AppName" `
-      "--android-project-arg=APP_HOST=$ProjectId.web.app" `
-      "--dart-define=APP_NAME=$AppName" `
-      "--dart-define=WEB_BASE_URL=$webBase" `
-      "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
-      "--dart-define=CLEAN_WHITE_LABEL=true" `
-      "--dart-define=IS_DEMO_MODE=$isDemoStr" `
-      "--dart-define=FB_PROJECT_ID=$fbProjectId" `
-      "--dart-define=FB_SENDER_ID=$fbSenderId" `
-      "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
-      "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
-      "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId"
-    if ($LASTEXITCODE -ne 0) {
-      throw "flutter build apk failed for $ProjectId"
-    }
+  flutter build apk --release --no-pub --target-platform android-arm64 `
+    "--android-project-arg=APP_ID=$ApplicationId" `
+    "--android-project-arg=APP_NAME=$AppName" `
+    "--android-project-arg=APP_HOST=$ProjectId.web.app" `
+    "--dart-define=APP_NAME=$AppName" `
+    "--dart-define=WEB_BASE_URL=$webBase" `
+    "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
+    "--dart-define=CLEAN_WHITE_LABEL=true" `
+    "--dart-define=IS_DEMO_MODE=$isDemoStr" `
+    "--dart-define=FB_PROJECT_ID=$fbProjectId" `
+    "--dart-define=FB_SENDER_ID=$fbSenderId" `
+    "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
+    "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
+    "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId"
+  if ($LASTEXITCODE -ne 0) {
+    throw "flutter build apk failed for $ProjectId"
   }
 
   $outPath = Join-Path $root "build\$OutputApkName"
