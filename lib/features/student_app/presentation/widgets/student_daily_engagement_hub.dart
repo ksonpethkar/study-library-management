@@ -518,6 +518,26 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
           ],
         ),
         const SizedBox(height: 8),
+        if (pcts.length >= 2) ...[
+          Container(
+            height: 82,
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cs.primary.withValues(alpha: 0.16)),
+            ),
+            child: CustomPaint(
+              painter: _MockTestTrendPainter(
+                values: pcts.reversed.take(10).toList(),
+                lineColor: cs.primary,
+                gridColor: cs.outlineVariant.withValues(alpha: 0.4),
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
@@ -1441,4 +1461,76 @@ class _StudentDailyEngagementHubState extends State<StudentDailyEngagementHub> {
       ],
     );
   }
+}
+
+class _MockTestTrendPainter extends CustomPainter {
+  final List<double> values;
+  final Color lineColor;
+  final Color gridColor;
+
+  _MockTestTrendPainter({
+    required this.values,
+    required this.lineColor,
+    required this.gridColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 0.8;
+    for (final frac in [0.0, 0.5, 1.0]) {
+      final y = size.height * frac;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final pts = <Offset>[];
+    final stepX = size.width / (values.length - 1);
+    for (int i = 0; i < values.length; i++) {
+      final pct = values[i].clamp(0.0, 100.0) / 100.0;
+      pts.add(Offset(i * stepX, size.height - (pct * size.height)));
+    }
+
+    final linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    final fillPath = Path()
+      ..moveTo(pts.first.dx, size.height)
+      ..lineTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      linePath.lineTo(pts[i].dx, pts[i].dy);
+      fillPath.lineTo(pts[i].dx, pts[i].dy);
+    }
+    fillPath.lineTo(pts.last.dx, size.height);
+    fillPath.close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            lineColor.withValues(alpha: 0.22),
+            lineColor.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..color = lineColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    final dotPaint = Paint()..color = lineColor;
+    for (final p in pts) {
+      canvas.drawCircle(p, 3.2, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MockTestTrendPainter oldDelegate) =>
+      oldDelegate.values != values || oldDelegate.lineColor != lineColor;
 }

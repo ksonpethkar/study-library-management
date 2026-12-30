@@ -152,6 +152,27 @@ class AppTheme {
     }
   }
 
+  static ThemeData getAmoledDarkTheme({
+    Color seedColor = AppColors.primaryLight,
+    AppFontFamily fontFamily = AppFontFamily.modern,
+  }) {
+    final base = _build(
+      buildColorScheme(seedColor, Brightness.dark).copyWith(
+        surface: Colors.black,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: const Color(0xFF0A0A0D),
+        surfaceContainer: const Color(0xFF101015),
+        surfaceContainerHigh: const Color(0xFF17171F),
+      ),
+      Brightness.dark,
+      fontFamily,
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: Colors.black,
+      appBarTheme: base.appBarTheme.copyWith(backgroundColor: Colors.black),
+    );
+  }
+
   /// Shared builder used by both factory and legacy getters.
   static ThemeData _build(
     ColorScheme colorScheme,
