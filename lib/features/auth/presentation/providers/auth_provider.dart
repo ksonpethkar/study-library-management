@@ -51,6 +51,12 @@ class CurrentLibraryNotifier extends Notifier<String?> {
     return RemoteConfigService.defaultLibraryId;
   }
 
+  /// Returns true when [libraryId] points to the demo sandbox on a non-demo build.
+  static bool isBlockedDemoLibrary(String? libraryId, {bool isDemoSandbox = false}) {
+    if (TenantConfig.isDemoMode) return false;
+    return libraryId == 'demo_library' || isDemoSandbox;
+  }
+
   @override
   String? build() {
     if (TenantConfig.isDemoMode) {
@@ -62,8 +68,12 @@ class CurrentLibraryNotifier extends Notifier<String?> {
       final prefs = ref.watch(sharedPreferencesProvider);
       final cachedId = prefs.getString(_prefKey);
       if (cachedId != null && cachedId.isNotEmpty) {
-        _hasLoaded = true;
-        return cachedId;
+        if (isBlockedDemoLibrary(cachedId)) {
+          prefs.remove(_prefKey);
+        } else {
+          _hasLoaded = true;
+          return cachedId;
+        }
       }
     } catch (_) { /* intentionally silent */ }
 
@@ -119,11 +129,13 @@ class CurrentLibraryNotifier extends Notifier<String?> {
       final studentDocs = await FirebaseFirestore.instance
           .collectionGroup('students')
           .where('userId', isEqualTo: uid)
-          .limit(1)
+          .limit(5)
           .get();
-      if (studentDocs.docs.isNotEmpty) {
-        final doc = studentDocs.docs.first;
-        final libId = doc.reference.parent.parent?.id;
+      final validStudentDoc = studentDocs.docs
+          .where((d) => !isBlockedDemoLibrary(d.reference.parent.parent?.id))
+          .firstOrNull;
+      if (validStudentDoc != null) {
+        final libId = validStudentDoc.reference.parent.parent?.id;
         if (libId != null && libId.isNotEmpty) {
           set(libId);
           _backfillUserLibraryId(uid, libId);
@@ -137,10 +149,16 @@ class CurrentLibraryNotifier extends Notifier<String?> {
       final ownedLibs = await FirebaseFirestore.instance
           .collection('libraries')
           .where('ownerId', isEqualTo: uid)
-          .limit(1)
+          .limit(10)
           .get();
-      if (ownedLibs.docs.isNotEmpty) {
-        final ownedId = ownedLibs.docs.first.id;
+      final validOwnedLib = ownedLibs.docs
+          .where((d) => !isBlockedDemoLibrary(
+                d.id,
+                isDemoSandbox: d.data()['isDemoSandbox'] == true,
+              ))
+          .firstOrNull;
+      if (validOwnedLib != null) {
+        final ownedId = validOwnedLib.id;
         set(ownedId);
         _backfillUserLibraryId(uid, ownedId);
         return;
@@ -150,10 +168,13 @@ class CurrentLibraryNotifier extends Notifier<String?> {
       final staffDocs = await FirebaseFirestore.instance
           .collectionGroup('staff')
           .where('userId', isEqualTo: uid)
-          .limit(1)
+          .limit(5)
           .get();
-      if (staffDocs.docs.isNotEmpty) {
-        final staffLibId = staffDocs.docs.first.reference.parent.parent?.id;
+      final validStaffDoc = staffDocs.docs
+          .where((d) => !isBlockedDemoLibrary(d.reference.parent.parent?.id))
+          .firstOrNull;
+      if (validStaffDoc != null) {
+        final staffLibId = validStaffDoc.reference.parent.parent?.id;
         if (staffLibId != null && staffLibId.isNotEmpty) {
           set(staffLibId);
           _backfillUserLibraryId(uid, staffLibId);
@@ -185,7 +206,9 @@ class CurrentLibraryNotifier extends Notifier<String?> {
   }
 
   void set(String libraryId) {
-    final resolvedId = TenantConfig.isDemoMode ? 'demo_library' : libraryId;
+    final resolvedId = TenantConfig.isDemoMode
+        ? 'demo_library'
+        : (isBlockedDemoLibrary(libraryId) ? defaultLibraryId : libraryId);
     _hasLoaded = true;
     try {
       final prefs = ref.read(sharedPreferencesProvider);
@@ -239,10 +262,7 @@ final userLibraryCheckProvider = FutureProvider<LibraryModel?>((ref) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return null;
   final lib = await ref.read(libraryRepositoryProvider).getLibraryByOwnerId(user.uid);
-  if (lib != null && lib.id == CurrentLibraryNotifier.defaultLibraryId) {
-    return lib;
-  }
-  return null;
+  return lib;
 });
 
 // ── Role-based access control ─────────────────────────────────────────────────

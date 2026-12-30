@@ -38,3 +38,19 @@
 # Cryptography & Security
 -keep class org.bouncycastle.** { *; }
 -dontwarn org.bouncycastle.**
+
+# Flutter Local Notifications (Gson serialization)
+-keep class com.dexterous.** { *; }
+-dontwarn com.dexterous.**
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.gson.**
+
+# Flutter Secure Storage & TTS
+-keep class com.it_nomads.fluttersecurestorage.** { *; }
+-dontwarn com.it_nomads.fluttersecurestorage.**
+-keep class com.tundralabs.fluttertts.** { *; }
+-dontwarn com.tundralabs.fluttertts.**
+
+# Mobile Scanner
+-keep class dev.steenbakker.mobile_scanner.** { *; }
+-dontwarn dev.steenbakker.mobile_scanner.**

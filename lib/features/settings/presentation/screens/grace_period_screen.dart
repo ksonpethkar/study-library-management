@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/services/membership_automation_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class GracePeriodScreen extends ConsumerStatefulWidget {
   final bool isEmbedded;
@@ -38,7 +41,10 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             icon: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 44),
-            title: const Text('Maintenance Execution Complete', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              AppLocalizations.of(context)?.maintenanceCompleteTitle ?? 'Maintenance Execution Complete',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,7 +74,7 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+        AppErrorFormatter.showErrorSnackBar(context, e);
       }
     } finally {
       if (mounted) setState(() => _isRunningMaintenance = false);
@@ -212,7 +218,7 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+        AppErrorFormatter.showErrorSnackBar(context, e);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -233,11 +239,11 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
     final lastRun = library?.lastAutomationRunDateTime;
     final report = library?.lastMaintenanceReport;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: widget.isEmbedded
           ? null
           : AppBar(
-              title: const Text('Grace Period Settings'),
+              title: Text(AppLocalizations.of(context)?.gracePeriodSettings ?? 'Grace Period Settings'),
             ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -517,7 +523,7 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
                     );
                   },
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => Text('Error loading plans: $e'),
+                  error: (e, _) => const Text('Unable to load plans right now. Please refresh to try again.'),
                 ),
                 const SizedBox(height: 80),
               ],
@@ -529,6 +535,19 @@ class _GracePeriodScreenState extends ConsumerState<GracePeriodScreen> {
             : const Icon(Icons.save_rounded),
         label: Text(_isSaving ? 'Saving...' : 'Save Settings'),
       ),
+    );
+    if (widget.isEmbedded) return scaffold;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: scaffold,
     );
   }
 }

@@ -767,16 +767,23 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (libraryId.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
-            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          context.canPop() ? context.pop() : context.go(Routes.adminHome);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: 'Back',
+              onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
+            ),
+            title: Text(AppLocalizations.of(context)?.auditTrailLog ?? 'Audit Trail & Activity Log'),
           ),
-          title: Text(AppLocalizations.of(context)?.auditTrailLog ?? 'Audit Trail & Activity Log'),
+          body: const Center(child: Text('Library not loaded')),
         ),
-        body: const Center(child: Text('Library not loaded')),
       );
     }
 
@@ -798,7 +805,13 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           return _matchesDateRange(dt) && _matchesCategory(log) && _matchesSearch(log);
         }).toList();
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            context.canPop() ? context.pop() : context.go(Routes.adminHome);
+          },
+          child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -1029,6 +1042,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
               ),
             ],
           ),
+        ),
         );
       },
     );

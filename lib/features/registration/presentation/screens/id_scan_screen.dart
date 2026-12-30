@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -562,7 +563,7 @@ class _IdScanScreenState extends ConsumerState<IdScanScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Step 1 of 6: Scan Government ID'),
+        title: Text(AppLocalizations.of(context)?.step1ScanIdTitle ?? 'Step 1 of 6: Scan Government ID'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {

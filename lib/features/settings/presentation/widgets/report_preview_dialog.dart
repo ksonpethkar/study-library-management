@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -166,8 +167,8 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
             ),
             pw.SizedBox(height: 4),
             pw.Text(
-              '${_pdfSafe(widget.data.title)}  |  Generated $dateStr',
-              style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),
+              '${_pdfSafe(widget.data.title)}  |  ${_pdfSafe(widget.data.badgeText)}  |  Generated $dateStr  |  ${filtered.length} records',
+              style: const pw.TextStyle(fontSize: 10.5, color: PdfColors.grey700),
             ),
             pw.SizedBox(height: 12),
             if (widget.data.kpis.isNotEmpty) ...[
@@ -198,10 +199,27 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
             pw.TableHelper.fromTextArray(
               headers: widget.data.headers.map(_pdfSafe).toList(),
               data: previewRows,
-              headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerStyle: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
               headerDecoration: const pw.BoxDecoration(color: PdfColors.teal700),
-              cellStyle: const pw.TextStyle(fontSize: 8),
-              cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+              cellStyle: const pw.TextStyle(fontSize: 7.5),
+              cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+            ),
+            pw.SizedBox(height: 10),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: pw.BoxDecoration(
+                color: PdfColors.grey100,
+                border: pw.Border.all(color: PdfColors.grey400),
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Text(
+                _pdfSafe(
+                  filtered.length > 250
+                      ? 'Showing first 250 of ${filtered.length} records in PDF. Download CSV for the complete ledger.'
+                      : 'Total Records Shown: ${filtered.length}',
+                ),
+                style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+              ),
             ),
           ],
         ),
@@ -229,7 +247,7 @@ class _ReportPreviewDialogState extends State<ReportPreviewDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF export failed: $e'), backgroundColor: Colors.red.shade700),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red.shade700),
         );
       }
     } finally {

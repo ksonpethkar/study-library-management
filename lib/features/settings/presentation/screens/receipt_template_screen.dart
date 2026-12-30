@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -521,7 +523,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving template: $e')),
+          const SnackBar(content: Text('Could not save template right now. Please check your connection and try again.')),
         );
       }
     } finally {
@@ -646,7 +648,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not generate preview: $e')),
+          const SnackBar(content: Text('Could not generate receipt preview right now. Please try again.')),
         );
       }
     }
@@ -680,29 +682,91 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)?.receiptTemplateTitle ?? 'Receipt Template'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf_rounded),
-            tooltip: 'Preview PDF Receipt',
-            onPressed: _previewPdf,
-          ),
-          IconButton(
-            icon: _isSaving
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.check_rounded),
-            tooltip: 'Save Settings',
-            onPressed: _isSaving ? null : _saveTemplate,
+    final screenTitle = AppLocalizations.of(context)?.receiptTemplateTitle ?? 'Receipt Template';
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 100,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            surfaceTintColor: Theme.of(context).colorScheme.surfaceTint,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.picture_as_pdf_rounded),
+                tooltip: 'Preview PDF Receipt',
+                onPressed: _previewPdf,
+              ),
+            ],
+            flexibleSpace: LayoutBuilder(
+              builder: (context, constraints) {
+                final topPadding = MediaQuery.of(context).padding.top;
+                final collapsedHeight = kToolbarHeight + topPadding;
+                final expandedTotal = 100.0 + topPadding;
+                final t = ((constraints.biggest.height - collapsedHeight) /
+                        (expandedTotal - collapsedHeight).clamp(1.0, double.infinity))
+                    .clamp(0.0, 1.0);
+                final isCollapsed = t < 0.35;
+                final theme = Theme.of(context);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isCollapsed)
+                      Positioned(
+                        left: 56,
+                        right: 56,
+                        bottom: 0,
+                        height: kToolbarHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            screenTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 12,
+                      child: Opacity(
+                        opacity: t,
+                        child: Text(
+                          screenTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 22,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
             children: [
           _buildLiveReceiptPreviewCard(context, library, effectiveWatermark),
           const SizedBox(height: 16),
@@ -874,7 +938,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                               } catch (e) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Repair failed: $e')),
+                                    const SnackBar(content: Text('Could not repair template settings right now. Please try again.')),
                                   );
                                 }
                               } finally {
@@ -1143,7 +1207,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                                             } catch (e) {
                                               if (mounted) {
                                                 ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(content: Text('Could not remove background: $e')),
+                                                  const SnackBar(content: Text('Could not remove image background right now. Please try a different image.')),
                                                 );
                                               }
                                             } finally {
@@ -1374,7 +1438,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                                                 } catch (e) {
                                                   if (mounted) {
                                                     ScaffoldMessenger.of(context).showSnackBar(
-                                                      SnackBar(content: Text('Could not remove background: $e')),
+                                                      const SnackBar(content: Text('Could not remove image background right now. Please try a different image.')),
                                                     );
                                                   }
                                                 } finally {
@@ -1617,11 +1681,12 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 120), // Generous padding so FAB never blocks stamp/signature cards
+          const SizedBox(height: 32),
         ],
       ),
     ),
   ),
+      ),
   bottomNavigationBar: SafeArea(
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1654,6 +1719,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
         ),
       ),
     ),
+  ),
   ),
 );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -494,7 +495,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+        AppErrorFormatter.showErrorSnackBar(context, e);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -794,7 +795,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
   Widget _buildChannelsTab(ThemeData theme) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: const BoxConstraints(maxWidth: 1280),
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             16.0,
@@ -1463,7 +1464,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
   Widget _buildRulesTab(ThemeData theme) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
+        constraints: const BoxConstraints(maxWidth: 1280),
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             16.0,
@@ -1476,7 +1477,10 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         Card(
           color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.4),
           child: SwitchListTile(
-            title: const Text('All Automations', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              AppLocalizations.of(context)?.allAutomationsLabel ?? 'All Automations',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             subtitle: const Text('Master toggle for all automated reminders & alerts'),
             value: _allNotifications,
             onChanged: (val) {
@@ -2006,7 +2010,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
 
         return Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
+            constraints: const BoxConstraints(maxWidth: 1280),
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                 16.0,

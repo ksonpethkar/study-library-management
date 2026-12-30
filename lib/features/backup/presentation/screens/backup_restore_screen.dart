@@ -510,7 +510,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.monitor_heart_rounded),
-            tooltip: 'System Diagnostics & Health',
+            tooltip: 'App Health Check',
             onPressed: () => context.push(Routes.adminMaintenance),
           ),
         ],
@@ -539,10 +539,18 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.green.shade100,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF059669).withValues(alpha: 0.22)
+                            : Colors.green.shade100,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.cloud_done_rounded, color: Colors.green.shade800, size: 28),
+                      child: Icon(
+                        Icons.cloud_done_rounded,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF6EE7B7)
+                            : Colors.green.shade800,
+                        size: 28,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(

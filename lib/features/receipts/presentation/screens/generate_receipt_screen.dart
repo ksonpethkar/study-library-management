@@ -8,6 +8,7 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/services/pdf_service.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
@@ -281,7 +282,7 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
         }
       },
       child: Scaffold(
-      appBar: AppBar(title: const Text('Payment Receipt')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)?.generateReceiptTitle ?? 'Payment Receipt')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: _isGenerating

@@ -17,7 +17,7 @@ class SentinelAiDiagnostic {
     }
 
     if (metrics.warningCount > 0) {
-      return '${metrics.warningCount} operational warning(s) detected. Systems are functional, but soft-locks or minor desynchronizations require automated resolution.';
+      return '${metrics.warningCount} operational warning(s) detected. Systems are functional, but temporary holds or minor sync issuess require automated resolution.';
     }
 
     return 'System operational with ${metrics.advisoryCount} advisory item(s) (e.g. pending plan renewals or grace period expiries).';
@@ -72,7 +72,7 @@ class SentinelAiDiagnostic {
               'Student record references a desk or status that is out of sync with the library section database.',
           'remediation':
               'Verify student registration and update their assigned desk in the student dossier.',
-          'actionLabel': 'Auto-Heal Reference',
+          'actionLabel': 'Auto-Fix Link',
         };
 
       case SentinelDomain.payments:
@@ -106,7 +106,7 @@ class SentinelAiDiagnostic {
       case SentinelDomain.uiLifecycle:
       case SentinelDomain.requests:
         return {
-          'diagnosis': anomaly.rootCauseDiagnosis ?? 'System invariant check flagged an operational discrepancy.',
+          'diagnosis': anomaly.rootCauseDiagnosis ?? 'Health check found a small data issue to review.',
           'remediation': anomaly.remediationSuggestion ?? 'Review details and apply recommended action.',
           'actionLabel': 'Inspect & Fix',
         };

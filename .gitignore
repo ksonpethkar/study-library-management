@@ -67,3 +67,7 @@ android/key.properties
 *.jks
 
 firebase.deploy.*.tmp.json
+
+# AI planning/context artifacts (GSD Core)
+.planning/
+.gsd/

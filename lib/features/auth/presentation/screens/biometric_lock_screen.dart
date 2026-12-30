@@ -1462,7 +1462,8 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
 
       if (cleanRoute != Routes.biometricLock &&
           cleanRoute != Routes.splash &&
-          cleanRoute != Routes.login) {
+          cleanRoute != Routes.login &&
+          cleanRoute != '/') {
         final isRouteAdmin = cleanRoute.startsWith('/admin');
         if (isAdmin && isRouteAdmin) {
           prefs.remove('last_active_route');

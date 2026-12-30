@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 
-/// Manages archiving and permanent deletion of study-centre branches.
+/// Manages archiving, restoring, and permanent deletion of study-centre branches.
 class BranchManagementService {
   BranchManagementService._();
 
@@ -22,8 +22,40 @@ class BranchManagementService {
     });
   }
 
-  /// Permanently deletes a branch/library document and its subcollections in
-  /// safe Firestore batch chunks.
+  /// Restores a previously archived secondary branch back to active status.
+  static Future<void> restoreBranch(String libraryId) async {
+    if (TenantConfig.isDemoMode) {
+      throw StateError('Restoring branches is disabled in the public demo.');
+    }
+    if (libraryId.isEmpty) return;
+    await FirebaseFirestore.instance.collection('libraries').doc(libraryId).update({
+      'isArchived': false,
+      'archivedAt': FieldValue.delete(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Returns the count of non-deleted active students inside [libraryId].
+  static Future<int> countActiveStudents(String libraryId) async {
+    if (libraryId.isEmpty) return 0;
+    final snap = await FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('students')
+        .get();
+    return snap.docs.where((d) {
+      final data = d.data();
+      final status = (data['membershipStatus'] ?? 'active').toString().toLowerCase();
+      return data['deletedAt'] == null &&
+          data['isDeleted'] != true &&
+          status != 'archived' &&
+          status != 'left';
+    }).length;
+  }
+
+  /// Permanently deletes a branch/library document and all known subcollections
+  /// in safe Firestore batch chunks. Master Admin permissions are required by
+  /// Firestore rules for deleting the root `libraries/{libraryId}` document.
   static Future<void> deleteLibraryCompletely(
     String libraryId, {
     bool allowDefault = false,
@@ -41,22 +73,23 @@ class BranchManagementService {
     final List<DocumentReference> refsToDelete = [];
 
     // 1. Collect nested seats inside every section
-    try {
-      final sectionsSnap = await libRef.collection('sections').get();
-      for (final secDoc in sectionsSnap.docs) {
-        final seatsSnap = await secDoc.reference.collection('seats').get();
-        for (final seatDoc in seatsSnap.docs) {
-          refsToDelete.add(seatDoc.reference);
-        }
-        refsToDelete.add(secDoc.reference);
+    final sectionsSnap = await libRef.collection('sections').get();
+    for (final secDoc in sectionsSnap.docs) {
+      final seatsSnap = await secDoc.reference.collection('seats').get();
+      for (final seatDoc in seatsSnap.docs) {
+        refsToDelete.add(seatDoc.reference);
       }
-    } catch (_) {}
+      refsToDelete.add(secDoc.reference);
+    }
 
-    // 2. Collect top-level branch subcollections
+    // 2. Collect all branch subcollections (including metadata, receipts & recycle_bin)
     for (final colName in const [
       'plans',
       'students',
       'payments',
+      'receipts',
+      'metadata',
+      'recycle_bin',
       'requests',
       'expenses',
       'announcements',
@@ -68,12 +101,10 @@ class BranchManagementService {
       'audit_logs',
       'seats',
     ]) {
-      try {
-        final snap = await libRef.collection(colName).get();
-        for (final doc in snap.docs) {
-          refsToDelete.add(doc.reference);
-        }
-      } catch (_) {}
+      final snap = await libRef.collection(colName).get();
+      for (final doc in snap.docs) {
+        refsToDelete.add(doc.reference);
+      }
     }
 
     // 3. Delete all collected docs in safe chunks (< 500 ops per batch)

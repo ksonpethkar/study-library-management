@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/router/app_router.dart';
@@ -57,7 +58,7 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Start Your Library in 2 Mins'),
+        title: Text(AppLocalizations.of(context)?.startLibraryDemoTitle ?? 'Start Your Library in 2 Mins'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -116,11 +117,31 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
     final brandName = _brandCtrl.text.trim().isEmpty ? 'Demo Study Library' : _brandCtrl.text.trim();
     final inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
 
-    return DefaultTabController(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.login);
+        }
+      },
+      child: DefaultTabController(
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Interactive SaaS Demo'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(Routes.login);
+              }
+            },
+          ),
+          title: const Text('Interactive Demo'),
           actions: [
             IconButton(
               tooltip: 'Reset Demo',
@@ -221,6 +242,7 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

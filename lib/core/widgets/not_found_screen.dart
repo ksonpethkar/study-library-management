@@ -426,8 +426,8 @@ class _NotFoundScreenState extends ConsumerState<NotFoundScreen>
                                 const SizedBox(width: 6),
                                 Text(
                                   _showTechnicalDetails
-                                      ? 'Hide Diagnostics'
-                                      : 'View Technical Diagnostics',
+                                      ? 'Hide Technical Details'
+                                      : 'View Technical Details',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,

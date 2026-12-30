@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/features/recycle_bin/data/repositories/recycle_bin_repository.dart';
@@ -42,7 +43,7 @@ class AnnouncementsRepository {
       'id': docRef.id,
       'createdAt': FieldValue.serverTimestamp(),
     };
-    await docRef.set(data);
+    await docRef.set(data).timeout(const Duration(seconds: 12));
 
     // Audit log
     try {
@@ -54,7 +55,9 @@ class AnnouncementsRepository {
         entityName: announcement.title,
         details: {'title': announcement.title, 'priority': announcement.priority.name},
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AnnouncementsRepo] ignored error: $e');
+    }
 
     // Broadcast in-app push/notification if urgent or general
     try {
@@ -67,11 +70,16 @@ class AnnouncementsRepository {
         actionRoute: '/student/announcements',
         metadata: {'announcementId': docRef.id},
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AnnouncementsRepo] ignored error: $e');
+    }
   }
 
   Future<void> updateAnnouncement(String libraryId, AnnouncementModel announcement) async {
-    await _announcementsRef(libraryId).doc(announcement.id).update(announcement.toJson());
+    await _announcementsRef(libraryId)
+        .doc(announcement.id)
+        .update(announcement.toJson())
+        .timeout(const Duration(seconds: 12));
 
     try {
       await AuditLogger().log(
@@ -82,11 +90,16 @@ class AnnouncementsRepository {
         entityName: announcement.title,
         details: {'title': announcement.title, 'priority': announcement.priority.name},
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AnnouncementsRepo] ignored error: $e');
+    }
   }
 
   Future<void> toggleActive(String libraryId, String id, bool isActive) async {
-    await _announcementsRef(libraryId).doc(id).update({'isActive': isActive});
+    await _announcementsRef(libraryId)
+        .doc(id)
+        .update({'isActive': isActive})
+        .timeout(const Duration(seconds: 12));
   }
 
   Future<void> moveToRecycleBin(String libraryId, AnnouncementModel announcement) async {
@@ -99,7 +112,10 @@ class AnnouncementsRepository {
       },
     );
 
-    await _announcementsRef(libraryId).doc(announcement.id).delete();
+    await _announcementsRef(libraryId)
+        .doc(announcement.id)
+        .delete()
+        .timeout(const Duration(seconds: 12));
 
     // Clean up any orphaned broadcast notification docs for this announcement
     try {
@@ -112,7 +128,9 @@ class AnnouncementsRepository {
       for (final nDoc in notifSnap.docs) {
         await nDoc.reference.delete();
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AnnouncementsRepo] ignored error: $e');
+    }
 
     try {
       await AuditLogger().log(
@@ -123,13 +141,15 @@ class AnnouncementsRepository {
         entityName: announcement.title,
         details: {'title': announcement.title, 'movedToRecycleBin': true},
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AnnouncementsRepo] ignored error: $e');
+    }
   }
 
   Future<void> markAsRead(String libraryId, String announcementId, String studentId) async {
     if (studentId.isEmpty || libraryId.isEmpty) return;
     await _announcementsRef(libraryId).doc(announcementId).update({
       'readBy': FieldValue.arrayUnion([studentId]),
-    });
+    }).timeout(const Duration(seconds: 12));
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -146,30 +148,101 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
+      return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
         appBar: AppBar(title: Text(AppLocalizations.of(context)?.customizeIdCardTitle ?? 'Customize ID Card')),
         body: const Center(child: CircularProgressIndicator()),
+      ),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)?.customizeIdCardTitle ?? 'Customize ID Card Layout'),
-        actions: [
-          IconButton(
-            icon: _isSaving
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(Icons.check_rounded),
-            tooltip: 'Save Settings',
-            onPressed: _isSaving ? null : _saveSettings,
+    final theme = Theme.of(context);
+    final screenTitle = AppLocalizations.of(context)?.customizeIdCardTitle ?? 'Customize ID Card Layout';
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 100,
+            backgroundColor: theme.colorScheme.surface,
+            surfaceTintColor: theme.colorScheme.surfaceTint,
+            flexibleSpace: LayoutBuilder(
+              builder: (context, constraints) {
+                final topPadding = MediaQuery.of(context).padding.top;
+                final collapsedHeight = kToolbarHeight + topPadding;
+                final expandedTotal = 100.0 + topPadding;
+                final t = ((constraints.biggest.height - collapsedHeight) /
+                        (expandedTotal - collapsedHeight).clamp(1.0, double.infinity))
+                    .clamp(0.0, 1.0);
+                final isCollapsed = t < 0.35;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (isCollapsed)
+                      Positioned(
+                        left: 56,
+                        right: 16,
+                        bottom: 0,
+                        height: kToolbarHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            screenTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 12,
+                      child: Opacity(
+                        opacity: t,
+                        child: Text(
+                          screenTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 22,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
             children: [
               _buildLivePreviewCard(context),
               Card(
@@ -336,7 +409,7 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
                       final currentHex = _settings.customColorHex ?? _settings.cardTheme;
                       final initial = currentHex.startsWith('#')
                           ? Color(int.parse('FF${currentHex.replaceAll('#', '')}', radix: 16))
-                          : const Color(0xFF881337);
+                          : Theme.of(context).colorScheme.primary;
                       final chosen = await BrandColorPickerDialog.show(
                         context,
                         initialColor: initial,
@@ -563,25 +636,48 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: _isSaving ? null : _saveSettings,
-              icon: _isSaving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.save_rounded),
-              label: Text(_isSaving ? 'Saving...' : 'Save ID Card Settings', style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
         ],
       ),
     ),
   ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.25)),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -3),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: _isSaving ? null : _saveSettings,
+                icon: _isSaving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.save_rounded),
+                label: Text(_isSaving ? 'Saving...' : 'Save ID Card Settings', style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ),
+        ),
+      ),
+),
 );
   }
 
@@ -734,7 +830,7 @@ class _IdCardCustomizerScreenState extends ConsumerState<IdCardCustomizerScreen>
                         ),
                       ),
                       Text(
-                        'ID: CC-2026-0042',
+                        'ID: ${(ref.watch(currentLibraryProvider).value?.membershipPrefix.trim().isNotEmpty == true ? ref.watch(currentLibraryProvider).value!.membershipPrefix.trim().toUpperCase() : 'ID')}-2026-0042',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,

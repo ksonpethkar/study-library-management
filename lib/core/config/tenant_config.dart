@@ -42,7 +42,7 @@ class TenantConfig {
 
   static const String _masterAdminEmailsRaw = String.fromEnvironment(
     'MASTER_ADMIN_EMAILS',
-    defaultValue: 'ksonpethkar@gmail.com,thecozycornersc@gmail.com',
+    defaultValue: 'ksonpethkar@gmail.com',
   );
 
   static Set<String> get fallbackMasterAdminEmails => _masterAdminEmailsRaw

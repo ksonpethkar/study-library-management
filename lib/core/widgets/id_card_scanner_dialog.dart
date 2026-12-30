@@ -566,6 +566,8 @@ class _IdCardScannerDialogState extends State<IdCardScannerDialog> {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
+                  cacheWidth: 1024,
+                  gaplessPlayback: true,
                 )
               else
                 // Empty state card guide

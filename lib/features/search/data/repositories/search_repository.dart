@@ -137,7 +137,7 @@ class SearchRepository {
           .doc(libraryId)
           .collection('requests')
           .orderBy('createdAt', descending: true)
-          .limit(50)
+          .limit(150)
           .get();
 
       for (final doc in requestsSnap.docs) {
@@ -179,7 +179,7 @@ class SearchRepository {
           .doc(libraryId)
           .collection('announcements')
           .orderBy('createdAt', descending: true)
-          .limit(30)
+          .limit(100)
           .get();
 
       for (final doc in announcementsSnap.docs) {
@@ -205,7 +205,7 @@ class SearchRepository {
           .doc(libraryId)
           .collection('payments')
           .orderBy('createdAt', descending: true)
-          .limit(60)
+          .limit(200)
           .get();
 
       for (final doc in paymentsSnap.docs) {

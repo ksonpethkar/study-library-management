@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:go_router/go_router.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 
 class RulesEditorScreen extends ConsumerStatefulWidget {
@@ -43,7 +47,7 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error loading rules: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     }
 
@@ -89,7 +93,7 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving rules: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -135,16 +139,16 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
     });
     final theme = Theme.of(context);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: widget.isEmbedded
           ? null
           : AppBar(
-              title: const Text('Rules & Regulations'),
+              title: Text(AppLocalizations.of(context)?.rulesRegulationsTitle ?? 'Rules & Regulations'),
               actions: [
                 TextButton.icon(
                   onPressed: _showPreview,
                   icon: const Icon(Icons.preview_rounded),
-                  label: const Text('Preview'),
+                  label: Text(AppLocalizations.of(context)?.previewLabel ?? 'Preview'),
                 ),
               ],
             ),
@@ -218,6 +222,19 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
                 ],
               ),
             ),
+    );
+    if (widget.isEmbedded) return scaffold;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: scaffold,
     );
   }
 }

@@ -114,8 +114,12 @@ class AuthRepository {
     // Initialize GoogleSignIn once with serverClientId so OIDC idToken is generated
     if (!_googleSignInInitialized) {
       try {
-        await GoogleSignIn.instance.initialize(serverClientId: serverClientId);
-      } catch (_) { /* intentionally silent */ }
+        await GoogleSignIn.instance
+            .initialize(serverClientId: serverClientId)
+            .timeout(const Duration(seconds: 10));
+      } catch (e) {
+        if (kDebugMode) debugPrint('GoogleSignIn init note: $e');
+      }
       _googleSignInInitialized = true;
     }
 
@@ -132,8 +136,13 @@ class AuthRepository {
     // Create Firebase credential with idToken
     final credential = GoogleAuthProvider.credential(idToken: idToken);
 
-    // Sign in to Firebase
-    return await _auth.signInWithCredential(credential);
+    // Sign in to Firebase with bounded timeout so UI never hangs indefinitely
+    return await _auth
+        .signInWithCredential(credential)
+        .timeout(
+          const Duration(seconds: 15),
+          onTimeout: () => throw Exception('Sign-in timed out. Please check your internet connection and try again.'),
+        );
   }
 
   Future<void> signOut({String? libraryId}) async {
@@ -142,20 +151,34 @@ class AuthRepository {
       final effectiveLibId = (libraryId != null && libraryId.isNotEmpty)
           ? libraryId
           : (prefs.getString('cached_current_library_id') ?? '');
+      // Non-blocking / bounded cleanup so Sign-Out completes in 1 instant tap
       if (effectiveLibId.isNotEmpty) {
-        await NotificationService.unsubscribeFromLibraryTopics(libraryId: effectiveLibId);
+        NotificationService.unsubscribeFromLibraryTopics(libraryId: effectiveLibId)
+            .timeout(const Duration(seconds: 2), onTimeout: () {})
+            .catchError((_) {});
       }
-      await applyNativeSecureFlag(false);
-      await ExpirySchedulerService.cancelExpiryReminders();
-      await BadgeService.clearBadge();
+      applyNativeSecureFlag(false).catchError((_) {});
+      ExpirySchedulerService.cancelExpiryReminders()
+          .timeout(const Duration(seconds: 2), onTimeout: () {})
+          .catchError((_) {});
+      BadgeService.clearBadge()
+          .timeout(const Duration(seconds: 2), onTimeout: () {})
+          .catchError((_) {});
       if (!kIsWeb) {
         try {
-          await GoogleSignIn.instance.signOut();
+          await GoogleSignIn.instance
+              .signOut()
+              .timeout(const Duration(seconds: 2), onTimeout: () {});
         } catch (_) { /* intentionally silent */ }
       }
-      await _auth.signOut();
-    } catch (e) {
-      throw Exception('We couldn\'t sign you out. Please try again.');
+      await _auth.signOut().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Guarantee Firebase Auth sign-out always runs even if auxiliary cleanup failed
+      try {
+        await _auth.signOut().timeout(const Duration(seconds: 5));
+      } catch (_) {
+        throw Exception('We couldn\'t sign you out. Please try again.');
+      }
     }
   }
 

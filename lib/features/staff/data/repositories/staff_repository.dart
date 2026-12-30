@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -34,7 +35,9 @@ class StaffRepository {
         if (userQuery.docs.isNotEmpty) {
           targetDocId = userQuery.docs.first.id;
         }
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[StaffRepo] ignored error: $e');
+    }
     }
 
     final docRef = targetDocId.isNotEmpty ? _staffRef(libraryId).doc(targetDocId) : _staffRef(libraryId).doc();
@@ -55,7 +58,9 @@ class StaffRepository {
           addedBy: 'library_owner',
           notes: 'Co-Admin for Library $libraryId',
         );
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[StaffRepo] ignored error: $e');
+    }
     }
   }
 
@@ -90,7 +95,9 @@ class StaffRepository {
           await oldDoc.reference.delete().catchError((_) {});
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StaffRepo] ignored error: $e');
+    }
   }
 
   Future<bool> _tryClaimInviteViaBackend(String libraryId) async {
@@ -121,7 +128,9 @@ class StaffRepository {
           return decoded['result']['claimed'] == true;
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[StaffRepo] ignored error: $e');
+    }
     return false;
   }
 
@@ -144,7 +153,9 @@ class StaffRepository {
     if (role == null || role == StaffRole.admin) {
       try {
         await AdminWhitelistService.removeWhitelistedAdmin(email);
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[StaffRepo] ignored error: $e');
+    }
     }
   }
 

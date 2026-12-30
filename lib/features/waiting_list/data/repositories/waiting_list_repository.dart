@@ -34,12 +34,62 @@ class WaitingListRepository {
         .collection(FirestorePaths.libraries)
         .doc(libraryId)
         .collection(FirestorePaths.waitingList)
-        .orderBy('createdAt')
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) =>
-                WaitingListEntry.fromJson({...doc.data(), 'id': doc.id}))
-            .toList());
+        .map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) =>
+              WaitingListEntry.fromJson({...doc.data(), 'id': doc.id}))
+          .toList();
+      list.sort((a, b) {
+        final pa = a.position > 0 ? a.position : 999999;
+        final pb = b.position > 0 ? b.position : 999999;
+        final cmp = pa.compareTo(pb);
+        if (cmp != 0) return cmp;
+        final da = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final db = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return da.compareTo(db);
+      });
+      // Deduplicate by studentId or normalized phone (keep earliest/highest-priority entry)
+      final seenKeys = <String>{};
+      final uniqueList = <WaitingListEntry>[];
+      for (final entry in list) {
+        final key = entry.studentId.trim().isNotEmpty
+            ? 'sid:${entry.studentId.trim()}'
+            : 'ph:${entry.studentPhone.replaceAll(RegExp(r'\D'), '')}';
+        if (key == 'ph:' || seenKeys.add(key)) {
+          uniqueList.add(entry);
+        }
+      }
+      return uniqueList;
+    });
+  }
+
+  /// Reassigns exact sequential positions (1..N) after moving an entry to [targetPosition].
+  Future<void> reorderEntry({
+    required String libraryId,
+    required List<WaitingListEntry> currentList,
+    required String entryId,
+    required int targetPosition,
+  }) async {
+    final mutable = List<WaitingListEntry>.from(currentList);
+    final oldIdx = mutable.indexWhere((e) => e.id == entryId);
+    if (oldIdx == -1) return;
+    final item = mutable.removeAt(oldIdx);
+    final newIdx = (targetPosition - 1).clamp(0, mutable.length);
+    mutable.insert(newIdx, item);
+
+    final col = _firestore
+        .collection(FirestorePaths.libraries)
+        .doc(libraryId)
+        .collection(FirestorePaths.waitingList);
+    final batch = _firestore.batch();
+    for (int i = 0; i < mutable.length; i++) {
+      batch.update(col.doc(mutable[i].id), {
+        'position': i + 1,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
   }
 
   Future<void> notifyEntry(String libraryId, String entryId) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/sales_catalog_service.dart';
@@ -40,6 +41,12 @@ class _PublicSystemShowcaseScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (!TenantConfig.isDemoMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(Routes.exploreLibrary);
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final catalog = ref.watch(salesCatalogProvider).asData?.value ??
         SalesCatalogConfig.defaultConfig();
     final sc = catalog.showcase;
@@ -57,7 +64,17 @@ class _PublicSystemShowcaseScreenState
       _selectedSectionIdx = 0;
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.login);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
@@ -71,8 +88,8 @@ class _PublicSystemShowcaseScreenState
         ),
         title: Text(
           MediaQuery.sizeOf(context).width < 520
-              ? 'Why StudyHub'
-              : 'Why StudyHub • Complete System',
+              ? 'Why LibSpace'
+              : 'Why LibSpace • Complete System',
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
@@ -382,7 +399,7 @@ class _PublicSystemShowcaseScreenState
                               context,
                               phone: contact.cleanWhatsapp,
                               message:
-                                  'Hi ${contact.ownerName}, I reviewed StudyHub features and would like a quote.\n'
+                                  'Hi ${contact.ownerName}, I reviewed LibSpace features and would like a quote.\n'
                                   '• Total Seats: ${seats.round()}\n'
                                   '• Avg Monthly Fee: ${inr.format(fee.round())}\n'
                                   '• Est. Monthly Recovery: ${inr.format(monthlyRecovered)}\n'
@@ -455,7 +472,7 @@ class _PublicSystemShowcaseScreenState
                         context,
                         phone: contact.cleanWhatsapp,
                         message:
-                            'Hi ${contact.ownerName}, I reviewed StudyHub features and would like a quote.\n'
+                            'Hi ${contact.ownerName}, I reviewed LibSpace features and would like a quote.\n'
                             '• Total Seats: ${seats.round()}\n'
                             '• Avg Monthly Fee: ${inr.format(fee.round())}\n'
                             '• Est. Monthly Recovery: ${inr.format(monthlyRecovered)}\n'
@@ -472,6 +489,7 @@ class _PublicSystemShowcaseScreenState
               ),
             )
           : null,
+    ),
     );
   }
 }

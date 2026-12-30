@@ -182,19 +182,60 @@ class ReleaseVersionEntry {
             .map((m) => ReleaseChange.fromJson(Map<String, dynamic>.from(m)))
             .toList() ??
         [];
+    final summaryText = (json['summary'] ?? '').toString().trim();
+    final rawHighlights = (json['highlights'] as List?)
+            ?.map((e) => e.toString().trim())
+            .where((s) => s.isNotEmpty)
+            .toList() ??
+        <String>[];
+    final rawNotes = (json['releaseNotes'] ?? '').toString().trim();
+
+    List<ReleaseChange> buildFallbackFeatures() {
+      if (rawHighlights.isNotEmpty) {
+        return rawHighlights
+            .map((h) => ReleaseChange(
+                  icon: Icons.stars_rounded,
+                  rawIconName: 'auto_awesome',
+                  badge: 'New',
+                  title: h,
+                  description: summaryText.isNotEmpty ? summaryText : 'Included in this update.',
+                ))
+            .toList();
+      }
+      final fallbackText = summaryText.isNotEmpty ? summaryText : rawNotes;
+      if (fallbackText.isNotEmpty) {
+        return [
+          ReleaseChange(
+            icon: Icons.system_update_rounded,
+            rawIconName: 'system_update',
+            badge: 'Update',
+            title: 'What Changed in This Update',
+            description: fallbackText,
+          ),
+        ];
+      }
+      return const [];
+    }
+
+    final fallbackFeatures = (rawAdmin.isEmpty || rawStudent.isEmpty)
+        ? buildFallbackFeatures()
+        : const <ReleaseChange>[];
+
     return ReleaseVersionEntry(
       version: (json['version'] ?? '').toString().trim(),
       buildNumber: (json['buildNumber'] as num?)?.toInt() ?? 0,
       date: (json['date'] ?? '').toString(),
-      summary: (json['summary'] ?? '').toString(),
-      adminFeatures: rawAdmin,
-      studentFeatures: rawStudent,
+      summary: summaryText.isNotEmpty
+          ? summaryText
+          : (rawNotes.isNotEmpty ? rawNotes : 'Latest improvements and fixes.'),
+      adminFeatures: rawAdmin.isNotEmpty ? rawAdmin : fallbackFeatures,
+      studentFeatures: rawStudent.isNotEmpty ? rawStudent : fallbackFeatures,
     );
   }
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.94+4111';
+  static const String currentVersionIdentifier = '1.5.98+4115';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';
@@ -206,76 +247,66 @@ class WhatsNewService {
   static bool _isShowingDialog = false;
   static List<ReleaseVersionEntry>? _memoryCachedChangelog;
 
-  /// Fallback version-grouped changelog synced with v1.5.84 (Build 4101).
+  /// Fallback version-grouped changelog synced with v1.5.95 (Build 4112).
   static final List<ReleaseVersionEntry> builtInChangelog = [
     ReleaseVersionEntry(
       version: AppConstants.appVersion,
       buildNumber: AppConstants.buildNumber,
-      date: '2026-12-14',
+      date: '2026-12-26',
       summary:
-          'Finance & Audit Log Human-Readable Names, Confirmation Popups for Staff & Critical Edits, Live Net Profit Sync, Mobile Report Footer, and Reliability Hardening.',
+          'Faster, clearer payments, safer staff access, and full Marathi & Hindi support.',
       adminFeatures: [
         const ReleaseChange(
-          icon: Icons.verified_user_rounded,
-          rawIconName: 'security',
-          badge: 'Staff & Safety',
-          title: 'Confirmation Popups & Staff Save/Remove Banners',
+          icon: Icons.receipt_long_rounded,
+          rawIconName: 'receipt',
+          badge: 'Payments',
+          title: 'Clear Admission Payment Dates',
           description:
-              'Added Before/After confirmation dialogs for staff role updates, active/paused access toggles, typed REMOVE confirmations, and guaranteed save/remove feedback banners.',
+              'Set exact start and end dates while recording fees so renewals and pending dues always stay accurate.',
+          actionRoute: Routes.adminStudents,
+          actionLabel: 'Open Students',
+        ),
+        const ReleaseChange(
+          icon: Icons.event_seat_rounded,
+          rawIconName: 'seat',
+          badge: 'Queue',
+          title: 'Cleaner Waiting List Flow',
+          description:
+              'Send a student back to the waiting list without duplicates, and open the Walk-in form in one tap.',
+          actionRoute: Routes.adminWaitingQueue,
+          actionLabel: 'Open Queue',
+        ),
+        const ReleaseChange(
+          icon: Icons.lock_outline_rounded,
+          rawIconName: 'security',
+          badge: 'Safer',
+          title: 'Stronger Staff Permissions & Mobile Views',
+          description:
+              'Sensitive controls stay hidden while permissions load, paired Call & WhatsApp buttons everywhere, and cleaner mobile menus.',
           actionRoute: Routes.adminStaff,
           actionLabel: 'Manage Staff',
-        ),
-        const ReleaseChange(
-          icon: Icons.assessment_rounded,
-          rawIconName: 'analytics',
-          badge: 'Finance & Reports',
-          title: 'Human-Readable Audit Logs, Mobile Reports & Live Net Profit',
-          description:
-              'Audit Trail & CSV exports now resolve real student, staff, and desk names instead of raw IDs; Expense edits update Net Profit immediately; mobile report footers & Finance tabs fit cleanly.',
-          actionRoute: Routes.adminRevenue,
-          actionLabel: 'Open Finance',
-        ),
-        const ReleaseChange(
-          icon: Icons.account_tree_rounded,
-          rawIconName: 'auto_awesome',
-          badge: 'Multi-Branch & UI',
-          title: 'Branch Switcher Sync & Reliable Action Feedback',
-          description:
-              'Fixed starter plan duration schemas on new branches, Soundbox language persistence, and safe SnackBar feedback across seat, expense, receipt, and holiday dialogs.',
-          actionRoute: Routes.adminSettings,
-          actionLabel: 'Open Settings',
         ),
       ],
       studentFeatures: [
         const ReleaseChange(
-          icon: Icons.badge_rounded,
-          rawIconName: 'badge',
-          badge: 'Smart Pass',
-          title: 'Synced Digital Pass, Birthday Theme & Clean Labels',
+          icon: Icons.palette_rounded,
+          rawIconName: 'palette',
+          badge: 'Language',
+          title: 'English, Marathi & Hindi',
           description:
-              'Instant real-time sync for your Digital ID pass, clean desk labels, birthday celebration cards, and reliable silent-help confirmation alerts.',
+              'Use the app comfortably in your preferred language with updated labels and clearer error messages.',
           actionRoute: Routes.studentHome,
           actionLabel: 'Go Home',
         ),
         const ReleaseChange(
-          icon: Icons.receipt_long_rounded,
-          rawIconName: 'receipt',
-          badge: 'Receipts & Links',
-          title: '1-Tap Receipt Link Copy & Reliable Notifications',
-          description:
-              'Improved receipt action sheet feedback and smoother real-time updates when your desk or membership plan is updated.',
-          actionRoute: Routes.studentReceipts,
-          actionLabel: 'View Receipts',
-        ),
-        const ReleaseChange(
           icon: Icons.system_update_rounded,
           rawIconName: 'system_update',
-          badge: 'What\'s New',
-          title: 'Live Version-Specific Release Highlights',
+          badge: 'Clearer',
+          title: 'Accurate Renewal & Due Dates',
           description:
-              'Always see the exact new features in the latest build across both Web and Android.',
-          actionRoute: Routes.studentHome,
-          actionLabel: 'Explore',
+              'Your plan validity, grace period, and pending dues stay cleanly updated in real time.',
+          actionRoute: Routes.studentReceipts,
+          actionLabel: 'View Receipts',
         ),
       ],
     ),

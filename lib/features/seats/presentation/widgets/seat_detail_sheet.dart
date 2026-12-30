@@ -438,9 +438,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
         titlePadding: EdgeInsets.zero,
         title: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          decoration: const BoxDecoration(
-            color: Color(0xFF881337),
-            borderRadius: BorderRadius.only(
+          decoration: BoxDecoration(
+            color: Theme.of(dialogCtx).colorScheme.primary,
+            borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
             ),
@@ -468,22 +468,28 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
           children: [
             Text(
               'Seat ${widget.seat.label} is now available. The next candidate in queue matches this seat:',
-              style: const TextStyle(fontSize: 13, color: Colors.black87),
+              style: TextStyle(fontSize: 13, color: Theme.of(dialogCtx).colorScheme.onSurface),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: Theme.of(dialogCtx).brightness == Brightness.dark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(
+                  color: Theme.of(dialogCtx).brightness == Brightness.dark
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : const Color(0xFFE2E8F0),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.person, size: 16, color: Color(0xFF881337)),
+                      Icon(Icons.person, size: 16, color: Theme.of(dialogCtx).colorScheme.primary),
                       const SizedBox(width: 6),
                       Text(
                         candidate.studentName,
@@ -501,7 +507,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
                       const SizedBox(width: 6),
                       Text(
                         candidate.studentPhone,
-                        style: const TextStyle(fontSize: 12, color: Colors.black87),
+                        style: TextStyle(fontSize: 12, color: Theme.of(dialogCtx).colorScheme.onSurface),
                       ),
                     ],
                   ),
@@ -516,9 +522,9 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Would you like to assign this seat directly or alert them on WhatsApp?',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: Theme.of(dialogCtx).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -556,7 +562,7 @@ class _SeatDetailSheetState extends ConsumerState<SeatDetailSheet> {
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF881337),
+              backgroundColor: Theme.of(dialogCtx).colorScheme.primary,
               foregroundColor: Colors.white,
             ),
             icon: const Icon(Icons.check_circle, size: 16),
@@ -1935,7 +1941,7 @@ class _SeatDirectSwapSheetState extends ConsumerState<_SeatDirectSwapSheet> {
               Expanded(
                 child: sectionsAsync.when(
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, _) => Center(child: Text('Error: $err')),
+                  error: (err, _) => Center(child: Text(AppErrorFormatter.toUserFriendly(err), textAlign: TextAlign.center)),
                   data: (sections) {
                     if (sections.isEmpty) {
                       return const Center(child: Text('No sections available.'));

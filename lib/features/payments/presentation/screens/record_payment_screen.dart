@@ -104,6 +104,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   String? _studentNotes;
   String? _studentUserId;
   bool _isLoadingStudent = true;
+  bool _hasUnpaidCurrentCycle = false;
 
   double _studentWalletBalance = 0.0;
   double _appliedWalletCredit = 0.0;
@@ -260,6 +261,63 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
         final due = (data['pendingDueBalance'] as num?)?.toDouble() ?? 0.0;
         final hasActivePlanDue = due > 0 && end != null && end.isAfter(DateTime.now().subtract(const Duration(days: 30)));
+        bool hasUnpaidCurrentCycle = false;
+        if (start != null &&
+            end != null &&
+            widget.initialStartDate == null &&
+            widget.initialEndDate == null) {
+          try {
+            final libRef = FirebaseFirestore.instance.collection('libraries').doc(libraryId);
+            final paySnap = await libRef
+                .collection('payments')
+                .where('studentId', isEqualTo: widget.studentId)
+                .get();
+            final hasAnyValidPayment = paySnap.docs.any((d) {
+              final st = (d.data()['status'] as String? ?? 'paid').toLowerCase();
+              final amt = (d.data()['amount'] as num?)?.toDouble() ?? 0.0;
+              return amt > 0 && st != 'voided' && st != 'cancelled' && st != 'refunded';
+            });
+            if (!hasAnyValidPayment) {
+              hasUnpaidCurrentCycle = true;
+            } else {
+              final recSnap = await libRef
+                  .collection('receipts')
+                  .where('studentId', isEqualTo: widget.studentId)
+                  .get();
+              final cycleStartDay = DateTime(start.year, start.month, start.day);
+              final cycleEndDay = DateTime(end.year, end.month, end.day);
+              final hasReceiptCoveringCycle = recSnap.docs.any((d) {
+                final rd = d.data();
+                final rst = (rd['status'] as String? ?? 'active').toLowerCase();
+                if (rst == 'voided' || rst == 'cancelled' || rst == 'refunded') return false;
+                final vfRaw = rd['validFrom'];
+                final vtRaw = rd['validTo'];
+                DateTime? vf;
+                DateTime? vt;
+                if (vfRaw is Timestamp) {
+                  vf = vfRaw.toDate();
+                } else if (vfRaw is String) {
+                  vf = DateTime.tryParse(vfRaw);
+                }
+                if (vtRaw is Timestamp) {
+                  vt = vtRaw.toDate();
+                } else if (vtRaw is String) {
+                  vt = DateTime.tryParse(vtRaw);
+                }
+                if (vf == null || vt == null) return false;
+                final rStart = DateTime(vf.year, vf.month, vf.day);
+                final rEnd = DateTime(vt.year, vt.month, vt.day);
+                // Overlap check: receipt covers at least part of the current plan cycle
+                return !rEnd.isBefore(cycleStartDay) && !rStart.isAfter(cycleEndDay);
+              });
+              if (!hasReceiptCoveringCycle) {
+                hasUnpaidCurrentCycle = true;
+              }
+            }
+          } catch (_) {
+            // Keep graceful fallback if payment/receipt lookup fails offline
+          }
+        }
         final seatId = data['seatId'] as String?;
         final sectionId = data['sectionId'] as String?;
         final prevSeatId = data['previousSeatId'] as String?;
@@ -316,8 +374,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               }
             }
           }
-          if (hasActivePlanDue) {
-            _extendValidity = false; // Paying current plan due does not advance expiry
+          _hasUnpaidCurrentCycle = hasUnpaidCurrentCycle;
+          if (hasActivePlanDue || hasUnpaidCurrentCycle) {
+            _extendValidity = false; // Paying current plan due / unpaid cycle does not advance expiry
           }
           if (widget.initialStartDate != null) {
             _customStartDate = widget.initialStartDate;
@@ -374,7 +433,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           children: [
             Text(
               'Available Wallet: ₹${_studentWalletBalance.toStringAsFixed(0)} • Max usable on this bill: ₹${maxAllowed.toStringAsFixed(0)}',
-              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+              style: TextStyle(fontSize: 12.5, color: Theme.of(ctx).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -861,7 +920,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
       // 3. Atomically Generate Official Receipt (if enabled)
       String? createdReceiptId;
-      String receiptNumber = 'CC-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      final dynamicLibPrefix = ref.read(currentLibraryProvider).value?.membershipPrefix.trim() ?? '';
+      final fallbackPrefix = dynamicLibPrefix.isNotEmpty ? dynamicLibPrefix.toUpperCase() : 'REC';
+      String receiptNumber = '$fallbackPrefix-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
       if (_generateReceipt) {
         final receiptRepo = ReceiptRepository();
         receiptNumber = await receiptRepo.getNextReceiptNumber(libraryId);
@@ -1111,7 +1172,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           .doc(libraryId)
           .collection('students')
           .doc(widget.studentId)
-          .set(studentUpdates, SetOptions(merge: true));
+          .set(studentUpdates, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 12));
 
       if (_appliedWalletCredit > 0) {
         final remainingWallet =
@@ -1420,7 +1482,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             ? matchedPlan.name
             : (_selectedPlanName?.isNotEmpty == true ? _selectedPlanName! : 'Plan'));
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)?.recordPaymentTitle ?? 'Record Payment'),
         leading: IconButton(
@@ -1924,6 +1996,40 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                 });
                               },
                             ),
+                            if (!_extendValidity && _hasUnpaidCurrentCycle && _studentPlanStartDate != null && _studentPlanEndDate != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(Icons.info_outline_rounded, size: 16, color: Colors.amber.shade900),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Current Unpaid Cycle: ${DateFormat('dd MMM yyyy').format(_studentPlanStartDate!)} → ${DateFormat('dd MMM yyyy').format(_studentPlanEndDate!)}',
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'No payment/receipt found for this period yet. Recording now covers these exact dates instead of advancing to next month.',
+                                      style: TextStyle(fontSize: 11, color: Colors.amber.shade900.withValues(alpha: 0.85)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (_extendValidity) ...[
                               const SizedBox(height: 8),
                               Builder(builder: (_) {
@@ -3090,7 +3196,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                               subtitle: Text(
                                 _extendValidity
                                     ? 'New expiry date: ${DateFormat('dd MMMM yyyy').format(_calculateNewExpiryDate(plans))}${isAdvance ? " (⚡ Continuous queue from ${DateFormat('dd MMM yyyy').format((_studentPlanEndDate ?? widget.initialEndDate)!.add(const Duration(days: 1)))})" : ""}'
-                                    : 'Paying current plan due — current cycle remains active till ${(_studentPlanEndDate ?? widget.initialEndDate) != null ? DateFormat('dd MMM yyyy').format((_studentPlanEndDate ?? widget.initialEndDate)!) : "current end date"}. (Turn ON to extend validity)',
+                                    : (_hasUnpaidCurrentCycle && _studentPlanStartDate != null && _studentPlanEndDate != null
+                                        ? 'Covering unpaid current cycle: ${DateFormat('dd MMM yyyy').format(_studentPlanStartDate!)} → ${DateFormat('dd MMM yyyy').format(_studentPlanEndDate!)}. (Turn ON to bill next cycle instead)'
+                                        : 'Paying current plan due — current cycle remains active till ${(_studentPlanEndDate ?? widget.initialEndDate) != null ? DateFormat('dd MMM yyyy').format((_studentPlanEndDate ?? widget.initialEndDate)!) : "current end date"}. (Turn ON to extend validity)'),
                               ),
                               value: _extendValidity,
                               contentPadding: EdgeInsets.zero,
@@ -3102,6 +3210,40 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                                 }
                               }),
                             ),
+                            if (!_extendValidity && _hasUnpaidCurrentCycle && _studentPlanStartDate != null && _studentPlanEndDate != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.5)),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(Icons.info_outline_rounded, size: 16, color: Colors.amber.shade900),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'Current Unpaid Cycle: ${DateFormat('dd MMM yyyy').format(_studentPlanStartDate!)} → ${DateFormat('dd MMM yyyy').format(_studentPlanEndDate!)}',
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'No payment/receipt found for this period yet. Recording now covers these exact dates instead of advancing to next month.',
+                                      style: TextStyle(fontSize: 11, color: Colors.amber.shade900.withValues(alpha: 0.85)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (_extendValidity) ...[
                               Builder(builder: (context) {
                                 final effectiveDesk = _studentSeatId ?? _studentPreviousSeatId;
@@ -3251,6 +3393,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 ),
               ),
             ),
+    ),
     );
   }
 

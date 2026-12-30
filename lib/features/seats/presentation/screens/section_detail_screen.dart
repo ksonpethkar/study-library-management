@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
@@ -38,7 +39,7 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
         showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Cannot Delete Section'),
+            title: Text(AppLocalizations.of(context)?.cannotDeleteSectionTitle ?? 'Cannot Delete Section'),
             content: Text(
               'This section has ${occupiedSeats.length} student${occupiedSeats.length > 1 ? 's' : ''} currently seated. Please reassign them to other sections first, then try deleting.',
             ),
@@ -235,7 +236,17 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
         }
 
         if (!snapshot.hasData || !snapshot.data!.exists) {
-          return Scaffold(
+          return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/admin/seats');
+            }
+          },
+          child: Scaffold(
             appBar: AppBar(
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
@@ -250,6 +261,7 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
               title: const Text('Section Details'),
             ),
             body: const Center(child: Text('Section not found or removed.')),
+          ),
           );
         }
 
@@ -260,7 +272,17 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
 
         final seatsAsync = ref.watch(seatsProvider(widget.sectionId));
 
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/admin/seats');
+            }
+          },
+          child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back),
@@ -369,15 +391,23 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
                                 vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.amber.shade100,
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFFD97706).withValues(alpha: 0.22)
+                                    : Colors.amber.shade100,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.amber.shade400),
+                                border: Border.all(
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFD97706).withValues(alpha: 0.5)
+                                      : Colors.amber.shade400,
+                                ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
                                     Icons.warning_amber_rounded,
-                                    color: Colors.amber.shade900,
+                                    color: Theme.of(context).brightness == Brightness.dark
+                                        ? const Color(0xFFFCD34D)
+                                        : Colors.amber.shade900,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -492,6 +522,7 @@ class _SectionDetailScreenState extends ConsumerState<SectionDetailScreen> {
                     );
                   },
                 ),
+        ),
         );
       },
     );

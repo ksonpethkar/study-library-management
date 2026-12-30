@@ -120,7 +120,22 @@ class ExpirySchedulerService {
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         );
       } catch (e) {
-        if (kDebugMode) debugPrint('Schedule $offset-day reminder failed: $e');
+        if (kDebugMode) {
+          debugPrint('Exact alarm unavailable for $offset-day reminder, falling back to inexact: $e');
+        }
+        try {
+          await _plugin.zonedSchedule(
+            id: notifId,
+            title: title,
+            body: body,
+            scheduledDate: tz.TZDateTime.from(targetDate, tz.local),
+            notificationDetails: details,
+            payload: Routes.studentRenew,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+        } catch (fallbackErr) {
+          if (kDebugMode) debugPrint('Fallback $offset-day reminder failed: $fallbackErr');
+        }
       }
     }
 

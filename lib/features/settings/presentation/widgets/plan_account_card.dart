@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
-import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
 
 /// Compact account intelligence card inside Settings showing Plan, Lifecycle
 /// Status, Live Since date, Valid Till date, and 1-tap Rating / Feedback.
@@ -38,7 +37,8 @@ class PlanAccountCard extends ConsumerWidget {
       statusLabel = 'LIVE';
     }
 
-    final liveSinceStr = DateFormat('dd MMM yyyy').format(lib.createdAt);
+    final effectiveStart = lib.liveSince ?? lib.createdAt;
+    final liveSinceStr = DateFormat('dd MMM yyyy').format(effectiveStart);
     final validDate = lib.nextDueDate ?? lib.trialEndsAt;
     final validStr = isFounder
         ? 'Lifetime (Founder)'
@@ -46,7 +46,7 @@ class PlanAccountCard extends ConsumerWidget {
             ? DateFormat('dd MMM yyyy').format(validDate)
             : 'Active';
 
-    final tenureDays = DateTime.now().difference(lib.createdAt).inDays;
+    final tenureDays = DateTime.now().difference(effectiveStart).inDays;
     final tenureStr = tenureDays < 30
         ? '${tenureDays < 0 ? 0 : tenureDays}d'
         : tenureDays < 365
@@ -103,21 +103,6 @@ class PlanAccountCard extends ConsumerWidget {
               _infoItem(context, 'Valid Till', validStr),
             ],
           ),
-          if (!TenantConfig.isDemoMode) ...[
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                ),
-                onPressed: () => OwnerFeedbackDialog.show(context),
-                icon: const Icon(Icons.star_rounded, size: 16, color: Color(0xFFF59E0B)),
-                label: const Text('Rate & Support', style: TextStyle(fontSize: 12)),
-              ),
-            ),
-          ],
         ],
       ),
     );

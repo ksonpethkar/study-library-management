@@ -65,33 +65,42 @@ class SaasLicenseService {
   static const int offlineGraceHours = 72;
   static const int paymentGraceDays = 3;
 
-  /// Evaluates 80% / 95% / 100% smart capping state for a resource (students, seats, etc.).
+  /// Evaluates 80% / 95% / 100%+ smart capping state for a resource (students, seats, staff, branches).
   /// Existing records, receipts, and exports are NEVER blocked or deleted.
+  /// When adding a batch (`addCount > 0`), checks `used + addCount > limit` so filling
+  /// the exact remaining capacity (e.g. 60/60) is allowed, while exceeding it (e.g. 61/60) is blocked.
   static QuotaStatus evaluateQuota({
     required LibraryModel? library,
     required String resourceLabel,
     required int used,
     required int limit,
+    int addCount = 0,
   }) {
     if (library == null || library.isGrandfathered || limit <= 0) {
       return QuotaStatus.unlimited;
     }
-    final pct = ((used / limit) * 100).round();
+    final projected = addCount > 0 ? (used + addCount) : used;
+    final pct = ((projected / limit) * 100).round();
     final warnPct = library.warningThresholdPct.clamp(50, 99);
     final mode = library.enforcementMode.trim().toLowerCase();
     final customMsg = library.capWarningMessage.trim();
+    final isOverLimit = addCount > 0 ? (projected > limit) : (used >= limit);
+    final isAlreadyAtOrOverLimit = used >= limit;
 
-    if (used >= limit) {
+    if (isOverLimit || isAlreadyAtOrOverLimit) {
       final shouldBlock = mode != 'soft';
+      final defaultMsg = used > limit
+          ? 'Plan limit exceeded ($used/$limit $resourceLabel). New additions are blocked until your Super Admin increases the quota or you upgrade.'
+          : addCount > 0 && projected > limit
+              ? 'Cannot add $addCount $resourceLabel: would reach $projected of $limit allowed. Only ${(limit - used).clamp(0, limit)} remaining.'
+              : 'You have reached $used of $limit $resourceLabel. All existing records and exports stay safe — upgrade anytime to add more.';
       return QuotaStatus(
         level: shouldBlock ? QuotaLevel.blocked : QuotaLevel.critical,
         used: used,
         limit: limit,
-        percent: pct,
-        blockNewCreation: shouldBlock,
-        message: customMsg.isNotEmpty
-            ? customMsg
-            : 'You have reached $used of $limit $resourceLabel. All existing records and exports stay safe — upgrade anytime to add more.',
+        percent: ((used / limit) * 100).round(),
+        blockNewCreation: shouldBlock && isOverLimit,
+        message: customMsg.isNotEmpty ? '$customMsg ($used/$limit $resourceLabel)' : defaultMsg,
       );
     }
     if (pct >= 95) {
@@ -102,7 +111,7 @@ class SaasLicenseService {
         percent: pct,
         blockNewCreation: false,
         message: customMsg.isNotEmpty
-            ? customMsg
+            ? '$customMsg ($used/$limit $resourceLabel)'
             : 'Almost full ($used/$limit $resourceLabel). Everything works smoothly — upgrade anytime to avoid a pause.',
       );
     }
@@ -114,7 +123,7 @@ class SaasLicenseService {
         percent: pct,
         blockNewCreation: false,
         message: customMsg.isNotEmpty
-            ? customMsg
+            ? '$customMsg ($used/$limit $resourceLabel)'
             : 'Heads up! Using $used of $limit $resourceLabel ($pct%). Need more space? View upgrade options anytime.',
       );
     }
@@ -198,14 +207,17 @@ class SaasLicenseService {
       );
     }
 
+    final effectiveGraceDays = library.gracePeriodDays > 0
+        ? library.gracePeriodDays
+        : paymentGraceDays;
     final overdueDays = current.difference(due).inDays + 1;
-    if (overdueDays <= paymentGraceDays) {
+    if (overdueDays <= effectiveGraceDays) {
       return SaasLicenseState(
         level: SaasAccessLevel.grace,
         daysRemaining: 0,
         isReadOnlyAdmin: false,
         offlineGraceHours: effectiveGraceHours,
-        message: 'Subscription in grace period ($overdueDays/$paymentGraceDays days overdue).',
+        message: 'Subscription in grace period ($overdueDays/$effectiveGraceDays days overdue).',
       );
     }
 

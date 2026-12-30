@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -330,7 +331,7 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
     final rawLibName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
     final libraryName = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
             (rawLibName.toLowerCase().contains('cozy') || rawLibName.trim().isEmpty)
-        ? 'StudyHub Demo Study Centre'
+        ? 'LibSpace Demo Study Centre'
         : rawLibName;
     final isMarathi = _selectedLanguage == LegalLanguage.mr;
     final isHindi = _selectedLanguage == LegalLanguage.hi;
@@ -382,7 +383,11 @@ class _PrivacyPolicyScreenState extends ConsumerState<PrivacyPolicyScreen> {
               tooltip: 'Back',
               onPressed: () => context.canPop() ? context.pop() : (Navigator.canPop(context) ? Navigator.pop(context) : context.go(Routes.login)),
             ),
-            title: Text(isMarathi ? 'गोपनीयता धोरण (Privacy)' : 'Privacy Policy'),
+            title: Text(
+              isMarathi
+                  ? 'गोपनीयता धोरण (Privacy)'
+                  : (AppLocalizations.of(context)?.privacyPolicy ?? 'Privacy Policy'),
+            ),
             actions: [
               IconButton(
                 icon: const Icon(Icons.copy_rounded, size: 20),

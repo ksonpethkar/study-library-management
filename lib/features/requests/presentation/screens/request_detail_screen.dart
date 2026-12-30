@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1263,12 +1264,12 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'This student may have enrolled previously, or two siblings are sharing a guardian phone.\n\n'
                     '• "Merge & Update Profile": Links this admission to the existing student record, updates their seat & plan, and activates their pass.\n'
                     '• "Allow Shared Phone": Creates a new student record sharing this family mobile number.\n'
                     '• "Edit Phone": Corrects any phone number typing error.',
-                    style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                    style: TextStyle(fontSize: 12.5, color: Theme.of(ctx).colorScheme.onSurface),
                   ),
                 ],
               ),
@@ -1327,11 +1328,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'In family registrations, siblings or dependents often share a guardian ID proof.\n\n'
                     '• Choose "Edit ID Proof" to enter their personal Aadhaar or PAN card number.\n'
                     '• Choose "Allow Sibling ID & Approve" to approve admission with the shared ID.',
-                    style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                    style: TextStyle(fontSize: 12.5, color: Theme.of(ctx).colorScheme.onSurface),
                   ),
                 ],
               ),
@@ -1563,7 +1564,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${ErrorHandler.handleError(e)}'), backgroundColor: Colors.red),
+          SnackBar(content: Text(ErrorHandler.handleError(e)), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -1695,7 +1696,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           appBar: AppBar(
             automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
             leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
-            title: const Text('Request Details'),
+            title: Text(AppLocalizations.of(context)?.requestDetailsTitle ?? 'Request Details'),
           ),
           body: const Center(child: CircularProgressIndicator()),
         ),
@@ -1708,7 +1709,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           appBar: AppBar(
             automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
             leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
-            title: const Text('Request Details'),
+            title: Text(AppLocalizations.of(context)?.requestDetailsTitle ?? 'Request Details'),
           ),
           body: const Center(child: Text('Request not found or has been deleted.')),
         ),
@@ -1799,7 +1800,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: !widget.isEmbeddedInSplitView,
-          title: const Text('Request Details'),
+          title: Text(AppLocalizations.of(context)?.requestDetailsTitle ?? 'Request Details'),
           leading: widget.isEmbeddedInSplitView ? null : buildBackButton(),
           actions: [
             if (widget.isEmbeddedInSplitView)
@@ -1821,7 +1822,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 800),
+                  constraints: const BoxConstraints(maxWidth: 1280),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -2783,11 +2784,11 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     ],
                   ),
                 ),
-                if (status == 'pending')
+                if (status == 'pending' || status == 'approved')
                   OutlinedButton.icon(
                     onPressed: () => _showEditApplicantDialog(studentData, initialTab: 3),
                     icon: const Icon(Icons.edit_calendar_rounded, size: 15),
-                    label: const Text('Edit Plan & Fee'),
+                    label: const Text('Edit Dates & Fee'),
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -2805,6 +2806,52 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 '${_formatDate(cycleStart)}  →  ${_formatDate(cycleEnd)}${durationDays != null ? " ($durationDays Days)" : ""}',
                 color: const Color(0xFF1565C0),
                 isBold: true,
+              ),
+            if (durationDays != null && durationDays > 30)
+              Builder(
+                builder: (context) {
+                  final rawBase = (data['originalAmount'] ?? data['amount'] ?? 0);
+                  final basePrice = rawBase is num ? rawBase.toDouble() : double.tryParse(rawBase.toString()) ?? 0.0;
+                  final baseDays = (durationDays >= 360)
+                      ? 365
+                      : (durationDays >= 175)
+                          ? 180
+                          : (durationDays >= 85)
+                              ? 90
+                              : 30;
+                  final extraDays = durationDays - baseDays;
+                  if (extraDays <= 0 || basePrice <= 0) return const SizedBox.shrink();
+                  final perDay = basePrice / baseDays;
+                  final extraCost = (perDay * extraDays).roundToDouble();
+                  return Container(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Extra Days Per-Day Breakdown',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Base ($baseDays days): ₹${basePrice.toStringAsFixed(0)}  •  +$extraDays extra day(s) × ₹${perDay.toStringAsFixed(2)}/day = +₹${extraCost.toStringAsFixed(0)}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Suggested Fair Total: ₹${(basePrice + extraCost).toStringAsFixed(0)} (admin can keep fixed or adjust via Edit Dates & Fee)',
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             _buildRow(
               'Renewal Mode',
@@ -4024,7 +4071,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                 );
                               },
                               loading: () => const Center(child: CircularProgressIndicator()),
-                              error: (e, _) => Center(child: Text('Error: $e')),
+                              error: (e, _) => Center(child: Text(AppErrorFormatter.toUserFriendly(e), textAlign: TextAlign.center)),
                             );
                           },
                         );
@@ -4659,7 +4706,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                               } catch (e) {
                                                 if (ctx.mounted) {
                                                   ScaffoldMessenger.of(ctx).showSnackBar(
-                                                    SnackBar(content: Text('Upload failed: $e')),
+                                                    SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
                                                   );
                                                 }
                                               } finally {
@@ -4732,7 +4779,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                               } catch (e) {
                                                 if (ctx.mounted) {
                                                   ScaffoldMessenger.of(ctx).showSnackBar(
-                                                    SnackBar(content: Text('Upload failed: $e')),
+                                                    SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
                                                   );
                                                 }
                                               } finally {
@@ -4805,7 +4852,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                                               } catch (e) {
                                                 if (ctx.mounted) {
                                                   ScaffoldMessenger.of(ctx).showSnackBar(
-                                                    SnackBar(content: Text('Upload failed: $e')),
+                                                    SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
                                                   );
                                                 }
                                               } finally {

@@ -105,6 +105,14 @@ class WaitingListPromotionService {
       }
 
       // 2. WRITES
+      final waitMeta = <String, dynamic>{
+        'originalWaitingListEntryId': entry.id,
+        'originalWaitingListPosition': entry.position,
+        'originalWaitingListSectionId': entry.preferredSectionId,
+        'originalWaitingListGenderPref': entry.genderPreference,
+        if (entry.createdAt != null)
+          'originalWaitingListCreatedAt': entry.createdAt!.toIso8601String(),
+      };
       if (newStudentRef != null) {
         tx.set(newStudentRef, {
           'id': studentDocId,
@@ -114,6 +122,8 @@ class WaitingListPromotionService {
           'seatId': seatId,
           'sectionId': sectionId,
           'membershipStatus': 'active',
+          'onWaitingList': false,
+          ...waitMeta,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -122,6 +132,8 @@ class WaitingListPromotionService {
           'seatId': seatId,
           'sectionId': sectionId,
           'membershipStatus': 'active',
+          'onWaitingList': false,
+          ...waitMeta,
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
@@ -415,6 +427,132 @@ class WaitingListPromotionService {
     }
 
     return candidate;
+  }
+
+  /// Atomically sends a mistakenly promoted/activated student back to the waiting list,
+  /// freeing their seat and restoring their original position & timestamp when available.
+  Future<void> revertStudentToWaitingList({
+    required String libraryId,
+    required String studentId,
+    required String studentName,
+    required String studentPhone,
+    String? currentSeatId,
+    String? currentSectionId,
+    int? manualPosition,
+    String? notes,
+  }) async {
+    final libRef = _firestore.collection(FirestorePaths.libraries).doc(libraryId);
+    final studentRef = libRef.collection(FirestorePaths.students).doc(studentId);
+    final auditRef = libRef.collection(FirestorePaths.auditLog).doc();
+
+    await _firestore.runTransaction((tx) async {
+      final studentSnap = await tx.get(studentRef);
+      if (!studentSnap.exists) {
+        throw Exception('Student record not found.');
+      }
+      final sData = studentSnap.data() ?? {};
+
+      final seatId = currentSeatId ?? (sData['seatId'] as String?);
+      final sectionId = currentSectionId ?? (sData['sectionId'] as String?);
+
+      DocumentSnapshot<Map<String, dynamic>>? seatSnap;
+      DocumentReference<Map<String, dynamic>>? seatRef;
+      if (seatId != null && seatId.isNotEmpty && sectionId != null && sectionId.isNotEmpty) {
+        seatRef = libRef
+            .collection(FirestorePaths.sections)
+            .doc(sectionId)
+            .collection(FirestorePaths.seats)
+            .doc(seatId);
+        seatSnap = await tx.get(seatRef);
+      }
+
+      // Restore original waiting list metadata if preserved; otherwise use manualPosition or 1
+      final origEntryId = sData['originalWaitingListEntryId'] as String?;
+      final origPos = (sData['originalWaitingListPosition'] as num?)?.toInt();
+      final origCreatedRaw = sData['originalWaitingListCreatedAt'];
+      final origSectionId = sData['originalWaitingListSectionId'] as String?;
+      final origGenderPref = (sData['originalWaitingListGenderPref'] as String?) ?? 'none';
+
+      final int restoredPosition = manualPosition ?? origPos ?? 1;
+      String restoredCreatedIso = DateTime.now().toIso8601String();
+      if (origCreatedRaw is Timestamp) {
+        restoredCreatedIso = origCreatedRaw.toDate().toIso8601String();
+      } else if (origCreatedRaw is String && origCreatedRaw.isNotEmpty) {
+        restoredCreatedIso = origCreatedRaw;
+      }
+
+      final waitDocId = (origEntryId != null && origEntryId.isNotEmpty)
+          ? origEntryId
+          : libRef.collection(FirestorePaths.waitingList).doc().id;
+      final waitRef = libRef.collection(FirestorePaths.waitingList).doc(waitDocId);
+
+      // 1. Free seat only if currently held by this student
+      if (seatRef != null && seatSnap != null && seatSnap.exists) {
+        final seatData = seatSnap.data() ?? {};
+        if (seatData['studentId'] == studentId) {
+          tx.update(seatRef, {
+            'status': SeatStatus.available.name,
+            'studentId': null,
+            'studentName': null,
+            'reservationType': null,
+            'reservedCandidateId': null,
+            'reservedCandidateName': null,
+            'reservationExpiresAt': null,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      }
+
+      // 2. Restore waiting list document at exact original position & timestamp (prevent duplicates)
+      final existingWaitSnap = await libRef
+          .collection(FirestorePaths.waitingList)
+          .where('studentId', isEqualTo: studentId)
+          .get();
+      for (final dup in existingWaitSnap.docs) {
+        if (dup.id != waitDocId) {
+          tx.delete(dup.reference);
+        }
+      }
+
+      tx.set(waitRef, {
+        'id': waitDocId,
+        'libraryId': libraryId,
+        'studentId': studentId,
+        'studentName': studentName,
+        'studentPhone': studentPhone,
+        'preferredSectionId': origSectionId ?? sectionId,
+        'genderPreference': origGenderPref,
+        'position': restoredPosition,
+        'status': 'waiting',
+        'createdAt': restoredCreatedIso,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+        'revertedAt': FieldValue.serverTimestamp(),
+      });
+
+      // 3. Unassign seat & mark student pending
+      tx.update(studentRef, {
+        'seatId': null,
+        'sectionId': null,
+        'membershipStatus': 'pending',
+        'onWaitingList': true,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // 4. Audit trail
+      tx.set(auditRef, {
+        'action': 'reverted_to_waiting_list',
+        'entityType': 'student',
+        'entityId': studentId,
+        'userId': 'admin_waiting_list_revert',
+        'timestamp': FieldValue.serverTimestamp(),
+        'details': {
+          'studentName': studentName,
+          'releasedSeatId': seatId,
+          'restoredPosition': restoredPosition,
+          'waitingListEntryId': waitDocId,
+        },
+      });
+    });
   }
 }
 

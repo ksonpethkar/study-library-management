@@ -124,7 +124,7 @@ class _SeatAssignmentMapSheetState extends ConsumerState<SeatAssignmentMapSheet>
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e);
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

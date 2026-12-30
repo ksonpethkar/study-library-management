@@ -1,9 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
@@ -533,14 +536,27 @@ class _MessageTemplateStudioScreenState
     final isWide = screenWidth > 960;
     final isMobile = screenWidth <= 600;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: isMobile
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Message Templates', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    AppLocalizations.of(context)?.messageTemplatesTitle ?? 'Message Templates',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                   Text('WhatsApp & SMS Studio', style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
                 ],
               )
@@ -630,6 +646,7 @@ class _MessageTemplateStudioScreenState
                 }
               },
             ),
+      ),
     );
   }
 

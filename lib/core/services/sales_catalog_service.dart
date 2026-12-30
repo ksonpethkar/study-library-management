@@ -170,7 +170,7 @@ class SalesCatalogService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text(
-                        'STUDYHUB DIGITAL AGREEMENT',
+                        'LIBSPACE DIGITAL AGREEMENT',
                         style: pw.TextStyle(color: PdfColors.white, fontSize: 15, fontWeight: pw.FontWeight.bold),
                       ),
                       pw.SizedBox(height: 3),
@@ -224,7 +224,7 @@ class SalesCatalogService {
                       pw.Text('PROVIDER / LICENSOR', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#0F766E'))),
                       pw.SizedBox(height: 3),
                       pw.Text(t(contact.ownerName), style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
-                      pw.Text(t('${contact.ownerTitle} • StudyHub'), style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text(t('${contact.ownerTitle} • LibSpace'), style: const pw.TextStyle(fontSize: 8.5)),
                       pw.Text(t('${contact.email} • +91 ${contact.cleanPhone}'), style: const pw.TextStyle(fontSize: 8.5)),
                     ],
                   ),
@@ -326,7 +326,7 @@ class SalesCatalogService {
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
                   pw.Text('Client Authorised Acceptance', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
-                  pw.Text(t(clientLibraryName.isEmpty ? 'Generated via StudyHub Portal' : clientLibraryName), style: const pw.TextStyle(fontSize: 9.5)),
+                  pw.Text(t(clientLibraryName.isEmpty ? 'Generated via LibSpace Portal' : clientLibraryName), style: const pw.TextStyle(fontSize: 9.5)),
                   pw.Text('Ref: $contractId', style: const pw.TextStyle(fontSize: 8)),
                 ],
               ),
@@ -344,7 +344,7 @@ class SalesCatalogService {
   }) async {
     await Printing.sharePdf(
       bytes: bytes,
-      filename: 'StudyHub_Agreement_$contractId.pdf',
+      filename: 'LibSpace_Agreement_$contractId.pdf',
     );
   }
 }

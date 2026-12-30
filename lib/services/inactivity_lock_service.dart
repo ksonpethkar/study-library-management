@@ -7,7 +7,6 @@ import 'package:study_library/services/biometric_service.dart';
 class InactivityLockService {
   InactivityLockService._();
 
-  static DateTime _lastInteraction = DateTime.now();
   static int _lastRecordedEpochMs = DateTime.now().millisecondsSinceEpoch;
   static DateTime? _pausedAt;
   static Timer? _idleCheckTimer;
@@ -28,7 +27,6 @@ class InactivityLockService {
   static void setExternalDialogActive(bool active) {
     _isExternalDialogActive = active;
     if (!active) {
-      _lastInteraction = DateTime.now();
       _pausedAt = null;
     }
   }
@@ -36,19 +34,19 @@ class InactivityLockService {
   /// Handle OS-level application lifecycle changes (background/foreground)
   static void onAppLifecycleStateChanged(AppLifecycleState state) {
     if (isExternalDialogActive) {
-      _lastInteraction = DateTime.now();
       _pausedAt = null;
       return;
     }
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      _pausedAt = DateTime.now();
+    if (state == AppLifecycleState.paused) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.inactive) {
+      // Do NOT overwrite an existing pause timestamp on Android resume transitions.
+      _pausedAt ??= DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
       if (_pausedAt != null) {
         final backgroundDuration = DateTime.now().difference(_pausedAt!);
         _pausedAt = null;
         _checkInactivityWithDuration(backgroundDuration);
-      } else {
-        _checkInactivity();
       }
     }
   }
@@ -74,16 +72,17 @@ class InactivityLockService {
     }
   }
 
-  /// Initialize the idle timer with a callback to invoke when timeout is reached.
+  /// Initialize the auto-lock service.
+  /// Locks ONLY after the app is backgrounded/closed for the configured timeout,
+  /// never interrupting active foreground sessions while the app is open.
   static void initialize({
     required VoidCallback onLock,
     Future<bool> Function()? checkLockEnabled,
   }) {
     _onLockTriggered = onLock;
     _checkLockEnabledCallback = checkLockEnabled;
-    _lastInteraction = DateTime.now();
     _idleCheckTimer?.cancel();
-    _idleCheckTimer = Timer.periodic(const Duration(seconds: 15), (_) => _checkInactivity());
+    _idleCheckTimer = null;
   }
 
   /// Record user activity (tap, scroll, pointer move, keystroke).
@@ -92,46 +91,16 @@ class InactivityLockService {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (nowMs - _lastRecordedEpochMs < 1000) return;
     _lastRecordedEpochMs = nowMs;
-    _lastInteraction = DateTime.now();
   }
 
   /// Mark whether the screen is currently displaying the lock UI
   static void setLocked(bool locked) {
     _isLocked = locked;
-    if (!locked) {
-      _lastInteraction = DateTime.now();
-    }
   }
 
   /// Enable or disable idle checking (e.g. during fullscreen video or camera capture)
   static void setMonitoringEnabled(bool enabled) {
     _isEnabled = enabled;
-    if (enabled) {
-      _lastInteraction = DateTime.now();
-    }
-  }
-
-  static Future<void> _checkInactivity() async {
-    if (!_isEnabled || _isLocked || isExternalDialogActive) return;
-
-    final bool lockEnabled;
-    if (_checkLockEnabledCallback != null) {
-      lockEnabled = await _checkLockEnabledCallback!();
-    } else {
-      lockEnabled = await BiometricService.isLockEnabled();
-    }
-    if (!lockEnabled) return;
-
-    final timeoutMinutes = await BiometricService.getAutoLockTimeoutMinutes();
-    // Inactivity idle timeout (front desk unattended) must have a safe floor (min 2 minutes)
-    // so that "Immediately" (which means background lock) does not lock active foreground sessions every 15 seconds.
-    final effectiveIdleMinutes = timeoutMinutes == 0 ? 2 : timeoutMinutes;
-    final elapsedMinutes = DateTime.now().difference(_lastInteraction).inMinutes;
-
-    if (elapsedMinutes >= effectiveIdleMinutes) {
-      _isLocked = true;
-      _onLockTriggered?.call();
-    }
   }
 
   static void dispose() {

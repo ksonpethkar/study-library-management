@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -218,7 +219,7 @@ class _IdCardPreviewScreenState extends ConsumerState<IdCardPreviewScreen>
 
     if (library == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Digital Student ID Card')),
+        appBar: AppBar(title: Text(AppLocalizations.of(context)?.digitalIdCardTitle ?? 'Digital Student ID Card')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }

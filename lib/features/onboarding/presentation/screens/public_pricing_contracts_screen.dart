@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/models/sales_catalog_models.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/sales_catalog_service.dart';
@@ -21,9 +22,22 @@ class _PublicPricingContractsScreenState
     extends ConsumerState<PublicPricingContractsScreen> {
   BillingTerm _selectedTerm = BillingTerm.yearly;
   BillingTerm _customTerm = BillingTerm.yearly;
+  String _selectedTier = 'all';
   int _customSeats = 120;
   int _customBranches = 1;
   final Set<String> _selectedModules = {'enableQrScan', 'enableRevenueDashboard'};
+
+  String _extractTierLabel(DynamicSaasPlan plan) {
+    final name = plan.name.trim();
+    if (name.contains('—')) {
+      return name.split('—').first.trim();
+    }
+    if (name.contains('-')) {
+      return name.split('-').first.trim();
+    }
+    final first = name.split(' ').first.trim();
+    return first.isEmpty ? 'Other' : first;
+  }
 
   Future<void> _launchUri(String raw) async {
     await ExternalLinkHelper.openUrl(context, raw);
@@ -49,13 +63,22 @@ class _PublicPricingContractsScreenState
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
     final cityCtrl = TextEditingController();
-    final contractId = 'SH-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final contractId = 'LS-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
     final now = DateTime.now();
     final effDate = DateFormat('dd MMM yyyy').format(now);
     final expDate = term == BillingTerm.lifetimeBuyout
         ? 'Perpetual (Lifetime)'
         : DateFormat('dd MMM yyyy').format(
-            DateTime(now.year, now.month + (term == BillingTerm.halfYearly ? 6 : 12), now.day),
+            DateTime(
+              now.year,
+              now.month +
+                  (term == BillingTerm.quarterly
+                      ? 3
+                      : term == BillingTerm.halfYearly
+                          ? 6
+                          : 12),
+              now.day,
+            ),
           );
     final inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
     final totalStr = totalPayable <= 0 ? '₹0' : inr.format(totalPayable);
@@ -261,7 +284,7 @@ class _PublicPricingContractsScreenState
         );
         final waMsg =
             'Hi ${catalog.salesContact.ownerName}! 👋\n'
-            'I generated my StudyHub Agreement *$contractId*:\n'
+            'I generated my LibSpace Agreement *$contractId*:\n'
             '• Library: ${libCtrl.text.trim()} (${cityCtrl.text.trim()})\n'
             '• Plan: $planName (${term.label})\n'
             '• Total: $totalStr\n'
@@ -459,25 +482,227 @@ class _PublicPricingContractsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (!TenantConfig.isDemoMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) context.go(Routes.exploreLibrary);
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final catalogAsync = ref.watch(salesCatalogProvider);
     final contractsAsync = ref.watch(contractTemplatesProvider);
     final catalog = catalogAsync.asData?.value ?? SalesCatalogConfig.defaultConfig();
     final contracts = contractsAsync.asData?.value ?? ContractTemplatesConfig.defaultConfig();
     final inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
 
-    final visiblePlans = catalog.plans
-        .where((p) => p.isPublic && p.billingTerm == _selectedTerm)
-        .toList();
+    // Ensure selected term is never stuck on hidden buyout option.
+    final effectiveSelectedTerm =
+        (_selectedTerm == BillingTerm.lifetimeBuyout && !catalog.rateCard.showBuyoutOption)
+            ? BillingTerm.yearly
+            : _selectedTerm;
+    final effectiveCustomTerm =
+        (_customTerm == BillingTerm.lifetimeBuyout && !catalog.rateCard.showBuyoutOption)
+            ? BillingTerm.yearly
+            : _customTerm;
+
+    final termPlans = catalog.plans
+        .where((p) =>
+            p.isPublic &&
+            p.billingTerm == effectiveSelectedTerm &&
+            (catalog.rateCard.showBuyoutOption ||
+                p.billingTerm != BillingTerm.lifetimeBuyout))
+        .toList()
+      ..sort((a, b) {
+        final byOrder = a.sortOrder.compareTo(b.sortOrder);
+        if (byOrder != 0) return byOrder;
+        return a.price.compareTo(b.price);
+      });
+
+    final availableTiers = <String>[];
+    for (final p in termPlans) {
+      final tier = _extractTierLabel(p);
+      if (!availableTiers.contains(tier)) {
+        availableTiers.add(tier);
+      }
+    }
+    final effectiveTier = (_selectedTier != 'all' && !availableTiers.contains(_selectedTier))
+        ? 'all'
+        : _selectedTier;
+
+    final visiblePlans = effectiveTier == 'all'
+        ? termPlans
+        : termPlans.where((p) => _extractTierLabel(p) == effectiveTier).toList();
 
     final activeAddons = catalog.addons.where((a) => a.isActive).toList();
     final customTotal = catalog.rateCard.calculateCustomTotal(
-      term: _customTerm,
+      term: effectiveCustomTerm,
       seats: _customSeats,
       branches: _customBranches,
       selectedModulesCount: _selectedModules.length,
     );
 
-    return Scaffold(
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPad = screenWidth < 600
+        ? 14.0
+        : screenWidth < 1100
+            ? 24.0
+            : 32.0;
+    final crossAxisCount = screenWidth >= 1400
+        ? 4
+        : screenWidth >= 1024
+            ? 3
+            : screenWidth >= 640
+                ? 2
+                : 1;
+
+    Widget buildPlanCard(DynamicSaasPlan p) {
+      final modTitles = activeAddons
+          .where((a) => p.includedFeatures[a.key] == true)
+          .map((a) => a.title)
+          .toList();
+      return Card(
+        margin: EdgeInsets.zero,
+        elevation: p.isFeatured ? 4 : 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: p.isFeatured ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0),
+            width: p.isFeatured ? 2 : 1,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (p.badge.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: p.billingTerm == BillingTerm.lifetimeBuyout
+                        ? const Color(0xFF7C3AED).withValues(alpha: 0.12)
+                        : const Color(0xFF0F766E).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    p.badge,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.billingTerm == BillingTerm.lifetimeBuyout
+                          ? const Color(0xFF7C3AED)
+                          : const Color(0xFF0F766E),
+                    ),
+                  ),
+                ),
+              Text(p.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(p.subtitle, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
+              const SizedBox(height: 12),
+              Text(
+                p.formattedPrice(),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+              ),
+              Text(
+                p.effectiveMonthlyLabel(),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E), fontWeight: FontWeight.w600),
+              ),
+              const Divider(height: 22),
+              ...p.highlights.map(
+                (h) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF059669)),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(h, style: const TextStyle(fontSize: 12.5))),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _openContractFlow(
+                    catalog: catalog,
+                    contracts: contracts,
+                    planId: p.id,
+                    planName: p.name,
+                    term: p.billingTerm,
+                    totalPayable: p.price,
+                    seatLimit: p.maxSeats <= 0 ? 'Unlimited' : '${p.maxSeats}',
+                    studentLimit: p.maxStudents <= 0 ? 'Unlimited' : '${p.maxStudents}',
+                    branchLimit: p.maxBranches <= 0 ? 'Unlimited' : '${p.maxBranches}',
+                    moduleTitles: modTitles,
+                    highlights: p.highlights,
+                    contractTemplateId: p.contractTemplateId,
+                  ),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: const Text('Instant Contract & Activate'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final effectiveCrossAxisCount = visiblePlans.length == 1
+        ? 1
+        : visiblePlans.length == 2 && crossAxisCount > 2
+            ? 2
+            : crossAxisCount;
+    final planRows = <Widget>[];
+    for (var i = 0; i < visiblePlans.length; i += effectiveCrossAxisCount) {
+      final slice = visiblePlans.skip(i).take(effectiveCrossAxisCount).toList();
+      if (effectiveCrossAxisCount == 1) {
+        planRows.add(
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: buildPlanCard(slice.first),
+            ),
+          ),
+        );
+      } else {
+        planRows.add(
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var j = 0; j < effectiveCrossAxisCount; j++) ...[
+                  if (j > 0) const SizedBox(width: 16),
+                  Expanded(
+                    child: j < slice.length
+                        ? buildPlanCard(slice[j])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      }
+      if (i + effectiveCrossAxisCount < visiblePlans.length) {
+        planRows.add(const SizedBox(height: 16));
+      }
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.login);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
@@ -490,32 +715,35 @@ class _PublicPricingContractsScreenState
           },
         ),
         title: Text(
-          MediaQuery.sizeOf(context).width < 600
+          screenWidth < 600
               ? 'Plans & Contracts'
-              : 'StudyHub Plans, Custom Pack & Contracts',
+              : 'LibSpace Plans, Custom Pack & Contracts',
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
           TextButton.icon(
             onPressed: () => context.push(Routes.publicFeatures),
             icon: const Icon(Icons.auto_awesome_outlined, size: 17),
-            label: Text(MediaQuery.sizeOf(context).width < 520 ? 'Features' : 'Full Features'),
+            label: Text(screenWidth < 520 ? 'Features' : 'Full Features'),
           ),
           TextButton.icon(
             onPressed: () => context.go(Routes.login),
             icon: const Icon(Icons.login_rounded, size: 17),
-            label: Text(MediaQuery.sizeOf(context).width < 520 ? 'Login' : 'Demo Login'),
+            label: Text(screenWidth < 520 ? 'Login' : 'Demo Login'),
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1080),
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 80 + MediaQuery.of(context).padding.bottom),
-            children: [
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          horizontalPad,
+          16,
+          horizontalPad,
+          80 + MediaQuery.of(context).padding.bottom,
+        ),
+        children: [
               if (catalog.promoBanner.enabled)
                 Container(
+                  width: double.infinity,
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -524,12 +752,9 @@ class _PublicPricingContractsScreenState
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  child: Row(
                     children: [
-                      if (catalog.promoBanner.badge.isNotEmpty)
+                      if (catalog.promoBanner.badge.isNotEmpty) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
@@ -541,147 +766,114 @@ class _PublicPricingContractsScreenState
                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.black),
                           ),
                         ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            catalog.promoBanner.title,
-                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
-                          ),
-                          if (catalog.promoBanner.subtitle.isNotEmpty)
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              catalog.promoBanner.subtitle,
-                              style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5),
+                              catalog.promoBanner.title,
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
-                        ],
+                            if (catalog.promoBanner.subtitle.isNotEmpty)
+                              Text(
+                                catalog.promoBanner.subtitle,
+                                style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
 
-              // Term Switcher
+              // Term Switcher (Serial: Quarterly -> Half-Yearly -> Yearly [Default])
               Center(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: SegmentedButton<BillingTerm>(
                     segments: [
                       ButtonSegment(
+                        value: BillingTerm.quarterly,
+                        label: Text(screenWidth < 480 ? '3M' : 'Quarterly (3M)'),
+                      ),
+                      ButtonSegment(
                         value: BillingTerm.halfYearly,
-                        label: Text(MediaQuery.sizeOf(context).width < 480 ? '6 Months' : 'Half-Yearly (6M)'),
+                        label: Text(screenWidth < 480 ? '6M' : 'Half-Yearly (6M)'),
                       ),
                       ButtonSegment(
                         value: BillingTerm.yearly,
-                        label: Text(MediaQuery.sizeOf(context).width < 480 ? 'Yearly (-20%)' : 'Yearly (Save 20%)'),
+                        label: Text(screenWidth < 480 ? 'Yearly (-20%)' : 'Yearly (Save 20%)'),
                       ),
                       if (catalog.rateCard.showBuyoutOption)
                         ButtonSegment(
                           value: BillingTerm.lifetimeBuyout,
-                          label: Text(MediaQuery.sizeOf(context).width < 480 ? 'Full Buyout' : 'Entire System Sell'),
+                          label: Text(screenWidth < 480 ? 'Full Buyout' : 'Entire System Sell'),
                         ),
                     ],
-                    selected: {_selectedTerm},
-                    onSelectionChanged: (s) => setState(() => _selectedTerm = s.first),
+                    selected: {effectiveSelectedTerm},
+                    onSelectionChanged: (s) => setState(() {
+                      _selectedTerm = s.first;
+                      _selectedTier = 'all';
+                    }),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              if (availableTiers.length > 1) ...[
+                const SizedBox(height: 12),
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text('All Plans (${termPlans.length})'),
+                        selected: effectiveTier == 'all',
+                        onSelected: (_) => setState(() => _selectedTier = 'all'),
+                      ),
+                      for (final tier in availableTiers)
+                        ChoiceChip(
+                          label: Text(tier),
+                          selected: effectiveTier == tier,
+                          onSelected: (_) => setState(() => _selectedTier = tier),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
 
-              // Preset Plans Grid (Wrap of bounded cards)
-              Wrap(
-                spacing: 14,
-                runSpacing: 14,
-                children: visiblePlans.map((p) {
-                  final modTitles = activeAddons
-                      .where((a) => p.includedFeatures[a.key] == true)
-                      .map((a) => a.title)
-                      .toList();
-                  return SizedBox(
-                    width: MediaQuery.sizeOf(context).width < 600 ? double.infinity : 325,
-                    child: Card(
-                      elevation: p.isFeatured ? 4 : 1,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(
-                          color: p.isFeatured ? const Color(0xFF0F766E) : const Color(0xFFE2E8F0),
-                          width: p.isFeatured ? 2 : 1,
+              // Full-width responsive equal-height plans grid
+              if (visiblePlans.isEmpty)
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      children: [
+                        Icon(Icons.event_note_outlined, size: 36, color: Colors.grey.shade500),
+                        const SizedBox(height: 8),
+                        Text(
+                          'No preset ${effectiveSelectedTerm.label} plans published yet.',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (p.badge.isNotEmpty)
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: p.billingTerm == BillingTerm.lifetimeBuyout
-                                      ? const Color(0xFF7C3AED).withValues(alpha: 0.12)
-                                      : const Color(0xFF0F766E).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  p.badge,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.billingTerm == BillingTerm.lifetimeBuyout
-                                        ? const Color(0xFF7C3AED)
-                                        : const Color(0xFF0F766E),
-                                  ),
-                                ),
-                              ),
-                            Text(p.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 2),
-                            Text(p.subtitle, style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700)),
-                            const SizedBox(height: 12),
-                            Text(
-                              p.formattedPrice(),
-                              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
-                            ),
-                            Text(p.effectiveMonthlyLabel(), style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E), fontWeight: FontWeight.w600)),
-                            const Divider(height: 20),
-                            ...p.highlights.map((h) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 5),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF059669)),
-                                      const SizedBox(width: 6),
-                                      Expanded(child: Text(h, style: const TextStyle(fontSize: 12.5))),
-                                    ],
-                                  ),
-                                )),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: () => _openContractFlow(
-                                  catalog: catalog,
-                                  contracts: contracts,
-                                  planId: p.id,
-                                  planName: p.name,
-                                  term: p.billingTerm,
-                                  totalPayable: p.price,
-                                  seatLimit: p.maxSeats <= 0 ? 'Unlimited' : '${p.maxSeats}',
-                                  studentLimit: p.maxStudents <= 0 ? 'Unlimited' : '${p.maxStudents}',
-                                  branchLimit: p.maxBranches <= 0 ? 'Unlimited' : '${p.maxBranches}',
-                                  moduleTitles: modTitles,
-                                  highlights: p.highlights,
-                                  contractTemplateId: p.contractTemplateId,
-                                ),
-                                icon: const Icon(Icons.description_outlined, size: 18),
-                                label: const Text('Instant Contract & Activate'),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 4),
+                        Text(
+                          'Switch billing cycle above or build a tailored quote using Custom Pack below.',
+                          style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                          textAlign: TextAlign.center,
                         ),
-                      ),
+                      ],
                     ),
-                  );
-                }).toList(),
-              ),
+                  ),
+                )
+              else
+                ...planRows,
 
               if (catalog.rateCard.showCustomPackBuilder) ...[
                 const SizedBox(height: 24),
@@ -710,19 +902,24 @@ class _PublicPricingContractsScreenState
                           runSpacing: 8,
                           children: [
                             ChoiceChip(
+                              label: const Text('Quarterly (3M)'),
+                              selected: effectiveCustomTerm == BillingTerm.quarterly,
+                              onSelected: (_) => setState(() => _customTerm = BillingTerm.quarterly),
+                            ),
+                            ChoiceChip(
                               label: const Text('Half-Yearly (6M)'),
-                              selected: _customTerm == BillingTerm.halfYearly,
+                              selected: effectiveCustomTerm == BillingTerm.halfYearly,
                               onSelected: (_) => setState(() => _customTerm = BillingTerm.halfYearly),
                             ),
                             ChoiceChip(
                               label: const Text('Yearly (12M)'),
-                              selected: _customTerm == BillingTerm.yearly,
+                              selected: effectiveCustomTerm == BillingTerm.yearly,
                               onSelected: (_) => setState(() => _customTerm = BillingTerm.yearly),
                             ),
                             if (catalog.rateCard.showBuyoutOption)
                               ChoiceChip(
                                 label: const Text('Entire System Sell (One-Time)'),
-                                selected: _customTerm == BillingTerm.lifetimeBuyout,
+                                selected: effectiveCustomTerm == BillingTerm.lifetimeBuyout,
                                 onSelected: (_) => setState(() => _customTerm = BillingTerm.lifetimeBuyout),
                               ),
                           ],
@@ -778,7 +975,7 @@ class _PublicPricingContractsScreenState
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Estimated ${_customTerm.label} Total',
+                                  'Estimated ${effectiveCustomTerm.label} Total',
                                   style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                                 ),
                                 Text(
@@ -800,15 +997,15 @@ class _PublicPricingContractsScreenState
                                     _openContractFlow(
                                       catalog: catalog,
                                       contracts: contracts,
-                                      planId: 'custom_${_customTerm.code}',
+                                      planId: 'custom_${effectiveCustomTerm.code}',
                                       planName: 'Custom Pack ($_customSeats Seats)',
-                                      term: _customTerm,
+                                      term: effectiveCustomTerm,
                                       totalPayable: customTotal,
                                       seatLimit: '$_customSeats',
                                       studentLimit: '$_customSeats',
                                       branchLimit: '$_customBranches',
                                       moduleTitles: modTitles,
-                                      contractTemplateId: _customTerm == BillingTerm.lifetimeBuyout
+                                      contractTemplateId: effectiveCustomTerm == BillingTerm.lifetimeBuyout
                                           ? 'system_buyout_full'
                                           : 'custom_pack',
                                     );
@@ -819,8 +1016,8 @@ class _PublicPricingContractsScreenState
                                 OutlinedButton.icon(
                                   onPressed: () {
                                     final msg =
-                                        'Hi ${catalog.salesContact.ownerName}! I built a Custom StudyHub Pack:\n'
-                                        '• Term: ${_customTerm.label}\n'
+                                        'Hi ${catalog.salesContact.ownerName}! I built a Custom LibSpace Pack:\n'
+                                        '• Term: ${effectiveCustomTerm.label}\n'
                                         '• Seats: $_customSeats | Branches: $_customBranches\n'
                                         '• Modules: ${_selectedModules.length}\n'
                                         '• Estimated Total: ${inr.format(customTotal)}\n'
@@ -882,7 +1079,7 @@ class _PublicPricingContractsScreenState
                             FilledButton.icon(
                               style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
                               onPressed: () => _launchUri(
-                                'https://wa.me/${catalog.salesContact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${catalog.salesContact.ownerName}, I would like a 10-min StudyHub setup & walkthrough!")}',
+                                'https://wa.me/${catalog.salesContact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${catalog.salesContact.ownerName}, I would like a 10-min LibSpace setup & walkthrough!")}',
                               ),
                               icon: const Icon(Icons.chat_bubble_outline, size: 17),
                               label: const Text('WhatsApp Owner'),
@@ -895,7 +1092,7 @@ class _PublicPricingContractsScreenState
                             ),
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white38)),
-                              onPressed: () => _launchUri('mailto:${catalog.salesContact.email}?subject=StudyHub%20Setup%20Inquiry'),
+                              onPressed: () => _launchUri('mailto:${catalog.salesContact.email}?subject=LibSpace%20Setup%20Inquiry'),
                               icon: const Icon(Icons.email_outlined, size: 17),
                               label: const Text('Email'),
                             ),
@@ -907,8 +1104,6 @@ class _PublicPricingContractsScreenState
                 ),
               ],
             ],
-          ),
-        ),
       ),
       bottomNavigationBar: MediaQuery.sizeOf(context).width < 600
           ? Container(
@@ -943,7 +1138,7 @@ class _PublicPricingContractsScreenState
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
                       onPressed: () => _launchUri(
-                        'https://wa.me/${catalog.salesContact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${catalog.salesContact.ownerName}, I reviewed StudyHub Plans & would like to activate a workspace!")}',
+                        'https://wa.me/${catalog.salesContact.cleanWhatsapp}?text=${Uri.encodeComponent("Hi ${catalog.salesContact.ownerName}, I reviewed LibSpace Plans & would like to activate a workspace!")}',
                       ),
                       icon: const Icon(Icons.chat_bubble_outline, size: 17),
                       label: const Text('WhatsApp Owner', overflow: TextOverflow.ellipsis),
@@ -953,6 +1148,7 @@ class _PublicPricingContractsScreenState
               ),
             )
           : null,
+    ),
     );
   }
 }

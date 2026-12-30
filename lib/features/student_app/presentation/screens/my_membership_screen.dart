@@ -19,8 +19,8 @@ import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/core/utils/student_ledger_helper.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 import 'package:study_library/features/student_app/presentation/widgets/silent_reception_help_sheet.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -1208,26 +1208,43 @@ class MyMembershipScreen extends ConsumerWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              if (isUpiEnabled && upiId.isNotEmpty)
+              if (isUpiEnabled && UpiIntentService.isValidVpa(upiId))
                 FilledButton.icon(
                   onPressed: () async {
-                    final cleanName = Uri.encodeComponent(libraryName);
-                    final cleanNote = Uri.encodeComponent('Due Fee Payment - ${student.name}');
-                    final uri = Uri.parse(
-                      'upi://pay?pa=$upiId&pn=$cleanName&am=${due.toStringAsFixed(2)}&cu=INR&tn=$cleanNote',
+                    final txnRef = UpiIntentService.generateTxnRef(
+                      prefix: 'DUE',
+                      seed: student.id,
                     );
-                    try {
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                      } else {
-                        if (context.mounted) {
-                          _showUpiCopyDialog(context, upiId, due);
-                        }
-                      }
-                    } catch (_) {
+                    final upiUri = UpiIntentService.buildMerchantPaymentUri(
+                      upiId: upiId,
+                      payeeName: libraryName,
+                      amount: due,
+                      txnRef: txnRef,
+                      note: 'Due Fee ${student.name}',
+                    );
+                    if (upiUri == null) {
+                      if (context.mounted) _showUpiCopyDialog(context, upiId, due);
+                      return;
+                    }
+                    final (res, fallbackLaunched) =
+                        await UpiIntentService.launchOrFallback(upiUri);
+                    if (res.status == UpiPaymentStatus.unavailable && !fallbackLaunched) {
                       if (context.mounted) {
                         _showUpiCopyDialog(context, upiId, due);
                       }
+                      return;
+                    }
+                    final autoUtr = res.extract12DigitUtr();
+                    if (autoUtr != null && context.mounted) {
+                      await Clipboard.setData(ClipboardData(text: autoUtr));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Returned from UPI app. UTR $autoUtr copied — tap Submit Payment Proof to record.'),
+                          backgroundColor: const Color(0xFF059669),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
                     }
                   },
                   icon: const Icon(Icons.flash_on_rounded, size: 16),

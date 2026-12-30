@@ -385,10 +385,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
     if (result.type == SearchResultType.seat && result.extra is ({SeatModel seat, StudentModel? student})) {
       final payload = result.extra as ({SeatModel seat, StudentModel? student});
+      final targetCtx = widget.isDialog
+          ? (rootNavigatorKey.currentContext ?? context)
+          : context;
       if (widget.isDialog && mounted) Navigator.pop(context);
+      if (!targetCtx.mounted) return;
       await showModalBottomSheet(
         useRootNavigator: true,
-        context: context,
+        context: targetCtx,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
         builder: (_) => SeatDetailSheet(
@@ -485,8 +489,10 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   for (final entry in <(SearchResultType, String)>[
                     (SearchResultType.student, 'Students'),
                     (SearchResultType.seat, 'Desks'),
+                    (SearchResultType.plan, 'Plans'),
                     (SearchResultType.request, 'Requests'),
                     (SearchResultType.payment, 'Receipts'),
+                    (SearchResultType.announcement, 'Notices'),
                     (SearchResultType.action, 'Actions'),
                   ])
                     if ((countByType[entry.$1] ?? 0) > 0) ...[
@@ -549,7 +555,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
                       ),
                       const SizedBox(height: 6),
-                      ..._quickActions.take(8).map((a) => ListTile(
+                      ..._quickActions.map((a) => ListTile(
                             dense: true,
                             leading: CircleAvatar(
                               radius: 16,
@@ -589,12 +595,21 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (result.phone != null && result.phone!.trim().isNotEmpty)
+                                if (result.phone != null && result.phone!.trim().isNotEmpty) ...[
                                   IconButton(
                                     icon: Icon(Icons.phone_outlined, size: 18, color: theme.colorScheme.primary),
                                     tooltip: 'Call ${result.phone}',
                                     onPressed: () => _callPhone(result.phone!),
                                   ),
+                                  IconButton(
+                                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17, color: Color(0xFF16A34A)),
+                                    tooltip: 'WhatsApp ${result.phone}',
+                                    onPressed: () => ExternalLinkHelper.openWhatsApp(
+                                      context,
+                                      phone: result.phone!,
+                                    ),
+                                  ),
+                                ],
                                 const Icon(Icons.chevron_right_rounded, size: 18),
                               ],
                             ),

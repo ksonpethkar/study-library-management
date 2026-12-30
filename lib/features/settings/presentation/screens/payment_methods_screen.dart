@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 
 class PaymentMethodsScreen extends ConsumerStatefulWidget {
   const PaymentMethodsScreen({super.key});
@@ -23,12 +24,11 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
   bool _policiesExpanded = false;
   bool _merchantGuideExpanded = false;
 
-  // UPI Controllers & Limit Tier
-  String _accountType = 'p2p'; // 'p2p' (Personal Savings, max 2k deep link) or 'merchant' (P2M, up to 1L+)
+  // UPI Controllers — STRICTLY Business Merchant (P2M) for every client (Paytm Business / GPay Business / PhonePe Business)
   final _upiIdController = TextEditingController();
   final _payeeNameController = TextEditingController();
   final _upiPhoneController = TextEditingController();
-  final _mccController = TextEditingController(text: '8299'); // 8299 = Educational / Library / Coaching Services
+  final _mccController = TextEditingController(text: UpiIntentService.defaultMcc); // 8299 = Educational / Library / Coaching Services
 
   // Bank Transfer Controllers
   final _bankNameController = TextEditingController();
@@ -118,9 +118,9 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
       final libData = libDoc.data() ?? {};
       final defaultPayee = libData['name']?.toString() ?? 'Study Library';
       final rawPhone = (libData['contact']?.toString() ?? libData['phone']?.toString() ?? '').replaceAll(RegExp(r'\D'), '');
-      final defaultUpi = (libData['upiId']?.toString().isNotEmpty == true)
-          ? libData['upiId'].toString()
-          : (rawPhone.isNotEmpty ? '$rawPhone@upi' : 'library@upi');
+      // NEVER fabricate placeholder VPAs like '$rawPhone@upi' or 'library@upi'
+      final libUpi = libData['upiId']?.toString().trim() ?? '';
+      final defaultUpi = UpiIntentService.isValidVpa(libUpi) ? libUpi : '';
 
       if (mounted) {
         if (doc.exists) {
@@ -130,15 +130,16 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                 .map((item) => Map<String, dynamic>.from(item as Map))
                 .toList();
           }
-          _upiIdController.text = data['upiId']?.toString().isNotEmpty == true
-              ? data['upiId'].toString()
+          final storedUpi = data['upiId']?.toString().trim() ?? '';
+          _upiIdController.text = UpiIntentService.isValidVpa(storedUpi)
+              ? storedUpi
               : defaultUpi;
           _payeeNameController.text = data['payeeName']?.toString().isNotEmpty == true
               ? data['payeeName'].toString()
               : defaultPayee;
           _upiPhoneController.text = data['upiPhone']?.toString() ?? rawPhone;
-          _accountType = data['accountType']?.toString() == 'merchant' ? 'merchant' : 'p2p';
-          _mccController.text = data['mcc']?.toString().isNotEmpty == true ? data['mcc'].toString() : '8299';
+          // Enforce Business Merchant (P2M) across all clients
+          _mccController.text = UpiIntentService.sanitizeMcc(data['mcc']?.toString());
 
           // Bank Details
           if (data['bankDetails'] is Map) {
@@ -203,13 +204,24 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     final upiId = _upiIdController.text.trim();
     final payeeName = _payeeNameController.text.trim();
     final upiPhone = _upiPhoneController.text.trim();
+    final mccVal = UpiIntentService.sanitizeMcc(_mccController.text);
 
-    final upiVpaRegex = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
-    if (upiId.isNotEmpty && !upiVpaRegex.hasMatch(upiId)) {
+    if (upiId.isNotEmpty && !UpiIntentService.isValidVpa(upiId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a valid UPI ID (e.g. library@bank or 9876543210@upi)'),
+          content: Text('Please enter a valid Business Merchant UPI ID (e.g. yourlib@paytm, yourlib@okbizaxis, yourlib@ybl)'),
           backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final isUpiMethodActive = _methods.any((m) => m['id'] == 'upi' && m['active'] == true);
+    if (isUpiMethodActive && upiId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please add your Business Merchant UPI ID (Paytm / GPay / PhonePe Business) or disable UPI.'),
+          backgroundColor: Colors.orange,
         ),
       );
       return;
@@ -252,10 +264,8 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
         'upiId': upiId,
         'payeeName': payeeName,
         'upiPhone': upiPhone,
-        'accountType': _accountType,
-        'mcc': _accountType == 'merchant'
-            ? (_mccController.text.trim().isNotEmpty ? _mccController.text.trim() : '8299')
-            : null,
+        'accountType': 'merchant',
+        'mcc': mccVal,
         'bankDetails': bankDetails,
         'cashDetails': cashDetails,
         'chequeDetails': chequeDetails,
@@ -591,7 +601,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
               controller: payeeCtrl,
               decoration: const InputDecoration(
                 labelText: 'Cheque in Favour Of *',
-                hintText: 'e.g. The Cozy Corner Centre',
+                hintText: 'e.g. Your Library / Study Centre',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.business_rounded),
                 helperText: 'Name that students should write on cheques',
@@ -730,36 +740,106 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     final theme = Theme.of(context);
     final currentUpi = _upiIdController.text.trim();
     final currentPayee = _payeeNameController.text.trim();
-    final upiVpaRegex = RegExp(r'^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$');
-    final isUpiValid = currentUpi.isNotEmpty && upiVpaRegex.hasMatch(currentUpi);
-    final mccVal = _mccController.text.trim().isNotEmpty ? _mccController.text.trim() : '8299';
-    final previewUri = _accountType == 'merchant'
-        ? 'upi://pay?pa=$currentUpi&pn=${Uri.encodeComponent(currentPayee)}&mc=$mccVal&cu=INR'
-        : 'upi://pay?pa=$currentUpi&pn=${Uri.encodeComponent(currentPayee)}&cu=INR';
+    final isUpiValid = UpiIntentService.isValidVpa(currentUpi);
+    final mccVal = UpiIntentService.sanitizeMcc(_mccController.text);
+    final previewUri = UpiIntentService.buildMerchantPaymentUri(
+          upiId: currentUpi,
+          payeeName: currentPayee,
+          amount: 0,
+          mcc: mccVal,
+          txnRef: 'PREVIEW',
+        ) ??
+        '';
 
     final hasBankDetails = _bankNameController.text.isNotEmpty && _accountNumberController.text.isNotEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)?.paymentBillingSettingsTitle ?? 'Payment & Billing Settings'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: FilledButton.icon(
-              onPressed: _isSaving ? null : _saveSettings,
-              icon: _isSaving
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.check_rounded, size: 18),
-              label: Text(_isSaving ? 'Saving...' : 'Save All'),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 108,
+            flexibleSpace: LayoutBuilder(
+              builder: (context, constraints) {
+                final topPadding = MediaQuery.of(context).padding.top;
+                final collapsedHeight = kToolbarHeight + topPadding;
+                final expandedTotal = 108.0 + topPadding;
+                final t = ((constraints.biggest.height - collapsedHeight) /
+                        (expandedTotal - collapsedHeight).clamp(1.0, double.infinity))
+                    .clamp(0.0, 1.0);
+                final titleText = AppLocalizations.of(context)?.paymentBillingSettingsTitle ??
+                    'Payment & Billing Settings';
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (t < 0.35)
+                      Positioned(
+                        left: 56,
+                        right: 116,
+                        bottom: 0,
+                        height: kToolbarHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            titleText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 12,
+                      child: Opacity(
+                        opacity: t,
+                        child: Text(
+                          titleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 21,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: FilledButton.icon(
+                  onPressed: (_isSaving || _isLoading) ? null : _saveSettings,
+                  icon: _isSaving
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check_rounded, size: 18),
+                  label: Text(_isSaving ? 'Saving...' : 'Save All'),
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-      body: _isLoading
+        body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+                constraints: const BoxConstraints(maxWidth: 1280),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
               children: [
@@ -872,96 +952,55 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // ── UPI Tier & Account Type (P2P vs P2M Merchant) ──
-                        const Text(
-                          'UPI Account Type & Limit Tier',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        const SizedBox(height: 6),
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 'p2p',
-                              label: Text('Personal Savings (P2P)'),
-                              icon: Icon(Icons.person_outline_rounded, size: 16),
-                            ),
-                            ButtonSegment(
-                              value: 'merchant',
-                              label: Text('Business Merchant (P2M)'),
-                              icon: Icon(Icons.verified_rounded, size: 16),
-                            ),
-                          ],
-                          selected: {_accountType},
-                          onSelectionChanged: (val) => setState(() => _accountType = val.first),
+                        // ── Mandatory Business Merchant (P2M) UPI Policy ──
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFECFDF5),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+                          ),
+                          child: const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.verified_rounded, size: 18, color: Color(0xFF047857)),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Business Merchant (P2M) Required for All Libraries',
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF065F46)),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Use ONLY a verified Business Merchant UPI ID (Paytm for Business, Google Pay for Business, or PhonePe Business). Supports both < ₹2,000 and > ₹2,000 (up to ₹1,00,000+) with pre-filled amounts and MCC + unique transaction ref (&tr=). Do NOT enter a personal savings UPI ID.',
+                                      style: TextStyle(fontSize: 11, color: Color(0xFF065F46), height: 1.35),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 10),
-
-                        if (_accountType == 'p2p')
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7).withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
-                            ),
-                            child: const Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFFB45309)),
-                                SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'NPCI ₹2,000 Web Deep Link Rule Active',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF92400E)),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        'Banks cap pre-filled deep links at ₹2,000 for personal savings UPI IDs. For student plans > ₹2,000, our system automatically activates Smart Assisted Intent (Payee pre-filled, student enters amount) so payments never fail.',
-                                        style: TextStyle(fontSize: 11, color: Color(0xFF78350F), height: 1.3),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(Icons.check_circle_outline_rounded, size: 18, color: Color(0xFF047857)),
-                                SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Verified Merchant (P2M) Active: Dynamic QRs & deep links support up to ₹1,00,000+ with pre-filled amounts without bank link limits.',
-                                    style: TextStyle(fontSize: 11, color: Color(0xFF065F46), fontWeight: FontWeight.w500),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        TextField(
+                          controller: _mccController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(4),
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Merchant Category Code (MCC)',
+                            hintText: '8299',
+                            prefixIcon: Icon(Icons.category_outlined),
+                            border: OutlineInputBorder(),
+                            helperText: 'Default 8299 = Educational / Coaching / Library Services',
                           ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _mccController,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Merchant Category Code (MCC)',
-                              hintText: '8299',
-                              prefixIcon: Icon(Icons.category_outlined),
-                              border: OutlineInputBorder(),
-                              helperText: 'Default 8299 = Educational / Coaching / Library Services',
-                            ),
-                          ),
-                        ],
+                          onChanged: (_) => setState(() {}),
+                        ),
                         const SizedBox(height: 12),
 
                         // Collapsible Merchant Upgrade Guide
@@ -1578,6 +1617,8 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
             ),
           ),
         ),
+      ),
+    ),
     );
   }
 }

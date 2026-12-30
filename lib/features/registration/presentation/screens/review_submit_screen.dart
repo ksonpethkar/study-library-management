@@ -1502,10 +1502,13 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen>
                                 .snapshots(),
                             builder: (context, paySnap) {
                               final payData = paySnap.data?.data() ?? {};
-                              final customUpi = (payData['upiId'] ?? '').toString().trim();
-                              final libUpi = (lib?.upiId ?? '').trim();
-                              final upiId = customUpi.isNotEmpty ? customUpi : libUpi;
-                              final hasValidUpi = upiId.isNotEmpty && upiId.contains('@');
+                              final merchantUpi = UpiIntentService.resolveMerchantConfig(
+                                payData: payData,
+                                libraryUpiId: lib?.upiId,
+                                libraryName: lib?.name,
+                              );
+                              final upiId = merchantUpi.upiId;
+                              final hasValidUpi = merchantUpi.isValid;
 
                               final libEnabled = lib?.enabledPaymentMethods ?? const ['cash', 'upi'];
                               final methodsList = (payData['methods'] is List)
@@ -1532,10 +1535,19 @@ class _ReviewSubmitScreenState extends ConsumerState<ReviewSubmitScreen>
                                 return const SizedBox.shrink();
                               }
 
-                              final payeeName = (lib?.name.isNotEmpty == true ? lib!.name : 'Study Library');
-                              final upiUri = amount >= 2000
-                                  ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&cu=INR'
-                                  : 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&am=$amountStr&cu=INR';
+                              final upiUri = UpiIntentService.buildMerchantPaymentUri(
+                                    upiId: upiId,
+                                    payeeName: merchantUpi.payeeName,
+                                    amount: amount,
+                                    mcc: merchantUpi.mcc,
+                                    txnRef: UpiIntentService.generateTxnRef(
+                                      prefix: 'REG',
+                                      seed: libId,
+                                    ),
+                                    note: 'New Admission Fee',
+                                  ) ??
+                                  '';
+                              if (upiUri.isEmpty) return const SizedBox.shrink();
                               final autoUtr = _lastUpiResult?.extract12DigitUtr();
 
                               return Container(

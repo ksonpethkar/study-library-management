@@ -109,12 +109,13 @@ class ImageService {
     }
   }
 
-  /// Pure Dart image compressor that resizes and compresses image bytes to safe dimensions (< 60 KB).
+  /// Pure Dart image compressor that resizes and compresses image bytes to crisp, Firestore-safe JPEG.
   /// Guaranteed to work identically across Web, Android, iOS, Windows, and macOS with NO native plugins.
   static Uint8List compressBytesToSafeJpeg(
     Uint8List rawBytes, {
-    int maxDimension = 400,
-    int initialQuality = 75,
+    int maxDimension = 1000,
+    int initialQuality = 80,
+    int maxBytes = 180 * 1024,
   }) {
     try {
       final decoded = img.decodeImage(rawBytes);
@@ -131,9 +132,12 @@ class ImageService {
 
       var encoded = Uint8List.fromList(img.encodeJpg(processed, quality: initialQuality));
 
-      // Extra compression safety guard: if still over 80 KB, compress tighter
-      if (encoded.length > 80 * 1024) {
-        encoded = Uint8List.fromList(img.encodeJpg(processed, quality: 50));
+      // Step down gently only when still above target ceiling (keeps text on Gov IDs sharp & readable)
+      if (encoded.length > maxBytes) {
+        encoded = Uint8List.fromList(img.encodeJpg(processed, quality: 68));
+      }
+      if (encoded.length > maxBytes) {
+        encoded = Uint8List.fromList(img.encodeJpg(processed, quality: 55));
       }
       return encoded;
     } catch (e) {
@@ -164,8 +168,13 @@ class ImageService {
       final bytes = await picked.readAsBytes();
       if (bytes.isEmpty) return null;
 
-      // Aggressively downscale to max 400x400 JPEG (< 50 KB) so Firestore document limit is never exceeded
-      final safeBytes = compressBytesToSafeJpeg(bytes, maxDimension: 400, initialQuality: quality);
+      // Respect requested maxWidth (up to 1200px) so Gov ID text stays sharp while staying Firestore-safe
+      final safeBytes = compressBytesToSafeJpeg(
+        bytes,
+        maxDimension: maxWidth.clamp(400, 1200),
+        initialQuality: quality,
+        maxBytes: maxWidth >= 800 ? 180 * 1024 : 90 * 1024,
+      );
       return 'data:image/jpeg;base64,${base64Encode(safeBytes)}';
     } catch (e) {
       if (kDebugMode) debugPrint('Error picking image as data URL: $e');
@@ -186,13 +195,23 @@ class ImageService {
   }) async {
     try {
       final rawBytes = await file.readAsBytes();
-      final safeBytes = compressBytesToSafeJpeg(rawBytes, maxDimension: 400, initialQuality: 65);
+      final safeBytes = compressBytesToSafeJpeg(
+        rawBytes,
+        maxDimension: 1000,
+        initialQuality: 80,
+        maxBytes: 180 * 1024,
+      );
       return 'data:image/jpeg;base64,${base64Encode(safeBytes)}';
     } catch (e) {
       if (kDebugMode) debugPrint('Image processing error: $e. Encoding raw bytes.');
       try {
         final bytes = await file.readAsBytes();
-        final safeBytes = compressBytesToSafeJpeg(bytes, maxDimension: 400, initialQuality: 50);
+        final safeBytes = compressBytesToSafeJpeg(
+          bytes,
+          maxDimension: 900,
+          initialQuality: 68,
+          maxBytes: 160 * 1024,
+        );
         return 'data:image/jpeg;base64,${base64Encode(safeBytes)}';
       } catch (innerErr) {
         throw Exception('Failed to process image: $innerErr');
@@ -214,10 +233,15 @@ class ImageService {
           final commaIdx = trimmed.indexOf(',');
           if (commaIdx != -1) {
             final b64 = trimmed.substring(commaIdx + 1);
-            // If already compact (< 45 KB), it is safe to keep
-            if (b64.length < 60000) return trimmed;
+            // If already reasonably compact (< 220 KB base64 ~ 165 KB raw), keep crisp Gov ID quality
+            if (b64.length < 220000) return trimmed;
             final decoded = base64Decode(b64);
-            final safe = compressBytesToSafeJpeg(decoded, maxDimension: 400, initialQuality: 55);
+            final safe = compressBytesToSafeJpeg(
+              decoded,
+              maxDimension: 900,
+              initialQuality: 72,
+              maxBytes: 170 * 1024,
+            );
             return 'data:image/jpeg;base64,${base64Encode(safe)}';
           }
         } catch (e) {
@@ -231,7 +255,12 @@ class ImageService {
         final f = File(filePath);
         if (f.existsSync()) {
           final b = await f.readAsBytes();
-          final safe = compressBytesToSafeJpeg(b, maxDimension: 400, initialQuality: 55);
+          final safe = compressBytesToSafeJpeg(
+            b,
+            maxDimension: 900,
+            initialQuality: 72,
+            maxBytes: 170 * 1024,
+          );
           return 'data:image/jpeg;base64,${base64Encode(safe)}';
         }
       } catch (e) {
@@ -382,6 +411,8 @@ class ImageService {
                                 imageUrl.contains(',') ? imageUrl.split(',')[1] : imageUrl,
                               ),
                               fit: BoxFit.contain,
+                              cacheWidth: 1024,
+                              gaplessPlayback: true,
                             )
                           : CachedNetworkImage(
                               imageUrl: imageUrl,
@@ -468,6 +499,10 @@ class ImageService {
           fit: fit,
           width: width,
           height: height,
+          cacheWidth: (width != null && width.isFinite && width > 0)
+              ? (width * 2).round().clamp(128, 1024)
+              : 1024,
+          gaplessPlayback: true,
           errorBuilder: (context, error, stackTrace) => const Center(
             child: Icon(Icons.broken_image, color: Colors.grey),
           ),

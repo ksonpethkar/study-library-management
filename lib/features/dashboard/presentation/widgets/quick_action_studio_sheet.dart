@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_haptics.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/expenses/presentation/screens/add_expense_dialog.dart';
 import 'package:study_library/features/payments/presentation/widgets/smart_payment_picker_sheet.dart';
+import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
@@ -38,15 +40,16 @@ class _QuickActionStudioContent extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final fmt = NumberFormat('#,##,###');
 
-    // 1. Staff RBAC Permissions
-    final currentStaff = ref.watch(currentUserStaffProvider).value;
-    final canRecordPayments = currentStaff?.canRecordPayments ?? true;
-    final canManageStudents = currentStaff?.canManageStudents ?? true;
-    final canViewRevenue = currentStaff?.canViewRevenue ?? true;
-    final canManageSeats = currentStaff?.canManageSeats ?? true;
+    // 1. Staff RBAC Permissions (safe loading/owner-aware providers)
+    final canRecordPayments = ref.watch(canRecordPaymentsProvider);
+    final canManageStudents = ref.watch(canManageStudentsProvider);
+    final canViewRevenue = ref.watch(canViewRevenueProvider);
+    final canManageSeats = ref.watch(canManageSeatsProvider);
 
     // 2. Real-Time Smart Data
-    final occupancy = ref.watch(occupancyProvider).value;
+    final occupancyAsync = ref.watch(occupancyProvider);
+    final occupancy = occupancyAsync.value;
+    final hasOccupancy = occupancyAsync.hasValue && occupancy != null;
     final totalSeats = occupancy?['total'] ?? 0;
     final availableSeats = occupancy?['available'] ?? 0;
 
@@ -58,13 +61,20 @@ class _QuickActionStudioContent extends ConsumerWidget {
     final waitingList = ref.watch(waitingListStreamProvider).value ?? [];
     final waitingCount = waitingList.length;
 
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.88,
-      maxChildSize: 0.95,
-      minChildSize: 0.5,
-      builder: (ctx, scrollController) {
-        return Container(
+    final reqCounts = ref.watch(requestModuleCountsProvider);
+    final pendingReqCount = reqCounts.totalPending;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 540),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.88,
+          maxChildSize: 0.95,
+          minChildSize: 0.5,
+          builder: (ctx, scrollController) {
+            return Container(
           decoration: BoxDecoration(
             color: theme.scaffoldBackgroundColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -121,7 +131,7 @@ class _QuickActionStudioContent extends ConsumerWidget {
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Close',
+                      tooltip: AppLocalizations.of(context)?.close ?? 'Close',
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -143,6 +153,24 @@ class _QuickActionStudioContent extends ConsumerWidget {
                       title: 'DAILY TRANSACTIONS',
                       badge: 'High Frequency',
                       color: const Color(0xFF059669),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // 0. Pending Requests (Live Count)
+                    _buildActionCard(
+                      theme: theme,
+                      icon: Icons.inbox_rounded,
+                      color: pendingReqCount > 0 ? const Color(0xFFEA580C) : const Color(0xFF64748B),
+                      title: 'Review Pending Requests',
+                      subtitle: pendingReqCount > 0
+                          ? '$pendingReqCount admission, renewal or seat request${pendingReqCount > 1 ? "s" : ""} waiting'
+                          : 'All requests reviewed & cleared',
+                      badgeText: pendingReqCount > 0 ? '$pendingReqCount Pending' : null,
+                      badgeColor: pendingReqCount > 0 ? const Color(0xFFEA580C) : null,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        parentContext.push(Routes.adminRequests);
+                      },
                     ),
                     const SizedBox(height: 8),
 
@@ -215,10 +243,16 @@ class _QuickActionStudioContent extends ConsumerWidget {
                         icon: Icons.person_add_rounded,
                         color: const Color(0xFF0284C7),
                         title: 'Register New Student',
-                        subtitle: availableSeats > 0
-                            ? '$availableSeats desk${availableSeats > 1 ? "s" : ""} available to assign across sections'
-                            : '⚠️ Facility 100% Full • All $totalSeats desks occupied',
-                        badgeText: availableSeats > 0 ? '$availableSeats Desks Free' : '100% Full',
+                        subtitle: !hasOccupancy || totalSeats <= 0
+                            ? 'Check available desks & enroll new student'
+                            : availableSeats > 0
+                                ? '$availableSeats desk${availableSeats > 1 ? "s" : ""} available to assign across sections'
+                                : '⚠️ Facility 100% Full • All $totalSeats desks occupied',
+                        badgeText: !hasOccupancy || totalSeats <= 0
+                            ? null
+                            : availableSeats > 0
+                                ? '$availableSeats Desks Free'
+                                : '100% Full',
                         badgeColor: availableSeats > 0 ? const Color(0xFF059669) : const Color(0xFFDC2626),
                         onTap: () {
                           Navigator.pop(ctx);
@@ -241,7 +275,7 @@ class _QuickActionStudioContent extends ConsumerWidget {
                         badgeColor: const Color(0xFF7C3AED),
                         onTap: () {
                           Navigator.pop(ctx);
-                          parentContext.push(Routes.adminWaitingList);
+                          parentContext.push('${Routes.adminWaitingQueue}?add=1');
                         },
                       ),
                     ],
@@ -259,6 +293,34 @@ class _QuickActionStudioContent extends ConsumerWidget {
                       onTap: () {
                         Navigator.pop(ctx);
                         parentContext.push(Routes.adminAnnouncements);
+                      },
+                    ),
+
+                    // 6b. Add Holiday / Library Closure
+                    const SizedBox(height: 8),
+                    _buildActionCard(
+                      theme: theme,
+                      icon: Icons.calendar_month_rounded,
+                      color: const Color(0xFFDC2626),
+                      title: 'Add Holiday / Closure',
+                      subtitle: 'Schedule library closed dates & notify students automatically',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        parentContext.push(Routes.adminHolidays);
+                      },
+                    ),
+
+                    // 6c. Share Entrance QR Poster
+                    const SizedBox(height: 8),
+                    _buildActionCard(
+                      theme: theme,
+                      icon: Icons.qr_code_2_rounded,
+                      color: const Color(0xFF059669),
+                      title: 'Share Entrance QR',
+                      subtitle: 'Print A4 entrance poster or share live seat portal link',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        parentContext.push(Routes.adminQrShare);
                       },
                     ),
 
@@ -284,6 +346,8 @@ class _QuickActionStudioContent extends ConsumerWidget {
           ),
         );
       },
+    ),
+      ),
     );
   }
 

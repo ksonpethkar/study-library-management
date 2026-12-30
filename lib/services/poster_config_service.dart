@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
 import 'package:study_library/models/library_model.dart';
 
@@ -314,7 +315,7 @@ class _AmenityCustomizerSheetState extends State<_AmenityCustomizerSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save poster settings: $e')),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
         );
       }
     } finally {

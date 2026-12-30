@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:study_library/core/widgets/collapsible_header_scaffold.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -58,11 +60,11 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
           children: [
             Icon(Icons.healing_rounded, color: Color(0xFF059669)),
             SizedBox(width: 8),
-            Text('Auto-Heal Database Invariants'),
+            Text('Fix Data Issues Automatically'),
           ],
         ),
         content: Text(
-          'This will automatically release ${report.healableCount} orphaned/misaligned desks and clear ghost student IDs. All changes will be logged in the library audit trail.\n\nProceed?',
+          'This will automatically free ${report.healableCount} unlinked or mismatched seats and clear old student IDs. All changes will be saved in the activity log.\n\nProceed?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -102,7 +104,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to auto-heal: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -169,7 +171,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '✓ Cleanup Complete: Pruned ${res.prunedNotifications} old notifications & ${res.prunedRecycleBin} trash records.',
+              '✓ Cleanup Complete: Removed ${res.prunedNotifications} old notifications & ${res.prunedRecycleBin} trash records.',
             ),
             backgroundColor: const Color(0xFF059669),
             behavior: SnackBarBehavior.floating,
@@ -179,7 +181,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Cleanup failed: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -246,7 +248,9 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to open link: $e')),
+          const SnackBar(
+            content: Text('Could not open the link right now. Please try again.'),
+          ),
         );
       }
     }
@@ -277,7 +281,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                 Expanded(
                   child: Text(
                     issueCount == 0
-                        ? 'Diagnostic Scan Complete: Database invariants 100% verified.'
+                        ? 'Health Check Complete: All data and seat records look good.'
                         : 'Diagnostic Scan Complete: Found $issueCount issue(s) to review.',
                   ),
                 ),
@@ -293,7 +297,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Diagnostic scan failed: $e'),
+            content: const Text('Diagnostic scan could not complete. Please check your connection and try again.'),
             backgroundColor: Colors.red.shade700,
             behavior: SnackBarBehavior.floating,
           ),
@@ -318,19 +322,23 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
       return _buildOptimizerTab(context, theme, isDark, reportAsync);
     }
 
-    return Scaffold(
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: CollapsibleHeaderScaffold(
+        title: AppLocalizations.of(context)?.systemDiagnosticsHealth ?? 'System Diagnostics',
+        subtitle: AppLocalizations.of(context)?.systemDiagnosticsHealthSub ?? 'Database metrics & auto-healer',
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: 'Back to Settings',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminMore),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(AppLocalizations.of(context)?.systemDiagnosticsHealth ?? 'System Diagnostics', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            Text(AppLocalizations.of(context)?.systemDiagnosticsHealthSub ?? 'Database metrics & auto-healer', style: const TextStyle(fontSize: 11)),
-          ],
         ),
         actions: [
           IconButton(
@@ -361,19 +369,19 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
             Tab(icon: Icon(Icons.cleaning_services_rounded, size: 20), text: 'Optimizer'),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // ── TAB 1: QUOTA & STORAGE PULSE ──
-          _buildQuotaTab(context, theme, isDark, metricsAsync),
+        tabBody: TabBarView(
+          controller: _tabController,
+          children: [
+            // ── TAB 1: QUOTA & STORAGE PULSE ──
+            _buildQuotaTab(context, theme, isDark, metricsAsync),
 
-          // ── TAB 2: INTEGRITY AUTO-HEALER ──
-          _buildIntegrityTab(context, theme, isDark, reportAsync),
+            // ── TAB 2: INTEGRITY AUTO-HEALER ──
+            _buildIntegrityTab(context, theme, isDark, reportAsync),
 
-          // ── TAB 3: STALE DATA & CACHE OPTIMIZER ──
-          _buildOptimizerTab(context, theme, isDark, reportAsync),
-        ],
+            // ── TAB 3: STALE DATA & CACHE OPTIMIZER ──
+            _buildOptimizerTab(context, theme, isDark, reportAsync),
+          ],
+        ),
       ),
     );
   }
@@ -386,7 +394,15 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
   ) {
     return metricsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('Failed to load database metrics: $e')),
+      error: (e, _) => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Could not load database metrics right now. Please pull down or tap refresh to retry.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
       data: (m) {
         return ListView(
           padding: const EdgeInsets.all(16),
@@ -415,17 +431,17 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                           child: const Icon(Icons.verified_rounded, color: Colors.white, size: 20),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              const Text(
                                 'Firebase Spark Plan: 100% Free Quota',
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                               Text(
                                 'All daily operational usage is fully covered by Google Free Tier',
-                                style: TextStyle(fontSize: 12, color: Colors.black54),
+                                style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -581,7 +597,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 16),
-            Text('Scanning database invariants & seat references...'),
+            Text('Checking library data & seat records...'),
           ],
         ),
       ),
@@ -604,12 +620,12 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'All Database Invariants 100% Intact',
+                    'All Data & Seat Records Look Good',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Scanned ${report.totalSeatsScanned} seats across all sections and ${report.totalStudentsScanned} student profiles. Zero orphaned desks or broken references detected.',
+                    'Checked ${report.totalSeatsScanned} seats across all sections and ${report.totalStudentsScanned} student profiles. No unlinked seats or broken records found.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.grey, height: 1.4),
                   ),
@@ -659,7 +675,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${report.issues.length} Discrepancies Detected',
+                            '${report.issues.length} Issue${report.issues.length == 1 ? '' : 's'} Found',
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.amber.shade900),
                           ),
                           Text(
@@ -681,7 +697,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                 icon: _isAutoHealing
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : const Icon(Icons.auto_fix_high_rounded),
-                label: Text(_isAutoHealing ? 'Healing Invariants...' : 'Auto-Heal All ${report.healableCount} Invariants'),
+                label: Text(_isAutoHealing ? 'Fixing Issues...' : 'Fix All ${report.healableCount} Issues'),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF059669),
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -691,7 +707,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
               ),
 
             const SizedBox(height: 20),
-            Text('Discrepancy Details', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Text('Issue Details', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
 
             ...report.issues.map((issue) {
@@ -750,7 +766,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
         _buildPruneTile(
           icon: Icons.notifications_off_rounded,
           color: const Color(0xFFD97706),
-          title: 'Prune Read Notifications (>30 Days)',
+          title: 'Clean Old Read Notifications (>30 Days)',
           count: report?.staleNotificationsCount ?? 0,
           description: 'Removes old read alerts from student notification inboxes while preserving active notices.',
           onTap: () => _runPruning(pruneNotifications: true, pruneRecycleBin: false, pruneAuditLogs: false),
@@ -762,9 +778,9 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
         _buildPruneTile(
           icon: Icons.delete_sweep_rounded,
           color: const Color(0xFFE11D48),
-          title: 'Purge Expired Recycle Bin (>30 Days)',
+          title: 'Empty Old Recycle Bin (>30 Days)',
           count: report?.expiredRecycleBinCount ?? 0,
-          description: 'Permanently deletes soft-deleted records past their 30-day recovery window.',
+          description: 'Permanently removes deleted items older than 30 days.',
           onTap: () => _runPruning(pruneNotifications: false, pruneRecycleBin: true, pruneAuditLogs: false),
         ),
 

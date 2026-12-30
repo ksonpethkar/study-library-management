@@ -1636,12 +1636,56 @@ class _StudentSeatMapScreenState extends ConsumerState<StudentSeatMapScreen> {
 
         final screenWidth = MediaQuery.of(context).size.width;
         final crossAxisCount = screenWidth > 800 ? 8 : (screenWidth > 500 ? 6 : (screenWidth < 440 ? 3 : 4));
+        final eligibleAvailableCount = seats
+            .where((s) =>
+                s.status == SeatStatus.available &&
+                _isEligibleForGender(student, section, s))
+            .length;
+        final isSectionFullForStudent = seats.isNotEmpty && eligibleAvailableCount == 0;
 
         return Padding(
           padding: const EdgeInsets.all(14.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (isSectionFullForStudent)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFCD34D)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD97706), size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${section.name} is full — Waiting List Open',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF92400E),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFFD97706),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => context.push(Routes.studentRegister),
+                        child: const Text('Join Queue', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6.0),
                 child: Row(

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 import 'package:study_library/core/widgets/whatsapp_preview_sheet.dart';
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/plan_calculator_service.dart';
@@ -452,11 +453,15 @@ class WhatsAppService {
         ? SeatHelper.formatDeskLabel(seatId: seatLabel, rawLabel: seatLabel)
         : 'your allocated desk';
     final amtText = renewalAmount != null && renewalAmount > 0 ? '₹${renewalAmount.toStringAsFixed(0)}' : 'your membership fee';
-    final isAbove2k = renewalAmount != null && renewalAmount >= 2000;
-    final upiLink = (libraryUpiId != null && libraryUpiId.isNotEmpty)
-        ? (isAbove2k
-            ? 'upi://pay?pa=$libraryUpiId&pn=${Uri.encodeComponent(libName)}&cu=INR'
-            : 'upi://pay?pa=$libraryUpiId&pn=${Uri.encodeComponent(libName)}&am=${renewalAmount?.toStringAsFixed(0) ?? ""}&cu=INR')
+    // Business Merchant (P2M) UPI link: includes MCC 8299, unique txn ref, and exact amount for both < ₹2,000 and > ₹2,000
+    final upiLink = (libraryUpiId != null && UpiIntentService.isValidVpa(libraryUpiId))
+        ? UpiIntentService.buildMerchantPaymentUri(
+            upiId: libraryUpiId,
+            payeeName: libName,
+            amount: renewalAmount ?? 0,
+            txnRef: UpiIntentService.generateTxnRef(prefix: 'WAREN', seed: studentName),
+            note: 'Renewal $studentName',
+          )
         : null;
 
     final buffer = StringBuffer();

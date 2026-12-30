@@ -27,8 +27,13 @@ Write-Host "  Target Release: $Tag (Build $versionCode)" -ForegroundColor Cyan
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" }
 if (-not $env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk" }
 
-Write-Host "`n[1/5] Building single lean 64-bit APK (arm64-v8a)..." -ForegroundColor Yellow
-& flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
+Write-Host "`n[1/5] Building single lean 64-bit Shorebird APK (arm64-v8a)..." -ForegroundColor Yellow
+if (Get-Command shorebird -ErrorAction SilentlyContinue) {
+    & shorebird release android --artifact=apk --flutter-version=3.50.4 --target-platform=android-arm64 --no-tree-shake-icons --obfuscate --split-debug-info=build/debug-info
+} else {
+    Write-Host "  Warning: shorebird CLI not found in PATH, falling back to plain flutter build apk." -ForegroundColor DarkYellow
+    & flutter build apk --release --target-platform android-arm64 --no-tree-shake-icons --obfuscate --split-debug-info=build/debug-info
+}
 if ($LASTEXITCODE -ne 0) { throw "arm64-v8a APK build failed!" }
 
 # Upload native NDK debug symbols to Firebase Crashlytics when .so files exist.

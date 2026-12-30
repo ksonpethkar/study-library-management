@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
@@ -38,9 +40,9 @@ class StudentHistoryScreen extends ConsumerWidget {
                   icon: const Icon(Icons.arrow_back),
                   onPressed: handleBack,
                 ),
-                title: const FittedBox(
+                title: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('Student History'),
+                  child: Text(AppLocalizations.of(context)?.studentHistoryTitle ?? 'Student History'),
                 ),
               ),
               body: const Center(child: Text('No library selected')),
@@ -67,7 +69,11 @@ class StudentHistoryScreen extends ConsumerWidget {
                     ),
                     title: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(student != null ? '${student.name} — History' : 'Student History'),
+                      child: Text(
+                        student != null
+                            ? '${student.name} — ${AppLocalizations.of(context)?.studentHistoryTitle ?? 'History'}'
+                            : (AppLocalizations.of(context)?.studentHistoryTitle ?? 'Student History'),
+                      ),
                     ),
                   ),
                   body: Column(
@@ -165,7 +171,7 @@ class StudentHistoryScreen extends ConsumerWidget {
                               .snapshots(),
                           builder: (context, snapshot) {
                             if (snapshot.hasError) {
-                              return Center(child: Text('Error: ${snapshot.error}'));
+                              return Center(child: Text(AppErrorFormatter.toUserFriendly(snapshot.error), textAlign: TextAlign.center));
                             }
                             if (snapshot.connectionState == ConnectionState.waiting) {
                               return const Center(child: CircularProgressIndicator());

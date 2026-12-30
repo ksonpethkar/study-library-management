@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -22,7 +23,7 @@ class PlanRepository {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
-    await doc.set(newPlan.toJson());
+    await doc.set(newPlan.toJson()).timeout(const Duration(seconds: 12));
 
     // Synchronize settings/grace_period planOverrides only when an explicit (> 0) override is set
     if (plan.gracePeriodDays > 0) {
@@ -36,7 +37,9 @@ class PlanRepository {
               'planOverrides': {doc.id: plan.gracePeriodDays},
               'updatedAt': FieldValue.serverTimestamp(),
             }, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (e) {
+      debugPrint('[PlanRepo] ignored error: $e');
+    }
     }
 
     return doc.id;
@@ -44,7 +47,10 @@ class PlanRepository {
 
   Future<void> updatePlan(String libraryId, PlanModel plan) async {
     final updatedPlan = plan.copyWith(updatedAt: DateTime.now());
-    await _plansRef(libraryId).doc(plan.id).update(updatedPlan.toJson());
+    await _plansRef(libraryId)
+        .doc(plan.id)
+        .update(updatedPlan.toJson())
+        .timeout(const Duration(seconds: 12));
 
     // Synchronize settings/grace_period planOverrides in real-time (delete override if 0 so global default applies)
     try {
@@ -64,7 +70,9 @@ class PlanRepository {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[PlanRepo] ignored error: $e');
+    }
   }
 
   Future<void> deletePlan(String libraryId, String planId) async {
@@ -105,7 +113,7 @@ class PlanRepository {
       'originalData': planData,
     }, SetOptions(merge: true));
 
-    await batch.commit();
+    await batch.commit().timeout(const Duration(seconds: 12));
 
     try {
       await _firestore
@@ -115,8 +123,10 @@ class PlanRepository {
           .doc('grace_period')
           .update({
             'planOverrides.$planId': FieldValue.delete(),
-          });
-    } catch (_) {}
+          }).timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('[PlanRepo] ignored error: $e');
+    }
   }
 
   Future<String> duplicatePlan(String libraryId, String planId) async {
@@ -131,7 +141,7 @@ class PlanRepository {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     );
-    await newDoc.set(duplicate.toJson());
+    await newDoc.set(duplicate.toJson()).timeout(const Duration(seconds: 12));
     return newDoc.id;
   }
 
@@ -139,14 +149,14 @@ class PlanRepository {
     await _plansRef(libraryId).doc(planId).update({
       'isActive': isActive,
       'updatedAt': DateTime.now().toIso8601String(),
-    });
+    }).timeout(const Duration(seconds: 12));
   }
 
   Future<void> toggleFeatured(String libraryId, String planId, bool isFeatured) async {
     await _plansRef(libraryId).doc(planId).update({
       'isFeatured': isFeatured,
       'updatedAt': DateTime.now().toIso8601String(),
-    });
+    }).timeout(const Duration(seconds: 12));
   }
 
   Future<void> reorderPlans(String libraryId, List<String> planIds) async {

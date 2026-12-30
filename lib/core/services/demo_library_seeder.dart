@@ -50,7 +50,7 @@ class DemoLibrarySeeder {
 
     batch.set(libRef, {
       'id': demoLibraryId,
-      'name': 'StudyHub Demo Study Centre',
+      'name': 'LibSpace Demo Study Centre',
       'slug': 'demo_library',
       'joinCode': demoJoinCode,
       'address': 'MG Road, Demo Campus, Pune - 411001',
@@ -67,9 +67,9 @@ class DemoLibrarySeeder {
       'logoUrl': '',
       'tagline': 'Interactive Full-Feature SaaS Demo',
       'operatingHours': '6:00 AM - 11:00 PM',
-      'accentColor': 0xFF8F4C36,
-      'saasPlan': 'founder',
-      'subscriptionStatus': 'active',
+      'accentColor': 0xFF312E81,
+      'saasPlan': 'dedicated',
+      'subscriptionStatus': 'trialing',
       'facilities': AmenityCatalog.safeDefaultLabels,
       'amenities': AmenityCatalog.toStructuredAmenities(AmenityCatalog.safeDefaultLabels),
       'upiId': 'demo@upi',
@@ -222,7 +222,7 @@ class DemoLibrarySeeder {
     batch.set(libRef.collection('announcements').doc('demo_ann_1'), {
       'id': 'demo_ann_1',
       'libraryId': demoLibraryId,
-      'title': 'Welcome to StudyHub Demo Study Centre',
+      'title': 'Welcome to LibSpace Demo Study Centre',
       'message': 'Silent study hours are observed across Hall A and AC Cabin. High-speed Wi-Fi details are on your Student Home pass.',
       'type': 'notice',
       'priority': 'general',

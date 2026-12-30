@@ -1143,6 +1143,14 @@ class SeatRepository {
             resExpires != null &&
             resExpires.isAfter(DateTime.now());
 
+        if (status == SeatStatus.maintenance.name) {
+          throw Exception('This desk is currently under maintenance. Please select another available desk.');
+        }
+
+        if (status == SeatStatus.reserved.name && resExpires == null) {
+          throw Exception('This desk is reserved by the library desk. Please select another available desk.');
+        }
+
         if (status == SeatStatus.occupied.name && occupant != null && occupant.isNotEmpty && occupant != candidateId) {
           throw Exception('This desk is currently occupied by an active student.');
         }
@@ -1194,10 +1202,12 @@ class SeatRepository {
         // Never release an occupied or maintenance desk or another candidate's active lock
         if (status != SeatStatus.reserved.name) return;
         final reservedCand = (data['reservedCandidateId'] ?? '').toString();
-        if (expectedCandidateId != null &&
-            expectedCandidateId.isNotEmpty &&
-            reservedCand.isNotEmpty &&
-            reservedCand != expectedCandidateId) {
+        final resType = (data['reservationType'] ?? '').toString();
+        // Never release an admin manual reservation (no soft-lock type & empty candidate ID)
+        if (expectedCandidateId != null && expectedCandidateId.isNotEmpty) {
+          if (resType != 'admission_soft_lock' && resType != 'registration_hold') return;
+          if (reservedCand.isEmpty || reservedCand != expectedCandidateId) return;
+        } else if (reservedCand.isNotEmpty && resType == 'admission_soft_lock') {
           return;
         }
         tx.update(seatRef, {

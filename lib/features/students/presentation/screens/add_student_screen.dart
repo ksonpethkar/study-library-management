@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/validators/form_validators.dart';
@@ -842,7 +843,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
           tooltip: 'Back',
           onPressed: _confirmDiscardAndExit,
         ),
-        title: const Text('Add Student'),
+        title: Text(AppLocalizations.of(context)?.addStudentTitle ?? 'Add Student'),
         actions: [
           TextButton.icon(
             onPressed: _isLoading ? null : _saveStudent,
@@ -2838,14 +2839,14 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                                 );
                               },
                               loading: () => const Center(child: CircularProgressIndicator()),
-                              error: (e, _) => Center(child: Text('Error: $e')),
+                              error: (e, _) => Center(child: Text(AppErrorFormatter.toUserFriendly(e), textAlign: TextAlign.center)),
                             ),
                           ),
                         ],
                       );
                     },
                     loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (e, _) => Center(child: Text('Error: $e')),
+                    error: (e, _) => Center(child: Text(AppErrorFormatter.toUserFriendly(e), textAlign: TextAlign.center)),
                   );
                 },
               );

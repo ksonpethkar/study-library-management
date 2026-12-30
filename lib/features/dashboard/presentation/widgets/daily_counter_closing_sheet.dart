@@ -113,7 +113,7 @@ class _DailyCounterClosingSheetState extends ConsumerState<DailyCounterClosingSh
                               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                             ),
                             Text(
-                              'Cash vs. UPI vs. Expenses reconciliation',
+                              'Cash, UPI & Expenses daily summary',
                               style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],

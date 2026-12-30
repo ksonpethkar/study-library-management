@@ -244,7 +244,7 @@ class _DataExportScreenState extends ConsumerState<DataExportScreen> {
 
     final exportBody = Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
+          constraints: const BoxConstraints(maxWidth: 1280),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
         child: Column(

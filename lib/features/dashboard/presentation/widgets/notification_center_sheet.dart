@@ -10,6 +10,7 @@ import 'package:study_library/features/requests/presentation/providers/request_p
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/in_app_alert_thread_sheet.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class NotificationCenterSheet extends ConsumerStatefulWidget {
   final String libraryId;
@@ -176,19 +177,25 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
         ? ref.watch(adminNotificationsStreamProvider)
         : ref.watch(studentNotificationsStreamProvider(widget.studentId));
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.82),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 540,
+          maxHeight: MediaQuery.of(context).size.height * 0.82,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.15),
+                blurRadius: 20,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
-        ],
-      ),
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -227,13 +234,15 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Notifications',
+                                AppLocalizations.of(context)?.notifications ?? 'Notifications',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                               ),
                               Text(
-                                widget.role == 'admin' ? 'Desk & Admission Alerts' : 'My Pass & Seat Alerts',
+                                widget.role == 'admin'
+                                    ? (AppLocalizations.of(context)?.noticesAndAlerts ?? 'Desk & Admission Alerts')
+                                    : (AppLocalizations.of(context)?.noticesAndAlerts ?? 'My Pass & Seat Alerts'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -246,7 +255,7 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    tooltip: 'Close',
+                    tooltip: AppLocalizations.of(context)?.close ?? 'Close',
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -280,8 +289,6 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                           notificationIds: ids,
                         );
                         if (!mounted) return;
-                        ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
-                        ref.invalidate(adminNotificationsStreamProvider);
                         if (widget.role == 'admin' && widget.libraryId.isNotEmpty) {
                           await ref.read(systemAlertsProvider(widget.libraryId).notifier).acknowledgeAll(
                             pendingCount: widget.pendingRequestsCount,
@@ -310,9 +317,6 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                                     targetUserId: widget.studentId,
                                     readNotificationIds: _locallyReadIds.toList(),
                                   );
-                                  if (!mounted) return;
-                                  ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
-                                  ref.invalidate(adminNotificationsStreamProvider);
                                 },
                               ),
                             ),
@@ -344,8 +348,6 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
                           readNotificationIds: readIds,
                         );
                         if (!mounted) return;
-                        ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
-                        ref.invalidate(adminNotificationsStreamProvider);
                         if (widget.role == 'admin' && widget.libraryId.isNotEmpty) {
                           await ref.read(systemAlertsProvider(widget.libraryId).notifier).acknowledgeAll(
                             pendingCount: widget.pendingRequestsCount,
@@ -619,6 +621,8 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
           ],
         ),
       ),
+        ),
+      ),
     );
   }
 
@@ -691,8 +695,6 @@ class _NotificationCenterSheetState extends ConsumerState<NotificationCenterShee
               targetUserId: widget.studentId,
             );
             if (!mounted) return;
-            ref.invalidate(studentNotificationsStreamProvider(widget.studentId));
-            ref.invalidate(adminNotificationsStreamProvider);
           }
           if (notif.type == 'direct_message' ||
               (notif.type == 'direct_message_reply' && notif.metadata['alertId'] != null)) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/registration_provider.dart';
 import 'package:study_library/services/image_service.dart';
@@ -80,7 +81,8 @@ class _PhotoUploadScreenState extends ConsumerState<PhotoUploadScreen> {
 
     final formConfigAsync = ref.watch(formConfigStreamProvider);
     final isGovIdVisible = FormConfigService.isFieldVisible(formConfigAsync.value ?? [], 'govId');
-    final stepTitle = isGovIdVisible ? 'Step 3 of 6: Profile Photo' : 'Step 2 of 5: Profile Photo';
+    final photoLabel = AppLocalizations.of(context)?.profilePhotoStepTitle ?? 'Profile Photo';
+    final stepTitle = isGovIdVisible ? 'Step 3 of 6: $photoLabel' : 'Step 2 of 5: $photoLabel';
     final progressValue = isGovIdVisible ? 3 / 6 : 2 / 5;
 
     return Scaffold(

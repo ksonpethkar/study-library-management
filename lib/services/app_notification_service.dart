@@ -475,13 +475,29 @@ class AppNotificationService {
 
       await docRef.set(model.toFirestore(), SetOptions(merge: true));
 
-      // Trigger Android system notification with short message snippet
-      final channelId = switch (type) {
-        'payment' || 'expiry' => NotificationService.channelFeeAlerts,
-        'announcement' => NotificationService.channelAnnouncements,
-        'seat' => NotificationService.channelDeskAlerts,
-        _ => NotificationService.channelGeneral,
-      };
+      // Map every notification type to the exact Android channel + FCM priority by urgency.
+      final normalizedType = type.trim().toLowerCase();
+      final String channelId;
+      final String fcmPriority;
+      final String notificationPriority;
+      switch (normalizedType) {
+        case 'payment' || 'receipt' || 'expiry' || 'renewal_reminder' || 'quiet_desk_alert' || 'silent_alert' || 'admission' || 'new_registration':
+          channelId = NotificationService.channelFeeAlerts; // Importance.max (sound + vibration + heads-up)
+          fcmPriority = 'HIGH';
+          notificationPriority = 'PRIORITY_MAX';
+        case 'seat' || 'seat_change' || 'feedback' || 'feedback_reply' || 'silent_alert_resolved' || 'profile_update_request' || 'maintenance' || 'waiting_list':
+          channelId = NotificationService.channelDeskAlerts; // Importance.high (vibration + badge)
+          fcmPriority = 'HIGH';
+          notificationPriority = 'PRIORITY_HIGH';
+        case 'announcement' || 'holiday' || 'notice' || 'digest':
+          channelId = NotificationService.channelAnnouncements; // Importance.defaultImportance (silent)
+          fcmPriority = 'NORMAL';
+          notificationPriority = 'PRIORITY_DEFAULT';
+        default:
+          channelId = NotificationService.channelGeneral; // Importance.high fallback
+          fcmPriority = 'HIGH';
+          notificationPriority = 'PRIORITY_HIGH';
+      }
 
       // Strict Device-Role Fencing & Self-Notification Suppression:
       // Only show local Android status-bar notification on this device if the notification
@@ -551,11 +567,14 @@ class AppNotificationService {
             libraryId: libraryId,
             title: title,
             body: body,
-            type: type,
+            type: normalizedType,
             targetRole: targetRole,
             targetUserId: targetUserId,
             actionRoute: actionRoute,
             notificationId: docRef.id,
+            channelId: channelId,
+            priority: fcmPriority,
+            notificationPriority: notificationPriority,
           ),
         );
       }

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/features/auth/services/admin_whitelist_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class AdminWhitelistScreen extends ConsumerStatefulWidget {
   const AdminWhitelistScreen({super.key});
@@ -102,7 +103,7 @@ class _AdminWhitelistScreenState extends ConsumerState<AdminWhitelistScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Revoke Admin Authorization?'),
+        title: Text(AppLocalizations.of(context)?.revokeAdminAuthTitle ?? 'Revoke Admin Authorization?'),
         content: Text(
           'Are you sure you want to remove "$email"? They will no longer be able to log in to administrative portals.',
         ),
@@ -149,7 +150,7 @@ class _AdminWhitelistScreenState extends ConsumerState<AdminWhitelistScreen> {
           tooltip: 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const Text('Authorized Admin Emails'),
+        title: Text(AppLocalizations.of(context)?.authorizedAdminEmails ?? 'Authorized Admin Emails'),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddAdminDialog,

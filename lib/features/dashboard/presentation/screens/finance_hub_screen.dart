@@ -6,6 +6,7 @@ import 'package:study_library/features/dashboard/presentation/screens/revenue_da
 import 'package:study_library/features/expenses/presentation/screens/expense_list_screen.dart';
 import 'package:study_library/features/settings/presentation/screens/data_export_screen.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 /// Unified 3-tab Financial Hub combining Revenue & Profit, Operating Expenses, and CSV/GST Reports.
 class FinanceHubScreen extends ConsumerStatefulWidget {
@@ -40,6 +41,7 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
   Widget build(BuildContext context) {
     final canViewRev = ref.watch(canViewRevenueProvider);
     final canExport = ref.watch(canExportDataProvider);
+    final l10n = AppLocalizations.of(context);
 
     return PopScope(
       canPop: false,
@@ -55,21 +57,21 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: l10n?.backTooltip ?? 'Back',
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go(Routes.adminHome),
           ),
-          title: const FittedBox(
+          title: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('Finance, Expenses & Reports'),
+            child: Text(l10n?.financeHubTitle ?? 'Finance, Expenses & Reports'),
           ),
           bottom: TabBar(
             controller: _tabController,
             isScrollable: false,
-            tabs: const [
-              Tab(icon: Icon(Icons.trending_up_rounded, size: 18), text: 'Revenue'),
-              Tab(icon: Icon(Icons.receipt_long_rounded, size: 18), text: 'Expenses'),
-              Tab(icon: Icon(Icons.file_download_outlined, size: 18), text: 'Reports'),
+            tabs: [
+              Tab(icon: const Icon(Icons.trending_up_rounded, size: 18), text: l10n?.revenueTab ?? 'Revenue'),
+              Tab(icon: const Icon(Icons.receipt_long_rounded, size: 18), text: l10n?.expensesTab ?? 'Expenses'),
+              Tab(icon: const Icon(Icons.file_download_outlined, size: 18), text: l10n?.reportsTab ?? 'Reports'),
             ],
           ),
         ),
@@ -79,13 +81,13 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
             const RevenueDashboardScreen(isEmbedded: true),
             canViewRev
                 ? const ExpenseListScreen(isEmbedded: true)
-                : const Center(
-                    child: Text('You do not have permission to view expenses.'),
+                : Center(
+                    child: Text(l10n?.noExpensePermission ?? 'You do not have permission to view expenses.'),
                   ),
             canExport
                 ? const DataExportScreen(isEmbedded: true)
-                : const Center(
-                    child: Text('You do not have permission to export reports.'),
+                : Center(
+                    child: Text(l10n?.noExportPermission ?? 'You do not have permission to export reports.'),
                   ),
           ],
         ),

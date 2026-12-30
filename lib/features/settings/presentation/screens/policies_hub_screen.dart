@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
+import 'package:study_library/features/settings/presentation/widgets/id_retention_policy_panel.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/features/settings/presentation/screens/grace_period_screen.dart';
@@ -21,9 +23,9 @@ class _PoliciesHubScreenState extends State<PoliciesHubScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 2,
+      length: 3,
       vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 1),
+      initialIndex: widget.initialTab.clamp(0, 2),
     );
   }
 
@@ -53,7 +55,7 @@ class _PoliciesHubScreenState extends State<PoliciesHubScreen>
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go(Routes.adminMore),
           ),
-          title: const Text('Library Policies & Rules'),
+          title: Text(AppLocalizations.of(context)?.policiesRulesTitle ?? 'Library Policies & Rules'),
           bottom: TabBar(
             controller: _tabController,
             tabs: const [
@@ -65,6 +67,10 @@ class _PoliciesHubScreenState extends State<PoliciesHubScreen>
                 icon: Icon(Icons.gavel_rounded, size: 18),
                 text: 'Conduct Rules',
               ),
+              Tab(
+                icon: Icon(Icons.shield_outlined, size: 18),
+                text: 'ID Privacy',
+              ),
             ],
           ),
         ),
@@ -73,6 +79,7 @@ class _PoliciesHubScreenState extends State<PoliciesHubScreen>
           children: const [
             GracePeriodScreen(isEmbedded: true),
             RulesEditorScreen(isEmbedded: true),
+            IdRetentionPolicyPanel(),
           ],
         ),
       ),

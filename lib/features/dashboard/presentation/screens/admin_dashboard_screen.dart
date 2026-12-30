@@ -27,7 +27,6 @@ import 'package:study_library/features/seats/presentation/providers/seat_provide
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/revenue_chart.dart';
-import 'package:study_library/features/dashboard/presentation/widgets/admin_occupancy_donut_card.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/app_update_banner.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
@@ -2042,152 +2041,170 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
           Builder(
             builder: (context) {
               final screenWidth = MediaQuery.of(context).size.width;
-              final double gaugeDimension = screenWidth < 380 ? 76.0 : 90.0;
-              final double gaugeSpacing = screenWidth < 380 ? 10.0 : 16.0;
+              final double gaugeDimension = screenWidth < 380 ? 86.0 : 104.0;
+              final double gaugeSpacing = screenWidth < 380 ? 12.0 : 18.0;
+              final int reservedSeats = occ['reserved'] ?? 0;
 
-              return Row(
+              return Column(
                 children: [
-                  // Circular Occupancy Gauge
-                  GestureDetector(
-                    onTap: () => context.go(Routes.adminSeats),
-                    child: SizedBox(
-                      width: gaugeDimension,
-                      height: gaugeDimension,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: gaugeDimension,
-                            height: gaugeDimension,
-                            child: CircularProgressIndicator(
-                              value: totalSeats > 0 ? (occupiedSeats / totalSeats).clamp(0.0, 1.0) : 0,
-                              strokeWidth: screenWidth < 380 ? 7 : 8,
-                              strokeCap: StrokeCap.round,
-                              backgroundColor: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                percent > 90
-                                    ? const Color(0xFFEF4444)
-                                    : (percent > 65 ? const Color(0xFFF59E0B) : const Color(0xFF10B981)),
-                              ),
-                            ),
-                          ),
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '$percent%',
-                                style: TextStyle(
-                                  fontSize: screenWidth < 380 ? 16 : 18,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              Text(
-                                AppLocalizations.of(context)?.occupiedLabel ?? 'Occupied',
-                                style: TextStyle(
-                                  fontSize: screenWidth < 380 ? 9 : 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: gaugeSpacing),
-                  // 4 Micro Metrics Grid
-              Expanded(
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMicroMetricTile(
-                            label: AppLocalizations.of(context)?.occupiedLabel ?? 'Occupied',
-                            value: '$occupiedSeats',
-                            subtext: 'of $totalSeats desks',
-                            color: const Color(0xFFEF4444),
-                            icon: Icons.event_seat_rounded,
-                            onTap: () => context.go(Routes.adminSeats),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildMicroMetricTile(
-                            label: AppLocalizations.of(context)?.availableLabel ?? 'Available',
-                            value: '$availableSeats',
-                            subtext: (occ['reserved'] != null && occ['reserved']! > 0)
-                                ? 'ready (${occ['reserved']} res)'
-                                : ((totalSeats - occupiedSeats - availableSeats) > 0
-                                    ? 'ready (${totalSeats - occupiedSeats - availableSeats} maint/res)'
-                                    : 'ready to assign'),
-                            color: const Color(0xFF10B981),
-                            icon: Icons.chair_rounded,
-                            onTap: () => context.go(Routes.adminSeats),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMicroMetricTile(
-                            label: screenWidth < 430
-                                ? 'Active'
-                                : (AppLocalizations.of(context)?.activeStudentsLabel ?? 'Active Students'),
-                            value: '$activeStudentsCount',
-                            subtext: graceStudentsCount > 0
-                                ? '$graceStudentsCount grace • $totalStudentsCount total'
-                                : '$totalStudentsCount enrolled',
-                            color: const Color(0xFF3B82F6),
-                            icon: Icons.school_rounded,
-                            onTap: () => context.go(Routes.adminStudents),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Consumer(
-                            builder: (context, ref, _) {
-                              final reqCounts = ref.watch(requestModuleCountsProvider);
-                              final count = reqCounts.totalPending;
-                              final hasPending = count > 0;
-                              return _buildMicroMetricTile(
-                                label: screenWidth < 430
-                                    ? 'Requests'
-                                    : (AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
-                                value: '$count',
-                                subtext: hasPending ? reqCounts.summaryText : 'all cleared',
-                                color: hasPending ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
-                                icon: hasPending ? Icons.pending_actions_rounded : Icons.check_circle_outline_rounded,
-                                isPulsing: hasPending,
-                                onTap: () => context.push(Routes.adminRequests),
+                  Row(
+                    children: [
+                      // Merged Animated Multi-Segment Circular Occupancy Ring
+                      GestureDetector(
+                        onTap: () => context.go(Routes.adminSeats),
+                        child: SizedBox(
+                          width: gaugeDimension,
+                          height: gaugeDimension,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: 0.0, end: 1.0),
+                            duration: const Duration(milliseconds: 900),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, animValue, _) {
+                              final animatedPercent = (percent * animValue).round();
+                              return Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  CustomPaint(
+                                    size: Size(gaugeDimension, gaugeDimension),
+                                    painter: _LiveOccupancyRingPainter(
+                                      occupied: occupiedSeats,
+                                      available: availableSeats,
+                                      reserved: reservedSeats,
+                                      total: totalSeats,
+                                      progress: animValue,
+                                      strokeWidth: screenWidth < 380 ? 8.5 : 10.0,
+                                      trackColor: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
+                                      occupiedColor: const Color(0xFFEF4444),
+                                      reservedColor: const Color(0xFFF59E0B),
+                                      availableColor: const Color(0xFF10B981),
+                                    ),
+                                  ),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '$animatedPercent%',
+                                        style: TextStyle(
+                                          fontSize: screenWidth < 380 ? 17 : 20,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        '$occupiedSeats / $totalSeats',
+                                        style: TextStyle(
+                                          fontSize: screenWidth < 380 ? 9.5 : 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               );
                             },
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-          const SizedBox(height: 12),
-          AdminOccupancyDonutCard(
-            occupied: occupiedSeats,
-            available: availableSeats,
-            reserved: occ['reserved'] ?? 0,
-            onTapSeats: () => context.go(Routes.adminSeats),
+                      ),
+                      SizedBox(width: gaugeSpacing),
+                      // 4 Micro Metrics Grid
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildMicroMetricTile(
+                                    label: AppLocalizations.of(context)?.occupiedLabel ?? 'Occupied',
+                                    value: '$occupiedSeats',
+                                    subtext: 'of $totalSeats desks',
+                                    color: const Color(0xFFEF4444),
+                                    icon: Icons.event_seat_rounded,
+                                    onTap: () => context.go(Routes.adminSeats),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _buildMicroMetricTile(
+                                    label: AppLocalizations.of(context)?.availableLabel ?? 'Available',
+                                    value: '$availableSeats',
+                                    subtext: reservedSeats > 0
+                                        ? 'ready ($reservedSeats res)'
+                                        : ((totalSeats - occupiedSeats - availableSeats) > 0
+                                            ? 'ready (${totalSeats - occupiedSeats - availableSeats} maint/res)'
+                                            : 'ready to assign'),
+                                    color: const Color(0xFF10B981),
+                                    icon: Icons.chair_rounded,
+                                    onTap: () => context.go(Routes.adminSeats),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildMicroMetricTile(
+                                    label: screenWidth < 430
+                                        ? 'Active'
+                                        : (AppLocalizations.of(context)?.activeStudentsLabel ?? 'Active Students'),
+                                    value: '$activeStudentsCount',
+                                    subtext: graceStudentsCount > 0
+                                        ? '$graceStudentsCount grace • $totalStudentsCount total'
+                                        : '$totalStudentsCount enrolled',
+                                    color: const Color(0xFF3B82F6),
+                                    icon: Icons.school_rounded,
+                                    onTap: () => context.go(Routes.adminStudents),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Consumer(
+                                    builder: (context, ref, _) {
+                                      final reqCounts = ref.watch(requestModuleCountsProvider);
+                                      final count = reqCounts.totalPending;
+                                      final hasPending = count > 0;
+                                      return _buildMicroMetricTile(
+                                        label: screenWidth < 430
+                                            ? 'Requests'
+                                            : (AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
+                                        value: '$count',
+                                        subtext: hasPending ? reqCounts.requestsSummaryText : 'all cleared',
+                                        color: hasPending ? const Color(0xFFF59E0B) : const Color(0xFF64748B),
+                                        icon: hasPending ? Icons.pending_actions_rounded : Icons.check_circle_outline_rounded,
+                                        isPulsing: hasPending,
+                                        onTap: () => context.push(Routes.adminRequests),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  // Compact inline legend for the merged live occupancy ring
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      _buildRingLegendDot(const Color(0xFFEF4444), 'Occupied: $occupiedSeats', isDark),
+                      _buildRingLegendDot(const Color(0xFF10B981), 'Available: $availableSeats', isDark),
+                      _buildRingLegendDot(const Color(0xFFF59E0B), 'On Hold: $reservedSeats', isDark),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
           if (waitingCount > 0) ...[
             const SizedBox(height: 10),
             InkWell(
-              onTap: () => context.push(Routes.adminWaitingList),
+              onTap: () => context.push(Routes.adminWaitingQueue),
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
@@ -3329,5 +3346,112 @@ class _AdminDockTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+Widget _buildRingLegendDot(Color color, String label, bool isDark) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: isDark ? Colors.white70 : const Color(0xFF475569),
+        ),
+      ),
+    ],
+  );
+}
+
+class _LiveOccupancyRingPainter extends CustomPainter {
+  final int occupied;
+  final int available;
+  final int reserved;
+  final int total;
+  final double progress;
+  final double strokeWidth;
+  final Color trackColor;
+  final Color occupiedColor;
+  final Color reservedColor;
+  final Color availableColor;
+
+  const _LiveOccupancyRingPainter({
+    required this.occupied,
+    required this.available,
+    required this.reserved,
+    required this.total,
+    required this.progress,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.occupiedColor,
+    required this.reservedColor,
+    required this.availableColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Background track
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (total <= 0) return;
+
+    const double startBase = -1.5707963267948966; // -pi / 2 (12 o'clock)
+    const double fullCircle = 6.283185307179586; // 2 * pi
+    final double sweepLimit = fullCircle * progress.clamp(0.0, 1.0);
+
+    final segments = <(int, Color)>[
+      (occupied, occupiedColor),
+      (reserved, reservedColor),
+      (available, availableColor),
+    ];
+
+    double drawnAngle = 0.0;
+    for (final (count, color) in segments) {
+      if (count <= 0) continue;
+      final segAngle = (count / total) * fullCircle;
+      final visibleSweep = (drawnAngle + segAngle <= sweepLimit)
+          ? segAngle
+          : (sweepLimit - drawnAngle).clamp(0.0, segAngle);
+
+      if (visibleSweep > 0.005) {
+        final paint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.butt;
+        canvas.drawArc(rect, startBase + drawnAngle, visibleSweep, false, paint);
+      }
+      drawnAngle += segAngle;
+      if (drawnAngle >= sweepLimit) break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiveOccupancyRingPainter oldDelegate) {
+    return oldDelegate.occupied != occupied ||
+        oldDelegate.available != available ||
+        oldDelegate.reserved != reserved ||
+        oldDelegate.total != total ||
+        oldDelegate.progress != progress ||
+        oldDelegate.trackColor != trackColor;
   }
 }

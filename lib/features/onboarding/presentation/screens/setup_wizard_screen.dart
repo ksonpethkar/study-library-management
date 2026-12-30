@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -186,9 +187,19 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: const Text('Library Setup Wizard'),
+        title: Text(AppLocalizations.of(context)?.setupWizardTitle ?? 'Library Setup Wizard'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -377,6 +388,7 @@ class _SetupWizardScreenState extends ConsumerState<SetupWizardScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 }

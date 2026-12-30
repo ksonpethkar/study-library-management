@@ -20,7 +20,7 @@ service cloud.firestore {
 
     function isMasterAdmin() {
       return isAuth() && (
-        email() in ['ksonpethkar@gmail.com', 'thecozycornersc@gmail.com'] ||
+        email() in ['ksonpethkar@gmail.com'] ||
         (exists(/databases/$(database)/documents/admin_whitelist/$(email())) &&
          get(/databases/$(database)/documents/admin_whitelist/$(email())).data.get('isActive', false) == true)
       );
@@ -122,12 +122,16 @@ service cloud.firestore {
                            request.resource.data.get('saasPlan', 'trial') in ['trial', 'starter', 'growth', 'pro'] &&
                            request.resource.data.get('maxSeats', 50) is int &&
                            request.resource.data.get('maxSeats', 50) > 0 &&
+                           request.resource.data.get('maxSeats', 50) <= 10000 &&
                            request.resource.data.get('maxStudents', 50) is int &&
                            request.resource.data.get('maxStudents', 50) > 0 &&
+                           request.resource.data.get('maxStudents', 50) <= 50000 &&
                            request.resource.data.get('maxStaff', 2) is int &&
                            request.resource.data.get('maxStaff', 2) > 0 &&
+                           request.resource.data.get('maxStaff', 2) <= 500 &&
                            request.resource.data.get('maxBranches', 1) is int &&
                            request.resource.data.get('maxBranches', 1) > 0 &&
+                           request.resource.data.get('maxBranches', 1) <= 100 &&
                            !request.resource.data.keys().hasAny([
                              'forceLogoutAt',
                              'provisionalUnlockUntil',
@@ -159,12 +163,17 @@ service cloud.firestore {
                            request.resource.data.get('subscriptionStatus', '') == 'active' &&
                            request.resource.data.get('pendingRentUtr', '') is string &&
                            request.resource.data.get('pendingRentUtr', '').size() > 0 &&
+                           request.resource.data.get('pendingRentUtr', '').size() <= 100 &&
                            request.resource.data.provisionalUnlockUntil is string &&
+                           request.resource.data.provisionalUnlockUntil.size() >= 19 &&
+                           request.resource.data.provisionalUnlockUntil.size() <= 40 &&
+                           request.resource.data.provisionalUnlockUntil.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.*$') &&
+                           request.resource.data.lastProvisionalUnlockAt == request.time &&
                            resource.data.get('lastProvisionalUnlockAt', timestamp.value(0)) < request.time - duration.value(30, 'd')
                          )
                        )
                      );
-      allow delete: if isOwner(libraryId);
+      allow delete: if isMasterAdmin();
 
       // ── Seats (direct subcollection) ──────────────────────────────────────
       match /seats/{seatId} {
@@ -438,6 +447,26 @@ service cloud.firestore {
         allow create: if isLibraryMemberOrDefault(libraryId);
         allow update, delete: if isOwner(libraryId) ||
                                  staffCan(libraryId, 'canManageStudents');
+      }
+
+      // ── LibSpace Owner / App Feedback ────────────────────────────────────
+      match /owner_feedback/{feedbackId} {
+        allow read: if isOwner(libraryId) || isMasterAdmin() || isDemoSandbox(libraryId);
+        allow create: if isDemoSandbox(libraryId) || (
+                         isAuth() &&
+                         request.resource.data.get('libraryId', '') == libraryId &&
+                         request.resource.data.get('rating', 0) is int &&
+                         request.resource.data.get('rating', 0) >= 1 &&
+                         request.resource.data.get('rating', 0) <= 5 &&
+                         request.resource.data.get('npsScore', 0) is int &&
+                         request.resource.data.get('npsScore', 0) >= 0 &&
+                         request.resource.data.get('npsScore', 0) <= 10 &&
+                         request.resource.data.get('comment', '') is string &&
+                         request.resource.data.get('comment', '').size() <= 1500 &&
+                         request.resource.data.get('reviewerRole', 'owner') in ['owner', 'staff', 'student'] &&
+                         request.resource.data.get('isFeatured', false) == false
+                       );
+        allow update, delete: if isMasterAdmin();
       }
 
       // ── Requests ─────────────────────────────────────────────────────────
@@ -760,8 +789,32 @@ service cloud.firestore {
     }
 
     match /saas_licenses/{tenantId} {
-      allow read: if isAuth();
+      allow read: if isMasterAdmin() || (
+        isAuth() &&
+        resource != null &&
+        resource.data.get('libraryId', '') is string &&
+        resource.data.get('libraryId', '').size() > 0 &&
+        isOwnerOrStaff(resource.data.get('libraryId', 'NONE'))
+      );
       allow write: if isMasterAdmin();
+    }
+
+    match /saas_feedback/{feedbackId} {
+      allow read: if isMasterAdmin() ||
+                     (resource.data.get('allowPublicQuote', false) == true &&
+                      resource.data.get('isFeatured', false) == true);
+      allow create: if isAuth() &&
+                       request.resource.data.get('rating', 0) is int &&
+                       request.resource.data.get('rating', 0) >= 1 &&
+                       request.resource.data.get('rating', 0) <= 5 &&
+                       request.resource.data.get('npsScore', 0) is int &&
+                       request.resource.data.get('npsScore', 0) >= 0 &&
+                       request.resource.data.get('npsScore', 0) <= 10 &&
+                       request.resource.data.get('comment', '') is string &&
+                       request.resource.data.get('comment', '').size() <= 1500 &&
+                       request.resource.data.get('reviewerRole', 'owner') in ['owner', 'staff', 'student'] &&
+                       request.resource.data.get('isFeatured', false) == false;
+      allow update, delete: if isMasterAdmin();
     }
 
     // ── Root recycle bin fallback ───────────────────────────────────────────
@@ -889,7 +942,22 @@ service cloud.firestore {
                        request.resource.data.libraryName.size() <= 200 &&
                        request.resource.data.phone is string &&
                        request.resource.data.phone.size() >= 10 &&
-                       request.resource.data.phone.size() <= 30;
+                       request.resource.data.phone.size() <= 30 &&
+                       request.resource.data.keys().size() <= 25 &&
+                       (request.resource.data.get('status', 'new') == 'new' ||
+                        (request.resource.data.get('status', '') == 'contract_sent' &&
+                         request.resource.data.get('contractAccepted', false) == true)) &&
+                       request.resource.data.get('ownerName', '') is string &&
+                       request.resource.data.get('ownerName', '').size() <= 200 &&
+                       request.resource.data.get('email', '') is string &&
+                       request.resource.data.get('email', '').size() <= 200 &&
+                       request.resource.data.get('city', '') is string &&
+                       request.resource.data.get('city', '').size() <= 100 &&
+                       request.resource.data.get('notes', '') is string &&
+                       request.resource.data.get('notes', '').size() <= 2000 &&
+                       request.resource.data.get('modulesSelected', []) is list &&
+                       request.resource.data.get('modulesSelected', []).size() <= 50 &&
+                       request.resource.data.get('contractAccepted', false) is bool;
       allow read, update, delete: if isMasterAdmin();
     }
   }

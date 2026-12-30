@@ -1,11 +1,11 @@
 ﻿{
     "web":  {
-                "version":  "1.5.94",
-                "buildNumber":  4111,
-                "buildDate":  "2026-12-24"
+                "version":  "1.5.98",
+                "buildNumber":  4115,
+                "buildDate":  "2026-12-30"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
-    "mandatory":  false,
+    "mandatory":  true,
     "organization":  {
                          "name":  "The Cozy Corner Study Centre",
                          "address":  "Front Of Reliance Fashion Factory, Nath Road, Parli-431515",
@@ -16,6 +16,127 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.98",
+                          "buildNumber":  4115,
+                          "date":  "2026-12-30",
+                          "summary":  "Shorebird OTA base release (--no-tree-shake-icons) with latest dashboard, UI, and native manifest updates.",
+                          "highlights":  [
+                                             "Shorebird OTA-enabled base release (--no-tree-shake-icons) for instant future Dart/UI patches",
+                                             "Latest Admin \u0026 Student dashboard, typography, occupancy donut, and renewal flow improvements",
+                                             "Android 17 alarm fallback, 16 KB page-size packaging, and Crashlytics symbol upload enabled"
+                                         ]
+                      },
+                      {
+                          "version":  "1.5.97",
+                          "buildNumber":  4114,
+                          "date":  "2026-12-29",
+                          "summary":  "Android 17 hardening, Crashlytics symbol upload, Google Sign-In hang fix, zero raw SnackBars, and dark-mode contrast fixes.",
+                          "highlights":  [
+                                             "Android 17 alarm fallback (exactAllowWhileIdle -\u003e inexactAllowWhileIdle) and 16 KB page-size packaging",
+                                             "Firebase Crashlytics mapping upload enabled for clear release crash reports",
+                                             "Google Sign-In verification hang fixed with safe timeouts",
+                                             "All raw error SnackBars replaced with friendly messages; dark-mode badge contrast fixed"
+                                         ]
+                      },
+                      {
+                          "version":  "1.5.96",
+                          "buildNumber":  4113,
+                          "date":  "2026-12-26",
+                          "summary":  "Background APK updates, System Safety Hub, sharper manager \u0026 GST details, and smoother app stability.",
+                          "highlights":  [
+                                             "In-app APK downloads now continue safely in the background using Android DownloadManager",
+                                             "New System Safety \u0026 Logs Hub combines Health, Backup, Audit Log, and Recycle Bin",
+                                             "Manager Name \u0026 Contact now appear on the Student ID Pass; GST Legal Name prints on Tax Invoices",
+                                             "Cleaner error messages, 5s sign-out timeouts, Back button safety, and faster lazy-loaded screens"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "system_update",
+                                                    "badge":  "New",
+                                                    "title":  "Uninterrupted Background Updates",
+                                                    "description":  "App updates now download via Android DownloadManager even if you press Back or turn off the screen."
+                                                },
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Cleaner",
+                                                    "title":  "System Safety \u0026 Logs Hub",
+                                                    "description":  "Diagnostics, Backup \u0026 Restore, Audit Trail Log, and Recycle Bin are now grouped in one clean screen."
+                                                },
+                                                {
+                                                    "icon":  "receipt",
+                                                    "badge":  "GST",
+                                                    "title":  "GST Legal Name \u0026 Smart Alerts",
+                                                    "description":  "Tax Invoices show GST Legal Name, plus Sunday backup reminders and high void/delete anomaly alerts."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "system_update",
+                                                      "badge":  "Smoother",
+                                                      "title":  "Reliable Background Updates",
+                                                      "description":  "App updates finish reliably in the background with a clear notification when ready to install."
+                                                  },
+                                                  {
+                                                      "icon":  "shield",
+                                                      "badge":  "Clearer",
+                                                      "title":  "Direct Manager Contact \u0026 Better Messages",
+                                                      "description":  "Your ID pass now shows the library manager\u0027s contact, with friendlier error and retry screens."
+                                                  }
+                                              ]
+                      },
+                      {
+                          "version":  "1.5.95",
+                          "buildNumber":  4112,
+                          "date":  "2026-12-26",
+                          "summary":  "Faster, clearer payments, safer staff access, and full Marathi \u0026 Hindi support.",
+                          "highlights":  [
+                                             "Clear start and end dates when recording unpaid admission fees",
+                                             "Send students back to the waiting list cleanly without duplicates",
+                                             "Full English, Marathi, and Hindi language support across daily screens",
+                                             "Safer staff permissions and faster, cleaner mobile \u0026 desktop layouts"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "receipt",
+                                                    "badge":  "Payments",
+                                                    "title":  "Clear Admission Payment Dates",
+                                                    "description":  "Set exact start and end dates while recording fees so renewals and pending dues always stay accurate."
+                                                },
+                                                {
+                                                    "icon":  "seat",
+                                                    "badge":  "Queue",
+                                                    "title":  "Cleaner Waiting List Flow",
+                                                    "description":  "Send a student back to the waiting list without duplicates, and open the Walk-in form in one tap."
+                                                },
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Safer",
+                                                    "title":  "Stronger Staff Permissions",
+                                                    "description":  "Sensitive controls stay hidden while permissions load and match each staff member\u0027s assigned role."
+                                                },
+                                                {
+                                                    "icon":  "auto_awesome",
+                                                    "badge":  "Faster",
+                                                    "title":  "Smoother Search \u0026 Mobile Views",
+                                                    "description":  "Paired Call \u0026 WhatsApp buttons, cleaner mobile menus, and faster dashboard loading across devices."
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "palette",
+                                                      "badge":  "Language",
+                                                      "title":  "English, Marathi \u0026 Hindi",
+                                                      "description":  "Use the app comfortably in your preferred language with updated labels and clearer error messages."
+                                                  },
+                                                  {
+                                                      "icon":  "shield",
+                                                      "badge":  "Clearer",
+                                                      "title":  "Accurate Renewal \u0026 Due Dates",
+                                                      "description":  "Your plan validity, grace period, and pending dues stay cleanly updated in real time."
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.94",
                           "buildNumber":  4111,
@@ -562,25 +683,26 @@
                           }
                       ],
     "android":  {
-                    "releaseNotes":  "v1.5.89 (Build 4106): New client subdomains start plain \u0026 clean with zero Client #1 logo, name, or desk data until configured • HTML splash loader and browser tab dynamically hide Client #1 branding on custom subdomains • Removed fake Interactive Demo button from client Library Info \u0026 Plans screen",
-                    "apkSize":  "55.6 MB",
-                    "arm64ApkSize":  "55.6 MB",
-                    "versionCode":  4111,
-                    "versionName":  "1.5.94+4111",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.94",
-                    "releasedAt":  "2026-12-22T10:45:28Z"
+                    "releaseNotes":  "v1.5.98 (Build 4115): Shorebird OTA base release (--no-tree-shake-icons) • Latest UI, dashboard \u0026 native manifest updates • Android 17 alarm fallback \u0026 16 KB page-size ready • Crashlytics symbol upload enabled",
+                    "apkSize":  "59.6 MB",
+                    "arm64ApkSize":  "59.6 MB",
+                    "versionCode":  4115,
+                    "versionName":  "1.5.98+4115",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.98",
+                    "releasedAt":  "2026-12-30T03:40:22Z"
                 },
-    "apkSize":  "55.6 MB",
-    "arm64ApkSize":  "55.6 MB",
-    "releaseNotes":  "v1.5.92 (Build 4109): Unified all-tenant release (Client #1 Cozy Corner, Client #2, and StudyHub Demo APKs + Web synced).",
-    "versionCode":  4111,
-    "latestVersionCode":  4111,
-    "latestBuild":  4111,
-    "latestVersion":  "1.5.94",
-    "versionName":  "1.5.94+4111",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.94/StudyLibrary-arm64-v8a.apk"
+    "apkSize":  "59.6 MB",
+    "arm64ApkSize":  "59.6 MB",
+    "versionCode":  4115,
+    "latestVersionCode":  4115,
+    "latestBuild":  4115,
+    "latestVersion":  "1.5.98",
+    "versionName":  "1.5.98+4115",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
+    "forceUpdate":  true,
+    "releaseNotes":  "v1.5.98 (Build 4115): Shorebird OTA-enabled base release (--no-tree-shake-icons) for instant future Dart/UI patches • Latest Admin \u0026 Student dashboard, typography, occupancy donut, and renewal flow improvements • Android 17 alarm fallback, 16 KB page-size packaging, and Crashlytics symbol upload enabled"
 }

@@ -973,34 +973,50 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
         }
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)?.formFieldsTitle ?? 'Form Fields'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.restart_alt_rounded),
-            tooltip: 'Reset to Defaults',
-            onPressed: _isLoading || _isSaving ? null : _confirmResetToDefaults,
-          ),
-          IconButton(
-            icon: const Icon(Icons.visibility_outlined),
-            tooltip: 'Interactive Live Preview',
-            onPressed: _showFormPreview,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.tonal(
-              onPressed: _isSaving ? null : _saveConfig,
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_hasUnsavedChanges ? 'Save *' : 'Save'),
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 100,
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsetsDirectional.only(start: 56, bottom: 14, end: 16),
+              title: Text(
+                AppLocalizations.of(context)?.formFieldsTitle ?? 'Form Fields',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.restart_alt_rounded),
+                tooltip: 'Reset to Defaults',
+                onPressed: _isLoading || _isSaving ? null : _confirmResetToDefaults,
+              ),
+              IconButton(
+                icon: const Icon(Icons.visibility_outlined),
+                tooltip: 'Interactive Live Preview',
+                onPressed: _showFormPreview,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: FilledButton.tonal(
+                  onPressed: _isSaving ? null : _saveConfig,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(_hasUnsavedChanges ? 'Save *' : 'Save'),
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-      body: _isLoading
+        body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 96 + MediaQuery.of(context).padding.bottom),
@@ -1165,6 +1181,7 @@ class _FormCustomizerScreenState extends ConsumerState<FormCustomizerScreen> {
                 ],
               ],
             ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddEditFieldDialog(),
         icon: const Icon(Icons.add_rounded),

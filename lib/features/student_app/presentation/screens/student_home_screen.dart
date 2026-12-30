@@ -45,6 +45,7 @@ import 'package:study_library/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/services/seat_widget_service.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/core/widgets/facility_tour_sheet.dart';
 import 'package:study_library/models/id_card_template_model.dart';
@@ -52,6 +53,7 @@ import 'package:study_library/features/settings/presentation/screens/id_card_cus
 import 'package:study_library/features/student_app/presentation/widgets/silent_reception_help_sheet.dart';
 import 'package:study_library/features/legal/presentation/widgets/policy_agreement_dialog.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
+import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -548,6 +550,58 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   // This view auto-disappears when admin completes/activates it
                   return buildRealTimePendingView(context, theme, request);
                 }
+                // Also check if this candidate is currently on the Priority Waiting List
+                final queueInfo = ref.watch(studentWaitingQueueProvider).value;
+                if (queueInfo != null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Card(
+                        color: const Color(0xFFFFFBEB),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: const BorderSide(color: Color(0xFFFCD34D)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.hourglass_top_rounded, size: 48, color: Color(0xFFD97706)),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Waiting List Position #${queueInfo.position}',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF92400E),
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'You are #${queueInfo.position} of ${queueInfo.totalInQueue} in queue at $libraryName. We will notify you as soon as a desk becomes available.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(fontSize: 13.5, color: Color(0xFF78350F)),
+                              ),
+                              const SizedBox(height: 18),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD97706),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () => context.push(Routes.studentRegister),
+                                icon: const Icon(Icons.confirmation_number_outlined, size: 18),
+                                label: const Text('View Waiting Ticket'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
                 // No request and no student profile yet — show friendly sync screen
                 return Center(
                   child: Padding(
@@ -3670,26 +3724,43 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
             spacing: 10,
             runSpacing: 10,
             children: [
-              if (isUpiEnabled && upiId.isNotEmpty)
+              if (isUpiEnabled && UpiIntentService.isValidVpa(upiId))
                 FilledButton.icon(
                   onPressed: () async {
-                    final cleanName = Uri.encodeComponent(libraryName);
-                    final cleanNote = Uri.encodeComponent('Due Fee Payment - ${student.name}');
-                    final uri = Uri.parse(
-                      'upi://pay?pa=$upiId&pn=$cleanName&am=${due.toStringAsFixed(2)}&cu=INR&tn=$cleanNote',
+                    final txnRef = UpiIntentService.generateTxnRef(
+                      prefix: 'DUE',
+                      seed: student.id,
                     );
-                    try {
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                      } else {
-                        if (context.mounted) {
-                          _showUpiCopyDialog(context, upiId, due);
-                        }
-                      }
-                    } catch (_) {
+                    final upiUri = UpiIntentService.buildMerchantPaymentUri(
+                      upiId: upiId,
+                      payeeName: libraryName,
+                      amount: due,
+                      txnRef: txnRef,
+                      note: 'Due Fee ${student.name}',
+                    );
+                    if (upiUri == null) {
+                      if (context.mounted) _showUpiCopyDialog(context, upiId, due);
+                      return;
+                    }
+                    final (res, fallbackLaunched) =
+                        await UpiIntentService.launchOrFallback(upiUri);
+                    if (res.status == UpiPaymentStatus.unavailable && !fallbackLaunched) {
                       if (context.mounted) {
                         _showUpiCopyDialog(context, upiId, due);
                       }
+                      return;
+                    }
+                    final autoUtr = res.extract12DigitUtr();
+                    if (autoUtr != null && context.mounted) {
+                      await Clipboard.setData(ClipboardData(text: autoUtr));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Returned from UPI app. UTR $autoUtr copied — tap Submit Payment Proof to record.'),
+                          backgroundColor: const Color(0xFF059669),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
                     }
                   },
                   icon: const Icon(Icons.flash_on_rounded, size: 16),

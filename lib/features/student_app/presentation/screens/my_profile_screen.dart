@@ -36,6 +36,7 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/core/widgets/dynamic_form_field_renderer.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
+import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/services/seat_widget_service.dart';
 
@@ -89,7 +90,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to update photo: $e')),
+            const SnackBar(content: Text('Could not update profile photo right now. Please try again.')),
           );
         }
       } finally {
@@ -437,7 +438,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.local_library_rounded, color: Color(0xFF5D4037), size: 28),
+            Icon(Icons.local_library_rounded, color: Theme.of(ctx).colorScheme.primary, size: 28),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -665,7 +666,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
       try {
         await ref.read(authRepositoryProvider).signOut(libraryId: currentLibId);
       } catch (_) {
-        await FirebaseAuth.instance.signOut();
+        await FirebaseAuth.instance.signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
       }
       // 2. Clear role, shortcuts, home widget & cached preferences
       QuickActionsService.clearShortcuts();
@@ -694,7 +695,17 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
     final library = libraryAsync.value;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.studentHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -1746,6 +1757,22 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   ),
                   const CozySettingsDivider(),
                   CozySettingsTile(
+                    icon: Icons.star_rate_rounded,
+                    iconColor: const Color(0xFFF59E0B),
+                    title: switch (Localizations.localeOf(context).languageCode) {
+                      'mr' => 'LibSpace ला रेट व रिव्ह्यू द्या',
+                      'hi' => 'LibSpace को रेट और रिव्यू दें',
+                      _ => 'Rate & Review LibSpace',
+                    },
+                    subtitle: switch (Localizations.localeOf(context).languageCode) {
+                      'mr' => 'तुमचा ॲप अनुभव व सूचना शेअर करा (1–5★)',
+                      'hi' => 'अपना ऐप अनुभव और सुझाव साझा करें (1–5★)',
+                      _ => 'Share your app experience & suggestions (1–5★)',
+                    },
+                    onTap: () => OwnerFeedbackDialog.show(context, isStudent: true),
+                  ),
+                  const CozySettingsDivider(),
+                  CozySettingsTile(
                     icon: Icons.info_outline_rounded,
                     iconColor: const Color(0xFF2563EB),
                     title: 'About ${library?.name.isNotEmpty == true ? library!.name : AppConstants.appName}',
@@ -1803,6 +1830,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

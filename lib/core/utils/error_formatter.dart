@@ -102,6 +102,19 @@ class AppErrorFormatter {
       return 'Unable to save student details. Please verify that all required fields are filled and try again.';
     }
 
+    if (actionContext == 'library_profile' || actionContext == 'profile') {
+      if (str.contains('permission-denied') || str.contains('unauthorized') || str.contains('insufficient permissions')) {
+        return 'Permission denied. Please sign in with an owner or authorized admin account to update Library Profile.';
+      }
+      if (str.contains('invalid-argument') || str.contains('exceeds') || str.contains('maximum size') || str.contains('too large')) {
+        return 'Profile data or logo image is too large to save. Please upload a smaller logo image and try again.';
+      }
+      if (str.contains('network') || str.contains('socket') || str.contains('timeout') || str.contains('offline') || str.contains('connection')) {
+        return 'Connection issue while saving Library Profile. Please check your internet and try again.';
+      }
+      return 'Unable to save Library Profile right now. Please try again.';
+    }
+
     if (actionContext == 'announcement') {
       return 'Unable to update announcements. Please check your connection and try again.';
     }

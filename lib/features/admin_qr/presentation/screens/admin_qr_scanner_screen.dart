@@ -8,12 +8,14 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/image_service.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/core/utils/web_camera_helper.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class AdminQrScannerScreen extends ConsumerStatefulWidget {
@@ -43,22 +45,20 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_controller.value.isInitialized) return;
-
     switch (state) {
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
-        // Instantly shut down camera hardware when app is backgrounded, minimized or screen locked
-        if (_controller.value.isRunning) {
-          unawaited(_controller.stop());
-        }
+        // Instantly shut down camera hardware on BOTH Mobile & Web when app is
+        // backgrounded, minimized, tab-switched, or screen-locked.
+        unawaited(_controller.stop().catchError((_) {}));
+        releaseWebCameraTracks();
         break;
       case AppLifecycleState.resumed:
         // Restart camera hardware when app returns to active foreground
-        if (!_isExiting && !_scanned && !_controller.value.isRunning) {
-          unawaited(_controller.start());
+        if (!_isExiting && !_scanned && _controller.value.isInitialized && !_controller.value.isRunning) {
+          unawaited(_controller.start().catchError((_) {}));
         }
         break;
     }
@@ -69,11 +69,11 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
     _isExiting = true;
 
     try {
-      if (_controller.value.isRunning) {
-        await _controller.stop();
-      }
+      await _controller.stop().timeout(const Duration(seconds: 2));
     } catch (e) {
       debugPrint('Notice during camera teardown on exit: $e');
+    } finally {
+      releaseWebCameraTracks();
     }
 
     if (mounted) {
@@ -89,18 +89,16 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
   void dispose() {
     _isExiting = true;
     WidgetsBinding.instance.removeObserver(this);
-    // Explicitly unbind and stop native CameraX before dispose.
-    // In mobile_scanner, dispose() sets _isDisposed = true first, causing internal
-    // _stop() to return false and skip unbinding the platform camera session.
-    if (_controller.value.isRunning) {
-      _controller.stop().then((_) {
-        _controller.dispose();
-      }).catchError((_) {
-        _controller.dispose();
-      });
-    } else {
+    // Always stop unconditionally before dispose (even if isRunning hasn't flipped true yet)
+    // and force-stop any lingering browser MediaStreamTrack so webcam LED turns off immediately.
+    releaseWebCameraTracks();
+    _controller.stop().whenComplete(() {
+      releaseWebCameraTracks();
       _controller.dispose();
-    }
+    }).catchError((_) {
+      releaseWebCameraTracks();
+      _controller.dispose();
+    });
     super.dispose();
   }
 
@@ -569,10 +567,10 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Back',
+            tooltip: AppLocalizations.of(context)?.backTooltip ?? 'Back',
             onPressed: _safeStopAndExit,
           ),
-        title: const Text('Scan Student ID'),
+        title: Text(AppLocalizations.of(context)?.qrScannerTitle ?? 'Scan Student ID'),
         centerTitle: true,
         actions: [
           IconButton(

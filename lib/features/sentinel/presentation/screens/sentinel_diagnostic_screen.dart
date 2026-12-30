@@ -92,7 +92,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✓ Deep Diagnostic Scan Complete! All invariants verified.'),
+          content: Text('✓ Full Health Check Complete! Everything looks good.'),
           backgroundColor: Color(0xFF059669),
           behavior: SnackBarBehavior.floating,
         ),
@@ -172,7 +172,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
       setState(() => _isAutoHealing = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✓ Auto-healed $healed of ${healable.length} issue(s)'),
+          content: Text('✓ Fixed $healed of ${healable.length} issue(s)'),
           backgroundColor: healed > 0 ? const Color(0xFF059669) : Colors.amber.shade800,
           behavior: SnackBarBehavior.floating,
         ),
@@ -229,7 +229,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✓ Auto-healed ${result.totalHealed} database invariant issue(s)!'),
+            content: Text('✓ Fixed ${result.totalHealed} data issue(s)!'),
             backgroundColor: const Color(0xFF059669),
             behavior: SnackBarBehavior.floating,
           ),
@@ -238,8 +238,8 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Database auto-heal failed: $e'),
+          const SnackBar(
+            content: Text('Could not auto-fix data issues right now. Please try again.'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),
@@ -300,7 +300,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open WhatsApp: $e')),
+          const SnackBar(content: Text('Could not open WhatsApp right now. Please check if WhatsApp is installed.')),
         );
       }
     }
@@ -341,23 +341,23 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppLocalizations.of(context)?.cozySentinelTitle ?? 'System Health & Diagnostics',
+                  AppLocalizations.of(context)?.cozySentinelTitle ?? 'App Health Check',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
                 const Text(
-                  'Issues, auto-healer, quota & cache optimizer',
+                  'Check issues, auto-fix data, quota & cache',
                   style: TextStyle(fontSize: 11, color: Colors.white70),
                 ),
               ],
             ),
             actions: [
               IconButton(
-                tooltip: 'Send Diagnostic Report via WhatsApp (व्हॉट्सॲपवर अहवाल पाठवा)',
+                tooltip: 'Share Health Report via WhatsApp (व्हॉट्सॲपवर अहवाल पाठवा)',
                 icon: const Icon(Icons.share_rounded),
                 onPressed: () => _shareWhatsAppReport(metrics, anomalies),
               ),
               IconButton(
-                tooltip: 'Run Deep Scan (सखोल तपासणी)',
+                tooltip: 'Run Health Check (अ‍ॅप तपासणी सुरू करा)',
                 icon: metrics.isScanning
                     ? const SizedBox(
                         width: 20,
@@ -447,7 +447,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
+          constraints: const BoxConstraints(maxWidth: 1280),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -501,7 +501,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                                 child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                               )
                             : const Icon(Icons.auto_fix_high_rounded, size: 18),
-                        label: Text('Auto-Heal All (${dbReport.healableCount})'),
+                        label: Text('Auto-Fix All (${dbReport.healableCount})'),
                         onPressed: _isAutoHealing ? null : () => _handleAutoHealDbIssues(dbReport),
                       ),
                   ],
@@ -701,7 +701,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
               runSpacing: 8,
               children: [
                 _buildQuickCheckChip(
-                  label: 'Orphaned / Desynced Seats: $seatIssues',
+                  label: 'Unlinked / Mismatched Desks: $seatIssues',
                   isHealthy: seatIssues == 0,
                 ),
                 _buildQuickCheckChip(
@@ -1203,7 +1203,7 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
                         : const Icon(Icons.auto_fix_high_rounded, size: 16),
-                    label: Text(aiInsights['actionLabel'] ?? 'Auto-Heal'),
+                    label: Text(aiInsights['actionLabel'] ?? 'Auto-Fix'),
                     onPressed: _isAutoHealing ? null : () => _handleAutoHeal(anomaly),
                   ),
                 OutlinedButton(

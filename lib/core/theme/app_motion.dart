@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Centralized motion tokens for Cozy Corner / StudyHub.
+/// Centralized motion tokens for Cozy Corner / LibSpace.
 ///
 /// Use these durations and curves instead of hardcoded values so every tap,
 /// transition, and state swap feels crisp, cohesive, and instant.

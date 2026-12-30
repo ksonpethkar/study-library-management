@@ -24,6 +24,9 @@ class CloudflareFcmClient {
     String? targetUserId,
     String? actionRoute,
     String? notificationId,
+    String? channelId,
+    String? priority,
+    String? notificationPriority,
     String? workerUrlOverride,
   }) async {
     try {
@@ -56,6 +59,10 @@ class CloudflareFcmClient {
               if (targetToken != null && targetToken.isNotEmpty) 'targetToken': targetToken,
               if (actionRoute != null && actionRoute.isNotEmpty) 'actionRoute': actionRoute,
               if (notificationId != null && notificationId.isNotEmpty) 'notificationId': notificationId,
+              if (channelId != null && channelId.isNotEmpty) 'channelId': channelId,
+              if (priority != null && priority.isNotEmpty) 'priority': priority,
+              if (notificationPriority != null && notificationPriority.isNotEmpty)
+                'notificationPriority': notificationPriority,
             }),
           )
           .timeout(const Duration(seconds: 6));

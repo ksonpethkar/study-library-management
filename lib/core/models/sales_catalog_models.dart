@@ -1,8 +1,9 @@
 import 'package:intl/intl.dart';
 
-/// Billing / ownership term for StudyHub plans.
+/// Billing / ownership term for LibSpace plans.
 enum BillingTerm {
   trial('trial', 'Free Trial', '14-Day Sandbox', 0),
+  quarterly('quarterly', 'Quarterly', '3 Months', 3),
   halfYearly('halfYearly', 'Half-Yearly', '6 Months', 6),
   yearly('yearly', 'Yearly', '12 Months', 12),
   lifetimeBuyout('lifetimeBuyout', 'Entire System Sell', 'One-Time Buyout', 0),
@@ -20,6 +21,7 @@ enum BillingTerm {
     for (final v in values) {
       if (v.code.toLowerCase() == norm) return v;
     }
+    if (norm == 'quarterly' || norm == '3m') return BillingTerm.quarterly;
     if (norm == 'half_yearly' || norm == '6m') return BillingTerm.halfYearly;
     if (norm == '12m' || norm == 'annual') return BillingTerm.yearly;
     if (norm == 'buyout' || norm == 'lifetime' || norm == 'system_sell') {
@@ -168,7 +170,7 @@ class DynamicSaasPlan {
     return DynamicSaasPlan(
       id: (json['id'] ?? json['code'] ?? '').toString(),
       code: (json['code'] ?? json['id'] ?? '').toString(),
-      name: (json['name'] ?? 'StudyHub Plan').toString(),
+      name: (json['name'] ?? 'LibSpace Plan').toString(),
       subtitle: (json['subtitle'] ?? '').toString(),
       badge: (json['badge'] ?? '').toString(),
       billingTerm: term,
@@ -187,9 +189,11 @@ class DynamicSaasPlan {
       contractTemplateId: (json['contractTemplateId'] ??
               (term == BillingTerm.lifetimeBuyout
                   ? 'system_buyout_full'
-                  : term == BillingTerm.halfYearly
-                      ? 'saas_half_yearly'
-                      : 'saas_yearly'))
+                  : term == BillingTerm.quarterly
+                      ? 'saas_quarterly'
+                      : term == BillingTerm.halfYearly
+                          ? 'saas_half_yearly'
+                          : 'saas_yearly'))
           .toString(),
     );
   }
@@ -257,7 +261,7 @@ class DynamicRateCard {
     this.maxCustomDiscountPct = 90,
     this.gstPercent = 0,
     this.showCustomPackBuilder = true,
-    this.showBuyoutOption = true,
+    this.showBuyoutOption = false,
   });
 
   double calculateCustomTotal({
@@ -274,13 +278,21 @@ class DynamicRateCard {
           (selectedModulesCount * perModuleMonthly * 12);
       return raw.roundToDouble();
     }
-    final months = term == BillingTerm.halfYearly ? 6 : 12;
+    final months = term == BillingTerm.quarterly
+        ? 3
+        : term == BillingTerm.halfYearly
+            ? 6
+            : 12;
     final monthly = baseMonthlyPlatform +
         (seats * perSeatMonthly) +
         (extraBranches * perExtraBranchMonthly) +
         (selectedModulesCount * perModuleMonthly);
     final gross = monthly * months;
-    final discPct = term == BillingTerm.halfYearly ? halfYearlyDiscountPct : yearlyDiscountPct;
+    final discPct = term == BillingTerm.quarterly
+        ? 0.0
+        : term == BillingTerm.halfYearly
+            ? halfYearlyDiscountPct
+            : yearlyDiscountPct;
     return (gross * (1 - (discPct / 100))).roundToDouble();
   }
 
@@ -314,7 +326,7 @@ class DynamicRateCard {
       maxCustomDiscountPct: (json['maxCustomDiscountPct'] as num?)?.toDouble() ?? 90,
       gstPercent: (json['gstPercent'] as num?)?.toDouble() ?? 0,
       showCustomPackBuilder: json['showCustomPackBuilder'] != false,
-      showBuyoutOption: json['showBuyoutOption'] != false,
+      showBuyoutOption: json['showBuyoutOption'] == true,
     );
   }
 }
@@ -634,7 +646,7 @@ class DynamicShowcaseConfig {
           items: [
             ShowcaseFeatureItem(
               id: 'auto_1',
-              title: 'Smart Renewal & Churn Radar',
+              title: 'Smart Renewal Alerts',
               description: 'Surfaces memberships expiring within 7 days, in grace period, or at risk—plus birthday wishes.',
               badge: 'SMART',
             ),
@@ -651,7 +663,7 @@ class DynamicShowcaseConfig {
             ShowcaseFeatureItem(
               id: 'auto_4',
               title: 'Super-Admin Review & Approval Gate',
-              description: 'Every new organization & contract request is reviewed in SaaS HQ before workspace activation.',
+              description: 'Every new organization & contract request is reviewed in LibSpace HQ before workspace activation.',
               badge: 'SECURE',
             ),
           ],
@@ -753,15 +765,122 @@ class SalesCatalogConfig {
   }
 
   static SalesCatalogConfig defaultConfig() {
+    const coreFeatures = {
+      'enableQrScan': true,
+      'enableWaitingList': true,
+    };
+    const proFeatures = {
+      'enableRevenueDashboard': true,
+      'enableQrScan': true,
+      'enableWaitingList': true,
+      'enableDataExport': true,
+    };
+    const multiBranchFeatures = {
+      'enableRevenueDashboard': true,
+      'enableBulkImport': true,
+      'enableDataExport': true,
+      'enableQrScan': true,
+      'enableMultiBranch': true,
+      'enableWaitingList': true,
+      'enableRecycleBin': true,
+    };
+
     return SalesCatalogConfig(
       plans: [
-        // Half-Yearly Plans
+        // 1. Micro (0–50 students, 1 branch)
+        DynamicSaasPlan(
+          id: 'micro_q',
+          code: 'micro_q',
+          name: 'Micro — 50 Students (Quarterly)',
+          subtitle: '0–50 Students • 1 Branch • 3 Months',
+          badge: 'STARTER',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 999,
+          maxStudents: 50,
+          maxSeats: 50,
+          maxStaff: 1,
+          maxBranches: 1,
+          includedFeatures: coreFeatures,
+          highlights: [
+            'Interactive Seat Map & 5-Min Registration Hold',
+            'Offline Digital ID Pass & Barcode',
+            '1-Tap WhatsApp & Call Renewal Reminders',
+            'English, Hindi & Marathi UI',
+          ],
+          sortOrder: 1,
+          contractTemplateId: 'saas_quarterly',
+        ),
+        DynamicSaasPlan(
+          id: 'micro_hy',
+          code: 'micro_hy',
+          name: 'Micro — 50 Students (Half-Yearly)',
+          subtitle: '0–50 Students • 1 Branch • Save 10%',
+          badge: 'SAVE 10%',
+          billingTerm: BillingTerm.halfYearly,
+          durationMonths: 6,
+          price: 1799,
+          maxStudents: 50,
+          maxSeats: 50,
+          maxStaff: 1,
+          maxBranches: 1,
+          includedFeatures: coreFeatures,
+          highlights: [
+            'Everything in Micro Quarterly',
+            'Priority WhatsApp Onboarding Support',
+          ],
+          sortOrder: 2,
+          contractTemplateId: 'saas_half_yearly',
+        ),
+        DynamicSaasPlan(
+          id: 'micro_yr',
+          code: 'micro_yr',
+          name: 'Micro — 50 Students (Yearly)',
+          subtitle: '0–50 Students • 1 Branch • Save 20%',
+          badge: 'SAVE 20%',
+          billingTerm: BillingTerm.yearly,
+          durationMonths: 12,
+          price: 3199,
+          maxStudents: 50,
+          maxSeats: 50,
+          maxStaff: 1,
+          maxBranches: 1,
+          includedFeatures: coreFeatures,
+          highlights: [
+            'Full 12-Month Operations (₹267/mo)',
+            'Free Initial Setup & Onboarding',
+          ],
+          sortOrder: 3,
+          contractTemplateId: 'saas_yearly',
+        ),
+        // 2. Starter (0–100 students, 1 branch)
+        DynamicSaasPlan(
+          id: 'starter_q',
+          code: 'starter_q',
+          name: 'Starter — 100 Students (Quarterly)',
+          subtitle: '0–100 Students • 1 Branch • 3 Months',
+          badge: 'QUARTERLY',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 1499,
+          maxStudents: 100,
+          maxSeats: 100,
+          maxStaff: 2,
+          maxBranches: 1,
+          includedFeatures: coreFeatures,
+          highlights: [
+            'Everything in Micro for up to 100 Students',
+            'Custom ID Card & PDF Receipt Templates',
+          ],
+          sortOrder: 4,
+          contractTemplateId: 'saas_quarterly',
+        ),
         DynamicSaasPlan(
           id: 'starter_hy',
           code: 'starter_hy',
-          name: 'Starter Half-Yearly',
-          subtitle: '100 Students • 100 Seats • 1 Branch',
-          badge: '6 MONTHS',
+          name: 'Starter — 100 Students (Half-Yearly)',
+          subtitle: '0–100 Students • 1 Branch • Save 10%',
+          badge: 'POPULAR 6M',
           billingTerm: BillingTerm.halfYearly,
           durationMonths: 6,
           price: 2699,
@@ -769,51 +888,20 @@ class SalesCatalogConfig {
           maxSeats: 100,
           maxStaff: 2,
           maxBranches: 1,
-          includedFeatures: {'enableQrScan': true},
+          includedFeatures: coreFeatures,
           highlights: [
-            'Interactive Seat Map & 5-Min Registration Hold',
-            'Offline Digital Student ID Pass & Barcode',
-            '1-Tap WhatsApp & Call Renewal Reminders',
-            'Trilingual UI (English, Hindi, Marathi)',
+            '100 Students • 100 Seats • 2 Staff Roles',
+            'Instant PDF Receipts & Due Reminders',
           ],
-          sortOrder: 1,
+          sortOrder: 5,
           contractTemplateId: 'saas_half_yearly',
         ),
-        DynamicSaasPlan(
-          id: 'growth_hy',
-          code: 'growth_hy',
-          name: 'Growth Half-Yearly',
-          subtitle: '250 Students • Finance & QR • 1 Branch',
-          badge: 'POPULAR 6M',
-          billingTerm: BillingTerm.halfYearly,
-          durationMonths: 6,
-          price: 5399,
-          maxStudents: 250,
-          maxSeats: 250,
-          maxStaff: 5,
-          maxBranches: 1,
-          includedFeatures: {
-            'enableRevenueDashboard': true,
-            'enableQrScan': true,
-            'enableWaitingList': true,
-          },
-          highlights: [
-            'Everything in Starter + Financial Pulse & Profit',
-            'UPI Due Clearance & Instant PDF Receipts',
-            'Waiting List & Priority Queue',
-            'Counter Auto-Lock PIN & Aadhaar Masking',
-          ],
-          isFeatured: true,
-          sortOrder: 2,
-          contractTemplateId: 'saas_half_yearly',
-        ),
-        // Yearly Plans
         DynamicSaasPlan(
           id: 'starter_yr',
           code: 'starter_yr',
-          name: 'Starter Yearly',
-          subtitle: '100 Students • 20% Annual Savings',
-          badge: 'SAVE 20%',
+          name: 'Starter — 100 Students (Yearly)',
+          subtitle: '0–100 Students • 1 Branch • Save 20%',
+          badge: 'BEST VALUE',
           billingTerm: BillingTerm.yearly,
           durationMonths: 12,
           price: 4799,
@@ -821,142 +909,301 @@ class SalesCatalogConfig {
           maxSeats: 100,
           maxStaff: 2,
           maxBranches: 1,
-          includedFeatures: {'enableQrScan': true},
+          includedFeatures: proFeatures,
           highlights: [
-            'Full 12-Month Seat & Student Operations',
-            'Free Initial Excel/CSV Student Migration',
-            'Custom ID Card & Receipt Template Builder',
-            'Priority WhatsApp Onboarding Support',
+            'Full 12-Month Operations (₹400/mo)',
+            'Finance Pulse & CSV/PDF Reports Included',
+            'Free Onboarding Setup (Waived)',
           ],
-          sortOrder: 3,
+          isFeatured: true,
+          sortOrder: 6,
           contractTemplateId: 'saas_yearly',
+        ),
+        // 3. Plus (0–150 students, 1–2 branches)
+        DynamicSaasPlan(
+          id: 'plus_q',
+          code: 'plus_q',
+          name: 'Plus — 150 Students (Quarterly)',
+          subtitle: '0–150 Students • Up to 2 Branches',
+          badge: '1–2 BRANCHES',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 2099,
+          maxStudents: 150,
+          maxSeats: 150,
+          maxStaff: 3,
+          maxBranches: 2,
+          includedFeatures: proFeatures,
+          highlights: [
+            'Finance, Expenses & Profit Pulse',
+            'Multi-Hall / 2-Branch Support',
+          ],
+          sortOrder: 7,
+          contractTemplateId: 'saas_quarterly',
+        ),
+        DynamicSaasPlan(
+          id: 'plus_hy',
+          code: 'plus_hy',
+          name: 'Plus — 150 Students (Half-Yearly)',
+          subtitle: '0–150 Students • Up to 2 Branches • Save 10%',
+          badge: 'SAVE 10%',
+          billingTerm: BillingTerm.halfYearly,
+          durationMonths: 6,
+          price: 3799,
+          maxStudents: 150,
+          maxSeats: 150,
+          maxStaff: 3,
+          maxBranches: 2,
+          includedFeatures: proFeatures,
+          highlights: [
+            '150 Students • Up to 2 Branches • 3 Staff',
+            'Waiting List & Priority Queue',
+          ],
+          sortOrder: 8,
+          contractTemplateId: 'saas_half_yearly',
+        ),
+        DynamicSaasPlan(
+          id: 'plus_yr',
+          code: 'plus_yr',
+          name: 'Plus — 150 Students (Yearly)',
+          subtitle: '0–150 Students • Up to 2 Branches • Save 20%',
+          badge: 'SAVE 20%',
+          billingTerm: BillingTerm.yearly,
+          durationMonths: 12,
+          price: 6699,
+          maxStudents: 150,
+          maxSeats: 150,
+          maxStaff: 3,
+          maxBranches: 2,
+          includedFeatures: proFeatures,
+          highlights: [
+            'Full Year for Growing Libraries (₹558/mo)',
+            'Free Branding & Onboarding Setup',
+          ],
+          sortOrder: 9,
+          contractTemplateId: 'saas_yearly',
+        ),
+        // 4. Growth (0–200 students, 1–3 branches)
+        DynamicSaasPlan(
+          id: 'growth_q',
+          code: 'growth_q',
+          name: 'Growth — 200 Students (Quarterly)',
+          subtitle: '0–200 Students • Up to 3 Branches',
+          badge: '1–3 BRANCHES',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 2699,
+          maxStudents: 200,
+          maxSeats: 200,
+          maxStaff: 5,
+          maxBranches: 3,
+          includedFeatures: proFeatures,
+          highlights: [
+            '200 Students • Up to 3 Branches • 5 Staff',
+            'Counter Auto-Lock PIN & Aadhaar Masking',
+          ],
+          sortOrder: 10,
+          contractTemplateId: 'saas_quarterly',
+        ),
+        DynamicSaasPlan(
+          id: 'growth_hy',
+          code: 'growth_hy',
+          name: 'Growth — 200 Students (Half-Yearly)',
+          subtitle: '0–200 Students • Up to 3 Branches • Save 10%',
+          badge: 'POPULAR',
+          billingTerm: BillingTerm.halfYearly,
+          durationMonths: 6,
+          price: 4899,
+          maxStudents: 200,
+          maxSeats: 200,
+          maxStaff: 5,
+          maxBranches: 3,
+          includedFeatures: multiBranchFeatures,
+          highlights: [
+            'Bulk CSV Import & Deleted Record Recovery',
+            'Multi-Branch Switcher & P&L Analytics',
+          ],
+          sortOrder: 11,
+          contractTemplateId: 'saas_half_yearly',
         ),
         DynamicSaasPlan(
           id: 'growth_yr',
           code: 'growth_yr',
-          name: 'Growth Yearly',
-          subtitle: '250 Students • Finance, QR & Bulk Import',
-          badge: 'BEST VALUE',
+          name: 'Growth — 200 Students (Yearly)',
+          subtitle: '0–200 Students • Up to 3 Branches • Save 20%',
+          badge: 'BEST FOR GROWTH',
           billingTerm: BillingTerm.yearly,
           durationMonths: 12,
-          price: 9599,
-          maxStudents: 250,
-          maxSeats: 250,
+          price: 8599,
+          maxStudents: 200,
+          maxSeats: 200,
           maxStaff: 5,
-          maxBranches: 1,
-          includedFeatures: {
-            'enableRevenueDashboard': true,
-            'enableBulkImport': true,
-            'enableDataExport': true,
-            'enableQrScan': true,
-            'enableWaitingList': true,
-          },
+          maxBranches: 3,
+          includedFeatures: multiBranchFeatures,
           highlights: [
-            'Everything in Growth + Bulk Import & Audit Export',
-            'Student Focus Timer & Notice Board Sync',
-            'Free Custom Branding & Form Builder Setup',
-            'Guaranteed Same-Day Issue Resolution SLA',
+            'Full Year All-Modules (₹717/mo)',
+            'Dedicated Firebase Project Option',
+            'Same-Day Priority Support SLA',
           ],
           isFeatured: true,
-          sortOrder: 4,
+          sortOrder: 12,
           contractTemplateId: 'saas_yearly',
         ),
+        // 5. Scale (0–300 students, up to 3 branches)
         DynamicSaasPlan(
-          id: 'pro_yr',
-          code: 'pro_yr',
-          name: 'Pro Multi-Branch Yearly',
-          subtitle: '600 Students • 2 Branches • All Modules',
+          id: 'scale_q',
+          code: 'scale_q',
+          name: 'Scale — 300 Students (Quarterly)',
+          subtitle: '0–300 Students • Up to 3 Branches',
+          badge: 'QUARTERLY',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 3599,
+          maxStudents: 300,
+          maxSeats: 300,
+          maxStaff: 8,
+          maxBranches: 3,
+          includedFeatures: multiBranchFeatures,
+          highlights: ['300 Students • 3 Branches • 8 Staff'],
+          sortOrder: 13,
+          contractTemplateId: 'saas_quarterly',
+        ),
+        DynamicSaasPlan(
+          id: 'scale_hy',
+          code: 'scale_hy',
+          name: 'Scale — 300 Students (Half-Yearly)',
+          subtitle: '0–300 Students • Up to 3 Branches • Save 10%',
+          badge: 'SAVE 10%',
+          billingTerm: BillingTerm.halfYearly,
+          durationMonths: 6,
+          price: 6499,
+          maxStudents: 300,
+          maxSeats: 300,
+          maxStaff: 8,
+          maxBranches: 3,
+          includedFeatures: multiBranchFeatures,
+          highlights: ['300 Students • 3 Branches • 8 Staff'],
+          sortOrder: 14,
+          contractTemplateId: 'saas_half_yearly',
+        ),
+        DynamicSaasPlan(
+          id: 'scale_yr',
+          code: 'scale_yr',
+          name: 'Scale — 300 Students (Yearly)',
+          subtitle: '0–300 Students • Up to 3 Branches • Save 20%',
+          badge: 'SAVE 20%',
+          billingTerm: BillingTerm.yearly,
+          durationMonths: 12,
+          price: 11499,
+          maxStudents: 300,
+          maxSeats: 300,
+          maxStaff: 8,
+          maxBranches: 3,
+          includedFeatures: multiBranchFeatures,
+          highlights: [
+            'Full Year Scale Plan (₹958/mo)',
+            'All Modules + Free CSV Migration',
+          ],
+          sortOrder: 15,
+          contractTemplateId: 'saas_yearly',
+        ),
+        // 6. Pro Chain (0–500 students, up to 5 branches)
+        DynamicSaasPlan(
+          id: 'pro_chain_q',
+          code: 'pro_chain_q',
+          name: 'Pro Chain — 500 Students (Quarterly)',
+          subtitle: '0–500 Students • Up to 5 Branches',
+          badge: 'UP TO 5 BRANCHES',
+          billingTerm: BillingTerm.quarterly,
+          durationMonths: 3,
+          price: 5499,
+          maxStudents: 500,
+          maxSeats: 500,
+          maxStaff: 12,
+          maxBranches: 5,
+          includedFeatures: multiBranchFeatures,
+          highlights: ['500 Students • Up to 5 Branches • 12 Staff'],
+          sortOrder: 16,
+          contractTemplateId: 'saas_quarterly',
+        ),
+        DynamicSaasPlan(
+          id: 'pro_chain_hy',
+          code: 'pro_chain_hy',
+          name: 'Pro Chain — 500 Students (Half-Yearly)',
+          subtitle: '0–500 Students • Up to 5 Branches • Save 10%',
+          badge: 'SAVE 10%',
+          billingTerm: BillingTerm.halfYearly,
+          durationMonths: 6,
+          price: 9899,
+          maxStudents: 500,
+          maxSeats: 500,
+          maxStaff: 12,
+          maxBranches: 5,
+          includedFeatures: multiBranchFeatures,
+          highlights: ['500 Students • Up to 5 Branches • 12 Staff'],
+          sortOrder: 17,
+          contractTemplateId: 'saas_half_yearly',
+        ),
+        DynamicSaasPlan(
+          id: 'pro_chain_yr',
+          code: 'pro_chain_yr',
+          name: 'Pro Chain — 500 Students (Yearly)',
+          subtitle: '0–500 Students • Up to 5 Branches • Save 20%',
           badge: 'MULTI-BRANCH',
           billingTerm: BillingTerm.yearly,
           durationMonths: 12,
-          price: 16999,
-          maxStudents: 600,
-          maxSeats: 600,
+          price: 17499,
+          maxStudents: 500,
+          maxSeats: 500,
           maxStaff: 12,
-          maxBranches: 2,
-          includedFeatures: {
-            'enableRevenueDashboard': true,
-            'enableBulkImport': true,
-            'enableDataExport': true,
-            'enableQrScan': true,
-            'enableMultiBranch': true,
-            'enableWaitingList': true,
-            'enableRecycleBin': true,
-          },
+          maxBranches: 5,
+          includedFeatures: multiBranchFeatures,
           highlights: [
-            'Unified Multi-Branch Switcher & Consolidated P&L',
-            'Recycle Bin & Deleted Record Recovery',
-            'Dedicated Account Manager & Quarterly Review',
-          ],
-          sortOrder: 5,
-          contractTemplateId: 'saas_yearly',
-        ),
-        // Entire System Sell Plans
-        DynamicSaasPlan(
-          id: 'system_sell_single',
-          code: 'system_sell_single',
-          name: 'Entire System Sell — Dedicated',
-          subtitle: 'Unlimited Students & Seats • Zero Monthly Rent',
-          badge: 'LIFETIME BUYOUT',
-          billingTerm: BillingTerm.lifetimeBuyout,
-          durationMonths: 0,
-          price: 39999,
-          maxStudents: 0,
-          maxSeats: 0,
-          maxStaff: 0,
-          maxBranches: 2,
-          includedFeatures: {
-            'enableRevenueDashboard': true,
-            'enableBulkImport': true,
-            'enableDataExport': true,
-            'enableQrScan': true,
-            'enableMultiBranch': true,
-            'enableWaitingList': true,
-            'enableRecycleBin': true,
-          },
-          highlights: [
-            'One-Time Perpetual License — No Recurring SaaS Fee',
-            'Dedicated Firebase Project & Custom Web Domain',
-            'Custom Branded Android APK + Web Portal',
-            '90-Day Priority Support & Optional Yearly AMC',
+            'Unified 5-Branch HQ & Consolidated P&L',
+            'Dedicated Account Manager & Priority SLA',
           ],
           isFeatured: true,
-          sortOrder: 6,
-          contractTemplateId: 'system_buyout_full',
+          sortOrder: 18,
+          contractTemplateId: 'saas_yearly',
         ),
+        // 7. Unlimited (Custom)
         DynamicSaasPlan(
-          id: 'system_sell_whitelabel',
-          code: 'system_sell_whitelabel',
-          name: 'Entire System Sell — Enterprise Chain',
-          subtitle: 'Unlimited Everything • Up to 10 Branches • White-Label',
-          badge: 'FULL OWNERSHIP',
-          billingTerm: BillingTerm.lifetimeBuyout,
-          durationMonths: 0,
-          price: 69999,
+          id: 'unlimited_yr',
+          code: 'unlimited_yr',
+          name: 'Unlimited — Enterprise Custom',
+          subtitle: 'Unlimited Students, Seats & Branches • Yearly',
+          badge: 'CUSTOM',
+          billingTerm: BillingTerm.yearly,
+          durationMonths: 12,
+          price: 24999,
+          priceLabel: '₹24,999+ / yr',
           maxStudents: 0,
           maxSeats: 0,
           maxStaff: 0,
-          maxBranches: 10,
-          includedFeatures: {
-            'enableRevenueDashboard': true,
-            'enableBulkImport': true,
-            'enableDataExport': true,
-            'enableQrScan': true,
-            'enableMultiBranch': true,
-            'enableWaitingList': true,
-            'enableRecycleBin': true,
-          },
+          maxBranches: 0,
+          includedFeatures: multiBranchFeatures,
           highlights: [
-            'Full White-Label Brand Identity (Logo, App Name, Domain)',
-            'Multi-Branch HQ & Unlimited Staff Roles',
-            'Full Database Export & Source Handover Option',
-            '6-Month Dedicated Engineering Support Included',
+            'Unlimited Students, Seats, Staff & Branches',
+            'Dedicated Isolated Firebase Project & Domain',
+            'Custom Branded Android APK & Web Portal',
           ],
-          sortOrder: 7,
-          contractTemplateId: 'system_buyout_full',
+          sortOrder: 19,
+          contractTemplateId: 'saas_yearly',
         ),
       ],
       addons: [
+        DynamicAddonModule(
+          key: 'extra_branch',
+          title: 'Extra Branch (Beyond Plan Cap)',
+          description: 'Add 1 extra branch with isolated desks & P&L (+₹4,999/yr)',
+          monthlyPrice: 499,
+        ),
+        DynamicAddonModule(
+          key: 'extra_50_students',
+          title: 'Extra 50 Student Slots',
+          description: 'Expand active student/seat cap by 50 (+₹2,499/yr)',
+          monthlyPrice: 249,
+        ),
         DynamicAddonModule(
           key: 'enableRevenueDashboard',
           title: 'Finance, Expenses & Profit Pulse',
@@ -1024,7 +1271,7 @@ class DynamicContractTemplate {
     required this.name,
     required this.planTerm,
     this.version = 'v1.0',
-    this.headerSubtitle = 'StudyHub Digital Library Management Agreement',
+    this.headerSubtitle = 'LibSpace Digital Library Management Agreement',
     this.paymentSchedule = '100% payable upon activation',
     this.slaSummary = '99.5% cloud uptime • Same-day WhatsApp & remote support',
     required this.bodyTemplate,
@@ -1143,19 +1390,62 @@ class ContractTemplatesConfig {
     return const ContractTemplatesConfig(
       templates: [
         DynamicContractTemplate(
-          id: 'saas_half_yearly',
-          name: 'Half-Yearly Subscription Agreement (6 Months)',
-          planTerm: BillingTerm.halfYearly,
-          version: 'v1.0',
-          headerSubtitle: 'StudyHub SaaS 6-Month Library Operations License',
-          paymentSchedule: '100% upfront for 6-month term via UPI / Bank Transfer',
-          slaSummary: '99.5% cloud availability • Same-day WhatsApp & remote support',
+          id: 'saas_quarterly',
+          name: 'Quarterly Subscription Agreement (3 Months)',
+          planTerm: BillingTerm.quarterly,
+          version: 'v2.0',
+          headerSubtitle: 'LibSpace 3-Month Library Operations License',
+          paymentSchedule: '100% upfront for 3-month term via UPI / Bank Transfer',
+          slaSummary: '99.5% cloud uptime • Same-day WhatsApp & remote support',
           bodyTemplate: '''
-SERVICE & SUBSCRIPTION AGREEMENT — HALF-YEARLY TERM
+QUARTERLY SERVICE & SUBSCRIPTION AGREEMENT — 3 MONTHS
 Contract Ref: {{contract_id}} | Effective Date: {{effective_date}} | Term End: {{expiry_date}}
 
 1. PARTIES
-Provider: {{owner_name}} (StudyHub SaaS) | Email: {{owner_email}} | Helpline: {{owner_phone}}
+Provider: {{owner_name}} (LibSpace) | Email: {{owner_email}} | Helpline: {{owner_phone}}
+Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | Phone: {{client_phone}} | Email: {{client_email}}
+
+2. SUBSCRIBED PLAN & QUOTAS
+• Plan: {{plan_name}} ({{billing_term}})
+• Seat Capacity: {{seat_limit}} | Student Limit: {{student_limit}} | Branch Limit: {{branch_limit}}
+• Included Modules: {{included_modules}}
+
+3. COMMERCIALS & PAYMENT
+• Total Quarterly Fee: {{total_payable}}
+• Payment Schedule: {{payment_schedule}}
+• Setup / onboarding fees (if applicable) are non-refundable once setup starts.
+
+4. DATA PRIVACY, ISOLATION & DPDP ACT 2023 COMPLIANCE
+• Roles: {{client_library_name}} acts as the Data Fiduciary; LibSpace acts solely as Data Processor.
+• Strict Tenant Isolation: Client runs on its own isolated database (asia-south1, India) — zero cross-tenant access is permitted.
+• Confidentiality: Provider will never sell, share, or disclose Client's student roster or financial records to third parties.
+• Breach Notice: Any confirmed security incident affecting Client data will be notified within 72 hours.
+
+5. 30-DAY DATA EXPORT GUARANTEE & RENEWAL
+• Existing students, receipts, and reports are NEVER deleted on plan downgrades or expiry.
+• Upon cancellation, Client receives 30 calendar days to export CSV/PDF copies before scheduled deletion.
+
+6. LIABILITY, FORCE MAJEURE & JURISDICTION
+• Provider is not liable for indirect losses or outages caused by third-party cloud/telecom/internet failures (Force Majeure).
+• Total liability is capped at fees actually paid by Client during the preceding 3 months.
+• Support SLA: {{sla_summary}}.
+• Governing Law: Laws of India (exclusive jurisdiction of competent courts in Maharashtra, India).
+''',
+        ),
+        DynamicContractTemplate(
+          id: 'saas_half_yearly',
+          name: 'Half-Yearly Subscription Agreement (6 Months)',
+          planTerm: BillingTerm.halfYearly,
+          version: 'v2.0',
+          headerSubtitle: 'LibSpace 6-Month Library Operations License',
+          paymentSchedule: '100% upfront for 6-month term (includes 10% savings)',
+          slaSummary: '99.5% cloud uptime • Same-day WhatsApp & remote support',
+          bodyTemplate: '''
+HALF-YEARLY SERVICE & SUBSCRIPTION AGREEMENT — 6 MONTHS
+Contract Ref: {{contract_id}} | Effective Date: {{effective_date}} | Term End: {{expiry_date}}
+
+1. PARTIES
+Provider: {{owner_name}} (LibSpace) | Email: {{owner_email}} | Helpline: {{owner_phone}}
 Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | Phone: {{client_phone}} | Email: {{client_email}}
 
 2. SUBSCRIBED PLAN & QUOTAS
@@ -1166,19 +1456,31 @@ Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | 
 3. COMMERCIALS & PAYMENT
 • Total Half-Yearly Fee: {{total_payable}}
 • Payment Schedule: {{payment_schedule}}
-• Renewal: Client receives automated renewal reminders 15 days before {{expiry_date}}. Unused months are non-refundable after workspace provisioning.
+• Setup / onboarding fees (if applicable) are non-refundable once setup starts.
 
-4. DATA OWNERSHIP & SUPPORT SLA
-• All student records, receipts, and seat layouts remain 100% the property of {{client_library_name}}. Full JSON/CSV export is available upon request.
+4. DATA PRIVACY, ISOLATION & DPDP ACT 2023 COMPLIANCE
+• Roles: {{client_library_name}} acts as the Data Fiduciary; LibSpace acts solely as Data Processor.
+• Strict Tenant Isolation: Client runs on its own isolated database (asia-south1, India) — zero cross-tenant access is permitted.
+• Confidentiality: Provider will never sell, share, or disclose Client's student roster or financial records to third parties.
+• Breach Notice: Any confirmed security incident affecting Client data will be notified within 72 hours.
+
+5. 30-DAY DATA EXPORT GUARANTEE & RENEWAL
+• Existing students, receipts, and reports are NEVER deleted on plan downgrades or expiry.
+• Upon cancellation, Client receives 30 calendar days to export CSV/PDF copies before scheduled deletion.
+
+6. LIABILITY, FORCE MAJEURE & JURISDICTION
+• Provider is not liable for indirect losses or outages caused by third-party cloud/telecom/internet failures (Force Majeure).
+• Total liability is capped at fees actually paid by Client during the preceding 6 months.
 • Support SLA: {{sla_summary}}.
+• Governing Law: Laws of India (exclusive jurisdiction of competent courts in Maharashtra, India).
 ''',
         ),
         DynamicContractTemplate(
           id: 'saas_yearly',
           name: 'Yearly Subscription Agreement (12 Months)',
           planTerm: BillingTerm.yearly,
-          version: 'v1.0',
-          headerSubtitle: 'StudyHub SaaS 12-Month Priority Library License',
+          version: 'v2.0',
+          headerSubtitle: 'LibSpace 12-Month Priority Library License',
           paymentSchedule: '100% upfront for 12-month term (includes 20% annual savings)',
           slaSummary: '99.5% cloud uptime • Priority WhatsApp support + Free initial CSV import',
           bodyTemplate: '''
@@ -1186,7 +1488,7 @@ ANNUAL SERVICE & SUBSCRIPTION AGREEMENT — 12 MONTHS
 Contract Ref: {{contract_id}} | Effective Date: {{effective_date}} | Renewal Date: {{expiry_date}}
 
 1. PARTIES
-Provider: {{owner_name}} (StudyHub SaaS) | Email: {{owner_email}} | Helpline: {{owner_phone}}
+Provider: {{owner_name}} (LibSpace) | Email: {{owner_email}} | Helpline: {{owner_phone}}
 Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | Phone: {{client_phone}} | Email: {{client_email}}
 
 2. SUBSCRIBED PLAN & QUOTAS
@@ -1197,18 +1499,32 @@ Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | 
 3. COMMERCIALS & ANNUAL BENEFITS
 • Total Annual Fee: {{total_payable}}
 • Payment Schedule: {{payment_schedule}}
-• Price Lock Guarantee: Your per-seat rate is locked for the full 12-month term with zero mid-year hikes.
+• Price Lock Guarantee: Your per-seat rate is locked for the full 12-month term.
+• Setup / onboarding fees (if applicable) are non-refundable once setup starts.
 
-4. DATA OWNERSHIP, BACKUPS & SLA
-• {{client_library_name}} retains full ownership of all library data.
+4. DATA PRIVACY, ISOLATION & DPDP ACT 2023 COMPLIANCE
+• Roles: {{client_library_name}} acts as the Data Fiduciary; LibSpace acts solely as Data Processor.
+• Strict Tenant Isolation: Client runs on its own isolated database (asia-south1, India) — zero cross-tenant access is permitted.
+• Confidentiality: Provider will never sell, share, or disclose Client's student roster or financial records to third parties.
+• Breach Notice: Any confirmed security incident affecting Client data will be notified within 72 hours.
+
+5. 30-DAY DATA EXPORT GUARANTEE & RENEWAL
+• Existing students, receipts, and reports are NEVER deleted on plan downgrades or expiry.
+• Upon cancellation, Client receives 30 calendar days to export CSV/PDF copies before scheduled deletion.
+
+6. LIABILITY, FORCE MAJEURE & JURISDICTION
+• Provider is not liable for indirect losses or outages caused by third-party cloud/telecom/internet failures (Force Majeure).
+• Total liability is capped at fees actually paid by Client during the preceding 6 months.
 • Support SLA: {{sla_summary}}.
+• Governing Law: Laws of India (exclusive jurisdiction of competent courts in Maharashtra, India).
 ''',
         ),
         DynamicContractTemplate(
           id: 'system_buyout_full',
           name: 'Entire System Sell — Perpetual Buyout Agreement',
           planTerm: BillingTerm.lifetimeBuyout,
-          version: 'v1.0',
+          version: 'v2.0',
+          isActive: false,
           headerSubtitle: 'Dedicated Ownership & Perpetual License Contract',
           paymentSchedule: '50% Booking Advance + 50% Upon Live Deployment & Handover',
           slaSummary: '90-Day Bug-Fix Warranty Included • Optional Annual Maintenance (AMC) thereafter',
@@ -1217,30 +1533,37 @@ ENTIRE SYSTEM SELL & PERPETUAL LICENSE AGREEMENT
 Contract Ref: {{contract_id}} | Effective Date: {{effective_date}} | Validity: Perpetual (Lifetime)
 
 1. PARTIES
-Licensor / Developer: {{owner_name}} (StudyHub) | Email: {{owner_email}} | Phone: {{owner_phone}}
+Licensor / Developer: {{owner_name}} (LibSpace) | Email: {{owner_email}} | Phone: {{owner_phone}}
 Buyer / Owner: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | Phone: {{client_phone}} | Email: {{client_email}}
 
 2. SYSTEM SCOPE & DELIVERABLES
 • Package: {{plan_name}} ({{billing_term}})
 • Capacity: {{seat_limit}} Seats | {{student_limit}} Students | {{branch_limit}} Branch(es)
 • Modules Included: {{included_modules}}
-• Handover Includes: Dedicated Firebase workspace, branded Web Portal, signed Android APK, and Admin + Student portals.
 
 3. ONE-TIME BUYOUT CONSIDERATION
 • Total One-Time Price: {{total_payable}}
 • Payment Schedule: {{payment_schedule}}
-• Zero Recurring SaaS Rent: Buyer pays ₹0 monthly software rent to Licensor. Cloud infrastructure bills (if exceeding Firebase free tier) are borne directly by Buyer's Google Cloud account.
+• Zero Recurring Rent: Buyer pays ₹0 monthly software rent to Licensor.
 
-4. WARRANTY & OPTIONAL AMC
-• {{sla_summary}}.
-• Buyer may not resell or redistribute the core software to third-party commercial competitors without written consent.
+4. DATA PRIVACY, ISOLATION & DPDP ACT 2023 COMPLIANCE
+• Ownership: Buyer owns all student records, receipts, and seat layouts stored in Buyer's isolated database (asia-south1, India).
+• Roles: {{client_library_name}} acts as Data Fiduciary; Licensor acts strictly as technical provider with zero unauthorized access.
+• Confidentiality: Licensor will never sell, share, or disclose Buyer data to any third party.
+• Breach Notice: Any confirmed security issue discovered during active AMC/warranty support will be notified within 72 hours.
+
+5. WARRANTY, LIABILITY & JURISDICTION
+• Warranty & Support: {{sla_summary}}.
+• Liability Cap: Total liability is limited to fees paid under this agreement.
+• Force Majeure: Licensor is not liable for outages caused by third-party cloud, telecom, or internet failures.
+• Governing Law: Laws of India (exclusive jurisdiction of competent courts in Maharashtra, India).
 ''',
         ),
         DynamicContractTemplate(
           id: 'custom_pack',
           name: 'Custom Tailored Pack Agreement',
           planTerm: BillingTerm.custom,
-          version: 'v1.0',
+          version: 'v2.0',
           headerSubtitle: 'Tailored Capacity & Module Agreement',
           paymentSchedule: '100% payable upon workspace activation',
           slaSummary: '99.5% cloud uptime • Direct WhatsApp support',
@@ -1249,7 +1572,7 @@ CUSTOM PACK SERVICE AGREEMENT
 Contract Ref: {{contract_id}} | Effective Date: {{effective_date}} | Term End: {{expiry_date}}
 
 1. PARTIES
-Provider: {{owner_name}} (StudyHub) | Email: {{owner_email}} | Phone: {{owner_phone}}
+Provider: {{owner_name}} (LibSpace) | Email: {{owner_email}} | Phone: {{owner_phone}}
 Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | Phone: {{client_phone}} | Email: {{client_email}}
 
 2. CUSTOM CONFIGURATION
@@ -1257,10 +1580,26 @@ Client: {{client_library_name}} (Rep: {{client_owner_name}}, {{client_city}}) | 
 • Seats: {{seat_limit}} | Students: {{student_limit}} | Branches: {{branch_limit}}
 • Selected Modules: {{included_modules}}
 
-3. COMMERCIALS & SLA
+3. COMMERCIALS & PAYMENT
 • Total Payable: {{total_payable}}
 • Payment Schedule: {{payment_schedule}}
+• Setup / onboarding fees (if applicable) are non-refundable once setup starts.
+
+4. DATA PRIVACY, ISOLATION & DPDP ACT 2023 COMPLIANCE
+• Roles: {{client_library_name}} acts as the Data Fiduciary; LibSpace acts solely as Data Processor.
+• Strict Tenant Isolation: Client runs on its own isolated database (asia-south1, India) — zero cross-tenant access is permitted.
+• Confidentiality: Provider will never sell, share, or disclose Client's student roster or financial records to third parties.
+• Breach Notice: Any confirmed security incident affecting Client data will be notified within 72 hours.
+
+5. 30-DAY DATA EXPORT GUARANTEE & RENEWAL
+• Existing students, receipts, and reports are NEVER deleted on plan downgrades or expiry.
+• Upon cancellation, Client receives 30 calendar days to export CSV/PDF copies before scheduled deletion.
+
+6. LIABILITY, FORCE MAJEURE & JURISDICTION
+• Provider is not liable for indirect losses or outages caused by third-party cloud/telecom/internet failures (Force Majeure).
+• Total liability is capped at fees actually paid by Client during the preceding 6 months.
 • Support SLA: {{sla_summary}}.
+• Governing Law: Laws of India (exclusive jurisdiction of competent courts in Maharashtra, India).
 ''',
         ),
       ],

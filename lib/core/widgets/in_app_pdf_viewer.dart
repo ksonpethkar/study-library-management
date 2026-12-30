@@ -301,6 +301,8 @@ class _InAppPdfViewerState extends State<InAppPdfViewer> {
               child: Image.memory(
                 _pageImages[i],
                 fit: BoxFit.contain,
+                cacheWidth: 1200,
+                gaplessPlayback: true,
               ),
             ),
           ],
@@ -333,6 +335,8 @@ class _InAppPdfViewerState extends State<InAppPdfViewer> {
                 child: Image.memory(
                   _pageImages[index],
                   fit: BoxFit.contain,
+                  cacheWidth: 1200,
+                  gaplessPlayback: true,
                 ),
               ),
             ),

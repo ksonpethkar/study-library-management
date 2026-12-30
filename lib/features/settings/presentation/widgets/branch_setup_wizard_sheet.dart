@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/widgets/confirm_action_dialog.dart';
 import 'package:study_library/models/library_model.dart';
 
@@ -11,6 +13,15 @@ class BranchSetupWizardSheet extends ConsumerStatefulWidget {
   const BranchSetupWizardSheet({super.key, required this.activeLib});
 
   static Future<void> show(BuildContext context, LibraryModel? activeLib) {
+    if (TenantConfig.isDemoMode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Creating new branches is disabled in the public demo.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return Future.value();
+    }
     return showModalBottomSheet<void>(
       useRootNavigator: true,
       context: context,
@@ -80,18 +91,56 @@ class _BranchSetupWizardSheetState extends ConsumerState<BranchSetupWizardSheet>
   }
 
   Future<void> _submit() async {
+    if (TenantConfig.isDemoMode) {
+      setState(() => _errorMsg = 'Creating new branches is disabled in the public demo.');
+      return;
+    }
     final name = _nameCtrl.text.trim();
-    final joinCode = _joinCodeCtrl.text.trim().toUpperCase();
-    if (name.isEmpty || joinCode.length < 3) {
+    if (name.isEmpty) {
       setState(() {
         _step = 0;
-        _errorMsg = 'Branch Name and Join Code (min 3 chars) are required.';
+        _errorMsg = 'Branch Name is required.';
       });
       return;
     }
+    final joinCode = _joinCodeCtrl.text.trim().isNotEmpty
+        ? _joinCodeCtrl.text.trim().toUpperCase()
+        : 'BR${DateTime.now().millisecondsSinceEpoch % 100000}';
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
+
+    // Enforce Super Admin Multi-Branch feature flag & maxBranches quota
+    final activeLib = widget.activeLib ?? ref.read(currentLibraryProvider).value;
+    if (activeLib != null && !activeLib.isGrandfathered) {
+      if (!activeLib.isFeatureEnabled('enableMultiBranch')) {
+        setState(() {
+          _errorMsg = 'Multi-Branch is disabled on your current plan. Contact Super Admin to upgrade.';
+        });
+        return;
+      }
+      final existingBranches = ref.read(ownedBranchesProvider).value?.length ?? 1;
+      final branchGate = SaasQuotaGuard.checkWriteAllowed(
+        license: ref.read(saasLicenseProvider),
+        lib: activeLib,
+        currentBranches: existingBranches,
+      );
+      if (branchGate != null) {
+        setState(() => _errorMsg = branchGate);
+        return;
+      }
+      if (_createInitialSection && activeLib.maxSeats > 0) {
+        final desiredSeats = _rows * _cols;
+        if (desiredSeats > activeLib.maxSeats) {
+          setState(() {
+            _step = 1;
+            _errorMsg =
+                'Initial grid ($desiredSeats desks) exceeds your plan limit of ${activeLib.maxSeats} desks. Reduce rows/cols or disable initial desks.';
+          });
+          return;
+        }
+      }
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     final seatCount = _createInitialSection ? (_rows * _cols) : 0;
@@ -99,7 +148,7 @@ class _BranchSetupWizardSheetState extends ConsumerState<BranchSetupWizardSheet>
       context,
       title: 'Create New Branch?',
       message:
-          'Branch: $name ($joinCode)\nInitial Section: ${_createInitialSection ? '${_sectionNameCtrl.text.trim()} ($seatCount seats)' : 'None'}\nStarter Plans: ${_seedStarterPlans ? 'Yes (1m/3m/6m)' : 'No'}\nClone Policies & Templates: ${_cloneSettings ? 'Yes' : 'No'}',
+          'Branch: $name\nInitial Section: ${_createInitialSection ? '${_sectionNameCtrl.text.trim()} ($seatCount seats)' : 'None'}\nStarter Plans: ${_seedStarterPlans ? 'Yes (1m/3m/6m)' : 'No'}\nClone Policies & Templates: ${_cloneSettings ? 'Yes' : 'No'}',
       confirmLabel: 'Create Branch',
     );
     if (!ok) return;
@@ -320,12 +369,6 @@ class _BranchSetupWizardSheetState extends ConsumerState<BranchSetupWizardSheet>
                   ),
                   const SizedBox(height: 10),
                   TextField(
-                    controller: _joinCodeCtrl,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(labelText: 'Branch Join Code *', border: OutlineInputBorder(), isDense: true),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
                     controller: _addressCtrl,
                     decoration: const InputDecoration(labelText: 'Branch Address', border: OutlineInputBorder(), isDense: true),
                   ),
@@ -457,10 +500,29 @@ class _BranchSetupWizardSheetState extends ConsumerState<BranchSetupWizardSheet>
                     const Spacer(),
                     if (_step < 2)
                       FilledButton(
-                        onPressed: () => setState(() {
-                          _errorMsg = null;
-                          _step++;
-                        }),
+                        onPressed: () {
+                          if (_step == 0 && _nameCtrl.text.trim().isEmpty) {
+                            setState(() => _errorMsg = 'Please enter a Branch Name to continue.');
+                            return;
+                          }
+                          final activeLib = widget.activeLib ?? ref.read(currentLibraryProvider).value;
+                          if (_step == 1 &&
+                              _createInitialSection &&
+                              activeLib != null &&
+                              !activeLib.isGrandfathered &&
+                              activeLib.maxSeats > 0 &&
+                              (_rows * _cols) > activeLib.maxSeats) {
+                            setState(() {
+                              _errorMsg =
+                                  'Initial grid (${_rows * _cols} desks) exceeds your plan limit of ${activeLib.maxSeats} desks.';
+                            });
+                            return;
+                          }
+                          setState(() {
+                            _errorMsg = null;
+                            _step++;
+                          });
+                        },
                         child: const Text('Next'),
                       )
                     else

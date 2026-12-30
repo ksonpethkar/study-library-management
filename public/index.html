@@ -9,62 +9,115 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>The Cozy Corner Study Centre — Smart Study Library</title>
-  <meta name="description" content="Official portal & Android app for The Cozy Corner Study Centre. Real-time seat allocation, digital student pass, and membership services.">
+  <title>The Cozy Corner Study Centre — Study Library in Parli</title>
+  <meta name="description" content="The Cozy Corner Study Centre — Silent reading hall and study library in Parli (Nath Road, 431515). Dedicated seating, live seat selection, offline QR digital ID pass, and student portal app. Open 6:00 AM – 11:00 PM daily.">
+  <meta name="keywords" content="The Cozy Corner Study Centre, study library in Parli, reading hall Nath Road Parli, dedicated desk Parli, silent study room Parli 431515, library near Reliance Fashion Factory Parli">
+  <link rel="canonical" href="https://study-lib-mgmt-2026.web.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="The Cozy Corner Study Centre">
-  <meta property="og:title" content="The Cozy Corner Study Centre">
-  <meta property="og:description" content="The Cozy Corner Study Centre — Smart Study Library Management Platform">
-  <meta property="og:image" content="https://study-lib-mgmt-2026.web.app/app/favicon.png">
+  <meta property="og:title" content="The Cozy Corner Study Centre — Study Library in Parli">
+  <meta property="og:description" content="Where focus meets comfort. Silent reading hall on Nath Road, Parli-431515 with dedicated desks, offline QR student pass, and Android/Web portal. Open 6:00 AM – 11:00 PM.">
+  <meta property="og:image" content="https://study-lib-mgmt-2026.web.app/images/cozy_corner_logo.jpg">
   <meta property="og:url" content="https://study-lib-mgmt-2026.web.app/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The Cozy Corner Study Centre — Study Library in Parli">
+  <meta name="twitter:description" content="Silent reading hall on Nath Road, Parli-431515 with dedicated desks, offline QR student pass, and Android/Web portal. Open 6:00 AM – 11:00 PM.">
+  <meta name="twitter:image" content="https://study-lib-mgmt-2026.web.app/images/cozy_corner_logo.jpg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": ["LocalBusiness", "Library"],
+    "name": "The Cozy Corner Study Centre",
+    "description": "Silent reading hall and smart study library on Nath Road, Parli-431515 featuring dedicated desks, live seat selection, offline QR digital ID pass, and student portal app.",
+    "slogan": "Where focus meets comfort",
+    "url": "https://study-lib-mgmt-2026.web.app/",
+    "image": "https://study-lib-mgmt-2026.web.app/images/cozy_corner_logo.jpg",
+    "logo": "https://study-lib-mgmt-2026.web.app/images/cozy_corner_logo.jpg",
+    "telephone": "+919403243830",
+    "email": "thecozycornersc@gmail.com",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Front Of Reliance Fashion Factory, Nath Road",
+      "addressLocality": "Parli",
+      "addressRegion": "MH",
+      "postalCode": "431515",
+      "addressCountry": "IN"
+    },
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "opens": "06:00",
+        "closes": "23:00"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/png" href="/app/favicon.png">
   <link rel="apple-touch-icon" href="/app/icons/Icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Firebase Compat SDKs for Real-Time Firestore Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <style>
     :root {
-      --primary: #5D4037;
-      --primary-accent: #D97706;
-      --primary-hover: #4E342E;
-      --primary-light: #EFEBE9;
-      --student: #0D9488;
-      --student-light: #CCFBF1;
+      /* Authentic Brand Palette: Royal Navy + Antique Gold + Ivory Cream */
+      --navy: #0B1C33;
+      --navy-mid: #162B4D;
+      --primary: #0B1C33;
+      --primary-accent: #B88628;
+      --primary-hover: #162B4D;
+      --primary-light: #F3EAD6;
+      --student: #0F5E57;
+      --student-light: #E6F4F2;
+      --cream: #FAF6EE;
       --surface: #FFFFFF;
-      --surface-elevated: #F8FAFC;
-      --bg: #F1F5F9;
-      --text-main: #0F172A;
-      --text-muted: #64748B;
-      --border: #E2E8F0;
-      --border-strong: #CBD5E1;
-      --success: #059669;
-      --success-bg: #ECFDF5;
-      --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+      --surface-elevated: #FBF9F4;
+      --bg: #F4EFE6;
+      --text-main: #0B1C33;
+      --text-muted: #4C5B73;
+      --border: #E5DCCB;
+      --border-strong: #D6C7AA;
+      --success: #0F6B4B;
+      --success-bg: #E8F5EF;
+      --gold-ring: rgba(184, 134, 40, 0.35);
+      --card-shadow: 0 12px 32px -10px rgba(11, 28, 51, 0.08), 0 2px 6px rgba(11, 28, 51, 0.04);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --primary: #F59E0B;
-        --primary-accent: #FBBF24;
-        --primary-hover: #D97706;
-        --primary-light: rgba(245, 158, 11, 0.16);
-        --student: #10B981;
-        --student-light: rgba(16, 185, 129, 0.16);
-        --surface: #131B2E;
-        --surface-elevated: #1E293B;
-        --bg: #0A0F1D;
-        --text-main: #F8FAFC;
-        --text-muted: #94A3B8;
-        --border: #23304A;
-        --border-strong: #334155;
-        --success: #34D399;
-        --success-bg: rgba(16, 185, 129, 0.16);
-        --card-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.5);
+        --navy: #091224;
+        --navy-mid: #132240;
+        --primary: #F2C96B;
+        --primary-accent: #D9A441;
+        --primary-hover: #E5B957;
+        --primary-light: rgba(217, 164, 65, 0.14);
+        --student: #5EEAD4;
+        --student-light: rgba(45, 212, 191, 0.14);
+        --cream: #FAF6EE;
+        --surface: #0F1A30;
+        --surface-elevated: #152441;
+        --bg: #080E1C;
+        --text-main: #F8F5EE;
+        --text-muted: #B6C2D4;
+        --border: rgba(217, 164, 65, 0.22);
+        --border-strong: rgba(217, 164, 65, 0.38);
+        --success: #6EE7B7;
+        --success-bg: rgba(16, 185, 129, 0.14);
+        --gold-ring: rgba(217, 164, 65, 0.32);
+        --card-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.55);
       }
     }
 
@@ -72,7 +125,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
     }
 
     body {
@@ -82,14 +135,14 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 2rem 1rem 3rem;
+      padding: 2rem clamp(1rem, 2.5vw, 2.5rem) 3rem;
       transition: background 0.2s ease;
     }
 
     /* Bento Grid Container */
     .container {
       width: 100%;
-      max-width: 1060px;
+      max-width: 100%;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
@@ -98,7 +151,7 @@
     @media (min-width: 880px) {
       .container {
         display: grid;
-        grid-template-columns: minmax(380px, 460px) 1fr;
+        grid-template-columns: minmax(380px, 34%) 1fr;
         align-items: start;
         gap: 1.75rem;
       }
@@ -127,36 +180,57 @@
 
     .hero-card {
       background: var(--surface);
-      border-radius: 24px;
+      border-radius: 22px;
       padding: 2.25rem 1.75rem;
       border: 1px solid var(--border);
       box-shadow: var(--card-shadow);
       text-align: center;
-      transition: transform 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-accent), #F2C96B, var(--primary-accent));
     }
 
     .app-icon {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
-      background: linear-gradient(135deg, #78350F 0%, #D97706 100%);
+      width: 112px;
+      height: 112px;
+      border-radius: 26px;
+      background: var(--cream);
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 1.25rem;
-      box-shadow: 0 12px 28px -4px rgba(217, 119, 6, 0.35);
-      color: white;
+      box-shadow: 0 14px 30px -8px var(--gold-ring);
+      color: var(--navy);
       font-size: 2.5rem;
       overflow: hidden;
-      border: 2px solid var(--border);
+      border: 2px solid var(--border-strong);
+      padding: 4px;
     }
 
     .app-icon img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      border-radius: 22px;
+      border-radius: 21px;
       display: block;
+    }
+
+    .brand-motto {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary-accent);
+      letter-spacing: 0.02em;
+      margin-bottom: 0.55rem;
     }
 
     h1 {
@@ -265,22 +339,22 @@
       align-items: center;
       justify-content: center;
       gap: 0.75rem;
-      background: linear-gradient(135deg, #B45309 0%, #D97706 100%);
-      color: #FFFFFF;
+      background: linear-gradient(135deg, #D9A441 0%, #B88628 100%);
+      color: #0B1C33;
       text-decoration: none;
       font-weight: 800;
-      font-size: 1.05rem;
-      padding: 1.1rem 1.5rem;
-      border-radius: 16px;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 10px 24px -4px rgba(217, 119, 6, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 1.02rem;
+      padding: 1.05rem 1.4rem;
+      border-radius: 14px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+      box-shadow: 0 10px 24px -6px rgba(184, 134, 40, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.28);
     }
 
     .download-btn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 28px -4px rgba(217, 119, 6, 0.6);
-      background: linear-gradient(135deg, #92400E 0%, #B45309 100%);
+      filter: brightness(1.04);
+      box-shadow: 0 14px 28px -6px rgba(184, 134, 40, 0.58);
     }
 
     .seat-btn {
@@ -292,11 +366,11 @@
       color: var(--text-main);
       text-decoration: none;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       padding: 0.9rem 1.25rem;
       border-radius: 14px;
-      border: 1.5px solid var(--border);
-      transition: all 0.2s ease;
+      border: 1px solid var(--border-strong);
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
     }
 
     .seat-btn:hover {
@@ -310,21 +384,22 @@
       align-items: center;
       justify-content: center;
       gap: 0.6rem;
-      background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
-      color: white;
+      background: var(--navy-mid);
+      color: var(--cream);
       text-decoration: none;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       padding: 0.9rem 1.25rem;
       border-radius: 14px;
-      box-shadow: 0 6px 16px -2px rgba(79, 70, 229, 0.35);
-      border: none;
-      transition: all 0.2s ease;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 18px -6px rgba(11, 28, 51, 0.35);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
 
     .web-btn:hover {
       transform: translateY(-1px);
-      box-shadow: 0 8px 22px -2px rgba(79, 70, 229, 0.5);
+      border-color: var(--primary-accent);
+      background: #1C355E;
     }
 
     .download-meta {
@@ -507,14 +582,21 @@
     <!-- Left Column (Desktop Hero & CTAs) -->
     <div class="col-left">
       <div class="hero-card">
-        <div class="app-icon" id="appLogo">📚</div>
+        <div class="app-icon" id="appLogo">
+          <img src="/images/cozy_corner_logo.jpg" alt="The Cozy Corner Study Centre Logo" />
+        </div>
         <h1 id="appName">The Cozy Corner Study Centre</h1>
-        <p class="subtitle" id="appSubtitle">Smart Study Centre &amp; Silent Reading Hall</p>
+        <div class="brand-motto">स्वाध्यायेन ज्ञानवृद्धिः</div>
+        <p class="subtitle" id="appSubtitle">Where focus meets comfort</p>
         
-        <!-- Organization Meta (Address & Contacts) -->
-        <div class="org-meta" id="orgMeta" style="display: none;">
-          <span class="org-address" id="orgAddress">Front Of Reliance Fashion Factory, Nath Road, Parli-431515</span>
-          <div class="org-links" id="orgLinks"></div>
+        <!-- Organization Meta (Address & Contacts — instant render, live-synced via Firestore) -->
+        <div class="org-meta" id="orgMeta">
+          <span class="org-address" id="orgAddress">📍 Front Of Reliance Fashion Factory, Nath Road, Parli-431515</span>
+          <div class="org-links" id="orgLinks">
+            <a class="org-pill" href="tel:+919403243830">📞 +91 94032 43830</a>
+            <a class="org-pill" href="mailto:thecozycornersc@gmail.com">✉️ thecozycornersc@gmail.com</a>
+            <span class="org-pill">⏰ 6:00 AM – 11:00 PM</span>
+          </div>
         </div>
 
         <div class="badge-container">
@@ -736,10 +818,10 @@
       const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       // In dark mode, if user provides dark brown, retain readable amber/gold
       if (isDark) {
-        // High-contrast vibrant tone for dark theme
-        document.documentElement.style.setProperty('--primary', '#F59E0B');
-        document.documentElement.style.setProperty('--primary-hover', '#D97706');
-        document.documentElement.style.setProperty('--primary-light', 'rgba(245, 158, 11, 0.16)');
+        // High-contrast antique gold tone for Navy dark theme
+        document.documentElement.style.setProperty('--primary', '#F2C96B');
+        document.documentElement.style.setProperty('--primary-hover', '#E5B957');
+        document.documentElement.style.setProperty('--primary-light', 'rgba(217, 164, 65, 0.14)');
       } else {
         document.documentElement.style.setProperty('--primary', colorHex);
         document.documentElement.style.setProperty('--primary-hover', colorHex);
@@ -844,14 +926,14 @@
 
       const isDemoHost = window.location.hostname.indexOf('studyhub-demo') !== -1;
       if (isDemoHost) {
-        document.title = 'StudyHub Demo Study Centre — Smart Study Library';
+        document.title = 'LibSpace Demo Study Centre — Smart Study Library';
         var demoSvg = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='32' fill='#8F4C36' fill-opacity='0.16'/><g transform='translate(14,14) scale(1.5)' fill='#8F4C36'><circle cx='12' cy='5' r='3'/><path d='M12 11.55c-2.36-2.19-5.5-3.55-8.98-3.55-.55 0-1 .45-1 1v9.5c0 .55.45 1 1 1 3.16 0 6.13 1.08 8.53 2.94.26.2.64.2.9 0 2.4-1.86 5.37-2.94 8.53-2.94.55 0 1-.45 1-1V9c0-.55-.45-1-1-1-3.48 0-6.62 1.36-8.98 3.55z'/></g></svg>");
         document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(function(el) { el.href = demoSvg; });
         var demoLogoEl = document.getElementById('appLogo');
         if (demoLogoEl) {
           demoLogoEl.style.background = 'transparent';
           demoLogoEl.style.borderRadius = '50%';
-          demoLogoEl.innerHTML = '<img src="' + demoSvg + '" alt="StudyHub Demo" style="width:100%;height:100%;object-fit:contain;">';
+          demoLogoEl.innerHTML = '<img src="' + demoSvg + '" alt="LibSpace Demo" style="width:100%;height:100%;object-fit:contain;">';
         }
         var demoDlBtn = document.getElementById('downloadBtn');
         var demoDlTxt = document.getElementById('downloadBtnText');
@@ -860,13 +942,13 @@
           demoDlTxt.textContent = 'Plans, Custom Pack & Instant Contract';
         }
         var demoNameEl = document.getElementById('appName');
-        if (demoNameEl) demoNameEl.textContent = 'StudyHub Demo Study Centre';
+        if (demoNameEl) demoNameEl.textContent = 'LibSpace Demo Study Centre';
         var demoAddrEl = document.getElementById('orgAddress');
         if (demoAddrEl) demoAddrEl.textContent = 'MG Road, Demo Campus, Pune - 411001';
         var demoSeatBtn = document.getElementById('seatMapBtn');
         if (demoSeatBtn) demoSeatBtn.href = '/seats/?lib=demo_library';
         var demoFooter = document.getElementById('pageFooter');
-        if (demoFooter) demoFooter.innerHTML = 'StudyHub Demo Study Centre &bull; Interactive Sandbox';
+        if (demoFooter) demoFooter.innerHTML = 'LibSpace Demo Study Centre &bull; Interactive Sandbox';
       }
 
       const urlParams = new URLSearchParams(window.location.search);
@@ -982,41 +1064,99 @@
       console.warn('Firestore live sync init error:', e);
     }
 
-    // Minimalist EN / HI / MR Public Landing Switcher
+    // Minimalist English / Marathi / Hindi Dropdown Switcher
     (function() {
       const copy = {
         en: { sub: 'Smart Study Library • Real-Time Seats & Digital Pass', openApp: 'Open Web App' },
-        hi: { sub: 'स्मार्ट अध्ययन कक्ष • लाइव सीट उपलब्धता और डिजिटल पास', openApp: 'वेब ऐप खोलें' },
-        mr: { sub: 'स्मार्ट अभ्यासिका • लाईव्ह सीट उपलब्धता आणि डिजिटल पास', openApp: 'वेब अ‍ॅप उघडा' }
+        mr: { sub: 'स्मार्ट अभ्यासिका • लाईव्ह सीट उपलब्धता आणि डिजिटल पास', openApp: 'वेब अ‍ॅप उघडा' },
+        hi: { sub: 'स्मार्ट अध्ययन कक्ष • लाइव सीट उपलब्धता और डिजिटल पास', openApp: 'वेब ऐप खोलें' }
       };
+
+      const style = document.createElement('style');
+      style.textContent = `
+        #publicLangBar {
+          position: fixed;
+          top: 14px;
+          right: 14px;
+          z-index: 9999;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: var(--surface);
+          backdrop-filter: blur(12px);
+          padding: 6px 12px;
+          border-radius: 999px;
+          border: 1px solid var(--border-strong);
+          box-shadow: 0 8px 20px rgba(11, 28, 51, 0.16);
+          font-family: inherit;
+        }
+        #publicLangSelect {
+          appearance: none;
+          -webkit-appearance: none;
+          background: transparent;
+          border: none;
+          outline: none;
+          color: var(--text-main);
+          font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+          font-size: 13px;
+          font-weight: 700;
+          padding: 2px 20px 2px 2px;
+          cursor: pointer;
+          background-image: linear-gradient(45deg, transparent 50%, var(--primary-accent) 50%),
+                            linear-gradient(135deg, var(--primary-accent) 50%, transparent 50%);
+          background-position: calc(100% - 8px) 50%, calc(100% - 3px) 50%;
+          background-size: 5px 5px, 5px 5px;
+          background-repeat: no-repeat;
+        }
+        #publicLangSelect option {
+          background: var(--surface);
+          color: var(--text-main);
+          font-weight: 600;
+        }
+        #publicLangBar:focus-within {
+          border-color: var(--primary-accent);
+          box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.25);
+        }
+      `;
+      document.head.appendChild(style);
+
       const bar = document.createElement('div');
       bar.id = 'publicLangBar';
-      bar.style.cssText = 'position:fixed;top:12px;right:14px;z-index:9999;display:flex;gap:4px;background:rgba(255,255,255,0.88);backdrop-filter:blur(10px);padding:4px;border-radius:999px;border:1px solid rgba(93,64,55,0.16);box-shadow:0 6px 18px rgba(0,0,0,0.08);font-family:inherit;';
-      [['en','EN'],['hi','हिं'],['mr','मर']].forEach(([code, label]) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = label;
-        btn.style.cssText = 'border:none;background:transparent;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;color:#5D4037;';
-        btn.onclick = () => {
-          localStorage.setItem('public_lang', code);
-          const t = copy[code] || copy.en;
-          const subEl = document.querySelector('.hero-subtitle, .subtitle, header p');
-          if (subEl) subEl.textContent = t.sub;
-          const webBtn = document.querySelector('.web-btn');
-          if (webBtn) webBtn.textContent = '🚀 ' + t.openApp;
-          bar.querySelectorAll('button').forEach(b => {
-            b.style.background = b === btn ? '#5D4037' : 'transparent';
-            b.style.color = b === btn ? '#FFFFFF' : '#5D4037';
-          });
-        };
-        bar.appendChild(btn);
+      bar.innerHTML = '<span aria-hidden="true" style="font-size:14px;line-height:1;">🌐</span>';
+
+      const select = document.createElement('select');
+      select.id = 'publicLangSelect';
+      select.setAttribute('aria-label', 'Select language');
+      [
+        ['en', 'English'],
+        ['mr', 'मराठी'],
+        ['hi', 'हिन्दी']
+      ].forEach(([code, label]) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = label;
+        select.appendChild(opt);
       });
+
+      function applyLang(code) {
+        const validCode = copy[code] ? code : 'en';
+        localStorage.setItem('public_lang', validCode);
+        select.value = validCode;
+        const t = copy[validCode];
+        const subEl = document.querySelector('.hero-subtitle, .subtitle, header p');
+        if (subEl) subEl.textContent = t.sub;
+        const webBtn = document.querySelector('.web-btn');
+        if (webBtn) webBtn.textContent = '💻 ' + t.openApp;
+      }
+
+      select.addEventListener('change', (e) => applyLang(e.target.value));
+      bar.appendChild(select);
       document.body.appendChild(bar);
+
       const saved = (window.location.hostname.indexOf('studyhub-demo') !== -1 && !new URLSearchParams(window.location.search).get('lang'))
         ? 'en'
         : (localStorage.getItem('public_lang') || 'en');
-      const idx = saved === 'hi' ? 1 : (saved === 'mr' ? 2 : 0);
-      bar.children[idx]?.click();
+      applyLang(saved);
     })();
   </script>
 </body>

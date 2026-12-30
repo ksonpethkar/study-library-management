@@ -252,7 +252,8 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'announcement');
+        debugPrint('LibraryProfile load error: $e');
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'library_profile');
       }
     }
 
@@ -264,7 +265,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Logo uploads are disabled in the public demo so everyone sees clean StudyHub branding.'),
+            content: Text('Logo uploads are disabled in the public demo so everyone sees clean LibSpace branding.'),
           ),
         );
       }
@@ -428,8 +429,14 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
         'gstRate': _gstRate,
         'logoUrl': _logoUrl ?? '',
         'accentColor': _selectedAccentColor,
+        'accentColorUserCustom': true,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      }, SetOptions(merge: true)).timeout(
+        const Duration(seconds: 12),
+        onTimeout: () => throw Exception(
+          'Saving is taking longer than expected. Please check your internet and try again.',
+        ),
+      );
 
       // Mirror canonical amenities to settings/poster so Entrance Poster & A4 PDF stay synced
       FirebaseFirestore.instance
@@ -496,24 +503,33 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
+        final messenger = ScaffoldMessenger.of(context);
+        final savedAccent = _selectedAccentColor;
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: const Row(
               children: [
                 Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 8),
-                Text('Library profile updated successfully!'),
+                Expanded(child: Text('Library profile & theme saved successfully!')),
               ],
             ),
-            backgroundColor: Color(0xFF15803D),
+            backgroundColor: Color(savedAccent != 0 ? savedAccent : 0xFF15803D),
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 3),
           ),
         );
-        Navigator.of(context).pop();
+        // Stay briefly so user clearly sees the confirmation feedback before returning
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       }
     } catch (e) {
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'announcement');
+        debugPrint('LibraryProfile save error: $e');
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'library_profile');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -551,7 +567,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
           .doc(libraryId)
           .collection('students')
           .get();
-      final prefixRegex = RegExp(r'^([A-Z]{1,4})(\d{4,})$');
+      final prefixRegex = RegExp(r'^([A-Z]{1,10})([-_/]?)(\d{4,}(?:[-_/]\d+)*)$');
       var batch = FirebaseFirestore.instance.batch();
       int count = 0;
       int updated = 0;
@@ -559,7 +575,7 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
         final raw = (doc.data()['membershipNumber'] ?? '').toString().trim().toUpperCase();
         final match = prefixRegex.firstMatch(raw);
         if (match != null && match.group(1) != newPrefix) {
-          final nextId = '$newPrefix${match.group(2)}';
+          final nextId = '$newPrefix${match.group(2)}${match.group(3)}';
           batch.update(doc.reference, {
             'membershipNumber': nextId,
             'updatedAt': FieldValue.serverTimestamp(),
@@ -1564,73 +1580,121 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
     final theme = Theme.of(context);
     final hasLogo = _logoUrl != null && _logoUrl!.isNotEmpty;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            AppLocalizations.of(context)?.libraryProfileTitle ?? 'Library Profile',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5),
-          ),
-        ),
-        actions: [
-          if (!_isLoading)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: TextButton.icon(
-                onPressed: _isSaving ? null : _saveProfile,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                ),
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check_circle_outline_rounded, size: 18),
-                label: const Text('Save Profile'),
-              ),
-            ),
-        ],
-      ),
+    final profileTitle = AppLocalizations.of(context)?.libraryProfileTitle ?? 'Library Profile';
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminMore);
+        }
+      },
+      child: Scaffold(
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Center(
+          : NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: 100,
+                  backgroundColor: theme.colorScheme.surface,
+                  surfaceTintColor: theme.colorScheme.surfaceTint,
+                  flexibleSpace: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final topPadding = MediaQuery.of(context).padding.top;
+                      final collapsedHeight = kToolbarHeight + topPadding;
+                      final expandedTotal = 100.0 + topPadding;
+                      final t = ((constraints.biggest.height - collapsedHeight) /
+                              (expandedTotal - collapsedHeight).clamp(1.0, double.infinity))
+                          .clamp(0.0, 1.0);
+                      final isCollapsed = t < 0.35;
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (isCollapsed)
+                            Positioned(
+                              left: 56,
+                              right: 16,
+                              bottom: 0,
+                              height: kToolbarHeight,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  profileTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Positioned(
+                            left: 16,
+                            right: 16,
+                            bottom: 12,
+                            child: Opacity(
+                              opacity: t,
+                              child: Text(
+                                profileTitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 22,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+              body: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 840),
+                constraints: const BoxConstraints(maxWidth: 1280),
                 child: Form(
                   key: _formKey,
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 32.0),
                     children: [
                       // ── Hero Logo & Institutional Branding Card ──────────
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 20),
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              theme.colorScheme.primaryContainer.withValues(alpha: 0.7),
-                              theme.colorScheme.surface,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withValues(alpha: 0.2),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: theme.colorScheme.primary.withValues(alpha: 0.05),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+                      Builder(
+                        builder: (context) {
+                          final previewScheme = ColorScheme.fromSeed(
+                            seedColor: Color(_selectedAccentColor),
+                            brightness: theme.brightness,
+                          );
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 20),
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  previewScheme.primaryContainer.withValues(alpha: 0.7),
+                                  previewScheme.surface,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: previewScheme.primary.withValues(alpha: 0.2),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: previewScheme.primary.withValues(alpha: 0.05),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
                         child: Column(
                           children: [
                             Stack(
@@ -1751,6 +1815,8 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                             ),
                           ],
                         ),
+                          );
+                        },
                       ),
 
                       // ── 0. Brand Palette & Theme Studio ─────────────────
@@ -2315,38 +2381,68 @@ class _LibraryProfileScreenState extends ConsumerState<LibraryProfileScreen> {
                         ],
                       ),
 
-                      // ── Primary Bottom Save Action ────────────────────────
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: FilledButton.icon(
-                          onPressed: _isSaving ? null : _saveProfile,
-                          icon: _isSaving
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.save_rounded, size: 20),
-                          label: Text(
-                            _isSaving ? 'Saving Profile...' : 'Save Library Profile',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                          ),
-                          style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 2,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
               ),
             ),
+          ),
+      bottomNavigationBar: _isLoading
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                border: Border(
+                  top: BorderSide(
+                    color: theme.dividerColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: FilledButton.icon(
+                      onPressed: _isSaving ? null : _saveProfile,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.save_rounded, size: 20),
+                      label: Text(
+                        _isSaving ? 'Saving Profile...' : 'Save Library Profile',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _selectedAccentColor != 0
+                            ? Color(_selectedAccentColor)
+                            : theme.colorScheme.primary,
+                        foregroundColor: Color(_selectedAccentColor != 0 ? _selectedAccentColor : theme.colorScheme.primary.toARGB32()).computeLuminance() > 0.48
+                            ? const Color(0xFF0F172A)
+                            : Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    ),
     );
   }
 }

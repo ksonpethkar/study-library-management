@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/models/receipt_model.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/features/payments/data/repositories/payment_repository.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
@@ -338,7 +339,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           }
         }
         tx.update(studentRef, studentUpdates);
-      });
+      }).timeout(const Duration(seconds: 12));
 
       // Keep settings/revenue_aggregate in sync with edited amount / status
       final wasActive = widget.payment.status != PaymentStatus.voided &&
@@ -672,7 +673,7 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
       },
       child: Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Payment Details'),
+        title: Text(AppLocalizations.of(context)?.editPaymentTitle ?? 'Edit Payment Details'),
         elevation: 0,
         actions: [
           IconButton(

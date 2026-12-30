@@ -399,7 +399,12 @@ class _IdDocumentEditorDialogState extends State<IdDocumentEditorDialog> {
                               fit: StackFit.expand,
                               children: [
                                 if (_previewBytes != null)
-                                  Image.memory(_previewBytes!, fit: BoxFit.contain),
+                                  Image.memory(
+                                    _previewBytes!,
+                                    fit: BoxFit.contain,
+                                    cacheWidth: 1024,
+                                    gaplessPlayback: true,
+                                  ),
                                 if (_activeTool == _EditorTool.crop)
                                   CustomPaint(
                                     painter: _OverlayBoxPainter(

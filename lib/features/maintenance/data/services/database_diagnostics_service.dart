@@ -338,7 +338,7 @@ class DatabaseDiagnosticsService {
             id: 'orphan_${seat['_docId']}',
             type: 'orphaned_seat',
             severity: IssueSeverity.error,
-            title: 'Orphaned Desk #$friendlySeatNum',
+            title: 'Unlinked Desk #$friendlySeatNum',
             description: 'Desk is marked occupied, but student record ($assignedStudentId) no longer exists.',
             entityId: seat['_docId'] as String?,
             details: {'seat': seat, 'studentId': assignedStudentId},
@@ -369,8 +369,8 @@ class DatabaseDiagnosticsService {
               id: 'stale_seat_pointer_${seat['_docId']}',
               type: 'stale_seat_pointer',
               severity: IssueSeverity.error,
-              title: 'Stale Occupancy on Desk #$friendlySeatNum',
-              description: '${sData['name'] ?? "Student"} has moved to Desk #$movedSeatNum, but Desk #$friendlySeatNum still retains an orphaned occupant pointer.',
+              title: 'Old Assignment on Desk #$friendlySeatNum',
+              description: '${sData['name'] ?? "Student"} has moved to Desk #$movedSeatNum, but Desk #$friendlySeatNum still shows an old occupant pointer.',
               entityId: seat['_docId'] as String?,
               details: {'seat': seat, 'student': sData},
             ));
@@ -476,7 +476,7 @@ class DatabaseDiagnosticsService {
           id: 'inactive_student_seat_${entry.key}',
           type: 'inactive_student_seat_ref',
           severity: IssueSeverity.warning,
-          title: 'Stale Desk #$formattedSeat on $status Student',
+          title: 'Old Desk #$formattedSeat on $status Student',
           description: '${s['name'] ?? "Student"} is $status, but their profile still shows Desk #$formattedSeat.',
           entityId: entry.key,
           details: {
@@ -624,7 +624,7 @@ class DatabaseDiagnosticsService {
             'updatedAt': FieldValue.serverTimestamp(),
           });
           syncedRecords++;
-          healedDescriptions.add('${issue.title} -> Cleared stale desk from ${issue.details['studentName'] ?? studentId}');
+          healedDescriptions.add('${issue.title} -> Cleared old desk from ${issue.details['studentName'] ?? studentId}');
         }
       } else if (issue.type == 'duplicate_gov_id_back') {
         final studentId = issue.details['studentId'] as String?;
@@ -660,7 +660,7 @@ class DatabaseDiagnosticsService {
             'updatedAt': FieldValue.serverTimestamp(),
           });
           healedSeats++;
-          healedDescriptions.add('${issue.title} -> Cleared stale occupant pointer, seat restored to Available');
+          healedDescriptions.add('${issue.title} -> Cleared old desk link and marked seat Available');
         }
       } else if (issue.type == 'duplicate_seat_allocation') {
         final seatId = issue.details['seatId'] as String?;
@@ -828,7 +828,7 @@ class DatabaseDiagnosticsService {
     final df = DateFormat('dd MMM yyyy, hh:mm a');
     final b = StringBuffer()
       ..writeln('=====================================================')
-      ..writeln('STUDY LIBRARY — SYSTEM DIAGNOSTIC REPORT')
+      ..writeln('STUDY LIBRARY — APP HEALTH REPORT')
       ..writeln('Generated: ${df.format(DateTime.now())}')
       ..writeln('=====================================================')
       ..writeln()
@@ -853,13 +853,13 @@ class DatabaseDiagnosticsService {
       ..writeln('• Audit Log Entries: ${m.auditLogCount}')
       ..writeln('• Recycle Bin Items: ${m.recycleBinCount}')
       ..writeln()
-      ..writeln('3. INTEGRITY & INVARIANT DIAGNOSTICS')
+      ..writeln('3. DATA & DESK HEALTH CHECKS')
       ..writeln('-----------------------------------------------------')
       ..writeln('• Scanned At: ${df.format(report.scannedAt)}')
       ..writeln('• Issues Detected: ${report.issues.length}');
 
     if (report.issues.isEmpty) {
-      b.writeln('• Status: ALL INVARIANTS 100% INTACT (No orphaned desks or broken references)');
+      b.writeln('• Status: ALL INVARIANTS 100% INTACT (No unlinked desks or broken links)');
     } else {
       for (int i = 0; i < report.issues.length; i++) {
         final issue = report.issues[i];
@@ -869,14 +869,14 @@ class DatabaseDiagnosticsService {
     }
 
     b.writeln();
-    b.writeln('4. STALE DATA CANDIDATES');
+    b.writeln('4. OLD DATA CLEANUP');
     b.writeln('-----------------------------------------------------');
     b.writeln('• Read Notifications (>30d): ${report.staleNotificationsCount}');
     b.writeln('• Expired Recycle Bin (>30d): ${report.expiredRecycleBinCount}');
     b.writeln('• Historical Audit Logs (>90d): ${report.oldAuditLogsCount}');
     b.writeln();
     b.writeln('=====================================================');
-    b.writeln('End of Diagnostic Report.');
+    b.writeln('End of Health Report.');
 
     return b.toString();
   }

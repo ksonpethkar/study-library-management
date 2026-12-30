@@ -88,20 +88,49 @@ class SaasQuotaGuard {
     int? currentStudents,
     int? currentSeats,
     int? currentStaff,
+    int? currentBranches,
     int seatsToAdd = 0,
   }) {
     if (license.isReadOnlyAdmin) {
       return 'Subscription suspended: Admin is in Read-Only / CSV Export mode.';
     }
     if (lib == null || lib.isGrandfathered) return null;
-    if (currentStudents != null && lib.maxStudents > 0 && currentStudents >= lib.maxStudents) {
-      return 'Student quota reached (${lib.maxStudents} max on ${lib.saasPlan.toUpperCase()} plan). Upgrade to add more.';
+    if (currentStudents != null) {
+      final q = SaasLicenseService.evaluateQuota(
+        library: lib,
+        resourceLabel: 'students',
+        used: currentStudents,
+        limit: lib.maxStudents,
+      );
+      if (q.blockNewCreation) return q.message;
     }
-    if (currentSeats != null && lib.maxSeats > 0 && (currentSeats + seatsToAdd) > lib.maxSeats) {
-      return 'Desk quota reached (${lib.maxSeats} max on ${lib.saasPlan.toUpperCase()} plan). Upgrade to add more.';
+    if (currentSeats != null) {
+      final q = SaasLicenseService.evaluateQuota(
+        library: lib,
+        resourceLabel: 'desks',
+        used: currentSeats,
+        limit: lib.maxSeats,
+        addCount: seatsToAdd,
+      );
+      if (q.blockNewCreation) return q.message;
     }
-    if (currentStaff != null && lib.maxStaff > 0 && currentStaff >= lib.maxStaff) {
-      return 'Staff quota reached (${lib.maxStaff} max on ${lib.saasPlan.toUpperCase()} plan). Upgrade to add more.';
+    if (currentStaff != null) {
+      final q = SaasLicenseService.evaluateQuota(
+        library: lib,
+        resourceLabel: 'staff members',
+        used: currentStaff,
+        limit: lib.maxStaff,
+      );
+      if (q.blockNewCreation) return q.message;
+    }
+    if (currentBranches != null) {
+      final q = SaasLicenseService.evaluateQuota(
+        library: lib,
+        resourceLabel: 'branches',
+        used: currentBranches,
+        limit: lib.maxBranches,
+      );
+      if (q.blockNewCreation) return q.message;
     }
     return null;
   }

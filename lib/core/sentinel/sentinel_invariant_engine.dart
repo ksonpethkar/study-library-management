@@ -57,7 +57,7 @@ class SentinelInvariantEngine {
             anomalies.add(
               SentinelAnomaly(
                 id: 'mismatch_seat_${seat.id}_missing_student',
-                title: 'Orphaned Desk Binding on ${SeatHelper.formatDeskLabel(seatId: seat.id, rawLabel: seat.label)}',
+                title: 'Unlinked Desk ${SeatHelper.formatDeskLabel(seatId: seat.id, rawLabel: seat.label)}',
                 description: 'Desk points to student ID ${seat.studentId}, but that student no longer exists in the roster.',
                 severity: SentinelSeverity.critical,
                 domain: SentinelDomain.seats,
@@ -442,7 +442,7 @@ class SentinelInvariantEngine {
             detectedAt: DateTime.now(),
             canAutoHeal: true,
             rootCauseDiagnosis: 'Desk layout generator saved raw coordinate string as display label.',
-            remediationSuggestion: 'Auto-heal to normalize desk label to clean human number.',
+            remediationSuggestion: 'Auto-fix to clean up the desk number label.',
             metadata: {'seatId': seat.id, 'sectionId': seat.sectionId, 'rawLabel': raw},
           ),
         );

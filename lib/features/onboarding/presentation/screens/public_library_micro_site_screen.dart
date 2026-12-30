@@ -25,12 +25,25 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
     final address = lib?.address ?? '';
     final hours = lib?.operatingHours ?? '6:00 AM - 11:00 PM';
     final helpline = lib?.effectiveHelpline ?? '';
+    final whatsapp = (lib?.whatsappNumber.isNotEmpty == true ? lib!.whatsappNumber : helpline).replaceAll(RegExp(r'[^0-9]'), '');
     final mapsUrl = lib?.googleMapsUrl ?? '';
     final facilities = lib?.effectiveFacilities ?? const <String>[];
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.login);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: Text(libName),
+        title: const Text('Study Centre Info'),
         actions: [
           TextButton.icon(
             onPressed: () => context.go(Routes.login),
@@ -39,7 +52,36 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
+      body: FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        future: FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('sections')
+            .get(),
+        builder: (context, secSnap) {
+          final secDocs = secSnap.data?.docs ?? const [];
+          return FutureBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
+            future: secDocs.isEmpty
+                ? Future.value(const <QuerySnapshot<Map<String, dynamic>>>[])
+                : Future.wait(secDocs.map((s) => s.reference.collection('seats').get())),
+            builder: (context, seatSnaps) {
+              int total = 0;
+              int available = 0;
+              int fullSectionsCount = 0;
+              if (seatSnaps.hasData) {
+                for (final snap in seatSnaps.data!) {
+                  final secTotal = snap.size;
+                  final secAvail = snap.docs
+                      .where((d) => (d.data()['status'] ?? 'available') == 'available')
+                      .length;
+                  total += secTotal;
+                  available += secAvail;
+                  if (secTotal > 0 && secAvail == 0) fullSectionsCount++;
+                }
+              }
+              final hasSeatData = seatSnaps.hasData && total > 0;
+              final isFull = hasSeatData && available == 0;
+              return ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
         children: [
           Card(
@@ -51,19 +93,42 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                   Row(
                     children: [
                       if (logoUrl.isNotEmpty) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: CachedNetworkImage(
-                            imageUrl: logoUrl,
-                            width: 48,
-                            height: 48,
-                            memCacheWidth: 96,
-                            memCacheHeight: 96,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, _, _) => const SizedBox.shrink(),
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(color: primary.withValues(alpha: 0.25), width: 1.5),
+                          ),
+                          child: ClipOval(
+                            child: CachedNetworkImage(
+                              imageUrl: logoUrl,
+                              width: 72,
+                              height: 72,
+                              memCacheWidth: 256,
+                              memCacheHeight: 256,
+                              fit: BoxFit.contain,
+                              errorWidget: (_, _, _) => Icon(
+                                Icons.local_library_rounded,
+                                color: primary,
+                                size: 34,
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
+                      ] else ...[
+                        CircleAvatar(
+                          radius: 34,
+                          backgroundColor: primary.withValues(alpha: 0.12),
+                          child: Icon(
+                            Icons.local_library_rounded,
+                            color: primary,
+                            size: 34,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
                       ],
                       Expanded(
                         child: Column(
@@ -96,8 +161,11 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                     ],
                   ),
                   if (lib?.tagline.isNotEmpty == true) ...[
-                    const SizedBox(height: 4),
-                    Text(lib!.tagline, style: const TextStyle(color: Colors.black54)),
+                    const SizedBox(height: 6),
+                    Text(
+                      lib!.tagline,
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                    ),
                   ],
                   const SizedBox(height: 12),
                   if (address.isNotEmpty)
@@ -123,9 +191,15 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                     runSpacing: 10,
                     children: [
                       FilledButton.icon(
+                        style: isFull
+                            ? FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFFD97706),
+                                foregroundColor: Colors.white,
+                              )
+                            : null,
                         onPressed: () => context.push(Routes.studentRegister),
-                        icon: const Icon(Icons.how_to_reg_rounded),
-                        label: const Text('Apply for Seat Now'),
+                        icon: Icon(isFull ? Icons.hourglass_top_rounded : Icons.how_to_reg_rounded),
+                        label: Text(isFull ? 'Join Waiting List' : 'Apply for Seat Now'),
                       ),
                       if (mapsUrl.isNotEmpty)
                         OutlinedButton.icon(
@@ -139,6 +213,16 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                           icon: const Icon(Icons.phone_outlined),
                           label: Text(helpline),
                         ),
+                      if (whatsapp.isNotEmpty)
+                        OutlinedButton.icon(
+                          onPressed: () => ExternalLinkHelper.openWhatsApp(
+                            context,
+                            phone: whatsapp,
+                            message: 'Hi $libName, I would like to inquire about seat availability.',
+                          ),
+                          icon: const Icon(Icons.chat_rounded, color: Color(0xFF16A34A)),
+                          label: const Text('WhatsApp'),
+                        ),
                     ],
                   ),
                 ],
@@ -148,91 +232,82 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
           const SizedBox(height: 14),
 
           // Live Available Seats Summary
-          FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            future: FirebaseFirestore.instance
-                .collection('libraries')
-                .doc(libraryId)
-                .collection('sections')
-                .get(),
-            builder: (context, secSnap) {
-              if (!secSnap.hasData || secSnap.data!.docs.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return FutureBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
-                future: Future.wait(
-                  secSnap.data!.docs.map((s) => s.reference.collection('seats').get()),
+          if (hasSeatData)
+            Card(
+              color: isFull ? const Color(0xFFFFFBEB) : const Color(0xFFECFDF5),
+              child: ListTile(
+                onTap: isFull ? () => context.push(Routes.studentRegister) : null,
+                leading: Icon(
+                  isFull ? Icons.hourglass_top_rounded : Icons.event_seat_rounded,
+                  color: isFull ? const Color(0xFFD97706) : const Color(0xFF059669),
                 ),
-                builder: (context, seatSnaps) {
-                  if (!seatSnaps.hasData) return const SizedBox.shrink();
-                  int total = 0;
-                  int available = 0;
-                  for (final snap in seatSnaps.data!) {
-                    total += snap.size;
-                    available += snap.docs.where((d) => (d.data()['status'] ?? 'available') == 'available').length;
-                  }
-                  return Card(
-                    color: const Color(0xFFECFDF5),
-                    child: ListTile(
-                      leading: const Icon(Icons.event_seat_rounded, color: Color(0xFF059669)),
-                      title: Text(
-                        '$available of $total Desks Available',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
-                      ),
-                      subtitle: Text(
-                        AppLocalizations.of(context)?.liveSeatSyncLabel ??
-                            'Live seat availability synced in real time',
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
+                title: Text(
+                  isFull
+                      ? 'All $total Desks Occupied — Waiting List Open'
+                      : '$available of $total Desks Available',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isFull ? const Color(0xFF92400E) : const Color(0xFF065F46),
+                  ),
+                ),
+                subtitle: Text(
+                  isFull
+                      ? 'Tap here to join the priority waiting queue'
+                      : (fullSectionsCount > 0
+                          ? '$fullSectionsCount hall(s) full — waiting list open for full halls'
+                          : (AppLocalizations.of(context)?.liveSeatSyncLabel ??
+                              'Live seat availability synced in real time')),
+                ),
+                trailing: isFull
+                    ? const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFF92400E))
+                    : null,
+              ),
+            ),
           const SizedBox(height: 14),
 
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6)),
+              side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
             ),
-            child: const Padding(
-              padding: EdgeInsets.all(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'How to Join in 3 Simple Steps',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
-                  SizedBox(height: 10),
+                  const SizedBox(height: 10),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Column(
                           children: [
-                            Icon(Icons.search_rounded, size: 22, color: Color(0xFF0D9488)),
-                            SizedBox(height: 4),
-                            Text('1. Choose Plan', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            Icon(Icons.search_rounded, size: 22, color: primary),
+                            const SizedBox(height: 4),
+                            const Text('1. Choose Plan', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
                       Expanded(
                         child: Column(
                           children: [
-                            Icon(Icons.how_to_reg_rounded, size: 22, color: Color(0xFF0D9488)),
-                            SizedBox(height: 4),
-                            Text('2. Register Online', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            Icon(Icons.how_to_reg_rounded, size: 22, color: primary),
+                            const SizedBox(height: 4),
+                            const Text('2. Register Online', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
                       Expanded(
                         child: Column(
                           children: [
-                            Icon(Icons.badge_outlined, size: 22, color: Color(0xFF0D9488)),
-                            SizedBox(height: 4),
-                            Text('3. Get Digital ID', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            Icon(Icons.badge_outlined, size: 22, color: primary),
+                            const SizedBox(height: 4),
+                            const Text('3. Get Digital ID', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ),
@@ -296,7 +371,10 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                   final name = (data['name'] ?? 'Plan').toString();
                   final price = (data['price'] as num?)?.toDouble() ?? 0.0;
                   final duration = (data['duration'] as num?)?.toInt() ?? 1;
-                  final unit = (data['durationUnit'] ?? 'months').toString();
+                  final rawUnit = (data['durationUnit'] ?? 'months').toString().trim();
+                  final unit = duration == 1 && rawUnit.toLowerCase().endsWith('s')
+                      ? rawUnit.substring(0, rawUnit.length - 1)
+                      : rawUnit;
                   return Card(
                     child: ListTile(
                       title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -342,7 +420,12 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
             ),
           ],
         ],
+      );
+            },
+          );
+        },
       ),
+    ),
     );
   }
 }

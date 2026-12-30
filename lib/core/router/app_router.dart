@@ -292,6 +292,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return Routes.exploreLibrary;
       }
 
+      // Enforce LibSpace HQ enablePublicMicroSite flag BEFORE publicRoutes early-return
+      if ((rawPath == Routes.exploreLibrary || rawPath.startsWith('${Routes.exploreLibrary}/')) &&
+          !(ref.read(currentLibraryProvider).value?.isFeatureEnabled('enablePublicMicroSite') ?? true)) {
+        return role == AppUserRole.admin ? Routes.adminHome : Routes.login;
+      }
+
       if (publicRoutes.any((r) => path == r || path.startsWith(r))) {
         return null; // allow
       }
@@ -386,9 +392,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return Routes.adminHome;
       }
       if (cleanPath == Routes.adminMessageTemplates && !featureOn('enableWhatsappStudio')) {
-        return Routes.adminHome;
-      }
-      if (cleanPath == Routes.exploreLibrary && !featureOn('enablePublicMicroSite')) {
         return Routes.adminHome;
       }
       if (cleanPath == Routes.adminRecycleBin &&

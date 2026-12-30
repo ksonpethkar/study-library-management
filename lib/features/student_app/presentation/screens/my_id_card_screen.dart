@@ -200,6 +200,7 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
         final matchedSec = sectionsList.where((sec) => sec.id == liveStudent.sectionId).firstOrNull;
         _seatLabel = SeatHelper.formatSeatLabel(
           seatId: liveStudent.seatId,
+          rawLabel: _seatLabel,
           cols: matchedSec?.cols,
         );
         _sectionName = matchedSec?.name ?? _sectionName;
@@ -639,16 +640,20 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: () async {
-              final helpline = library?.effectiveHelpline ?? library?.contact ?? '';
+              final helpline = (library?.managerContact.isNotEmpty == true)
+                  ? library!.managerContact
+                  : (library?.effectiveHelpline ?? library?.contact ?? '');
               if (helpline.isNotEmpty) {
                 final uri = Uri.parse('tel:$helpline');
                 if (await canLaunchUrl(uri)) await launchUrl(uri);
               }
             },
             icon: const Icon(Icons.support_agent_rounded, color: Colors.white, size: 18),
-            label: const Text(
-              'Contact Library Administration',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            label: Text(
+              (library?.managerName.isNotEmpty == true)
+                  ? 'Contact ${library!.managerName}'
+                  : 'Contact Library Administration',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFFB91C1C),
@@ -724,7 +729,9 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: () async {
-              final helpline = library?.effectiveHelpline ?? library?.contact ?? '';
+              final helpline = (library?.managerContact.isNotEmpty == true)
+                  ? library!.managerContact
+                  : (library?.effectiveHelpline ?? library?.contact ?? '');
               if (helpline.isNotEmpty) {
                 final clean = helpline.replaceAll(RegExp(r'[^0-9]'), '');
                 final msg = Uri.encodeComponent(
@@ -735,9 +742,11 @@ class _MyIdCardScreenState extends ConsumerState<MyIdCardScreen>
               }
             },
             icon: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 18),
-            label: const Text(
-              'Contact Reception on WhatsApp',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            label: Text(
+              (library?.managerName.isNotEmpty == true)
+                  ? 'WhatsApp ${library!.managerName}'
+                  : 'Contact Reception on WhatsApp',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF25D366),

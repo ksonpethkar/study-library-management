@@ -8,6 +8,8 @@ import 'package:study_library/features/plans/presentation/providers/plan_provide
 import 'package:study_library/core/widgets/validated_text_field.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class AddPlanScreen extends ConsumerStatefulWidget {
   final PlanModel? plan;
@@ -71,6 +73,14 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
 
   void _save() async {
     if (_formKey.currentState!.validate()) {
+      final gateMsg = SaasQuotaGuard.checkWriteAllowed(
+        license: ref.read(saasLicenseProvider),
+        lib: ref.read(currentLibraryProvider).value,
+      );
+      if (gateMsg != null) {
+        if (mounted) showSaasGateSnack(context, gateMsg);
+        return;
+      }
       // L4 FIX: Validate duration and price sanity
       final dur = int.tryParse(_durationController.text.trim()) ?? 0;
       if (dur <= 0) {
@@ -157,7 +167,13 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
         if (!didPop) context.go(Routes.adminHome);
       },
       child: Scaffold(
-      appBar: AppBar(title: Text(widget.plan == null ? 'Add Plan' : 'Edit Plan')),
+      appBar: AppBar(
+        title: Text(
+          widget.plan == null
+              ? (AppLocalizations.of(context)?.addPlan ?? 'Add Plan')
+              : (AppLocalizations.of(context)?.editPlan ?? 'Edit Plan'),
+        ),
+      ),
       body: state.isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -309,9 +325,9 @@ class _AddPlanScreenState extends ConsumerState<AddPlanScreen> {
                                   spacing: 8,
                                   runSpacing: 4,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Display Discount:',
-                                      style: TextStyle(fontSize: 12, color: Colors.black87),
+                                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface),
                                     ),
                                     Text(
                                       '₹${op.toStringAsFixed(0)}',

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:study_library/models/expense_model.dart';
@@ -11,6 +12,7 @@ import 'package:study_library/services/ocr_service.dart';
 import 'package:study_library/services/expense_ocr_service.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class AddExpenseDialog extends ConsumerStatefulWidget {
   final ExpenseModel? existingExpense;
@@ -236,6 +238,14 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
 
   Future<void> _saveExpense() async {
     if (!_formKey.currentState!.validate()) return;
+    final gateMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: ref.read(currentLibraryProvider).value,
+    );
+    if (gateMsg != null) {
+      if (mounted) showSaasGateSnack(context, gateMsg);
+      return;
+    }
 
     final libraryId = ref.read(currentLibraryIdProvider);
     if (libraryId == null || libraryId.isEmpty) {
@@ -280,7 +290,11 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
         Navigator.of(context).pop();
         messenger.showSnackBar(
           SnackBar(
-            content: Text(widget.existingExpense != null ? 'Expense updated' : 'Expense recorded successfully'),
+            content: Text(
+              widget.existingExpense != null
+                  ? (AppLocalizations.of(context)?.expenseUpdatedMsg ?? 'Expense updated')
+                  : (AppLocalizations.of(context)?.expenseRecordedMsg ?? 'Expense recorded successfully'),
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -322,7 +336,9 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        widget.existingExpense != null ? 'Edit Expense' : 'Record Operating Expense',
+                        widget.existingExpense != null
+                            ? (AppLocalizations.of(context)?.editExpenseTitle ?? 'Edit Expense')
+                            : (AppLocalizations.of(context)?.addExpenseTitle ?? 'Record Operating Expense'),
                         style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -333,6 +349,7 @@ class _AddExpenseDialogState extends ConsumerState<AddExpenseDialog> {
               ),
               IconButton(
                 icon: const Icon(Icons.close),
+                tooltip: AppLocalizations.of(context)?.close ?? 'Close',
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],

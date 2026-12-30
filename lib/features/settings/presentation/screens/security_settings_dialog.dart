@@ -5,6 +5,7 @@ import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/core/utils/secure_screen_mixin.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class SecuritySettingsDialog extends ConsumerStatefulWidget {
   final bool isStudent;
@@ -69,8 +70,12 @@ class SecuritySettingsDialog extends ConsumerStatefulWidget {
               Expanded(
                 child: Text(
                   isStudent
-                      ? (isChanging ? 'Change 4-Digit PIN' : 'Set Personal 4-Digit PIN')
-                      : (isChanging ? 'Change Master PIN' : 'Set Admin Master PIN'),
+                      ? (isChanging
+                          ? (AppLocalizations.of(ctx)?.changePinTitle ?? 'Change 4-Digit PIN')
+                          : (AppLocalizations.of(ctx)?.setPinTitle ?? 'Set Personal 4-Digit PIN'))
+                      : (isChanging
+                          ? (AppLocalizations.of(ctx)?.changeAdminPinTitle ?? 'Change Master PIN')
+                          : (AppLocalizations.of(ctx)?.setAdminPinTitle ?? 'Set Admin Master PIN')),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
                 ),
               ),

@@ -10,6 +10,7 @@ import 'package:study_library/models/expense_model.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class ExpenseListScreen extends ConsumerStatefulWidget {
   final bool isEmbedded;
@@ -34,7 +35,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Expense?'),
+        title: Text(AppLocalizations.of(context)?.deleteExpenseTitle ?? 'Delete Expense?'),
         content: Text('Are you sure you want to delete "${expense.title}" for ₹${expense.amount.toStringAsFixed(0)}?'),
         actions: [
           TextButton(
@@ -54,6 +55,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
       final libraryId = ref.read(currentLibraryIdProvider);
       if (libraryId != null && libraryId.isNotEmpty) {
         final messenger = ScaffoldMessenger.of(context);
+        final deletedMsg = AppLocalizations.of(context)?.expenseDeletedMsg ?? 'Expense deleted';
         HapticFeedback.mediumImpact();
         try {
           await ref.read(expenseRepositoryProvider).deleteExpense(libraryId, expense.id);
@@ -61,11 +63,11 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
           ref.invalidate(unifiedFinancialLedgerProvider);
           ref.invalidate(netProfitProvider);
           messenger.showSnackBar(
-            const SnackBar(content: Text('Expense deleted'), backgroundColor: Colors.green),
+            SnackBar(content: Text(deletedMsg), backgroundColor: Colors.green),
           );
         } catch (e) {
           messenger.showSnackBar(
-            SnackBar(content: Text('Failed to delete expense: $e'), backgroundColor: Colors.red),
+            SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
           );
         }
       }
@@ -171,9 +173,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                 tooltip: 'Back',
                 onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
               ),
-              title: const FittedBox(
+              title: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text('Operating Expenses & Net Profit'),
+                child: Text(AppLocalizations.of(context)?.expensesScreenTitle ?? 'Operating Expenses & Net Profit'),
               ),
               actions: [
                 IconButton(
@@ -233,7 +235,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'NET PROFIT ENGINE',
+                                AppLocalizations.of(context)?.netProfitEngineLabel ?? 'NET PROFIT ENGINE',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w900,
@@ -286,7 +288,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Total Credited (CR)', style: theme.textTheme.labelSmall),
+                                Text(AppLocalizations.of(context)?.totalCreditedLabel ?? 'Total Credited (CR)', style: theme.textTheme.labelSmall),
                                 Text(
                                   '+₹${summary.grossRevenue.toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.green),

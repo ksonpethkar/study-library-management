@@ -8,6 +8,7 @@ import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 
@@ -64,13 +65,13 @@ class FeedbackListScreen extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: AppLocalizations.of(context)?.backTooltip ?? 'Back',
           onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
         ),
-        title: const FittedBox(
+        title: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text('Student Feedback & Suggestions'),
+          child: Text(AppLocalizations.of(context)?.feedbackTitle ?? 'Student Feedback & Suggestions'),
         ),
       ),
       body: feedbackAsync.when(
@@ -646,7 +647,7 @@ class FeedbackListScreen extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e, actionContext: 'feedback')), backgroundColor: Colors.red),
         );
       }
     }
@@ -796,19 +797,41 @@ class _FeedbackCard extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.amber.shade100,
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFFD97706).withValues(alpha: 0.22)
+                                    : Colors.amber.shade100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: Text('SUGGESTION', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.amber.shade900)),
+                              child: Text(
+                                'SUGGESTION',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFFCD34D)
+                                      : Colors.amber.shade900,
+                                ),
+                              ),
                             )
                           else
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.green.shade100,
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFF059669).withValues(alpha: 0.22)
+                                    : Colors.green.shade100,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: Text('FEEDBACK', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.green.shade900)),
+                              child: Text(
+                                'FEEDBACK',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFF6EE7B7)
+                                      : Colors.green.shade900,
+                                ),
+                              ),
                             ),
                           Text(
                             _formatDate(feedback.createdAt),

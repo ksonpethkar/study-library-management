@@ -34,6 +34,8 @@ final integrityReportProvider = FutureProvider.autoDispose<IntegrityReport>((ref
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('last_health_scan_ms_$libraryId', DateTime.now().millisecondsSinceEpoch);
     await prefs.setInt('last_health_issues_count_$libraryId', report.issues.length);
+    await prefs.setInt('last_health_stale_notifs_$libraryId', report.staleNotificationsCount);
+    await prefs.setInt('last_health_expired_trash_$libraryId', report.expiredRecycleBinCount);
     await prefs.setString(
       'last_health_issues_summary_$libraryId',
       report.issues.isNotEmpty ? report.issues.first.title : '',
@@ -46,11 +48,17 @@ final integrityReportProvider = FutureProvider.autoDispose<IntegrityReport>((ref
 class BackgroundHealthAlert {
   final int issueCount;
   final String headline;
+  final int staleNotificationsCount;
+  final int expiredRecycleBinCount;
 
   const BackgroundHealthAlert({
     required this.issueCount,
     required this.headline,
+    this.staleNotificationsCount = 0,
+    this.expiredRecycleBinCount = 0,
   });
+
+  int get staleCleanupCount => staleNotificationsCount + expiredRecycleBinCount;
 }
 
 /// Throttled (once per 6h) background database invariant check for Admin Home & Bell.
@@ -67,9 +75,16 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
 
     if (nowMs - lastScanMs < sixHoursMs) {
       final cachedCount = prefs.getInt('last_health_issues_count_$libraryId') ?? 0;
-      if (cachedCount > 0) {
+      final cachedStaleNotifs = prefs.getInt('last_health_stale_notifs_$libraryId') ?? 0;
+      final cachedExpiredTrash = prefs.getInt('last_health_expired_trash_$libraryId') ?? 0;
+      if (cachedCount > 0 || cachedStaleNotifs > 0 || cachedExpiredTrash > 0) {
         final cachedHeadline = prefs.getString('last_health_issues_summary_$libraryId') ?? 'Database discrepancy detected';
-        return BackgroundHealthAlert(issueCount: cachedCount, headline: cachedHeadline);
+        return BackgroundHealthAlert(
+          issueCount: cachedCount,
+          headline: cachedHeadline,
+          staleNotificationsCount: cachedStaleNotifs,
+          expiredRecycleBinCount: cachedExpiredTrash,
+        );
       }
       return null;
     }
@@ -109,8 +124,12 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
 
     await prefs.setInt('last_health_scan_ms_$libraryId', nowMs);
     await prefs.setInt('last_health_issues_count_$libraryId', report.issues.length);
+    await prefs.setInt('last_health_stale_notifs_$libraryId', report.staleNotificationsCount);
+    await prefs.setInt('last_health_expired_trash_$libraryId', report.expiredRecycleBinCount);
     final headline = report.issues.isNotEmpty ? report.issues.first.title : '';
     await prefs.setString('last_health_issues_summary_$libraryId', headline);
+
+    final hasStaleCleanup = report.staleNotificationsCount > 0 || report.expiredRecycleBinCount > 0;
 
     if (report.hasIssues) {
       final lastNotifMs = prefs.getInt('last_health_notif_ms_$libraryId') ?? 0;
@@ -134,7 +153,21 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
         );
       }
 
-      return BackgroundHealthAlert(issueCount: report.issues.length, headline: headline);
+      return BackgroundHealthAlert(
+        issueCount: report.issues.length,
+        headline: headline,
+        staleNotificationsCount: report.staleNotificationsCount,
+        expiredRecycleBinCount: report.expiredRecycleBinCount,
+      );
+    }
+
+    if (hasStaleCleanup) {
+      return BackgroundHealthAlert(
+        issueCount: 0,
+        headline: '',
+        staleNotificationsCount: report.staleNotificationsCount,
+        expiredRecycleBinCount: report.expiredRecycleBinCount,
+      );
     }
   } catch (e) {
     if (kDebugMode) debugPrint('[BackgroundHealthCheck] Skipped: $e');

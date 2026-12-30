@@ -13,7 +13,7 @@ class SeatOccupancyWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val role = prefs.getString("flutter.widget_role", "admin") ?: "admin"
-        val libraryName = prefs.getString("flutter.widget_library_name", "Cozy Corner Library") ?: "Cozy Corner Library"
+        val libraryName = prefs.getString("flutter.widget_library_name", "Study Library") ?: "Study Library"
 
         when (role) {
             "student" -> {
@@ -120,7 +120,7 @@ class SeatOccupancyWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val views = RemoteViews(context.packageName, R.layout.seat_widget_layout)
-            views.setTextViewText(R.id.widget_title, "Cozy Corner Study Centre")
+            views.setTextViewText(R.id.widget_title, "Study Library")
             views.setTextViewText(R.id.widget_occupancy_number, "Signed Out")
             views.setTextViewText(R.id.widget_primary_label, "Tap to sign in")
             views.setTextViewText(R.id.widget_vacant_number, "--")

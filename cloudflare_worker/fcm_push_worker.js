@@ -106,6 +106,51 @@ function resolveTopic(libraryId, targetRole) {
   return `lib-${safeLib}`;
 }
 
+function resolveNotificationRouting(type, requestedChannel, requestedPriority, requestedNotifPriority) {
+  const allowedChannels = new Set([
+    'fee_alerts',
+    'desk_alerts',
+    'announcements',
+    'study_library_channel',
+  ]);
+  const allowedFcmPriority = new Set(['HIGH', 'NORMAL']);
+  const allowedNotifPriority = new Set([
+    'PRIORITY_MAX',
+    'PRIORITY_HIGH',
+    'PRIORITY_DEFAULT',
+    'PRIORITY_LOW',
+  ]);
+
+  const normType = String(type || 'general').trim().toLowerCase();
+  let defaultChannel = 'study_library_channel';
+  let defaultFcmPriority = 'HIGH';
+  let defaultNotifPriority = 'PRIORITY_HIGH';
+
+  if (['payment', 'receipt', 'expiry', 'renewal_reminder', 'quiet_desk_alert', 'silent_alert', 'admission', 'new_registration'].includes(normType)) {
+    defaultChannel = 'fee_alerts';
+    defaultFcmPriority = 'HIGH';
+    defaultNotifPriority = 'PRIORITY_MAX';
+  } else if (['seat', 'seat_change', 'feedback', 'feedback_reply', 'silent_alert_resolved', 'profile_update_request', 'maintenance', 'waiting_list'].includes(normType)) {
+    defaultChannel = 'desk_alerts';
+    defaultFcmPriority = 'HIGH';
+    defaultNotifPriority = 'PRIORITY_HIGH';
+  } else if (['announcement', 'holiday', 'notice', 'digest'].includes(normType)) {
+    defaultChannel = 'announcements';
+    defaultFcmPriority = 'NORMAL';
+    defaultNotifPriority = 'PRIORITY_DEFAULT';
+  }
+
+  const channelId = allowedChannels.has(requestedChannel) ? requestedChannel : defaultChannel;
+  const fcmPriority = allowedFcmPriority.has(String(requestedPriority || '').toUpperCase())
+    ? String(requestedPriority).toUpperCase()
+    : defaultFcmPriority;
+  const notificationPriority = allowedNotifPriority.has(String(requestedNotifPriority || '').toUpperCase())
+    ? String(requestedNotifPriority).toUpperCase()
+    : defaultNotifPriority;
+
+  return { channelId, fcmPriority, notificationPriority };
+}
+
 export default {
   async fetch(request, env) {
     const cors = CORS_HEADERS(env);
@@ -147,8 +192,14 @@ export default {
       const targetRole = String(body.targetRole || 'admin').trim().toLowerCase();
       const targetToken = body.targetToken ? String(body.targetToken).trim() : '';
       const actionRoute = String(body.actionRoute || '').trim();
-      const type = String(body.type || 'general').trim();
+      const type = String(body.type || 'general').trim().toLowerCase();
       const notificationId = String(body.notificationId || '').trim();
+      const { channelId, fcmPriority, notificationPriority } = resolveNotificationRouting(
+        type,
+        body.channelId,
+        body.priority,
+        body.notificationPriority,
+      );
 
       if (!libraryId || !title || !messageBody) {
         return new Response(JSON.stringify({ ok: false, error: 'libraryId, title, and body are required' }), {
@@ -161,17 +212,23 @@ export default {
       const accessToken = await getGoogleAccessToken(serviceAccount);
       const fcmUrl = `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`;
 
+      const androidNotification = {
+        channel_id: channelId,
+        notification_priority: notificationPriority,
+        default_vibrate_timings: fcmPriority === 'HIGH',
+      };
+      if (fcmPriority === 'HIGH') {
+        androidNotification.sound = 'default';
+      }
+
       const message = {
         notification: {
           title,
           body: messageBody,
         },
         android: {
-          priority: 'HIGH',
-          notification: {
-            channel_id: type === 'payment' ? 'payments_channel' : 'general_channel',
-            sound: 'default',
-          },
+          priority: fcmPriority,
+          notification: androidNotification,
         },
         data: {
           libraryId,
@@ -179,6 +236,8 @@ export default {
           targetRole,
           actionRoute,
           notificationId,
+          channelId,
+          priority: fcmPriority,
         },
       };
 

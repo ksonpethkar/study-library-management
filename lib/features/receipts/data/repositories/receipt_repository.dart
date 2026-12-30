@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/core/security/audit_logger.dart';
@@ -578,7 +579,9 @@ class ReceiptRepository {
       final pSnap = await _firestore.collection('libraries').doc(libraryId).collection('payments')
           .where('receiptId', isEqualTo: receiptId).get();
       linkedPaymentSnaps.addAll(pSnap.docs);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ReceiptRepo] ignored error: $e');
+    }
 
     final batch = _firestore.batch();
 
@@ -633,7 +636,9 @@ class ReceiptRepository {
     try {
       final globalBinRef = _firestore.collection('recycle_bin').doc(receiptId);
       await globalBinRef.set(recycleBinData);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ReceiptRepo] ignored error: $e');
+    }
 
     // 5. Invariant Cascade: If deleted receipt was active, verify remaining active receipts
     final studentId = data['studentId'] as String?;
@@ -715,7 +720,9 @@ class ReceiptRepository {
       final doc = await _receiptsRef(libraryId).doc(receiptId).get();
       prevMethod = doc.data()?['paymentMethod']?.toString();
       recNum = (doc.data()?['receiptNumber'] ?? receiptId).toString();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ReceiptRepo] ignored error: $e');
+    }
     await _receiptsRef(libraryId).doc(receiptId).update({
       'paymentMethod': method,
       'updatedAt': DateTime.now().toIso8601String(),
@@ -731,7 +738,9 @@ class ReceiptRepository {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ReceiptRepo] ignored error: $e');
+    }
     AuditLogger().log(
       action: AuditAction.updated,
       entityType: AuditEntity.receipt,
@@ -793,7 +802,9 @@ class ReceiptRepository {
           'updatedAt': FieldValue.serverTimestamp(),
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[ReceiptRepo] ignored error: $e');
+    }
 
     // Invariant Cascade: Re-activate student if receipt has valid future dates
     final studentId = data['studentId'] as String?;

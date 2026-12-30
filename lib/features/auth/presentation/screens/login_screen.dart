@@ -44,6 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String _libraryName = 'Study Library';
   String? _libraryLogoUrl;
   String? _libraryTagline = 'Smart Study Library & Co-Working Hub';
+  bool _isTrialBranding = false;
 
   static const String _prefLogoUrl = 'last_library_logo_url';
   static const String _prefLibName = 'last_library_name';
@@ -108,16 +109,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             : (data['welcomeMessage'] as String?)?.trim().isNotEmpty == true
                 ? data['welcomeMessage'] as String
                 : 'Smart Study Library & Co-Working Hub';
+        final rawStatus = (data['subscriptionStatus'] ?? '').toString().trim().toLowerCase();
+        final accent = data['accentColor'] is num ? (data['accentColor'] as num).toInt() : null;
 
         setState(() {
           _libraryName = name;
           _libraryLogoUrl = logoUrl;
           _libraryTagline = tagline;
+          _isTrialBranding = rawStatus == 'trialing';
         });
 
         setWebTabBranding(
           logoUrl: (logoUrl != null && logoUrl.isNotEmpty) ? logoUrl : null,
           title: name,
+          accentColor: accent,
         );
 
         // Cache to SharedPreferences scoped to this libraryId
@@ -167,7 +172,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Demo launch failed: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e, actionContext: 'auth')), backgroundColor: Colors.red),
         );
       }
     }
@@ -218,7 +223,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Student demo launch failed: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e, actionContext: 'auth')), backgroundColor: Colors.red),
         );
       }
     }
@@ -288,7 +293,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 setState(() => _isLoading = false);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Your demo access has expired. Contact StudyHub to extend or activate.'),
+                    content: Text('Your demo access has expired. Contact LibSpace to extend or activate.'),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -316,7 +321,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final wasStudentHealed = await AuthRoleService.healEnrolledStudentRole(
         ref,
         navigate: false,
-      );
+      ).timeout(const Duration(seconds: 5), onTimeout: () => false);
       if (wasStudentHealed) {
         await _goStudent(user: user, libId: defaultLibId);
         return;
@@ -333,11 +338,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
         if (roleStr == AppUserRole.admin.name) {
           // Strictly verify staff membership before granting admin access
-          final isStaff = libId.isNotEmpty
+          final isStaff = libId.isNotEmpty &&
+                  !CurrentLibraryNotifier.isBlockedDemoLibrary(libId)
               ? await FirebaseFirestore.instance
                   .collection('libraries').doc(libId)
                   .collection('staff').doc(user.uid).get()
                   .then((d) => d.exists && (d.data()?['isActive'] ?? true) == true, onError: (_) => false)
+                  .timeout(const Duration(seconds: 4), onTimeout: () => false)
               : false;
           if (isStaff) {
             if (!mounted) return;
@@ -653,7 +660,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              await FirebaseAuth.instance.signOut();
+              await FirebaseAuth.instance.signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
               ref.read(userRoleProvider.notifier).clear();
             },
             child: const Text('Other Email'),
@@ -811,28 +818,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       libraryId: libId,
       details: {'email': FirebaseAuth.instance.currentUser?.email ?? ''},
     ).ignore();
-    // Save FCM token and subscribe to admin topic for push notifications
-    try {
-      final token = await NotificationService.getToken();
-      if (token != null && libId.isNotEmpty) {
-        await FirebaseFirestore.instance
-            .collection('libraries').doc(libId)
-            .update({'adminFcmToken': token, 'adminFcmUpdatedAt': FieldValue.serverTimestamp()});
-      }
-      // Subscribe to library-specific admin & announcement topics (no Cloud Functions needed)
-      await NotificationService.subscribeToLibraryTopics(libraryId: libId, isAdmin: true);
-    } catch (_) { /* intentionally silent */ }
-    // Ensure staff record is keyed by user.uid so firestore.rules can evaluate isActiveStaff and staffCan
-    if (libId.isNotEmpty && user.uid != null && user.email != null) {
+    // Save FCM token and subscribe to admin topic in background (never block login navigation)
+    Future<void>(() async {
       try {
-        final repo = ref.read(staffRepositoryProvider);
-        await repo.ensureStaffDocKeyedByUid(libId, user.uid as String, user.email as String);
+        final token = await NotificationService.getToken()
+            .timeout(const Duration(seconds: 4), onTimeout: () => null);
+        if (token != null && libId.isNotEmpty) {
+          await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(libId)
+              .update({
+                'adminFcmToken': token,
+                'adminFcmUpdatedAt': FieldValue.serverTimestamp(),
+              })
+              .timeout(const Duration(seconds: 4));
+        }
+        await NotificationService.subscribeToLibraryTopics(
+          libraryId: libId,
+          isAdmin: true,
+        ).timeout(const Duration(seconds: 4), onTimeout: () {});
       } catch (_) { /* intentionally silent */ }
-    }
+      if (libId.isNotEmpty && user.uid != null && user.email != null) {
+        try {
+          final repo = ref.read(staffRepositoryProvider);
+          await repo
+              .ensureStaffDocKeyedByUid(
+                libId,
+                user.uid as String,
+                user.email as String,
+              )
+              .timeout(const Duration(seconds: 4));
+        } catch (_) { /* intentionally silent */ }
+      }
+    }).ignore();
     // Guarantee Admin Portal stays screenshot-enabled
     applyNativeSecureFlag(false).ignore();
     if (!mounted) return;
-    final isLocked = await BiometricService.isLockEnabled(isAdmin: true);
+    final isLocked = await BiometricService.isLockEnabled(isAdmin: true)
+        .timeout(const Duration(seconds: 2), onTimeout: () => false);
     if (!mounted) return;
     context.go(isLocked ? Routes.biometricLock : Routes.adminHome);
   }
@@ -859,62 +882,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       details: {'email': FirebaseAuth.instance.currentUser?.email ?? ''},
     ).ignore();
 
-    String targetStudentId = user.uid as String;
-    // Save FCM token and subscribe to library topic for push notifications
-    try {
-      final token = await NotificationService.getToken();
-      if (effectiveLibId.isNotEmpty && user.uid != null) {
-        // Try to update student doc that matches this userId
-        final q = await FirebaseFirestore.instance
-            .collection('libraries').doc(effectiveLibId)
-            .collection('students')
-            .where('userId', isEqualTo: user.uid)
-            .limit(1).get();
-        if (q.docs.isNotEmpty) {
-          targetStudentId = q.docs.first.id;
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('cached_student_doc_id_${effectiveLibId}_${user.uid}', targetStudentId);
-          if (token != null) {
-            q.docs.first.reference.update({'fcmToken': token, 'fcmUpdatedAt': FieldValue.serverTimestamp()}).ignore();
-          }
-        } else if (user.email != null && (user.email as String).trim().isNotEmpty) {
-          final cleanEmail = (user.email as String).trim().toLowerCase();
-          final qEmail = await FirebaseFirestore.instance
-              .collection('libraries').doc(effectiveLibId)
+    final authUid = user.uid as String;
+    // Save FCM token, topic subscriptions & remote student security sync in background
+    // so Google Sign-In NEVER gets stuck on "Loading..." waiting for network/FCM.
+    Future<void>(() async {
+      String resolvedStudentId = authUid;
+      try {
+        final token = await NotificationService.getToken()
+            .timeout(const Duration(seconds: 4), onTimeout: () => null);
+        if (effectiveLibId.isNotEmpty) {
+          final q = await FirebaseFirestore.instance
+              .collection('libraries')
+              .doc(effectiveLibId)
               .collection('students')
-              .where('email', isEqualTo: cleanEmail)
-              .limit(1).get();
-          if (qEmail.docs.isNotEmpty) {
-            targetStudentId = qEmail.docs.first.id;
-            final updateData = <String, dynamic>{'userId': user.uid};
-            if (token != null) {
-              updateData['fcmToken'] = token;
-              updateData['fcmUpdatedAt'] = FieldValue.serverTimestamp();
-            }
-            qEmail.docs.first.reference.update(updateData).ignore();
+              .where('userId', isEqualTo: authUid)
+              .limit(1)
+              .get()
+              .timeout(const Duration(seconds: 4));
+          if (q.docs.isNotEmpty) {
+            resolvedStudentId = q.docs.first.id;
             final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('cached_student_doc_id_${effectiveLibId}_${user.uid}', targetStudentId);
+            await prefs.setString(
+              'cached_student_doc_id_${effectiveLibId}_$authUid',
+              resolvedStudentId,
+            );
+            if (token != null) {
+              q.docs.first.reference.update({
+                'fcmToken': token,
+                'fcmUpdatedAt': FieldValue.serverTimestamp(),
+              }).ignore();
+            }
+          } else if (user.email != null && (user.email as String).trim().isNotEmpty) {
+            final cleanEmail = (user.email as String).trim().toLowerCase();
+            final qEmail = await FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(effectiveLibId)
+                .collection('students')
+                .where('email', isEqualTo: cleanEmail)
+                .limit(1)
+                .get()
+                .timeout(const Duration(seconds: 4));
+            if (qEmail.docs.isNotEmpty) {
+              resolvedStudentId = qEmail.docs.first.id;
+              final updateData = <String, dynamic>{'userId': authUid};
+              if (token != null) {
+                updateData['fcmToken'] = token;
+                updateData['fcmUpdatedAt'] = FieldValue.serverTimestamp();
+              }
+              qEmail.docs.first.reference.update(updateData).ignore();
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString(
+                'cached_student_doc_id_${effectiveLibId}_$authUid',
+                resolvedStudentId,
+              );
+            }
           }
         }
-      }
-      // Subscribe to library-wide and student topics (receives announcements without Cloud Functions)
-      await NotificationService.subscribeToLibraryTopics(libraryId: effectiveLibId, isAdmin: false);
-    } catch (_) { /* intentionally silent */ }
+        await NotificationService.subscribeToLibraryTopics(
+          libraryId: effectiveLibId,
+          isAdmin: false,
+        ).timeout(const Duration(seconds: 4), onTimeout: () {});
+      } catch (_) { /* intentionally silent */ }
+      try {
+        await BiometricService.restoreStudentSecurityFromFirestore(
+          libraryId: effectiveLibId,
+          studentId: resolvedStudentId,
+          authUid: authUid,
+          candidateIds: [resolvedStudentId, authUid],
+        ).timeout(const Duration(seconds: 4), onTimeout: () => false);
+      } catch (_) { /* intentionally silent */ }
+    }).ignore();
 
     loadScreenshotProtectionFromFirestore(effectiveLibId).ignore();
-    final authUid = user.uid as String;
-    await BiometricService.restoreStudentSecurityFromFirestore(
-      libraryId: effectiveLibId,
-      studentId: targetStudentId,
-      authUid: authUid,
-      candidateIds: [targetStudentId, authUid],
-    );
     final isLocked = await BiometricService.isLockEnabled(
-      userId: targetStudentId,
+      userId: authUid,
       authUid: authUid,
       libraryId: effectiveLibId,
-      candidateIds: [targetStudentId, authUid],
-    );
+      candidateIds: [authUid],
+    ).timeout(const Duration(seconds: 2), onTimeout: () => false);
     if (!mounted) return;
     context.go(isLocked ? Routes.biometricLock : Routes.studentHome);
   }
@@ -922,19 +967,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activeLib = ref.watch(currentLibraryProvider).value;
+    final isTrial = _isTrialBranding ||
+        (activeLib?.subscriptionStatus.trim().toLowerCase() == 'trialing');
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 18.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+    final formPane = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 18.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (isTrial)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.45)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.science_outlined, size: 15, color: Color(0xFFB45309)),
+                          SizedBox(width: 6),
+                          Text(
+                            'TRIAL / TESTING MODE',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                              color: Color(0xFFB45309),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: ActionChip(
@@ -1040,26 +1114,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 const SizedBox(height: 14),
 
-                // Direct Registration for New Students
+                // Direct Registration for New Students (auto-switches to Waiting List badge when full)
                 if (!_isLoading)
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonalIcon(
-                      onPressed: _handleNewStudentRegisterClick,
-                      icon: const Icon(Icons.how_to_reg_rounded, size: 20),
-                      label: Text(
-                        AppLocalizations.of(context)?.newStudentRegisterCta ??
-                            'New Student? Register Application',
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  FutureBuilder<bool>(
+                    future: () async {
+                      final libId = ref.read(currentLibraryIdProvider) ??
+                          CurrentLibraryNotifier.defaultLibraryId;
+                      if (libId.isEmpty) return false;
+                      final secSnap = await FirebaseFirestore.instance
+                          .collection('libraries')
+                          .doc(libId)
+                          .collection('sections')
+                          .get();
+                      if (secSnap.docs.isEmpty) return false;
+                      int total = 0;
+                      int avail = 0;
+                      final seatSnaps = await Future.wait(
+                        secSnap.docs.map((s) => s.reference.collection('seats').get()),
+                      );
+                      for (final snap in seatSnaps) {
+                        total += snap.size;
+                        avail += snap.docs
+                            .where((d) => (d.data()['status'] ?? 'available') == 'available')
+                            .length;
+                      }
+                      return total > 0 && avail == 0;
+                    }(),
+                    builder: (context, capSnap) {
+                      final isFull = capSnap.data == true;
+                      return SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: _handleNewStudentRegisterClick,
+                          icon: Icon(
+                            isFull ? Icons.hourglass_top_rounded : Icons.how_to_reg_rounded,
+                            size: 20,
+                            color: isFull ? const Color(0xFFB45309) : null,
+                          ),
+                          label: Text(
+                            isFull
+                                ? 'Library Full • Join Waiting List'
+                                : (AppLocalizations.of(context)?.newStudentRegisterCta ??
+                                    'New Student? Register Application'),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: isFull ? const Color(0xFF92400E) : null,
+                            ),
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: isFull ? const Color(0xFFFEF3C7) : null,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 const SizedBox(height: 12),
                 if (TenantConfig.isDemoMode && !_isLoading) ...[
@@ -1230,7 +1342,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       context,
                                       phone: contact.cleanWhatsapp,
                                       message:
-                                          'Hi ${contact.ownerName}, I am testing the StudyHub Demo and want to discuss plans!',
+                                          'Hi ${contact.ownerName}, I am testing the LibSpace Demo and want to discuss plans!',
                                     ),
                                     icon: const Icon(Icons.chat_bubble_outline, size: 14),
                                     label: const Text('Get Quote', style: TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
@@ -1382,8 +1494,142 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+      );
+
+    final isDesktop = MediaQuery.sizeOf(context).width >= 900;
+    if (!isDesktop) {
+      return Scaffold(
+        body: SafeArea(child: formPane),
+      );
+    }
+
+    final cs = theme.colorScheme;
+    final logoImg = ImageService.getImageProvider(_libraryLogoUrl);
+    return Scaffold(
+      body: Row(
+        children: [
+          // Left full-height branded panel (Desktop Web only — zero mobile impact)
+          Expanded(
+            flex: 5,
+            child: Container(
+              height: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    cs.primary,
+                    Color.lerp(cs.primary, Colors.black, 0.28) ?? cs.primary,
+                  ],
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: logoImg != null
+                        ? Image(image: logoImg, fit: BoxFit.contain)
+                        : Icon(Icons.menu_book_rounded, size: 46, color: cs.primary),
+                  ),
+                  const SizedBox(height: 28),
+                  if (isTrial) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.amber.shade200),
+                      ),
+                      child: const Text(
+                        'TRIAL / TESTING PORTAL',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  Text(
+                    _libraryName,
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      height: 1.12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _libraryTagline ?? 'Smart Study Library & Co-Working Hub',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final feat in const [
+                        (Icons.event_seat_rounded, 'Live Desk Map'),
+                        (Icons.badge_outlined, 'Digital ID Pass'),
+                        (Icons.receipt_long_rounded, 'Instant Receipts'),
+                      ])
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(feat.$1, size: 17, color: Colors.white),
+                              const SizedBox(width: 8),
+                              Text(
+                                feat.$2,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Right login form pane
+          Expanded(
+            flex: 6,
+            child: SafeArea(child: formPane),
+          ),
+        ],
       ),
-    ),
-  );
+    );
   }
 }

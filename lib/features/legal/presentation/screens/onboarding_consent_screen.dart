@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/router/app_router.dart';
@@ -31,7 +32,15 @@ class _OnboardingConsentScreenState extends ConsumerState<OnboardingConsentScree
     final libName = lib?.name.isNotEmpty == true ? lib!.name : 'Study Library';
     final logoUrl = lib?.logoUrl ?? '';
     final logoProvider = logoUrl.isNotEmpty ? ImageService.getImageProvider(logoUrl) : null;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        }
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -96,9 +105,10 @@ class _OnboardingConsentScreenState extends ConsumerState<OnboardingConsentScree
               CheckboxListTile(
                 value: _agreed,
                 onChanged: (v) => setState(() => _agreed = v ?? false),
-                title: const Text(
-                  'I have read and agree to the Terms of Service and Privacy Policy',
-                  style: TextStyle(fontSize: 14),
+                title: Text(
+                  AppLocalizations.of(context)?.consentAgreeTerms ??
+                      'I have read and agree to the Terms of Service and Privacy Policy',
+                  style: const TextStyle(fontSize: 14),
                 ),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
@@ -121,6 +131,7 @@ class _OnboardingConsentScreenState extends ConsumerState<OnboardingConsentScree
           ),
         ),
       ),
+    ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -381,7 +382,7 @@ class _RegistrationFormScreenState
                   backgroundColor: Color(0xFFE0E7FF),
                   child: Icon(Icons.camera_alt_rounded, color: Color(0xFF4338CA)),
                 ),
-                title: const Text('Take Photo with Camera'),
+                title: Text(AppLocalizations.of(context)?.takePhotoWithCamera ?? 'Take Photo with Camera'),
                 subtitle: const Text('Ensure bright lighting and readable text'),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),

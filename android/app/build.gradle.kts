@@ -60,6 +60,7 @@ android {
 
     packaging {
         jniLibs {
+            useLegacyPackaging = false
             excludes += listOf(
                 "lib/x86_64/**",
                 "lib/armeabi-v7a/**",
@@ -122,8 +123,11 @@ flutter {
     source = "../.."
 }
 
-tasks.whenTaskAdded {
-    if (name.startsWith("uploadCrashlyticsMappingFile")) {
+// AGP 9 + Crashlytics 3.0.7 quirk: workspace is not a git root so
+// extractReleaseVersionControlInfo doesn't emit version-control-info.textproto.
+// Keep uploadCrashlyticsMappingFileRelease enabled for de-obfuscation.
+tasks.configureEach {
+    if (name.startsWith("injectCrashlyticsVersionControlInfo")) {
         enabled = false
     }
 }

@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:flutter/foundation.dart';
@@ -108,7 +109,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         },
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Receipt Preview'),
+            title: Text(AppLocalizations.of(context)?.receiptPreviewTitle ?? 'Receipt Preview'),
             leading: buildBackLeading(),
           ),
           body: const Center(child: Text('Receipt not found')),
@@ -134,7 +135,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Receipt Preview'),
+              title: Text(AppLocalizations.of(context)?.receiptPreviewTitle ?? 'Receipt Preview'),
               leading: buildBackLeading(),
             ),
             body: Center(
@@ -168,7 +169,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         if (snapshot.hasError || !snapshot.hasData) {
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Receipt Preview'),
+              title: Text(AppLocalizations.of(context)?.receiptPreviewTitle ?? 'Receipt Preview'),
               leading: buildBackLeading(),
             ),
             body: Center(child: Text('Failed to load receipt: ${snapshot.error ?? "Not found"}')),

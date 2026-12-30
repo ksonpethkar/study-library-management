@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
@@ -95,7 +96,7 @@ class _AccessRestrictedScreenState extends ConsumerState<AccessRestrictedScreen>
       canPop: false, // no back — show buttons only
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Access Denied'),
+          title: Text(AppLocalizations.of(context)?.accessDeniedTitle ?? 'Access Denied'),
           centerTitle: true,
           automaticallyImplyLeading: false,
         ),
@@ -211,7 +212,7 @@ class _AccessRestrictedScreenState extends ConsumerState<AccessRestrictedScreen>
                       ref.read(userRoleProvider.notifier).clear();
                       ref.read(currentLibraryIdProvider.notifier).clear();
                       await BadgeService.clearBadge();
-                      await FirebaseAuth.instance.signOut();
+                      await FirebaseAuth.instance.signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
                       if (context.mounted) context.go(Routes.login);
                     },
                   ),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/constants/firestore_paths.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/models/waiting_list_model.dart';
@@ -16,15 +17,18 @@ import 'package:study_library/features/waiting_list/data/repositories/waiting_li
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/services/whatsapp_service.dart';
 import 'package:study_library/services/message_template_service.dart';
 
 class WaitingListScreen extends ConsumerStatefulWidget {
   final int initialTab;
+  final bool autoOpenAdd;
 
   const WaitingListScreen({
     super.key,
     this.initialTab = 0,
+    this.autoOpenAdd = false,
   });
 
   @override
@@ -53,6 +57,13 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
       vsync: this,
       initialIndex: widget.initialTab.clamp(0, 1),
     );
+    if (widget.autoOpenAdd) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final sections = ref.read(sectionsProvider).value ?? const <SectionModel>[];
+        _showAddDialog(sections);
+      });
+    }
   }
 
   @override
@@ -284,6 +295,14 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                   createdAt: DateTime.now(),
                 );
 
+                final gateMsg = SaasQuotaGuard.checkWriteAllowed(
+                  license: ref.read(saasLicenseProvider),
+                  lib: ref.read(currentLibraryProvider).value,
+                );
+                if (gateMsg != null) {
+                  if (mounted) showSaasGateSnack(context, gateMsg);
+                  return;
+                }
                 await ref.read(waitingListRepositoryProvider).addToWaitingList(
                       libraryId,
                       entry,
@@ -749,6 +768,38 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
                                           ],
                                         ),
                                       ),
+                                      if (index > 0)
+                                        IconButton(
+                                          icon: const Icon(Icons.arrow_upward_rounded, size: 19),
+                                          tooltip: AppLocalizations.of(context)?.moveUpTooltip ?? 'Move Up',
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () async {
+                                            final libId = ref.read(currentLibraryIdProvider);
+                                            if (libId == null || libId.isEmpty) return;
+                                            await ref.read(waitingListRepositoryProvider).reorderEntry(
+                                                  libraryId: libId,
+                                                  currentList: filteredEntries,
+                                                  entryId: entry.id,
+                                                  targetPosition: index,
+                                                );
+                                          },
+                                        ),
+                                      if (index < filteredEntries.length - 1)
+                                        IconButton(
+                                          icon: const Icon(Icons.arrow_downward_rounded, size: 19),
+                                          tooltip: AppLocalizations.of(context)?.moveDownTooltip ?? 'Move Down',
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () async {
+                                            final libId = ref.read(currentLibraryIdProvider);
+                                            if (libId == null || libId.isEmpty) return;
+                                            await ref.read(waitingListRepositoryProvider).reorderEntry(
+                                                  libraryId: libId,
+                                                  currentList: filteredEntries,
+                                                  entryId: entry.id,
+                                                  targetPosition: index + 2,
+                                                );
+                                          },
+                                        ),
                                       IconButton(
                                         icon: const Icon(
                                           Icons.delete_outline_rounded,
@@ -889,7 +940,7 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen>
           // ── TAB 2: CAPACITY POLICIES & AUTOMATION RULES ──
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
+              constraints: const BoxConstraints(maxWidth: 1280),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
             child: Column(

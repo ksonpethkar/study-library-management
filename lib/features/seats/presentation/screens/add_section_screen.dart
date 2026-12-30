@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/utils/app_validators.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/constants/amenity_catalog.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 import '../providers/seat_providers.dart';
 
@@ -261,14 +262,47 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
       return;
     }
 
-    final (qRows, qCols) = _computeRowsCols();
     final seatsToAdd = widget.section == null
-        ? (qRows * qCols)
+        ? _getTotalSeats()
         : (int.tryParse(_addSeatsController.text.trim()) ?? 0);
+
+    // Authoritative seat count directly from Firestore sections (never rely solely
+    // on autoDispose allSeatsProvider which can be empty/unloaded on this screen).
+    int authoritativeSeats = ref.read(allSeatsProvider).length;
+    final loadedSections = ref.read(sectionsProvider).value ?? const <SectionModel>[];
+    final loadedCap = loadedSections
+        .where((s) => s.isActive)
+        .fold<int>(0, (total, s) => total + s.capacity);
+    if (loadedCap > authoritativeSeats) {
+      authoritativeSeats = loadedCap;
+    }
+    try {
+      final secSnap = await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(widget.libraryId)
+          .collection('sections')
+          .get();
+      int dbCap = 0;
+      for (final d in secSnap.docs) {
+        final data = d.data();
+        if (data['isActive'] == false) continue;
+        final ts = (data['totalSeats'] as num?)?.toInt() ?? 0;
+        final r = (data['rows'] as num?)?.toInt() ?? 0;
+        final c = (data['cols'] as num?)?.toInt() ?? 0;
+        dbCap += ts > 0 ? ts : (r * c);
+      }
+      if (dbCap > authoritativeSeats) {
+        authoritativeSeats = dbCap;
+      }
+    } catch (_) {
+      // Fall back to loadedCap / allSeatsProvider offline
+    }
+
+    if (!mounted) return;
     final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
       license: ref.read(saasLicenseProvider),
       lib: ref.read(currentLibraryProvider).value,
-      currentSeats: ref.read(allSeatsProvider).length,
+      currentSeats: authoritativeSeats,
       seatsToAdd: seatsToAdd,
     );
     if (quotaMsg != null) {
@@ -683,7 +717,11 @@ class _AddSectionScreenState extends ConsumerState<AddSectionScreen> {
       },
       child: Scaffold(
       appBar: AppBar(
-        title: Text(isCreating ? 'Add Section' : 'Edit Section'),
+        title: Text(
+          isCreating
+              ? (AppLocalizations.of(context)?.addSection ?? 'Add Section')
+              : (AppLocalizations.of(context)?.editSection ?? 'Edit Section'),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),

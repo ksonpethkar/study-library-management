@@ -446,7 +446,7 @@ class DataExportService {
     String? methodFilter,
   }) async {
     try {
-      // 1. Auxiliary maps for student and plan info
+      // 1. Auxiliary maps for student and receipt info
       final studentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('students').get();
       final studentMap = {
         for (var d in studentsSnap.docs)
@@ -454,6 +454,16 @@ class DataExportService {
             'name': d.data()['name'] as String? ?? 'Unknown',
             'phone': d.data()['phone'] as String? ?? '',
             'memNo': d.data()['membershipNumber'] as String? ?? '',
+          }
+      };
+
+      final receiptsSnap = await _firestore.collection('libraries').doc(libraryId).collection('receipts').get();
+      final receiptMap = {
+        for (var d in receiptsSnap.docs)
+          d.id: {
+            'receiptNumber': (d.data()['receiptNumber'] ?? '').toString(),
+            'validFrom': _formatDate(d.data()['validFrom'], includeTime: false),
+            'validTo': _formatDate(d.data()['validTo'], includeTime: false),
           }
       };
 
@@ -481,7 +491,7 @@ class DataExportService {
 
       final buf = StringBuffer();
       buf.writeln([
-        'Payment ID / Ref',
+        'Payment #',
         'Entry Type',
         'Dr/Cr',
         'Student Name',
@@ -494,11 +504,12 @@ class DataExportService {
         'Method Details',
         'Payment Status',
         'Payment Date',
+        'Plan Period',
         'Total Plan Fee (₹)',
         'Remaining Due (₹)',
         'Installment #',
         'Reference / UTR',
-        'Receipt ID',
+        'Receipt #',
         'Notes / Remarks',
       ].map(_escapeCsv).join(','));
 
@@ -506,10 +517,24 @@ class DataExportService {
       double totalCredit = 0.0;
       double totalDebit = 0.0;
 
-      for (final doc in filteredDocs) {
+      for (int idx = 0; idx < filteredDocs.length; idx++) {
+        final doc = filteredDocs[idx];
         final d = doc.data();
         final sId = d['studentId'] as String? ?? '';
         final sInfo = studentMap[sId] ?? {'name': 'Unknown Student', 'phone': '', 'memNo': ''};
+        final rId = (d['receiptId'] ?? '').toString();
+        final rInfo = receiptMap[rId];
+        final rawRecNo = (d['receiptNumber'] ?? rInfo?['receiptNumber'] ?? '').toString().trim();
+        final humanReceiptNo = rawRecNo.isNotEmpty ? rawRecNo : (rId.isNotEmpty ? 'REC-${(idx + 1).toString().padLeft(4, '0')}' : '—');
+        final humanPayId = 'PAY-${(idx + 1).toString().padLeft(4, '0')}';
+        final vf = rInfo?['validFrom'] ?? '';
+        final vt = rInfo?['validTo'] ?? '';
+        final planPeriod = (vf.isNotEmpty && vt.isNotEmpty) ? '$vf to $vt' : '';
+        final rawMethod = (d['paymentMethod'] ?? d['method'] ?? 'Cash').toString().trim();
+        final methodDetails = (d['methodDetails'] ?? '').toString().trim();
+        final displayMethod = rawMethod.toLowerCase() == 'cash' && methodDetails.isEmpty
+            ? 'Cash (Reception/Desk)'
+            : rawMethod;
         final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
         final statusLower = (d['status'] ?? 'paid').toString().toLowerCase();
         final isRefund = statusLower == 'refunded' || amt < 0;
@@ -522,7 +547,7 @@ class DataExportService {
         totalAmount += _netPaymentAmount(d);
 
         buf.writeln([
-          d['id'] ?? doc.id,
+          humanPayId,
           entryType,
           drCr,
           sInfo['name'],
@@ -531,15 +556,16 @@ class DataExportService {
           creditAmt > 0 ? creditAmt : '',
           debitAmt > 0 ? debitAmt : '',
           amt,
-          d['paymentMethod'] ?? d['method'] ?? 'Cash',
-          d['methodDetails'] ?? '',
-          d['status'] ?? 'paid',
+          displayMethod,
+          methodDetails,
+          (d['status'] ?? 'paid').toString().toUpperCase(),
           _formatDate(d['date'] ?? d['createdAt']),
+          planPeriod,
           (d['totalPlanFee'] as num?)?.toDouble() ?? '',
           (d['remainingDue'] as num?)?.toDouble() ?? '',
           d['installmentNumber'] ?? '',
           d['referenceNumber'] ?? '',
-          d['receiptId'] ?? '',
+          humanReceiptNo,
           d['notes'] ?? '',
         ].map(_escapeCsv).join(','));
       }
@@ -555,6 +581,7 @@ class DataExportService {
         totalCredit,
         totalDebit,
         totalAmount,
+        '',
         '',
         '',
         '',
@@ -759,13 +786,16 @@ class DataExportService {
 
       double totalExpenses = 0.0;
 
-      for (final doc in filteredDocs) {
+      for (int idx = 0; idx < filteredDocs.length; idx++) {
+        final doc = filteredDocs[idx];
         final d = doc.data();
         final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
         totalExpenses += amt;
+        final rawMethod = (d['paymentMethod'] ?? 'Cash').toString().trim();
+        final displayMethod = rawMethod.toLowerCase() == 'cash' ? 'Cash (Reception/Desk)' : rawMethod;
 
         buf.writeln([
-          d['id'] ?? doc.id,
+          'EXP-${(idx + 1).toString().padLeft(4, '0')}',
           'DEBIT',
           'DR',
           d['title'] ?? '',
@@ -774,7 +804,7 @@ class DataExportService {
           '',
           amt,
           _formatDate(d['date'] ?? d['createdAt']),
-          d['paymentMethod'] ?? 'Cash',
+          displayMethod,
           d['paidTo'] ?? '',
           d['createdBy'] ?? '',
           d['notes'] ?? '',
@@ -1261,6 +1291,16 @@ class DataExportService {
         }
     };
 
+    final receiptsSnap = await _firestore.collection('libraries').doc(libraryId).collection('receipts').get();
+    final receiptMap = {
+      for (var d in receiptsSnap.docs)
+        d.id: {
+          'receiptNumber': (d.data()['receiptNumber'] ?? '').toString(),
+          'validFrom': _formatDate(d.data()['validFrom'], includeTime: false),
+          'validTo': _formatDate(d.data()['validTo'], includeTime: false),
+        }
+    };
+
     final paymentsSnap = await _firestore.collection('libraries').doc(libraryId).collection('payments').get();
 
     final filteredDocs = paymentsSnap.docs.where((doc) {
@@ -1289,18 +1329,29 @@ class DataExportService {
     final rows = <List<String>>[];
     final metadata = <Map<String, dynamic>>[];
 
-    for (final doc in filteredDocs) {
+    for (int idx = 0; idx < filteredDocs.length; idx++) {
+      final doc = filteredDocs[idx];
       final d = doc.data();
       final sId = d['studentId'] as String? ?? '';
       final sInfo = studentMap[sId] ?? {'name': 'Unknown Student', 'phone': '', 'memNo': ''};
+      final rId = (d['receiptId'] ?? '').toString();
+      final rInfo = receiptMap[rId];
+      final rawRecNo = (d['receiptNumber'] ?? rInfo?['receiptNumber'] ?? '').toString().trim();
+      final humanReceiptNo = rawRecNo.isNotEmpty
+          ? rawRecNo
+          : (rId.isNotEmpty ? 'REC-${(idx + 1).toString().padLeft(4, '0')}' : '—');
+      final vf = rInfo?['validFrom'] ?? '';
+      final vt = rInfo?['validTo'] ?? '';
+      final planPeriod = (vf.isNotEmpty && vt.isNotEmpty) ? '$vf – $vt' : '—';
       final amt = (d['amount'] as num?)?.toDouble() ?? 0.0;
       final due = (d['remainingDue'] as num?)?.toDouble() ?? 0.0;
       final netAmt = _netPaymentAmount(d);
       totalAmount += netAmt;
       if (netAmt > 0) totalDue += due;
 
-      final method = (d['paymentMethod'] ?? d['method'] as String?) ?? 'Cash';
-      if (method.toLowerCase().contains('upi') || method.toLowerCase().contains('online')) {
+      final rawMethod = (d['paymentMethod'] ?? d['method'] as String?) ?? 'Cash';
+      final method = rawMethod.toLowerCase() == 'cash' ? 'Cash (Reception/Desk)' : rawMethod;
+      if (rawMethod.toLowerCase().contains('upi') || rawMethod.toLowerCase().contains('online')) {
         upiCount++;
       } else {
         cashCount++;
@@ -1310,14 +1361,15 @@ class DataExportService {
       final status = (d['status'] as String?)?.toUpperCase() ?? 'PAID';
 
       rows.add([
+        humanReceiptNo,
         dateStr,
         sInfo['name'] ?? '',
-        sInfo['phone'] ?? '',
+        planPeriod,
         method,
         '₹${amt.toStringAsFixed(0)}',
         due > 0 ? '₹${due.toStringAsFixed(0)}' : '₹0',
         status,
-        d['referenceNumber']?.toString() ?? '—',
+        d['referenceNumber']?.toString().isNotEmpty == true ? d['referenceNumber'].toString() : '—',
       ]);
 
       metadata.add({
@@ -1325,7 +1377,8 @@ class DataExportService {
         'name': sInfo['name'],
         'phone': sInfo['phone'],
         'amount': amt,
-        'receiptId': d['receiptId'] ?? '',
+        'receiptId': rId,
+        'receiptNumber': humanReceiptNo,
       });
     }
 
@@ -1365,7 +1418,7 @@ class DataExportService {
           color: Colors.amber,
         ),
       ],
-      headers: const ['Date', 'Student Name', 'Phone', 'Mode', 'Amount Paid', 'Balance Due', 'Status', 'Ref / UTR'],
+      headers: const ['Receipt #', 'Date', 'Student Name', 'Plan Period', 'Mode', 'Amount Paid', 'Balance Due', 'Status', 'Ref / UTR'],
       rows: rows,
       rowMetadata: metadata,
     );
@@ -1953,7 +2006,8 @@ class DataExportService {
     int activeCount = 0;
     final rows = <List<String>>[];
 
-    for (final doc in docs) {
+    for (int idx = 0; idx < docs.length; idx++) {
+      final doc = docs[idx];
       final d = doc.data();
       final status = (d['status'] ?? 'issued').toString().toLowerCase();
       final isVoid = status == 'voided' || status == 'cancelled';
@@ -1968,11 +2022,20 @@ class DataExportService {
         totalGst += gstAmt;
       }
 
+      final rawRecNo = (d['receiptNumber'] ?? '').toString().trim();
+      final humanRecNo = rawRecNo.isNotEmpty ? rawRecNo : 'REC-${(idx + 1).toString().padLeft(4, '0')}';
+      final vf = _formatDate(d['validFrom'], includeTime: false);
+      final vt = _formatDate(d['validTo'], includeTime: false);
+      final planPeriod = (vf.isNotEmpty && vt.isNotEmpty) ? '$vf – $vt' : '—';
+      final rawMethod = (d['paymentMethod'] ?? 'Cash').toString().trim();
+      final displayMethod = rawMethod.toLowerCase() == 'cash' ? 'Cash (Reception/Desk)' : rawMethod;
+
       rows.add([
-        (d['receiptNumber'] ?? doc.id).toString(),
+        humanRecNo,
         _formatDate(d['createdAt'] ?? d['issuedAt'] ?? d['paymentDate'], includeTime: false),
         (d['studentName'] ?? 'Student').toString(),
-        (d['paymentMethod'] ?? 'Cash').toString(),
+        planPeriod,
+        displayMethod,
         '₹${taxable.toStringAsFixed(0)}',
         gstRate > 0 ? '${gstRate.toStringAsFixed(0)}% (₹${gstAmt.toStringAsFixed(0)})' : 'Exempt / ₹0',
         '₹${total.toStringAsFixed(0)}',
@@ -2002,7 +2065,7 @@ class DataExportService {
           color: Colors.blue,
         ),
       ],
-      headers: const ['Receipt #', 'Date', 'Student', 'Mode', 'Taxable', 'GST', 'Total', 'Status'],
+      headers: const ['Receipt #', 'Date', 'Student', 'Plan Period', 'Mode', 'Taxable', 'GST', 'Total', 'Status'],
       rows: rows,
     );
   }

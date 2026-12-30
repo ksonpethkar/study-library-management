@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -371,7 +372,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
     final rawLibName = lib?.name.isNotEmpty == true ? lib!.name : TenantConfig.appName;
     final libraryName = (TenantConfig.isDemoMode || libraryId == 'demo_library') &&
             (rawLibName.toLowerCase().contains('cozy') || rawLibName.trim().isEmpty)
-        ? 'StudyHub Demo Study Centre'
+        ? 'LibSpace Demo Study Centre'
         : rawLibName;
 
 
@@ -426,7 +427,9 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
             ),
             title: Text(isMarathi
                 ? 'नियम व अटी (Terms)'
-                : (isHindi ? 'नियम एवं शर्तें (Terms)' : 'Terms of Service')),
+                : (isHindi
+                    ? 'नियम एवं शर्तें (Terms)'
+                    : (AppLocalizations.of(context)?.termsOfService ?? 'Terms of Service'))),
             actions: [
               IconButton(
                 icon: const Icon(Icons.copy_rounded, size: 20),

@@ -89,7 +89,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
             ? libRef.collection('plans').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
             : Future<QuerySnapshot<Map<String, dynamic>>?>.value(null),
         _studentNames.isEmpty
-            ? libRef.collection('students').limit(50).get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
+            ? libRef.collection('students').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
             : Future<QuerySnapshot<Map<String, dynamic>>?>.value(null),
         receiptsQuery
             .get()
@@ -262,8 +262,14 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
     }
   }
 
+  String? _subscribedLibraryId;
+
   void _startLiveSubscriptions(String libraryId) {
-    if (_receiptsSub != null) return;
+    if (_subscribedLibraryId == libraryId && _receiptsSub != null) return;
+    _receiptsSub?.cancel();
+    _paymentsSub?.cancel();
+    _expensesSub?.cancel();
+    _subscribedLibraryId = libraryId;
 
     _receiptsSub = FirebaseFirestore.instance
         .collection('libraries')
@@ -299,6 +305,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
       if (next != null && next.isNotEmpty && next != prev) {
         _planNames.clear();
         _studentNames.clear();
+        _startLiveSubscriptions(next);
         _loadData();
       }
     });
@@ -547,7 +554,17 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
 
     if (widget.isEmbedded) return bodyContent;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -569,6 +586,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
         ],
       ),
       body: bodyContent,
+    ),
     );
   }
 
@@ -603,7 +621,12 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
               return Container(
                 height: 10,
                 width: constraints.maxWidth,
-                decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(5)),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).brightness == Brightness.dark
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(5),
+                ),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: FractionallySizedBox(

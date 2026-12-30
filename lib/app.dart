@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/theme/app_theme.dart' as custom_theme;
 import 'core/providers/font_settings_provider.dart';
+import 'core/utils/web_favicon_helper.dart';
 import 'core/providers/locale_provider.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
@@ -119,7 +119,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
             }
           } catch (_) {}
         }
-        await FirebaseAuth.instance.signOut();
+        await FirebaseAuth.instance.signOut().timeout(const Duration(seconds: 5), onTimeout: () {});
         if (!mounted) return;
         ref.read(userRoleProvider.notifier).clear();
         ref.read(currentLibraryIdProvider.notifier).clear();
@@ -267,7 +267,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
     final libraryBranding = ref.watch(
       currentLibraryProvider.select((asyncLib) {
         final lib = asyncLib.value;
-        return (lib?.accentColor ?? 0, lib?.name ?? '');
+        return (lib?.accentColor ?? 0, lib?.name ?? '', lib?.logoUrl ?? '');
       }),
     );
     final prefs = ref.watch(sharedPreferencesProvider);
@@ -284,12 +284,24 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
 
     final cachedName = prefs.getString('cached_library_name');
     final effectiveAppTitle = const bool.fromEnvironment('IS_DEMO_MODE', defaultValue: false)
-        ? 'StudyHub Demo Study Centre'
+        ? 'LibSpace Demo Study Centre'
         : (libraryBranding.$2.isNotEmpty
             ? libraryBranding.$2
             : (cachedName != null && cachedName.trim().isNotEmpty
                 ? cachedName.trim()
                 : RuntimeTenantResolver.effectiveAppName));
+
+    // Sync browser tab title & dynamic theme-colored favicon (only uses SVG
+    // fallback when the org has NOT uploaded its own custom logoUrl).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setWebTabBranding(
+        logoUrl: const bool.fromEnvironment('IS_DEMO_MODE', defaultValue: false)
+            ? ''
+            : libraryBranding.$3,
+        title: effectiveAppTitle,
+        accentColor: seedColor.toARGB32(),
+      );
+    });
 
     return MaterialApp.router(
       title: effectiveAppTitle,
@@ -308,47 +320,7 @@ class _StudyLibraryAppState extends ConsumerState<StudyLibraryApp> with WidgetsB
           minScaleFactor: 0.85,
           maxScaleFactor: 1.30,
         );
-        Widget content = child ?? const SizedBox.shrink();
-        if (kIsWeb) {
-          content = LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth > 920) {
-                return ColoredBox(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFF1F5F9),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: 920,
-                        minHeight: constraints.maxHeight,
-                        maxHeight: constraints.maxHeight,
-                      ),
-                      child: SizedBox(
-                        height: constraints.maxHeight,
-                        width: double.infinity,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).scaffoldBackgroundColor,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.10),
-                                blurRadius: 28,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                          child: child,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }
-              return child ?? const SizedBox.shrink();
-            },
-          );
-        }
+        final Widget content = child ?? const SizedBox.shrink();
         return MediaQuery(
           data: mediaQuery.copyWith(textScaler: clampedScaler),
           child: ConnectivityBanner(

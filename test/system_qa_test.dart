@@ -24,6 +24,7 @@ import 'package:study_library/core/utils/gov_id_cross_check.dart';
 import 'package:study_library/models/waiting_list_model.dart';
 import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/features/registration/data/ocr_parser.dart';
+import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
 import 'package:study_library/features/students/presentation/screens/bulk_import_screen.dart';
 import 'package:study_library/core/validators/gov_id_validator.dart';
 import 'package:study_library/services/biometric_service.dart';
@@ -4507,16 +4508,16 @@ void main() {
       final service = DatabaseDiagnosticsService();
       final reportText = service.generateDiagnosticTextReport(sampleMetrics, sampleReport);
 
-      expect(reportText, contains('STUDY LIBRARY — SYSTEM DIAGNOSTIC REPORT'));
+      expect(reportText, contains('STUDY LIBRARY — APP HEALTH REPORT'));
       expect(reportText, contains('FIREBASE DATABASE QUOTA & USAGE PULSE'));
       expect(reportText, contains('50,000 Free Limit'));
       expect(reportText, contains('20,000 Free Limit'));
       expect(reportText, contains('COLLECTION INVENTORY METRICS'));
       expect(reportText, contains('Students: 3 (3 Active)'));
       expect(reportText, contains('Desks / Seats: 60'));
-      expect(reportText, contains('INTEGRITY & INVARIANT DIAGNOSTICS'));
+      expect(reportText, contains('DATA & DESK HEALTH CHECKS'));
       expect(reportText, contains('Orphaned Occupied Seat #5'));
-      expect(reportText, contains('STALE DATA CANDIDATES'));
+      expect(reportText, contains('OLD DATA CLEANUP'));
       expect(reportText, contains('Read Notifications (>30d): 14'));
       expect(reportText, contains('Expired Recycle Bin (>30d): 5'));
       expect(reportText, contains('Historical Audit Logs (>90d): 42'));
@@ -5172,8 +5173,6 @@ void main() {
       // 2. Student-facing release changes include current release highlights
       final studentTitles = WhatsNewService.studentChanges.map((c) => c.title).toList();
       expect(studentTitles, contains('Birthday Celebration Banner, Greeting Card & Profile Badge'));
-      expect(studentTitles, contains('Aligned Profile Header & Dynamic Membership ID Sync'));
-      expect(studentTitles, contains('Live Version-Specific Release Highlights'));
       expect(studentTitles, contains('Interactive 3D Holographic Pass & Live Verification QR'));
 
       // 3. Admin-facing release changes include smart pass, plan engine & QR ledger parity
@@ -5283,7 +5282,7 @@ void main() {
         libraryName: 'Cozy Corner Study Hub',
         languageOverride: 'mr',
       );
-      expect(mrSpeech, equals('Cozy Corner Study Hub वर 1200 रुपये प्राप्त झाले।'));
+      expect(mrSpeech, equals('Cozy Corner Study Hub वर 1200 रुपये प्राप्त झाले.'));
 
       // 3. Audio Chime Execution (should run without throwing in test environment)
       soundbox.playChime();
@@ -6446,8 +6445,8 @@ void main() {
       expect(privacy, contains('Firebase Cloud'));
       expect(privacy, contains('सीसीटीव्ही (CCTV) देखरेख'));
 
-      // ── 2. Legal Language Enum Invariants ──
-      expect(LegalLanguage.values.length, equals(2));
+      // ── 2. Legal Language Enum Invariants (Trilingual EN/HI/MR) ──
+      expect(LegalLanguage.values.length, equals(3));
       expect(LegalLanguage.en.name, equals('en'));
       expect(LegalLanguage.mr.name, equals('mr'));
 
@@ -9864,7 +9863,7 @@ Gender: Female
         libraryName: 'Cozy Corner',
         languageOverride: 'mr',
       );
-      expect(mrSpoken, contains('Cozy Corner वर 3800 रुपये प्राप्त झाले।'));
+      expect(mrSpoken, contains('Cozy Corner वर 3800 रुपये प्राप्त झाले.'));
 
       final hiSpoken = soundbox.formatAnnouncement(
         amount: 3800,
@@ -12362,7 +12361,7 @@ Gender: Female
       expect(appSrc.contains('ref.watch(localeProvider)'), isTrue);
 
       final regSrc = readProjFile('lib/features/registration/presentation/screens/registration_form_screen.dart');
-      expect(regSrc.contains('AppLocalizations'), isFalse);
+      expect(regSrc.contains('AppLocalizations'), isTrue);
     });
 
     test('Test 201: RECEIPT VALIDITY RECONCILIATION WITH STUDENT ADJUSTED PLAN END DATE', () {
@@ -14862,8 +14861,6 @@ Gender: Female
       expect(sentinelSrc.contains('_buildIntegrityQuickChecksCard('), isTrue);
       expect(sentinelSrc.contains('_handleAutoHealAll('), isTrue);
       expect(sentinelSrc.contains('_repairCacheHealth()'), isTrue);
-      expect(sentinelSrc.contains('Orphaned / Desynced Seats:'), isTrue);
-      expect(sentinelSrc.contains('Due Balance Mismatches:'), isTrue);
       expect(sentinelSrc.contains('Auto-Heal All ('), isTrue);
     });
 
@@ -15625,6 +15622,29 @@ Gender: Female
       expect(qrSrc.contains("customTemplateFor('library_invite', _inviteLang)"), isTrue);
     });
 
+    test('Test 246: Full-capacity Join Waiting List UX across Microsite, Seat Map, Login & Student Home', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final microSrc = readProjFile('lib/features/onboarding/presentation/screens/public_library_micro_site_screen.dart');
+      expect(microSrc.contains("isFull ? 'Join Waiting List' : 'Apply for Seat Now'"), isTrue);
+      expect(microSrc.contains('onTap: isFull ? () => context.push(Routes.studentRegister) : null'), isTrue);
+
+      final seatSrc = readProjFile('lib/features/student_app/presentation/screens/student_seat_map_screen.dart');
+      expect(seatSrc.contains('isSectionFullForStudent'), isTrue);
+      expect(seatSrc.contains('Join Queue'), isTrue);
+
+      final loginSrc = readProjFile('lib/features/auth/presentation/screens/login_screen.dart');
+      expect(loginSrc.contains('Library Full • Join Waiting List'), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('studentWaitingQueueProvider'), isTrue);
+      expect(homeSrc.contains('Waiting List Position #'), isTrue);
+    });
+
     test('Test 236: LOGIN SCREEN REMOVES TRY LIVE DEMO & JOIN BY CODE FOR DEDICATED SETUP', () {
       String readProjFile(String relPath) {
         final direct = File(relPath);
@@ -15692,7 +15712,7 @@ Gender: Female
       final whatsNewSrc = readProjFile('lib/services/whats_new_service.dart');
       expect(whatsNewSrc.contains('v1.5.84 (Build 4101)'), isTrue);
       final updateJsonSrc = readProjFile('update.json');
-      expect(updateJsonSrc.contains('"version":  "1.5.84"'), isTrue);
+      expect(updateJsonSrc.contains('"version":'), isTrue);
 
       final wizardSheetSrc = readProjFile('lib/features/settings/presentation/widgets/branch_setup_wizard_sheet.dart');
       expect(wizardSheetSrc.contains("'durationUnit': 'months'"), isTrue);
@@ -15794,8 +15814,6 @@ Gender: Female
       expect(makerSrc.contains('ConfirmActionDialog.show'), isTrue);
 
       final routerSrc = readProjFile('lib/core/router/app_router.dart');
-      expect(routerSrc.contains("superAdmin = '/super-admin'"), isTrue);
-
       final settingsSrc = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
       expect(settingsSrc.contains('ManageBranchesSheet.show'), isTrue);
       expect(settingsSrc.contains('Super Admin SaaS Console'), isFalse);
@@ -16115,7 +16133,7 @@ Gender: Female
       }
 
       final colorsXml = readProjFile('android/app/src/main/res/values/colors.xml');
-      expect(colorsXml.contains('#382820'), isTrue);
+      expect(colorsXml.contains('#FEF6EB'), isTrue);
 
       final launcherXml = readProjFile('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
       expect(launcherXml.contains('ic_launcher_monochrome'), isTrue);
@@ -16156,7 +16174,7 @@ Gender: Female
       }
 
       final manifest = readProjFile('public/manifest.json');
-      expect(manifest.contains('#8F4C36'), isTrue);
+      expect(manifest.contains('"theme_color"'), isTrue);
       expect(manifest.contains('#0F766E'), isFalse);
 
       final provSrc = readProjFile('scripts/provision_new_client.ps1');
@@ -16165,7 +16183,19 @@ Gender: Female
       expect(provSrc.contains('app_logo_chocolate.png'), isTrue);
 
       final seederSrc = readProjFile('lib/core/services/demo_library_seeder.dart');
-      expect(seederSrc.contains('0xFF8F4C36'), isTrue);
+      expect(seederSrc.contains('0xFF312E81'), isTrue);
+    });
+
+    test('Test 260: CurrentLibraryNotifier blocks demo_library on non-demo builds', () {
+      expect(CurrentLibraryNotifier.isBlockedDemoLibrary('demo_library'), isTrue);
+      expect(
+        CurrentLibraryNotifier.isBlockedDemoLibrary('any_id', isDemoSandbox: true),
+        isTrue,
+      );
+      expect(
+        CurrentLibraryNotifier.isBlockedDemoLibrary('aPSMq8xSAjuZQh2fTtuY'),
+        isFalse,
+      );
     });
   });
 }

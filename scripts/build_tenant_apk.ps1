@@ -84,8 +84,16 @@ foreach ($rel in $iconRels) {
 
 $tmpLogoFile = $null
 try {
-  # Swap in tenant firebase config
+  # Swap in tenant firebase config & touch timestamp so Gradle invalidates cache
   Copy-Item $GoogleServicesPath $gsTarget -Force
+  (Get-Item $gsTarget).LastWriteTime = Get-Date
+  $gsVerify = Get-Content $gsTarget -Raw -Encoding UTF8 | ConvertFrom-Json
+  $swappedPid = $gsVerify.project_info.project_id
+  $swappedPkg = $gsVerify.client[0].client_info.android_client_info.package_name
+  if ($swappedPid -ne $ProjectId -or $swappedPkg -ne $ApplicationId) {
+    throw "ISOLATION GATE ABORT: swapped google-services.json ($swappedPid / $swappedPkg) != ($ProjectId / $ApplicationId)"
+  }
+  Write-Host "  [GS] Verified google-services.json -> $swappedPid ($swappedPkg)" -ForegroundColor Green
 
   # Auto-fetch tenant custom logoUrl from Firestore (except Demo, which always uses neutral branding)
   $customLogoApplied = $false

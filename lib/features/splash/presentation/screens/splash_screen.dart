@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -194,7 +195,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           context: context,
           barrierDismissible: false,
           builder: (_) => AlertDialog(
-            title: const Text('Security Warning'),
+            title: Text(AppLocalizations.of(context)?.securityWarningTitle ?? 'Security Warning'),
             content: const Text(
               'This device appears to be rooted or jailbroken. '
               'For security of your personal data, some features may be restricted.',

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/services/runtime_tenant_resolver.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
@@ -148,7 +150,17 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
     final libraryName = library?.name.isNotEmpty == true ? library!.name : 'Study Library';
     final seatMapUrl = '${RuntimeTenantResolver.effectiveWebBaseUrl}/seats?lib=$libraryId';
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go(Routes.adminHome);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)?.shareLibraryQrTitle ?? 'Share Library QR'),
         actions: [
@@ -349,6 +361,7 @@ class _QrShareScreenState extends ConsumerState<QrShareScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -35,6 +35,7 @@ class _NewClientWelcomeChecklistState
 
   bool _firestoreWelcomeSeen = false;
   bool _firestoreCheckDone = false;
+  String _welcomeLang = 'en';
 
   Future<void> _loadPrefs(String libId) async {
     try {
@@ -50,11 +51,19 @@ class _NewClientWelcomeChecklistState
             .get();
         final data = doc.data();
         if (data != null) {
-          fsSeen = data['onboardingWelcomeShownAt'] != null ||
-              data['onboardingCompletedAt'] != null ||
-              (data['onboardingStatus']?.toString().toLowerCase() == 'live');
-          if (fsSeen && !welcomeSeen) {
-            await prefs.setBool('welcome_celebration_seen_$libId', true);
+          final statusStr = data['onboardingStatus']?.toString().toLowerCase() ?? '';
+          final isReplay = statusStr == 'replay';
+          if (isReplay) {
+            fsSeen = false;
+            await prefs.setBool('welcome_celebration_seen_$libId', false);
+            await prefs.setBool('launch_checklist_dismissed_$libId', false);
+          } else {
+            fsSeen = data['onboardingWelcomeShownAt'] != null ||
+                data['onboardingCompletedAt'] != null ||
+                statusStr == 'live';
+            if (fsSeen && !welcomeSeen) {
+              await prefs.setBool('welcome_celebration_seen_$libId', true);
+            }
           }
         }
       } catch (_) {}
@@ -151,9 +160,29 @@ class _NewClientWelcomeChecklistState
           constraints: const BoxConstraints(maxWidth: 440),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+            child: StatefulBuilder(
+              builder: (ctx, setDlg) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                Wrap(
+                  spacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final entry in const {
+                      'en': 'EN',
+                      'mr': 'मराठी',
+                      'hi': 'हिन्दी',
+                    }.entries)
+                      ChoiceChip(
+                        label: Text(entry.value, style: const TextStyle(fontSize: 11.5)),
+                        selected: _welcomeLang == entry.key,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setDlg(() => _welcomeLang = entry.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 Container(
                   width: 68,
                   height: 68,
@@ -167,9 +196,13 @@ class _NewClientWelcomeChecklistState
                     size: 36,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
-                  'Congratulations! You\'re Live',
+                  _welcomeLang == 'mr'
+                      ? 'अभिनंदन! तुमचे स्टडी सेंटर सुरू झाले आहे'
+                      : _welcomeLang == 'hi'
+                          ? 'बधाई हो! आपका स्टडी सेंटर लाइव है'
+                          : 'Congratulations! You\'re Live',
                   textAlign: TextAlign.center,
                   style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
@@ -177,7 +210,11 @@ class _NewClientWelcomeChecklistState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Welcome to ${lib.name}. Your digital study centre workspace is ready — complete the quick 4-step checklist to invite your first students.',
+                  _welcomeLang == 'mr'
+                      ? '${lib.name} मध्ये मनःपूर्वक स्वागत! तुमचे डिजिटल वर्कस्पेस तयार आहे — पहिले विद्यार्थी जोडण्यासाठी ४ सोप्या स्टेप्स पूर्ण करा.'
+                      : _welcomeLang == 'hi'
+                          ? '${lib.name} में हार्दिक स्वागत है! आपका डिजिटल वर्कस्पेस तैयार है — पहले छात्र जोड़ने के लिए 4 आसान स्टेप्स पूरे करें।'
+                          : 'Welcome to ${lib.name}. Your digital study centre workspace is ready — complete the quick 4-step checklist to invite your first students.',
                   textAlign: TextAlign.center,
                   style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -194,22 +231,19 @@ class _NewClientWelcomeChecklistState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Your Web Portal',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                      Text(
+                        _welcomeLang == 'mr'
+                            ? 'तुमचे वेब पोर्टल'
+                            : _welcomeLang == 'hi'
+                                ? 'आपका वेब पोर्टल'
+                                : 'Your Web Portal',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
                       SelectableText(
                         '$baseUrl/app/',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                       ),
-                      if (lib.joinCode.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'Join Code: ${lib.joinCode}',
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -222,11 +256,19 @@ class _NewClientWelcomeChecklistState
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
                     onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Start Setup'),
+                    child: Text(
+                      _welcomeLang == 'mr'
+                          ? 'सेटअप सुरू करा'
+                          : _welcomeLang == 'hi'
+                              ? 'सेटअप शुरू करें'
+                              : 'Start Setup',
+                    ),
                   ),
                 ),
               ],
-            ),
+            );
+          },
+        ),
           ),
         ),
       ),

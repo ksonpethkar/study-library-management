@@ -29,6 +29,7 @@ class LibraryModel {
   final bool waitingListAutoNotify;
   final String waitingListNotificationTemplate;
   final DateTime createdAt;
+  final DateTime? liveSince;
   final DateTime updatedAt;
   // Branding & membership fields (added — were in Firestore but missing from model)
   final String whatsappNumber;
@@ -86,9 +87,11 @@ class LibraryModel {
   final DateTime? lastProvisionalUnlockAt;
   final String? pendingRentUtr;
   final int offlineLicenseGraceHours;
+  final int gracePeriodDays;
   final int warningThresholdPct;
   final String enforcementMode; // 'soft', 'soft_hard', 'strict'
   final String capWarningMessage;
+  final bool isArchived;
 
   bool get isGrandfathered =>
       (!TenantConfig.cleanWhiteLabel && id == TenantConfig.defaultLibraryId) ||
@@ -183,6 +186,7 @@ class LibraryModel {
     this.waitingListAutoNotify = true,
     this.waitingListNotificationTemplate = '',
     required this.createdAt,
+    this.liveSince,
     required this.updatedAt,
     this.whatsappNumber = '',
     this.membershipPrefix = 'CC',
@@ -237,9 +241,11 @@ class LibraryModel {
     this.lastProvisionalUnlockAt,
     this.pendingRentUtr,
     this.offlineLicenseGraceHours = 72,
+    this.gracePeriodDays = 3,
     this.warningThresholdPct = 80,
     this.enforcementMode = 'soft_hard',
     this.capWarningMessage = '',
+    this.isArchived = false,
   });
 
   factory LibraryModel.fromJson(Map<String, dynamic> json) {
@@ -279,6 +285,7 @@ class LibraryModel {
       waitingListAutoNotify: FirestoreParse.boolVal(json['waitingListAutoNotify'], true),
       waitingListNotificationTemplate: FirestoreParse.str(json['waitingListNotificationTemplate']),
       createdAt: FirestoreParse.date(json['createdAt']) ?? DateTime.now(),
+      liveSince: FirestoreParse.date(json['liveSince']),
       updatedAt: FirestoreParse.date(json['updatedAt']) ?? DateTime.now(),
       whatsappNumber: FirestoreParse.str(json['whatsappNumber']),
       membershipPrefix: FirestoreParse.str(json['membershipPrefix'], 'CC'),
@@ -351,11 +358,15 @@ class LibraryModel {
       offlineLicenseGraceHours: json.containsKey('offlineLicenseGraceHours')
           ? FirestoreParse.intVal(json['offlineLicenseGraceHours'], 72)
           : 72,
+      gracePeriodDays: json.containsKey('gracePeriodDays')
+          ? FirestoreParse.intVal(json['gracePeriodDays'], 3)
+          : 3,
       warningThresholdPct: json.containsKey('warningThresholdPct')
           ? FirestoreParse.intVal(json['warningThresholdPct'], 80).clamp(50, 99)
           : 80,
       enforcementMode: (json['enforcementMode'] ?? 'soft_hard').toString(),
       capWarningMessage: (json['capWarningMessage'] ?? '').toString(),
+      isArchived: FirestoreParse.boolVal(json['isArchived'], false),
     );
   }
 
@@ -381,6 +392,7 @@ class LibraryModel {
       'waitingListAutoNotify': waitingListAutoNotify,
       'waitingListNotificationTemplate': waitingListNotificationTemplate,
       'createdAt': createdAt.toIso8601String(),
+      if (liveSince != null) 'liveSince': liveSince!.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'whatsappNumber': whatsappNumber,
       'membershipPrefix': membershipPrefix,
@@ -433,9 +445,11 @@ class LibraryModel {
       if (forceLogoutAt != null) 'forceLogoutAt': forceLogoutAt!.toIso8601String(),
       if (pendingRentUtr != null && pendingRentUtr!.isNotEmpty) 'pendingRentUtr': pendingRentUtr,
       'offlineLicenseGraceHours': offlineLicenseGraceHours,
+      'gracePeriodDays': gracePeriodDays,
       'warningThresholdPct': warningThresholdPct,
       'enforcementMode': enforcementMode,
       if (capWarningMessage.isNotEmpty) 'capWarningMessage': capWarningMessage,
+      if (isArchived) 'isArchived': isArchived,
     };
   }
 
@@ -459,6 +473,7 @@ class LibraryModel {
     bool? waitingListAutoNotify,
     String? waitingListNotificationTemplate,
     DateTime? createdAt,
+    DateTime? liveSince,
     DateTime? updatedAt,
     String? whatsappNumber,
     String? membershipPrefix,
@@ -511,9 +526,11 @@ class LibraryModel {
     Map<String, bool>? enabledFeatures,
     DateTime? forceLogoutAt,
     int? offlineLicenseGraceHours,
+    int? gracePeriodDays,
     int? warningThresholdPct,
     String? enforcementMode,
     String? capWarningMessage,
+    bool? isArchived,
   }) {
     return LibraryModel(
       id: id ?? this.id,
@@ -535,6 +552,7 @@ class LibraryModel {
       waitingListAutoNotify: waitingListAutoNotify ?? this.waitingListAutoNotify,
       waitingListNotificationTemplate: waitingListNotificationTemplate ?? this.waitingListNotificationTemplate,
       createdAt: createdAt ?? this.createdAt,
+      liveSince: liveSince ?? this.liveSince,
       updatedAt: updatedAt ?? this.updatedAt,
       whatsappNumber: whatsappNumber ?? this.whatsappNumber,
       membershipPrefix: membershipPrefix ?? this.membershipPrefix,
@@ -586,9 +604,11 @@ class LibraryModel {
       enabledFeatures: enabledFeatures ?? this.enabledFeatures,
       forceLogoutAt: forceLogoutAt ?? this.forceLogoutAt,
       offlineLicenseGraceHours: offlineLicenseGraceHours ?? this.offlineLicenseGraceHours,
+      gracePeriodDays: gracePeriodDays ?? this.gracePeriodDays,
       warningThresholdPct: warningThresholdPct ?? this.warningThresholdPct,
       enforcementMode: enforcementMode ?? this.enforcementMode,
       capWarningMessage: capWarningMessage ?? this.capWarningMessage,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 

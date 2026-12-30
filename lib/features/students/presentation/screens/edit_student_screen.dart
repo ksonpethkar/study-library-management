@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -486,7 +487,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
             icon: const Icon(Icons.arrow_back),
             onPressed: handleBack,
           ),
-          title: const Text('Edit Student'),
+          title: Text(AppLocalizations.of(context)?.editStudentTitle ?? 'Edit Student'),
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
@@ -497,7 +498,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
             icon: const Icon(Icons.arrow_back),
             onPressed: handleBack,
           ),
-          title: const Text('Edit Student'),
+          title: Text(AppLocalizations.of(context)?.editStudentTitle ?? 'Edit Student'),
         ),
         body: Center(
           child: Padding(
@@ -559,7 +560,7 @@ class _EditStudentScreenState extends ConsumerState<EditStudentScreen> {
             icon: const Icon(Icons.arrow_back),
             onPressed: handleBack,
           ),
-          title: const Text('Edit Student'),
+          title: Text(AppLocalizations.of(context)?.editStudentTitle ?? 'Edit Student'),
         actions: [
           TextButton.icon(
             onPressed: _isSaving ? null : _saveStudent,

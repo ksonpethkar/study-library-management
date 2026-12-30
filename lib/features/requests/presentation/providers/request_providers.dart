@@ -15,6 +15,7 @@ class RequestModuleCounts {
 
   // Cross-module counts
   final int openFeedbackCount;
+  final int openSilentAlertCount;
   final int waitingListCount;
 
   const RequestModuleCounts({
@@ -26,15 +27,29 @@ class RequestModuleCounts {
     this.duePaymentsPending = 0,
     this.otherPending = 0,
     this.openFeedbackCount = 0,
+    this.openSilentAlertCount = 0,
     this.waitingListCount = 0,
   });
 
-  /// Total count across all action-required modules in the library.
-  int get totalActionableItems => totalPending + openFeedbackCount + waitingListCount;
+  /// Total count across all action-required modules in the library (zero double-counting).
+  int get totalActionableItems =>
+      totalPending + openFeedbackCount + openSilentAlertCount + waitingListCount;
 
   bool get hasAnyActionable => totalActionableItems > 0;
 
-  /// Human-readable concise summary (e.g., "2 Adm • 1 Seat • 1 Renew")
+  /// Human-readable concise summary for pending requests (e.g., "2 Adm • 1 Seat • 1 Renew")
+  String get requestsSummaryText {
+    final parts = <String>[];
+    if (admissionsPending > 0) parts.add('$admissionsPending Adm');
+    if (seatChangesPending > 0) parts.add('$seatChangesPending Seat');
+    if (renewalsPending > 0) parts.add('$renewalsPending Renew');
+    if (profileUpdatesPending > 0) parts.add('$profileUpdatesPending Profile');
+    if (duePaymentsPending > 0) parts.add('$duePaymentsPending Dues');
+    if (otherPending > 0) parts.add('$otherPending Other');
+    return parts.isEmpty ? 'All clear' : parts.join(' • ');
+  }
+
+  /// Human-readable concise summary across all modules
   String get summaryText {
     final parts = <String>[];
     if (admissionsPending > 0) parts.add('$admissionsPending Adm');
@@ -42,7 +57,9 @@ class RequestModuleCounts {
     if (renewalsPending > 0) parts.add('$renewalsPending Renew');
     if (profileUpdatesPending > 0) parts.add('$profileUpdatesPending Profile');
     if (duePaymentsPending > 0) parts.add('$duePaymentsPending Dues');
+    if (otherPending > 0) parts.add('$otherPending Other');
     if (openFeedbackCount > 0) parts.add('$openFeedbackCount Feedback');
+    if (openSilentAlertCount > 0) parts.add('$openSilentAlertCount Desk Alert');
     if (waitingListCount > 0) parts.add('$waitingListCount Waitlist');
     return parts.isEmpty ? 'All clear' : parts.join(' • ');
   }
@@ -65,8 +82,14 @@ class RequestModuleCounts {
     if (duePaymentsPending > 0) {
       parts.add('$duePaymentsPending Fee Due${duePaymentsPending > 1 ? "s" : ""}');
     }
+    if (otherPending > 0) {
+      parts.add('$otherPending Other Request${otherPending > 1 ? "s" : ""}');
+    }
     if (openFeedbackCount > 0) {
       parts.add('$openFeedbackCount Open Feedback');
+    }
+    if (openSilentAlertCount > 0) {
+      parts.add('$openSilentAlertCount Quiet Desk Alert${openSilentAlertCount > 1 ? "s" : ""}');
     }
     if (waitingListCount > 0) {
       parts.add('$waitingListCount in Waiting List');
@@ -109,7 +132,12 @@ final requestModuleCountsProvider = Provider<RequestModuleCounts>((ref) {
   }
 
   final feedbacks = feedbackAsync.value ?? [];
-  final openFeedbacks = feedbacks.where((f) => f.status != 'resolved').length;
+  final openSilentAlerts = feedbacks
+      .where((f) => f.feedbackType == 'silent_alert' && f.status != 'resolved')
+      .length;
+  final openFeedbacks = feedbacks
+      .where((f) => f.feedbackType != 'silent_alert' && f.status != 'resolved')
+      .length;
 
   final waitingList = waitingListAsync.value ?? [];
   final waitingCount = waitingList.length;
@@ -123,6 +151,7 @@ final requestModuleCountsProvider = Provider<RequestModuleCounts>((ref) {
     duePaymentsPending: duePayments,
     otherPending: other,
     openFeedbackCount: openFeedbacks,
+    openSilentAlertCount: openSilentAlerts,
     waitingListCount: waitingCount,
   );
 });

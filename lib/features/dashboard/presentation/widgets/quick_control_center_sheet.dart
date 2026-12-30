@@ -14,14 +14,13 @@ import 'package:study_library/features/search/presentation/screens/global_search
 import 'package:study_library/features/dashboard/presentation/widgets/notification_center_sheet.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
 import 'package:study_library/services/biometric_service.dart';
 import 'package:study_library/services/inactivity_lock_service.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
-import 'package:study_library/services/badge_service.dart';
-import 'package:study_library/services/quick_actions_service.dart';
-import 'package:study_library/services/seat_widget_service.dart';
+import 'package:study_library/features/auth/services/auth_session_helper.dart';
 
 /// Modern, unified Quick Control Center bottom sheet.
 /// Consolidates all header actions (Instant Lock, Theme, Sync, Search/Pass,
@@ -108,8 +107,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
 
     if (isLockEnabled) {
       try {
-        final currentUri = GoRouterState.of(safeContext).uri.path;
-        if (currentUri.isNotEmpty && currentUri != Routes.biometricLock) {
+        final currentUri = GoRouterState.of(safeContext).uri.toString();
+        if (currentUri.isNotEmpty && !currentUri.contains(Routes.biometricLock)) {
           SharedPreferences.getInstance().then((prefs) {
             prefs.setString('last_active_route', currentUri);
           }).catchError((_) {});
@@ -217,8 +216,8 @@ class QuickControlCenterSheet extends ConsumerWidget {
 
       if (isLockEnabled) {
         try {
-          final currentUri = GoRouterState.of(rootCtx).uri.path;
-          if (currentUri.isNotEmpty && currentUri != Routes.biometricLock) {
+          final currentUri = GoRouterState.of(rootCtx).uri.toString();
+          if (currentUri.isNotEmpty && !currentUri.contains(Routes.biometricLock)) {
             SharedPreferences.getInstance().then((prefs) {
               prefs.setString('last_active_route', currentUri);
             }).catchError((_) {});
@@ -248,10 +247,6 @@ class QuickControlCenterSheet extends ConsumerWidget {
       ref.invalidate(studentsStreamProvider);
       ref.invalidate(occupancyProvider);
       ref.invalidate(allSeatsProvider);
-      final libId = ref.read(currentLibraryIdProvider) ?? CurrentLibraryNotifier.defaultLibraryId;
-      if (libId.isNotEmpty) {
-        ref.read(seatRepositoryProvider).reconcileSeatStudentBindings(libId).ignore();
-      }
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -510,53 +505,67 @@ class QuickControlCenterSheet extends ConsumerWidget {
                       ],
                     ),
 
-                    // Row 4 (Admin only): Sentinel AI Guardian & Audit Trail
-                    if (!isStudent) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildControlTile(
-                              context,
-                              icon: Icons.health_and_safety_rounded,
-                              iconColor: const Color(0xFF059669),
-                              bgColor: const Color(0xFF059669).withValues(alpha: 0.12),
-                              title: l10n?.cozySentinelTitle ?? 'AI System Guardian',
-                              subtitle: l10n?.systemDiagnosticsHealth ?? 'Health & integrity audit',
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                  final rootCtx = rootNavigatorKey.currentContext;
-                                  if (rootCtx != null && rootCtx.mounted) {
-                                    rootCtx.push(Routes.sentinelDiagnostics);
-                                  }
-                                });
-                              },
+                    // Row 4 (Admin only): Sentinel AI Guardian & Audit Trail (RBAC gated)
+                    if (!isStudent)
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final staff = ref.watch(currentUserStaffProvider).value;
+                          final canManageSettings = staff?.canManageSettings ?? true;
+                          final canViewAudit = staff?.canViewAuditLog ?? true;
+                          if (!canManageSettings && !canViewAudit) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Row(
+                              children: [
+                                if (canManageSettings)
+                                  Expanded(
+                                    child: _buildControlTile(
+                                      context,
+                                      icon: Icons.health_and_safety_rounded,
+                                      iconColor: const Color(0xFF059669),
+                                      bgColor: const Color(0xFF059669).withValues(alpha: 0.12),
+                                      title: l10n?.cozySentinelTitle ?? 'AI System Guardian',
+                                      subtitle: l10n?.systemDiagnosticsHealth ?? 'Check issues & auto-fix data',
+                                      onTap: () {
+                                        Navigator.of(context).pop();
+                                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                                          final rootCtx = rootNavigatorKey.currentContext;
+                                          if (rootCtx != null && rootCtx.mounted) {
+                                            rootCtx.push(Routes.sentinelDiagnostics);
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                if (canManageSettings && canViewAudit)
+                                  const SizedBox(width: 12),
+                                if (canViewAudit)
+                                  Expanded(
+                                    child: _buildControlTile(
+                                      context,
+                                      icon: Icons.history_rounded,
+                                      iconColor: const Color(0xFF0D9488),
+                                      bgColor: const Color(0xFF0D9488).withValues(alpha: 0.12),
+                                      title: l10n?.auditTrailLog ?? 'Audit Log',
+                                      subtitle: l10n?.staffAndPermissions ?? 'Staff activity & events',
+                                      onTap: () {
+                                        Navigator.of(context).pop();
+                                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                                          final rootCtx = rootNavigatorKey.currentContext;
+                                          if (rootCtx != null && rootCtx.mounted) {
+                                            rootCtx.push(Routes.adminAuditLog);
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildControlTile(
-                              context,
-                              icon: Icons.history_rounded,
-                              iconColor: const Color(0xFF0D9488),
-                              bgColor: const Color(0xFF0D9488).withValues(alpha: 0.12),
-                              title: l10n?.auditTrailLog ?? 'Audit Log',
-                              subtitle: l10n?.staffAndPermissions ?? 'Staff activity & events',
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                  final rootCtx = rootNavigatorKey.currentContext;
-                                  if (rootCtx != null && rootCtx.mounted) {
-                                    rootCtx.push(Routes.adminAuditLog);
-                                  }
-                                });
-                              },
-                            ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    ],
                     const SizedBox(height: 12),
 
                     // Individual Per-User App Language Switcher
@@ -580,56 +589,14 @@ class QuickControlCenterSheet extends ConsumerWidget {
                     // Sign Out Action (Both Admin & Student Portals)
                     OutlinedButton.icon(
                       onPressed: () async {
-                        // Read Riverpod providers BEFORE popping this sheet, otherwise
-                        // unmounting disposes `ref` and `ref.read` throws StateError.
                         final rootCtx = rootNavigatorKey.currentContext ?? context;
-                        final authRepo = ref.read(authRepositoryProvider);
-                        final roleNotifier = ref.read(userRoleProvider.notifier);
-                        final libNotifier = ref.read(currentLibraryIdProvider.notifier);
                         final currentLibId = ref.read(currentLibraryIdProvider) ?? libraryId;
-
                         Navigator.of(context).pop();
-                        final confirm = await showDialog<bool>(
-                          context: rootCtx,
-                          builder: (ctx) => AlertDialog(
-                            title: Text(l10n?.signOut ?? 'Sign Out'),
-                            content: Text(l10n?.signOutConfirm ?? 'Are you sure you want to sign out of this session?'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: Text(l10n?.cancel ?? 'Cancel'),
-                              ),
-                              FilledButton(
-                                style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: Text(l10n?.signOut ?? 'Sign Out'),
-                              ),
-                            ],
-                          ),
+                        await AuthSessionHelper.confirmAndSignOut(
+                          dialogContext: rootCtx,
+                          ref: ref,
+                          fallbackLibraryId: currentLibId,
                         );
-                        if (confirm == true) {
-                          try {
-                            await authRepo.signOut(
-                                  libraryId: currentLibId.isNotEmpty ? currentLibId : null,
-                                );
-                          } catch (_) {
-                            await FirebaseAuth.instance.signOut();
-                          }
-                          await BadgeService.clearBadge();
-                          QuickActionsService.clearShortcuts();
-                          await SeatWidgetService.clearWidget();
-                          roleNotifier.clear();
-                          libNotifier.clear();
-                          final prefs = await SharedPreferences.getInstance();
-                          await prefs.remove('cached_current_user_role');
-                          await prefs.remove('persisted_role');
-                          await prefs.remove('persisted_uid');
-                          await prefs.remove('cached_current_library_id');
-                          await prefs.remove('last_active_route');
-                          if (rootCtx.mounted) {
-                            rootCtx.go(Routes.login);
-                          }
-                        }
                       },
                       icon: const Icon(Icons.logout_rounded, color: Colors.red, size: 18),
                       label: Text(

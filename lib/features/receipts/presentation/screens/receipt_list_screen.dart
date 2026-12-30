@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -358,7 +359,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
                 );
               } catch (e) {
                 messenger.showSnackBar(
-                  SnackBar(content: Text('Failed to save notes: $e'), backgroundColor: Colors.red),
+                  SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
                 );
               }
             },
@@ -399,7 +400,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
                 );
               } catch (e) {
                 messenger.showSnackBar(
-                  SnackBar(content: Text('Failed to void receipt: $e'), backgroundColor: Colors.red),
+                  SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
                 );
               }
             },
@@ -433,7 +434,7 @@ class _ReceiptListScreenState extends ConsumerState<ReceiptListScreen> {
                 );
               } catch (e) {
                 messenger.showSnackBar(
-                  SnackBar(content: Text('Failed to delete receipt: $e'), backgroundColor: Colors.red),
+                  SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
                 );
               }
             },

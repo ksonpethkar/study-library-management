@@ -652,7 +652,7 @@ class PdfService {
                                     if (resolvedGstin.isNotEmpty) ...[
                                       pw.SizedBox(height: 2.0),
                                       pw.Text(
-                                        'GSTIN: $resolvedGstin',
+                                        '${library.gstLegalName.trim().isNotEmpty ? "${sanitizePdfText(library.gstLegalName.trim())} • " : ""}GSTIN: $resolvedGstin',
                                         style: pw.TextStyle(fontSize: 8.0, fontWeight: pw.FontWeight.bold, color: PdfColor.fromHex('#475569')),
                                       ),
                                     ],
