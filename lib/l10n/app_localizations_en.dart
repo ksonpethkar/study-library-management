@@ -293,7 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communicationsAutomationSub =>
-      'WhatsApp, SMS, Telegram channels & automated alerts';
+      'WhatsApp, SMS channels, auto-alerts & message template studio';
 
   @override
   String get gracePeriodRenewalBuffer => 'Grace Period & Renewal Buffer';
@@ -314,7 +314,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingListCapacitySub =>
-      'Live queue, seat holding window & waitlist policies';
+      'Live queue, seat holding window & capacity rules';
 
   @override
   String get libraryRulesGuidelines => 'Library Rules & Guidelines';
@@ -338,7 +338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockBiometricsSub =>
-      'Fingerprint, PIN lock, auto-lock & screen privacy';
+      'Fingerprint, PIN, auto-lock & 1-tap instant counter lock';
 
   @override
   String get instantLockCounterScreen => 'Instant Lock Counter Screen';
@@ -365,11 +365,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataAndMaintenance => 'DATA & MAINTENANCE';
 
   @override
-  String get systemDiagnosticsHealth => 'System Diagnostics & Health';
+  String get systemDiagnosticsHealth => 'App Health Check';
 
   @override
   String get systemDiagnosticsHealthSub =>
-      'Firebase Spark quota monitor, auto-healer & cleanup';
+      'Check issues, auto-fix data, quota & cache cleanup';
 
   @override
   String get databaseBackupRestore => 'Database Backup & Restore';
@@ -400,11 +400,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Restore soft-deleted students, payments, plans & sections';
 
   @override
-  String get cozySentinelTitle => 'AI System Guardian';
+  String get cozySentinelTitle => 'App Health Check';
 
   @override
   String get cozySentinelSub =>
-      'Real-time monitor, anomaly detector & 1-tap self-healing';
+      'Check issues, auto-fix data & monitor app health';
 
   @override
   String get systemPreferencesAbout => 'SYSTEM PREFERENCES & ABOUT';
@@ -1087,4 +1087,331 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewSubmitTitle => 'Review & Submit';
+
+  @override
+  String get financeHubTitle => 'Finance, Expenses & Reports';
+
+  @override
+  String get revenueTab => 'Revenue';
+
+  @override
+  String get expensesTab => 'Expenses';
+
+  @override
+  String get reportsTab => 'Reports';
+
+  @override
+  String get noExpensePermission =>
+      'You do not have permission to view expenses.';
+
+  @override
+  String get noExportPermission =>
+      'You do not have permission to export reports.';
+
+  @override
+  String get expensesScreenTitle => 'Operating Expenses & Net Profit';
+
+  @override
+  String get deleteExpenseTitle => 'Delete Expense?';
+
+  @override
+  String get expenseDeletedMsg => 'Expense deleted';
+
+  @override
+  String get netProfitEngineLabel => 'NET PROFIT ENGINE';
+
+  @override
+  String get totalCreditedLabel => 'Total Credited (CR)';
+
+  @override
+  String get moveUpTooltip => 'Move Up';
+
+  @override
+  String get moveDownTooltip => 'Move Down';
+
+  @override
+  String get backTooltip => 'Back';
+
+  @override
+  String get addPlan => 'Add Plan';
+
+  @override
+  String get editPlan => 'Edit Plan';
+
+  @override
+  String get generateReceiptTitle => 'Generate Receipt';
+
+  @override
+  String get editPaymentTitle => 'Edit Payment';
+
+  @override
+  String get qrScannerTitle => 'Scan Student Pass';
+
+  @override
+  String get feedbackTitle => 'Feedback & Support';
+
+  @override
+  String get livePricingBreakdown => 'Live Pricing Breakdown';
+
+  @override
+  String get requireSecurityDeposit => 'Require Security Deposit';
+
+  @override
+  String get activeStatusLabel => 'Active';
+
+  @override
+  String get editSection => 'Edit Section';
+
+  @override
+  String get gracePeriodSettings => 'Grace Period Settings';
+
+  @override
+  String get authorizedAdminEmails => 'Authorized Admin Emails';
+
+  @override
+  String get revokeAdminAuthTitle => 'Revoke Admin Authorization?';
+
+  @override
+  String get maintenanceCompleteTitle => 'Maintenance Execution Complete';
+
+  @override
+  String get addStudentTitle => 'Add Student';
+
+  @override
+  String get editStudentTitle => 'Edit Student';
+
+  @override
+  String get bulkStudentImportTitle => 'Bulk Student Import';
+
+  @override
+  String get requestDetailsTitle => 'Request Details';
+
+  @override
+  String get deleteAccountTitle => 'Delete Account';
+
+  @override
+  String get messageTemplatesTitle => 'Message Templates';
+
+  @override
+  String get rulesRegulationsTitle => 'Rules & Regulations';
+
+  @override
+  String get digitalIdCardTitle => 'Digital Student ID Card';
+
+  @override
+  String get previewLabel => 'Preview';
+
+  @override
+  String get accessDeniedTitle => 'Access Denied';
+
+  @override
+  String get setupWizardTitle => 'Library Setup Wizard';
+
+  @override
+  String get receiptPreviewTitle => 'Receipt Preview';
+
+  @override
+  String get receiptVerificationTitle => 'Receipt Verification';
+
+  @override
+  String get step1ScanIdTitle => 'Step 1 of 6: Scan Government ID';
+
+  @override
+  String get cannotDeleteSectionTitle => 'Cannot Delete Section';
+
+  @override
+  String get allAutomationsLabel => 'All Automations';
+
+  @override
+  String get policiesRulesTitle => 'Library Policies & Rules';
+
+  @override
+  String get securityWarningTitle => 'Security Warning';
+
+  @override
+  String get startLibraryDemoTitle => 'Start Your Library in 2 Mins';
+
+  @override
+  String get studentHistoryTitle => 'Student History';
+
+  @override
+  String get profilePhotoStepTitle => 'Profile Photo';
+
+  @override
+  String get takePhotoWithCamera => 'Take Photo with Camera';
+
+  @override
+  String get consentAgreeTerms =>
+      'I have read and agree to the Terms of Service and Privacy Policy';
+
+  @override
+  String get liveSeatSyncLabel => 'Live seat availability synced in real time';
+
+  @override
+  String get aboutPrefix => 'About';
+
+  @override
+  String get rateAndReviewTitle => 'Rate & Review LibSpace';
+
+  @override
+  String get rateAndReviewSub =>
+      'Share feedback on features & dedicated support';
+
+  @override
+  String get setPinTitle => 'Set Personal 4-Digit PIN';
+
+  @override
+  String get changePinTitle => 'Change 4-Digit PIN';
+
+  @override
+  String get setAdminPinTitle => 'Set Admin Master PIN';
+
+  @override
+  String get changeAdminPinTitle => 'Change Master PIN';
+
+  @override
+  String get addExpenseTitle => 'Record Operating Expense';
+
+  @override
+  String get editExpenseTitle => 'Edit Expense';
+
+  @override
+  String get expenseUpdatedMsg => 'Expense updated';
+
+  @override
+  String get expenseRecordedMsg => 'Expense recorded successfully';
+
+  @override
+  String get searchSettingsHint =>
+      'Search settings, policies, backup, expenses, staff…';
+
+  @override
+  String get financeExpensesReports => 'Finance, Expenses & Reports';
+
+  @override
+  String get chipExpenses => 'Expenses';
+
+  @override
+  String get chipExport => 'Export';
+
+  @override
+  String get scanStudentQrPass => 'Scan Student QR Pass';
+
+  @override
+  String get scanStudentQrPassSub =>
+      'Verify digital student pass & desk allocation at counter';
+
+  @override
+  String get addNewBranch => 'Add New Branch';
+
+  @override
+  String get addNewBranchSub =>
+      'Create another study centre branch & switch to it';
+
+  @override
+  String get manageRemoveBranch => 'Manage / Remove Branch';
+
+  @override
+  String get manageRemoveBranchSub =>
+      'Switch, archive, or delete secondary branches';
+
+  @override
+  String get chipTemplates => 'Templates';
+
+  @override
+  String get libraryPoliciesRules => 'Library Policies & Rules';
+
+  @override
+  String get libraryPoliciesRulesSub =>
+      'Grace period, freeze & exit policy, and student conduct rules';
+
+  @override
+  String get chipFreeze => 'Freeze';
+
+  @override
+  String get chipRules => 'Rules';
+
+  @override
+  String get chipLockNow => 'Lock Now';
+
+  @override
+  String get moduleFeatureToggles => 'Module & Feature Toggles';
+
+  @override
+  String get moduleFeatureTogglesSub =>
+      'Enable or hide modules for this library (Revenue, QR, Waitlist, Import)';
+
+  @override
+  String get bulkImportStudentsCsv => 'Bulk Import Students (CSV)';
+
+  @override
+  String get bulkImportStudentsCsvSub =>
+      'Import student roster & desk assignments from CSV';
+
+  @override
+  String get systemSafetyAndLogs => 'System Safety & Logs';
+
+  @override
+  String get systemSafetyAndLogsSub =>
+      'Health diagnostics, Backup & Restore, Audit Log & Recycle Bin';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get actionReject => 'Reject';
+
+  @override
+  String get actionViewDetails => 'View Details';
+
+  @override
+  String get actionClearFilter => 'Clear Filter';
+
+  @override
+  String get directPhoneCall => 'Direct Phone Call';
+
+  @override
+  String get whatsappMessage => 'WhatsApp Message';
+
+  @override
+  String get viewFullProfileDossier => 'View Full Profile & Dossier';
+
+  @override
+  String get sectionDetails => 'Section Details';
+
+  @override
+  String get duplicateSection => 'Duplicate Section';
+
+  @override
+  String get deleteSection => 'Delete Section';
+
+  @override
+  String get markAsAvailable => 'Mark as Available';
+
+  @override
+  String get markAsReserved => 'Mark as Reserved';
+
+  @override
+  String get markAsMaintenance => 'Mark as Maintenance';
+
+  @override
+  String get allowAnyGender => 'Allow Any Gender';
+
+  @override
+  String get maleOnly => 'Male Only';
+
+  @override
+  String get upiPaymentSuccessfulTitle => 'Payment Successful!';
+
+  @override
+  String get upiPaymentPendingTitle => 'Payment Pending';
+
+  @override
+  String get upiPaymentFailedTitle => 'Payment Failed';
+
+  @override
+  String get upiPaymentCancelledTitle => 'Payment Cancelled';
+
+  @override
+  String get saveQrToGallery => 'Save QR to Photos / Downloads';
 }

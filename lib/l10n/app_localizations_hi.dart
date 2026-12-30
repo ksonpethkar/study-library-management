@@ -290,7 +290,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get communicationsAutomationSub =>
-      'WhatsApp, SMS, Telegram चैनल और स्वचालित अलर्ट';
+      'WhatsApp, SMS चैनल, ऑटो-अलर्ट और टेम्पलेट स्टूडियो';
 
   @override
   String get gracePeriodRenewalBuffer => 'ग्रेस पीरियड और नवीनीकरण बफ़र';
@@ -311,7 +311,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get waitingListCapacitySub =>
-      'लाइव कतार, सीट होल्ड समय और प्रतीक्षा नीतियां';
+      'लाइव कतार, सीट होल्ड समय और क्षमता नियम';
 
   @override
   String get libraryRulesGuidelines => 'लाइब्रेरी नियम और दिशानिर्देश';
@@ -333,7 +333,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get appLockBiometricsSub =>
-      'फ़िंगरप्रिंट, पिन लॉक, ऑटो-लॉक और स्क्रीन गोपनीयता';
+      'फिंगरप्रिंट, PIN, ऑटो-लॉक और 1-टैप इंस्टेंट लॉक';
 
   @override
   String get instantLockCounterScreen => 'काउंटर स्क्रीन तुरंत लॉक करें';
@@ -360,11 +360,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dataAndMaintenance => 'डेटा और रखरखाव';
 
   @override
-  String get systemDiagnosticsHealth => 'सिस्टम डायग्नोस्टिक्स और स्वास्थ्य';
+  String get systemDiagnosticsHealth => 'ऐप जाँच और सुधार';
 
   @override
   String get systemDiagnosticsHealthSub =>
-      'Firebase कोटा मॉनिटर, ऑटो-हीलर और क्लीनअप';
+      'त्रुटियाँ जाँचें, डेटा सुधारें और कैशे साफ़ करें';
 
   @override
   String get databaseBackupRestore => 'डेटाबेस बैकअप और रीस्टोर';
@@ -395,10 +395,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'हटाए गए छात्र, भुगतान, प्लान्स और सेक्शन वापस लाएं';
 
   @override
-  String get cozySentinelTitle => 'AI सिस्टम रक्षक';
+  String get cozySentinelTitle => 'ऐप जाँच और सुधार';
 
   @override
-  String get cozySentinelSub => 'रियल-टाइम मॉनिटर और 1-टैप स्वचालित सुधार';
+  String get cozySentinelSub => 'त्रुटियाँ जाँचें और 1-क्लिक में ठीक करें';
 
   @override
   String get systemPreferencesAbout => 'सिस्टम प्राथमिकताएं और जानकारी';
@@ -687,7 +687,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get rejectRequestTitle => 'अनुरोध अस्वीकार करें';
 
   @override
-  String get announcementsTitle => 'घोषणाएं';
+  String get announcementsTitle => 'सूचना पट्ट';
 
   @override
   String get noAnnouncementsYet => 'अभी तक कोई घोषणा नहीं';
@@ -1080,4 +1080,329 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get reviewSubmitTitle => 'समीक्षा और सबमिट करें';
+
+  @override
+  String get financeHubTitle => 'वित्त, खर्च और रिपोर्ट';
+
+  @override
+  String get revenueTab => 'राजस्व';
+
+  @override
+  String get expensesTab => 'खर्च';
+
+  @override
+  String get reportsTab => 'रिपोर्ट';
+
+  @override
+  String get noExpensePermission => 'आपको खर्च देखने की अनुमति नहीं है।';
+
+  @override
+  String get noExportPermission =>
+      'आपको रिपोर्ट निर्यात करने की अनुमति नहीं है।';
+
+  @override
+  String get expensesScreenTitle => 'परिचालन खर्च और शुद्ध लाभ';
+
+  @override
+  String get deleteExpenseTitle => 'खर्च हटाएँ?';
+
+  @override
+  String get expenseDeletedMsg => 'खर्च हटाया गया';
+
+  @override
+  String get netProfitEngineLabel => 'शुद्ध लाभ सारांश';
+
+  @override
+  String get totalCreditedLabel => 'कुल जमा (CR)';
+
+  @override
+  String get moveUpTooltip => 'ऊपर ले जाएँ';
+
+  @override
+  String get moveDownTooltip => 'नीचे ले जाएँ';
+
+  @override
+  String get backTooltip => 'वापस';
+
+  @override
+  String get addPlan => 'नया प्लान जोड़ें';
+
+  @override
+  String get editPlan => 'प्लान संपादित करें';
+
+  @override
+  String get generateReceiptTitle => 'रसीद बनाएँ';
+
+  @override
+  String get editPaymentTitle => 'भुगतान संपादित करें';
+
+  @override
+  String get qrScannerTitle => 'छात्र पास स्कैन करें';
+
+  @override
+  String get feedbackTitle => 'फ़ीडबैक और सहायता';
+
+  @override
+  String get livePricingBreakdown => 'लाइव मूल्य विवरण';
+
+  @override
+  String get requireSecurityDeposit => 'सुरक्षा जमा आवश्यक';
+
+  @override
+  String get activeStatusLabel => 'सक्रिय';
+
+  @override
+  String get editSection => 'सेक्शन संपादित करें';
+
+  @override
+  String get gracePeriodSettings => 'ग्रेस पीरियड सेटिंग्स';
+
+  @override
+  String get authorizedAdminEmails => 'अधिकृत एडमिन ईमेल';
+
+  @override
+  String get revokeAdminAuthTitle => 'एडमिन अनुमति रद्द करें?';
+
+  @override
+  String get maintenanceCompleteTitle => 'रखरखाव प्रक्रिया पूर्ण';
+
+  @override
+  String get addStudentTitle => 'छात्र जोड़ें';
+
+  @override
+  String get editStudentTitle => 'छात्र संपादित करें';
+
+  @override
+  String get bulkStudentImportTitle => 'बल्क छात्र इम्पोर्ट';
+
+  @override
+  String get requestDetailsTitle => 'अनुरोध विवरण';
+
+  @override
+  String get deleteAccountTitle => 'खाता हटाएं';
+
+  @override
+  String get messageTemplatesTitle => 'संदेश टेम्पलेट्स';
+
+  @override
+  String get rulesRegulationsTitle => 'नियम व शर्तें';
+
+  @override
+  String get digitalIdCardTitle => 'डिजिटल छात्र पहचान पत्र';
+
+  @override
+  String get previewLabel => 'पूर्वावलोकन';
+
+  @override
+  String get accessDeniedTitle => 'प्रवेश अस्वीकृत';
+
+  @override
+  String get setupWizardTitle => 'लाइब्रेरी सेटअप विज़ार्ड';
+
+  @override
+  String get receiptPreviewTitle => 'रसीद पूर्वावलोकन';
+
+  @override
+  String get receiptVerificationTitle => 'रसीद सत्यापन';
+
+  @override
+  String get step1ScanIdTitle => 'चरण 1 / 6: पहचान पत्र स्कैन करें';
+
+  @override
+  String get cannotDeleteSectionTitle => 'अनुभाग नहीं हटाया जा सकता';
+
+  @override
+  String get allAutomationsLabel => 'सभी ऑटोमेशन';
+
+  @override
+  String get policiesRulesTitle => 'लाइब्रेरी नीतियाँ और नियम';
+
+  @override
+  String get securityWarningTitle => 'सुरक्षा चेतावनी';
+
+  @override
+  String get startLibraryDemoTitle => '2 मिनट में अपनी लाइब्रेरी शुरू करें';
+
+  @override
+  String get studentHistoryTitle => 'छात्र इतिहास';
+
+  @override
+  String get profilePhotoStepTitle => 'प्रोफाइल फोटो';
+
+  @override
+  String get takePhotoWithCamera => 'कैमरे से फोटो लें';
+
+  @override
+  String get consentAgreeTerms =>
+      'मैंने सेवा की शर्तें और गोपनीयता नीति पढ़ ली है और मैं सहमत हूँ';
+
+  @override
+  String get liveSeatSyncLabel => 'लाइव सीट उपलब्धता रीयल-टाइम में सिंक';
+
+  @override
+  String get aboutPrefix => 'परिचय:';
+
+  @override
+  String get rateAndReviewTitle => 'LibSpace को रेट व समीक्षा दें';
+
+  @override
+  String get rateAndReviewSub => 'फ़ीचर्स और सपोर्ट पर अपनी राय साझा करें';
+
+  @override
+  String get setPinTitle => '4-अंकों का व्यक्तिगत PIN सेट करें';
+
+  @override
+  String get changePinTitle => '4-अंकों का PIN बदलें';
+
+  @override
+  String get setAdminPinTitle => 'एडमिन मास्टर PIN सेट करें';
+
+  @override
+  String get changeAdminPinTitle => 'मास्टर PIN बदलें';
+
+  @override
+  String get addExpenseTitle => 'संचालन खर्च दर्ज करें';
+
+  @override
+  String get editExpenseTitle => 'खर्च संपादित करें';
+
+  @override
+  String get expenseUpdatedMsg => 'खर्च अपडेट हो गया';
+
+  @override
+  String get expenseRecordedMsg => 'खर्च सफलतापूर्वक दर्ज हुआ';
+
+  @override
+  String get searchSettingsHint =>
+      'सेटिंग्स, नीतियाँ, बैकअप, खर्च, स्टाफ खोजें…';
+
+  @override
+  String get financeExpensesReports => 'वित्त, खर्च और रिपोर्ट';
+
+  @override
+  String get chipExpenses => 'खर्च';
+
+  @override
+  String get chipExport => 'एक्सपोर्ट';
+
+  @override
+  String get scanStudentQrPass => 'छात्र QR पास स्कैन करें';
+
+  @override
+  String get scanStudentQrPassSub =>
+      'काउंटर पर डिजिटल पास और डेस्क आवंटन सत्यापित करें';
+
+  @override
+  String get addNewBranch => 'नई शाखा जोड़ें';
+
+  @override
+  String get addNewBranchSub =>
+      'एक और स्टडी सेंटर शाखा बनाएं और उस पर स्विच करें';
+
+  @override
+  String get manageRemoveBranch => 'शाखा प्रबंधन / हटाएं';
+
+  @override
+  String get manageRemoveBranchSub =>
+      'द्वितीयक शाखाएँ बदलें, आर्काइव करें या हटाएं';
+
+  @override
+  String get chipTemplates => 'टेम्पलेट्स';
+
+  @override
+  String get libraryPoliciesRules => 'लाइब्रेरी नीतियाँ और नियम';
+
+  @override
+  String get libraryPoliciesRulesSub =>
+      'ग्रेस अवधि, फ्रीज़ और निकास नीति, व छात्र नियम';
+
+  @override
+  String get chipFreeze => 'फ्रीज़';
+
+  @override
+  String get chipRules => 'नियम';
+
+  @override
+  String get chipLockNow => 'अभी लॉक करें';
+
+  @override
+  String get moduleFeatureToggles => 'मॉड्यूल और फ़ीचर टॉगल';
+
+  @override
+  String get moduleFeatureTogglesSub =>
+      'इस लाइब्रेरी के मॉड्यूल चालू या बंद करें (राजस्व, QR, प्रतीक्षा सूची)';
+
+  @override
+  String get bulkImportStudentsCsv => 'छात्र बल्क इम्पोर्ट (CSV)';
+
+  @override
+  String get bulkImportStudentsCsvSub =>
+      'CSV से छात्रों की सूची और डेस्क आवंटन इम्पोर्ट करें';
+
+  @override
+  String get systemSafetyAndLogs => 'सिस्टम सुरक्षा और लॉग्स';
+
+  @override
+  String get systemSafetyAndLogsSub =>
+      'हेल्थ जांच, बैकअप व रिस्टोर, ऑडिट लॉग और रीसायकल बिन';
+
+  @override
+  String get actionRetry => 'पुनः प्रयास';
+
+  @override
+  String get actionReject => 'अस्वीकार करें';
+
+  @override
+  String get actionViewDetails => 'विवरण देखें';
+
+  @override
+  String get actionClearFilter => 'फ़िल्टर साफ़ करें';
+
+  @override
+  String get directPhoneCall => 'सीधा फ़ोन कॉल';
+
+  @override
+  String get whatsappMessage => 'WhatsApp संदेश';
+
+  @override
+  String get viewFullProfileDossier => 'पूरा प्रोफ़ाइल और विवरण देखें';
+
+  @override
+  String get sectionDetails => 'सेक्शन विवरण';
+
+  @override
+  String get duplicateSection => 'सेक्शन कॉपी करें';
+
+  @override
+  String get deleteSection => 'सेक्शन हटाएं';
+
+  @override
+  String get markAsAvailable => 'उपलब्ध चिह्नित करें';
+
+  @override
+  String get markAsReserved => 'आरक्षित चिह्नित करें';
+
+  @override
+  String get markAsMaintenance => 'मेंटेनेंस चिह्नित करें';
+
+  @override
+  String get allowAnyGender => 'सभी के लिए (यूनिसेक्स)';
+
+  @override
+  String get maleOnly => 'केवल पुरुष';
+
+  @override
+  String get upiPaymentSuccessfulTitle => 'भुगतान सफल!';
+
+  @override
+  String get upiPaymentPendingTitle => 'भुगतान लंबित है';
+
+  @override
+  String get upiPaymentFailedTitle => 'भुगतान विफल';
+
+  @override
+  String get upiPaymentCancelledTitle => 'भुगतान रद्द';
+
+  @override
+  String get saveQrToGallery => 'QR फ़ोटो / डाउनलोड में सहेजें';
 }

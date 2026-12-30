@@ -1143,7 +1143,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                     OutlinedButton.icon(
                       onPressed: () => setState(() => _selectedCategory = 'all'),
                       icon: const Icon(Icons.clear_all_rounded),
-                      label: const Text('Clear Filter'),
+                      label: Text(AppLocalizations.of(context)?.actionClearFilter ?? 'Clear Filter'),
                     ),
                   ],
                   if (isPendingTab && rawItems.isEmpty) ...[
@@ -2908,7 +2908,7 @@ class _RequestCard extends StatelessWidget {
                     ),
                     onPressed: onReject,
                     icon: const Icon(Icons.close_rounded, size: 16),
-                    label: const Text('Reject', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    label: Text(AppLocalizations.of(context)?.actionReject ?? 'Reject', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -2963,7 +2963,7 @@ class _RequestCard extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                    label: const Text('View Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: Text(AppLocalizations.of(context)?.actionViewDetails ?? 'View Details', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     onPressed: onSelect ?? () => context.push('${Routes.adminRequests}/${request.id}'),
                   ),
                 ],

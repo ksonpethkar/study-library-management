@@ -631,7 +631,7 @@ abstract class AppLocalizations {
   /// No description provided for @communicationsAutomationSub.
   ///
   /// In en, this message translates to:
-  /// **'WhatsApp, SMS, Telegram channels & automated alerts'**
+  /// **'WhatsApp, SMS channels, auto-alerts & message template studio'**
   String get communicationsAutomationSub;
 
   /// No description provided for @gracePeriodRenewalBuffer.
@@ -667,7 +667,7 @@ abstract class AppLocalizations {
   /// No description provided for @waitingListCapacitySub.
   ///
   /// In en, this message translates to:
-  /// **'Live queue, seat holding window & waitlist policies'**
+  /// **'Live queue, seat holding window & capacity rules'**
   String get waitingListCapacitySub;
 
   /// No description provided for @libraryRulesGuidelines.
@@ -709,7 +709,7 @@ abstract class AppLocalizations {
   /// No description provided for @appLockBiometricsSub.
   ///
   /// In en, this message translates to:
-  /// **'Fingerprint, PIN lock, auto-lock & screen privacy'**
+  /// **'Fingerprint, PIN, auto-lock & 1-tap instant counter lock'**
   String get appLockBiometricsSub;
 
   /// No description provided for @instantLockCounterScreen.
@@ -757,13 +757,13 @@ abstract class AppLocalizations {
   /// No description provided for @systemDiagnosticsHealth.
   ///
   /// In en, this message translates to:
-  /// **'System Diagnostics & Health'**
+  /// **'App Health Check'**
   String get systemDiagnosticsHealth;
 
   /// No description provided for @systemDiagnosticsHealthSub.
   ///
   /// In en, this message translates to:
-  /// **'Firebase Spark quota monitor, auto-healer & cleanup'**
+  /// **'Check issues, auto-fix data, quota & cache cleanup'**
   String get systemDiagnosticsHealthSub;
 
   /// No description provided for @databaseBackupRestore.
@@ -817,13 +817,13 @@ abstract class AppLocalizations {
   /// No description provided for @cozySentinelTitle.
   ///
   /// In en, this message translates to:
-  /// **'AI System Guardian'**
+  /// **'App Health Check'**
   String get cozySentinelTitle;
 
   /// No description provided for @cozySentinelSub.
   ///
   /// In en, this message translates to:
-  /// **'Real-time monitor, anomaly detector & 1-tap self-healing'**
+  /// **'Check issues, auto-fix data & monitor app health'**
   String get cozySentinelSub;
 
   /// No description provided for @systemPreferencesAbout.
@@ -2169,6 +2169,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review & Submit'**
   String get reviewSubmitTitle;
+
+  /// No description provided for @financeHubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance, Expenses & Reports'**
+  String get financeHubTitle;
+
+  /// No description provided for @revenueTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get revenueTab;
+
+  /// No description provided for @expensesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get expensesTab;
+
+  /// No description provided for @reportsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reportsTab;
+
+  /// No description provided for @noExpensePermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view expenses.'**
+  String get noExpensePermission;
+
+  /// No description provided for @noExportPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to export reports.'**
+  String get noExportPermission;
+
+  /// No description provided for @expensesScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Operating Expenses & Net Profit'**
+  String get expensesScreenTitle;
+
+  /// No description provided for @deleteExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Expense?'**
+  String get deleteExpenseTitle;
+
+  /// No description provided for @expenseDeletedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense deleted'**
+  String get expenseDeletedMsg;
+
+  /// No description provided for @netProfitEngineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'NET PROFIT ENGINE'**
+  String get netProfitEngineLabel;
+
+  /// No description provided for @totalCreditedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Credited (CR)'**
+  String get totalCreditedLabel;
+
+  /// No description provided for @moveUpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Up'**
+  String get moveUpTooltip;
+
+  /// No description provided for @moveDownTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Move Down'**
+  String get moveDownTooltip;
+
+  /// No description provided for @backTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backTooltip;
+
+  /// No description provided for @addPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Plan'**
+  String get addPlan;
+
+  /// No description provided for @editPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Plan'**
+  String get editPlan;
+
+  /// No description provided for @generateReceiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Receipt'**
+  String get generateReceiptTitle;
+
+  /// No description provided for @editPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Payment'**
+  String get editPaymentTitle;
+
+  /// No description provided for @qrScannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Student Pass'**
+  String get qrScannerTitle;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback & Support'**
+  String get feedbackTitle;
+
+  /// No description provided for @livePricingBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Pricing Breakdown'**
+  String get livePricingBreakdown;
+
+  /// No description provided for @requireSecurityDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Require Security Deposit'**
+  String get requireSecurityDeposit;
+
+  /// No description provided for @activeStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get activeStatusLabel;
+
+  /// No description provided for @editSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Section'**
+  String get editSection;
+
+  /// No description provided for @gracePeriodSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace Period Settings'**
+  String get gracePeriodSettings;
+
+  /// No description provided for @authorizedAdminEmails.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized Admin Emails'**
+  String get authorizedAdminEmails;
+
+  /// No description provided for @revokeAdminAuthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke Admin Authorization?'**
+  String get revokeAdminAuthTitle;
+
+  /// No description provided for @maintenanceCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance Execution Complete'**
+  String get maintenanceCompleteTitle;
+
+  /// No description provided for @addStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Student'**
+  String get addStudentTitle;
+
+  /// No description provided for @editStudentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Student'**
+  String get editStudentTitle;
+
+  /// No description provided for @bulkStudentImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk Student Import'**
+  String get bulkStudentImportTitle;
+
+  /// No description provided for @requestDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Details'**
+  String get requestDetailsTitle;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @messageTemplatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message Templates'**
+  String get messageTemplatesTitle;
+
+  /// No description provided for @rulesRegulationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules & Regulations'**
+  String get rulesRegulationsTitle;
+
+  /// No description provided for @digitalIdCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital Student ID Card'**
+  String get digitalIdCardTitle;
+
+  /// No description provided for @previewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get previewLabel;
+
+  /// No description provided for @accessDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Access Denied'**
+  String get accessDeniedTitle;
+
+  /// No description provided for @setupWizardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library Setup Wizard'**
+  String get setupWizardTitle;
+
+  /// No description provided for @receiptPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt Preview'**
+  String get receiptPreviewTitle;
+
+  /// No description provided for @receiptVerificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt Verification'**
+  String get receiptVerificationTitle;
+
+  /// No description provided for @step1ScanIdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 6: Scan Government ID'**
+  String get step1ScanIdTitle;
+
+  /// No description provided for @cannotDeleteSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot Delete Section'**
+  String get cannotDeleteSectionTitle;
+
+  /// No description provided for @allAutomationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'All Automations'**
+  String get allAutomationsLabel;
+
+  /// No description provided for @policiesRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library Policies & Rules'**
+  String get policiesRulesTitle;
+
+  /// No description provided for @securityWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security Warning'**
+  String get securityWarningTitle;
+
+  /// No description provided for @startLibraryDemoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Your Library in 2 Mins'**
+  String get startLibraryDemoTitle;
+
+  /// No description provided for @studentHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Student History'**
+  String get studentHistoryTitle;
+
+  /// No description provided for @profilePhotoStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Photo'**
+  String get profilePhotoStepTitle;
+
+  /// No description provided for @takePhotoWithCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo with Camera'**
+  String get takePhotoWithCamera;
+
+  /// No description provided for @consentAgreeTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and agree to the Terms of Service and Privacy Policy'**
+  String get consentAgreeTerms;
+
+  /// No description provided for @liveSeatSyncLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Live seat availability synced in real time'**
+  String get liveSeatSyncLabel;
+
+  /// No description provided for @aboutPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutPrefix;
+
+  /// No description provided for @rateAndReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate & Review LibSpace'**
+  String get rateAndReviewTitle;
+
+  /// No description provided for @rateAndReviewSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Share feedback on features & dedicated support'**
+  String get rateAndReviewSub;
+
+  /// No description provided for @setPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Personal 4-Digit PIN'**
+  String get setPinTitle;
+
+  /// No description provided for @changePinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change 4-Digit PIN'**
+  String get changePinTitle;
+
+  /// No description provided for @setAdminPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Admin Master PIN'**
+  String get setAdminPinTitle;
+
+  /// No description provided for @changeAdminPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Master PIN'**
+  String get changeAdminPinTitle;
+
+  /// No description provided for @addExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Operating Expense'**
+  String get addExpenseTitle;
+
+  /// No description provided for @editExpenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Expense'**
+  String get editExpenseTitle;
+
+  /// No description provided for @expenseUpdatedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense updated'**
+  String get expenseUpdatedMsg;
+
+  /// No description provided for @expenseRecordedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense recorded successfully'**
+  String get expenseRecordedMsg;
+
+  /// No description provided for @searchSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings, policies, backup, expenses, staff…'**
+  String get searchSettingsHint;
+
+  /// No description provided for @financeExpensesReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance, Expenses & Reports'**
+  String get financeExpensesReports;
+
+  /// No description provided for @chipExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get chipExpenses;
+
+  /// No description provided for @chipExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get chipExport;
+
+  /// No description provided for @scanStudentQrPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Student QR Pass'**
+  String get scanStudentQrPass;
+
+  /// No description provided for @scanStudentQrPassSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify digital student pass & desk allocation at counter'**
+  String get scanStudentQrPassSub;
+
+  /// No description provided for @addNewBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add New Branch'**
+  String get addNewBranch;
+
+  /// No description provided for @addNewBranchSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Create another study centre branch & switch to it'**
+  String get addNewBranchSub;
+
+  /// No description provided for @manageRemoveBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage / Remove Branch'**
+  String get manageRemoveBranch;
+
+  /// No description provided for @manageRemoveBranchSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch, archive, or delete secondary branches'**
+  String get manageRemoveBranchSub;
+
+  /// No description provided for @chipTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get chipTemplates;
+
+  /// No description provided for @libraryPoliciesRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Library Policies & Rules'**
+  String get libraryPoliciesRules;
+
+  /// No description provided for @libraryPoliciesRulesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period, freeze & exit policy, and student conduct rules'**
+  String get libraryPoliciesRulesSub;
+
+  /// No description provided for @chipFreeze.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze'**
+  String get chipFreeze;
+
+  /// No description provided for @chipRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get chipRules;
+
+  /// No description provided for @chipLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Now'**
+  String get chipLockNow;
+
+  /// No description provided for @moduleFeatureToggles.
+  ///
+  /// In en, this message translates to:
+  /// **'Module & Feature Toggles'**
+  String get moduleFeatureToggles;
+
+  /// No description provided for @moduleFeatureTogglesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable or hide modules for this library (Revenue, QR, Waitlist, Import)'**
+  String get moduleFeatureTogglesSub;
+
+  /// No description provided for @bulkImportStudentsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk Import Students (CSV)'**
+  String get bulkImportStudentsCsv;
+
+  /// No description provided for @bulkImportStudentsCsvSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Import student roster & desk assignments from CSV'**
+  String get bulkImportStudentsCsvSub;
+
+  /// No description provided for @systemSafetyAndLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'System Safety & Logs'**
+  String get systemSafetyAndLogs;
+
+  /// No description provided for @systemSafetyAndLogsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Health diagnostics, Backup & Restore, Audit Log & Recycle Bin'**
+  String get systemSafetyAndLogsSub;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get actionRetry;
+
+  /// No description provided for @actionReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get actionReject;
+
+  /// No description provided for @actionViewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get actionViewDetails;
+
+  /// No description provided for @actionClearFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Filter'**
+  String get actionClearFilter;
+
+  /// No description provided for @directPhoneCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Phone Call'**
+  String get directPhoneCall;
+
+  /// No description provided for @whatsappMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Message'**
+  String get whatsappMessage;
+
+  /// No description provided for @viewFullProfileDossier.
+  ///
+  /// In en, this message translates to:
+  /// **'View Full Profile & Dossier'**
+  String get viewFullProfileDossier;
+
+  /// No description provided for @sectionDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Section Details'**
+  String get sectionDetails;
+
+  /// No description provided for @duplicateSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate Section'**
+  String get duplicateSection;
+
+  /// No description provided for @deleteSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Section'**
+  String get deleteSection;
+
+  /// No description provided for @markAsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Available'**
+  String get markAsAvailable;
+
+  /// No description provided for @markAsReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Reserved'**
+  String get markAsReserved;
+
+  /// No description provided for @markAsMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Maintenance'**
+  String get markAsMaintenance;
+
+  /// No description provided for @allowAnyGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Any Gender'**
+  String get allowAnyGender;
+
+  /// No description provided for @maleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Male Only'**
+  String get maleOnly;
+
+  /// No description provided for @upiPaymentSuccessfulTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Successful!'**
+  String get upiPaymentSuccessfulTitle;
+
+  /// No description provided for @upiPaymentPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Pending'**
+  String get upiPaymentPendingTitle;
+
+  /// No description provided for @upiPaymentFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Failed'**
+  String get upiPaymentFailedTitle;
+
+  /// No description provided for @upiPaymentCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Cancelled'**
+  String get upiPaymentCancelledTitle;
+
+  /// No description provided for @saveQrToGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Save QR to Photos / Downloads'**
+  String get saveQrToGallery;
 }
 
 class _AppLocalizationsDelegate

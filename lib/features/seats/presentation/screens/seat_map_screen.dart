@@ -14,6 +14,10 @@ import 'add_section_screen.dart';
 import 'section_detail_screen.dart';
 
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/core/providers/saas_providers.dart';
+import 'package:study_library/core/services/saas_license_service.dart';
+import 'package:study_library/core/widgets/saas_quota_banner.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/section_model.dart';
 import 'package:study_library/l10n/app_localizations.dart';
@@ -32,6 +36,8 @@ class SeatMapScreen extends ConsumerStatefulWidget {
 class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   final ValueNotifier<int> _collapseEdgeShortcut = ValueNotifier<int>(0);
   Timer? _softLockExpiryTimer;
+  bool _expandAllSections = false;
+  int _expandToggleVersion = 0;
 
   bool get isAdminView => widget.isAdminView;
 
@@ -80,7 +86,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               : (AppLocalizations.of(context)?.navSeats ?? 'Seat Map'),
         ),
         actions: [
-          if (!isSelecting && isAdminView)
+          if (!isSelecting && isAdminView && (ref.watch(currentUserStaffProvider).value?.canManageSeats ?? true))
             isWide
                 ? Padding(
                     padding: const EdgeInsets.only(right: 4),
@@ -114,16 +120,22 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             icon: const Icon(Icons.print_rounded),
             tooltip: 'Print Seating Chart',
             onPressed: () async {
-              final libraryId = ref.read(currentLibraryIdProvider) ?? '';
-              // Load library name
-              final libDoc = await FirebaseFirestore.instance.collection('libraries').doc(libraryId).get();
-              final libraryName = libDoc.data()?['name'] as String? ?? 'Library';
-              if (context.mounted) {
-                await SeatAllocationPdfService.generateAndShare(
-                  libraryId: libraryId,
-                  libraryName: libraryName,
-                  context: context,
-                );
+              final libId = ref.read(currentLibraryIdProvider) ?? '';
+              if (libId.isEmpty) return;
+              try {
+                final libDoc = await FirebaseFirestore.instance.collection('libraries').doc(libId).get();
+                final libraryName = libDoc.data()?['name'] as String? ?? 'Library';
+                if (context.mounted) {
+                  await SeatAllocationPdfService.generateAndShare(
+                    libraryId: libId,
+                    libraryName: libraryName,
+                    context: context,
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'seat');
+                }
               }
             },
           ),
@@ -132,9 +144,21 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               onPressed: () {
                 ref.read(selectedSeatsProvider.notifier).clearSelection();
               },
-              child: Text(AppLocalizations.of(context)?.clear ?? 'Clear', style: const TextStyle(color: Colors.white)),
+              child: Text(AppLocalizations.of(context)?.clear ?? 'Clear'),
             )
-          else if (sectionsAsync.value != null && sectionsAsync.value!.length > 1)
+          else if (sectionsAsync.value != null && sectionsAsync.value!.length > 1) ...[
+            IconButton(
+              icon: Icon(
+                _expandAllSections ? Icons.unfold_less_rounded : Icons.unfold_more_rounded,
+              ),
+              tooltip: _expandAllSections ? 'Collapse All Sections' : 'Expand All Sections',
+              onPressed: () {
+                setState(() {
+                  _expandAllSections = !_expandAllSections;
+                  _expandToggleVersion++;
+                });
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.swap_vert_rounded),
               tooltip: 'Reorder Sections',
@@ -145,6 +169,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                 libraryId,
               ),
             ),
+          ],
         ],
       ),
       body: sectionsAsync.when(
@@ -193,6 +218,26 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                 },
                 child: Column(
                   children: [
+                    if (isAdminView)
+                      Builder(
+                        builder: (context) {
+                          final activeLib = ref.watch(currentLibraryProvider).value;
+                          final totalCapacity = sections
+                              .where((s) => s.isActive)
+                              .fold<int>(0, (total, s) => total + s.capacity);
+                          final seatQuota = SaasLicenseService.evaluateQuota(
+                            library: activeLib,
+                            resourceLabel: 'desks',
+                            used: totalCapacity,
+                            limit: activeLib?.maxSeats ?? 0,
+                          );
+                          return SaasQuotaBanner(
+                            status: seatQuota,
+                            resourceLabel: 'desks',
+                            margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          );
+                        },
+                      ),
                     _buildSeatMapLegend(context),
                     if (pendingMove != null)
                       Container(
@@ -264,8 +309,8 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                           ),
                   ),
                   child: ExpansionTile(
-                    key: PageStorageKey('admin_section_tile_${section.id}'),
-                    initiallyExpanded: index == 0,
+                    key: ValueKey('admin_section_tile_${section.id}_$_expandToggleVersion'),
+                    initiallyExpanded: _expandToggleVersion == 0 ? index == 0 : _expandAllSections,
                     leading: Container(
                       width: 28,
                       height: 28,
@@ -299,7 +344,14 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                               if (section.sectionType != 'normal') ...[
                                 const SizedBox(width: 8),
                                 Chip(
-                                  label: Text(_sectionTypeLabel(section.sectionType), style: const TextStyle(fontSize: 11)),
+                                  label: Text(
+                                    _sectionTypeLabel(section.sectionType),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF1F2937),
+                                    ),
+                                  ),
                                   backgroundColor: _sectionTypeColor(section.sectionType),
                                   padding: EdgeInsets.zero,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -315,10 +367,14 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.amber.shade100,
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFFD97706).withValues(alpha: 0.22)
+                                  : Colors.amber.shade100,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Colors.amber.shade400,
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFFD97706).withValues(alpha: 0.5)
+                                    : Colors.amber.shade400,
                               ),
                             ),
                             child: Row(
@@ -327,7 +383,9 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
                                 Icon(
                                   Icons.build_circle,
                                   size: 12,
-                                  color: Colors.amber.shade900,
+                                  color: Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFFCD34D)
+                                      : Colors.amber.shade900,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -486,8 +544,10 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheetCtx) => Container(
-        constraints: const BoxConstraints(maxWidth: 550),
+      builder: (sheetCtx) => Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 550),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -592,7 +652,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit Section'),
+              title: Text(AppLocalizations.of(context)?.editSection ?? 'Edit Section'),
               subtitle: const Text('Change name, desk layout, or color theme'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               onTap: () {
@@ -610,7 +670,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.dashboard_outlined),
-              title: const Text('Section Details'),
+              title: Text(AppLocalizations.of(context)?.sectionDetails ?? 'Section Details'),
               subtitle: const Text('Occupancy breakdown and statistics'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               onTap: () {
@@ -638,7 +698,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.copy_rounded),
-              title: const Text('Duplicate Section'),
+              title: Text(AppLocalizations.of(context)?.duplicateSection ?? 'Duplicate Section'),
               subtitle: const Text('Clone this hall layout into a new section'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               onTap: () {
@@ -671,7 +731,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             const Divider(height: 16),
             ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-              title: const Text('Delete Section', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+              title: Text(AppLocalizations.of(context)?.deleteSection ?? 'Delete Section', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
               subtitle: const Text('Permanently remove this hall and seats'),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               onTap: () {
@@ -681,6 +741,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -720,8 +781,10 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
           width: 0.8,
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        alignment: WrapAlignment.center,
         children: ref.watch(seatMapHeatmapModeProvider)
             ? [
                 legendPill('>14d Safe', const Color(0xFF10B981)),
@@ -809,7 +872,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.check_circle, color: Colors.green),
-                title: const Text('Mark as Available'),
+                title: Text(AppLocalizations.of(context)?.markAsAvailable ?? 'Mark as Available'),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
@@ -839,7 +902,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.bookmark, color: Colors.amber),
-                title: const Text('Mark as Reserved'),
+                title: Text(AppLocalizations.of(context)?.markAsReserved ?? 'Mark as Reserved'),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
@@ -869,7 +932,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.build, color: Colors.grey),
-                title: const Text('Mark as Maintenance'),
+                title: Text(AppLocalizations.of(context)?.markAsMaintenance ?? 'Mark as Maintenance'),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
@@ -911,7 +974,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.people_outline, color: Colors.brown),
-                title: const Text('Allow Any Gender'),
+                title: Text(AppLocalizations.of(context)?.allowAnyGender ?? 'Allow Any Gender'),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
@@ -943,7 +1006,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.male, color: Colors.blue),
-                title: const Text('Male Only'),
+                title: Text(AppLocalizations.of(context)?.maleOnly ?? 'Male Only'),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
@@ -1075,6 +1138,20 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   }
 
   void _navigateToAddSection(BuildContext context, String libraryId) {
+    final activeLib = ref.read(currentLibraryProvider).value;
+    final sections = ref.read(sectionsProvider).value ?? const <SectionModel>[];
+    final totalCapacity = sections
+        .where((s) => s.isActive)
+        .fold<int>(0, (total, s) => total + s.capacity);
+    final quotaMsg = SaasQuotaGuard.checkWriteAllowed(
+      license: ref.read(saasLicenseProvider),
+      lib: activeLib,
+      currentSeats: totalCapacity,
+    );
+    if (quotaMsg != null) {
+      showSaasGateSnack(context, quotaMsg);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => AddSectionScreen(libraryId: libraryId),
@@ -1143,7 +1220,7 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   Future<void> _toggleSectionStatus(
@@ -1387,25 +1464,6 @@ class _SectionSubtitle extends ConsumerWidget {
     final seatsAsync = ref.watch(seatsProvider(section.id));
     final liveCount = seatsAsync.value?.where((s) => !s.id.startsWith('missing_')).length;
     final count = liveCount ?? section.capacity;
-
-    // Auto-heal: If live count is resolved and differs from registered capacity (e.g. 59 physical desks vs 120 capacity)
-    // quietly sync Firestore section totalSeats so entire app (occupancy, posters, dashboard) is 100% accurate.
-    if (liveCount != null && liveCount > 0 && liveCount != section.capacity) {
-      Future.microtask(() {
-        final libId = ref.read(currentLibraryIdProvider);
-        if (libId != null && libId.isNotEmpty) {
-          ref.read(seatRepositoryProvider).updateSection(
-            libraryId: libId,
-            section: section.copyWith(
-              totalSeats: liveCount,
-              rows: (liveCount <= 10) ? 1 : (liveCount / 10).ceil(),
-              cols: 10,
-              updatedAt: DateTime.now(),
-            ),
-          ).ignore();
-        }
-      });
-    }
 
     return Text(
       '$count seats',

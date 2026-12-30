@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,6 +16,7 @@ import '../../../../core/providers/locale_provider.dart';
 import 'package:study_library/core/widgets/language_picker_sheet.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/features/auth/presentation/providers/auth_provider.dart';
+import 'package:study_library/features/auth/services/auth_session_helper.dart';
 import 'package:study_library/features/settings/presentation/widgets/branch_setup_wizard_sheet.dart';
 import 'package:study_library/features/settings/presentation/widgets/manage_branches_sheet.dart';
 import 'package:study_library/features/settings/presentation/screens/security_settings_dialog.dart';
@@ -25,11 +27,8 @@ import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/services/whats_new_service.dart';
 import 'package:study_library/services/force_update_service.dart';
 import 'package:study_library/services/image_service.dart';
-import 'package:study_library/services/badge_service.dart';
-import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/models/library_model.dart';
-import 'package:study_library/services/seat_widget_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
@@ -44,7 +43,6 @@ import 'package:study_library/features/staff/presentation/providers/staff_provid
 import 'package:study_library/models/staff_model.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 String _getSafePlatformName() {
   if (kIsWeb) return 'Web Browser';
@@ -143,22 +141,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         }
       },
       child: Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
-          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.adminHome),
-        ),
-        title: Text(l10n?.settingsTitle ?? 'Settings'),
-      ),
-      body: ListView(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 100,
+            leading: context.canPop()
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    tooltip: 'Back',
+                    onPressed: () => context.pop(),
+                  )
+                : null,
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: EdgeInsetsDirectional.only(
+                start: context.canPop() ? 56 : 16,
+                bottom: 14,
+                end: 16,
+              ),
+              title: Text(
+                l10n?.settingsTitle ?? 'Settings',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 880),
+            child: ListView(
         children: [
           // Top Library Profile Card
           Builder(
             builder: (ctx) {
               final theme = Theme.of(ctx);
               final lib = ref.watch(currentLibraryProvider).value;
-              final imageProvider = ImageService.getImageProvider(lib?.logoUrl);
+              final imageProvider = ImageService.getAvatarProvider(lib?.logoUrl, size: 120);
               return Card(
                 margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -221,9 +244,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
-          // ── Action Required Pending Requests Hero Card ──
-          if (requestCounts.hasAnyActionable)
-            _buildPendingActionsHeroCard(context, requestCounts),
+          // ── Plan & Account Intelligence Card (Top) ──
+          const PlanAccountCard(),
 
           // ── Instant Settings Search Bar ──
           Padding(
@@ -231,7 +253,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search settings, policies, backup, expenses, staff…',
+                hintText: l10n?.searchSettingsHint ?? 'Search settings, policies, backup, expenses, staff…',
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -333,7 +355,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.bar_chart_rounded,
                   iconColor: const Color(0xFF10B981),
-                  title: 'Finance, Expenses & Reports',
+                  title: l10n?.financeExpensesReports ?? 'Finance, Expenses & Reports',
                   subtitle: l10n?.revenueAndAnalyticsSub ?? 'Revenue, operating expenses, net profit & CSV/GST exports',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -345,7 +367,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => context.push(Routes.adminExpenses),
-                          child: const Text('Expenses', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          child: Text(l10n?.chipExpenses ?? 'Expenses', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                         ),
                       if (canExportData && enableDataExport)
                         TextButton(
@@ -354,7 +376,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => context.push(Routes.adminDataExport),
-                          child: const Text('Export', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          child: Text(l10n?.chipExport ?? 'Export', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                         ),
                     ],
                   ),
@@ -368,8 +390,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.qr_code_scanner_rounded,
                   iconColor: const Color(0xFF0D9488),
-                  title: 'Scan Student QR Pass',
-                  subtitle: 'Verify digital student pass & desk allocation at counter',
+                  title: l10n?.scanStudentQrPass ?? 'Scan Student QR Pass',
+                  subtitle: l10n?.scanStudentQrPassSub ?? 'Verify digital student pass & desk allocation at counter',
                   onTap: () => context.push(Routes.adminQrScanner),
                 ),
               ],
@@ -403,8 +425,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (requestCounts.openSilentAlertCount > 0) ...[
+                        _buildCountBadge(
+                          requestCounts.openSilentAlertCount,
+                          color: Colors.red.shade600,
+                          suffix: requestCounts.openSilentAlertCount == 1 ? 'Alert' : 'Alerts',
+                        ),
+                        if (requestCounts.openFeedbackCount > 0) const SizedBox(width: 6),
+                      ],
                       if (requestCounts.openFeedbackCount > 0)
-                        _buildCountBadge(requestCounts.openFeedbackCount, color: const Color(0xFF7C3AED), suffix: l10n?.openSuffix ?? 'Open'),
+                        _buildCountBadge(
+                          requestCounts.openFeedbackCount,
+                          color: const Color(0xFF7C3AED),
+                          suffix: l10n?.openSuffix ?? 'Open',
+                        ),
                       const SizedBox(width: 4),
                       const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                     ],
@@ -435,7 +469,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   icon: Icons.hourglass_top_rounded,
                   iconColor: const Color(0xFF6366F1),
                   title: l10n?.waitingListCapacity ?? 'Waiting List & Capacity',
-                  subtitle: 'Live queue, seat holding window & capacity rules',
+                  subtitle: l10n?.waitingListCapacitySub ?? 'Live queue, seat holding window & capacity rules',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -507,6 +541,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 subtitle: l10n?.paymentMethodsUpiSub ?? 'Configure UPI QR, bank account details & cash desk',
                 onTap: () => context.push(Routes.adminPaymentMethods),
               ),
+              if (isOwner) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.add_business_rounded,
+                  iconColor: const Color(0xFF0D9488),
+                  title: l10n?.addNewBranch ?? 'Add New Branch',
+                  subtitle: l10n?.addNewBranchSub ?? 'Create another study centre branch & switch to it',
+                  onTap: () {
+                    if (!isFeatureEnabled('enableMultiBranch', true)) {
+                      showSaasGateSnack(
+                        context,
+                        'Multi-Branch is disabled on your plan. Contact Super-Admin to enable.',
+                      );
+                      return;
+                    }
+                    final owned = ref.read(ownedBranchesProvider).value ?? const [];
+                    if (activeLib != null &&
+                        !activeLib.isGrandfathered &&
+                        activeLib.maxBranches > 0 &&
+                        owned.length >= activeLib.maxBranches) {
+                      showSaasGateSnack(
+                        context,
+                        'Branch quota reached (${activeLib.maxBranches} max on ${activeLib.saasPlan.toUpperCase()} plan). Upgrade to add more.',
+                      );
+                      return;
+                    }
+                    _showAddBranchDialog(context, activeLib);
+                  },
+                ),
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.account_tree_outlined,
+                  iconColor: const Color(0xFF0284C7),
+                  title: l10n?.manageRemoveBranch ?? 'Manage / Remove Branch',
+                  subtitle: l10n?.manageRemoveBranchSub ?? 'Switch, archive, or delete secondary branches',
+                  onTap: () => ManageBranchesSheet.show(context),
+                ),
+              ],
             ],
           ),
 
@@ -519,14 +591,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: Icons.hub_rounded,
                 iconColor: const Color(0xFF2563EB),
                 title: l10n?.communicationsAutomation ?? 'Communications & Templates',
-                subtitle: 'WhatsApp, SMS channels, auto-alerts & message template studio',
+                subtitle: l10n?.communicationsAutomationSub ?? 'WhatsApp, SMS channels, auto-alerts & message template studio',
                 trailing: TextButton.icon(
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.edit_note_rounded, size: 16),
-                  label: const Text('Templates', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                  label: Text(l10n?.chipTemplates ?? 'Templates', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                   onPressed: () => context.push(Routes.adminMessageTemplates),
                 ),
                 onTap: () => context.push(Routes.adminCommunications),
@@ -535,8 +607,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildSettingsTile(
                 icon: Icons.gavel_rounded,
                 iconColor: const Color(0xFFD97706),
-                title: 'Library Policies & Rules',
-                subtitle: 'Grace period, freeze & exit policy, and student conduct rules',
+                title: l10n?.libraryPoliciesRules ?? 'Library Policies & Rules',
+                subtitle: l10n?.libraryPoliciesRulesSub ?? 'Grace period, freeze & exit policy, and student conduct rules',
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -546,7 +618,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => _showCancellationPolicyDialog(context, ref),
-                      child: const Text('Freeze', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      child: Text(l10n?.chipFreeze ?? 'Freeze', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     ),
                     TextButton(
                       style: TextButton.styleFrom(
@@ -554,7 +626,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: () => context.push(Routes.adminRules),
-                      child: const Text('Rules', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      child: Text(l10n?.chipRules ?? 'Rules', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -580,7 +652,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: Icons.fingerprint_rounded,
                 iconColor: const Color(0xFF2563EB),
                 title: l10n?.appLockBiometrics ?? 'App Lock & Biometrics',
-                subtitle: 'Fingerprint, PIN, auto-lock & 1-tap instant counter lock',
+                subtitle: l10n?.appLockBiometricsSub ?? 'Fingerprint, PIN, auto-lock & 1-tap instant counter lock',
                 trailing: TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFEF4444),
@@ -588,7 +660,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                  label: const Text('Lock Now', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                  label: Text(l10n?.chipLockNow ?? 'Lock Now', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                   onPressed: () {
                     QuickControlCenterSheet.triggerInstantLock(
                       context,
@@ -619,8 +691,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.tune_rounded,
                   iconColor: const Color(0xFF0EA5E9),
-                  title: 'Module & Feature Toggles',
-                  subtitle: 'Enable or hide modules for this library (Revenue, QR, Waitlist, Import)',
+                  title: l10n?.moduleFeatureToggles ?? 'Module & Feature Toggles',
+                  subtitle: l10n?.moduleFeatureTogglesSub ?? 'Enable or hide modules for this library (Revenue, QR, Waitlist, Import)',
                   onTap: () => _showLibraryFeaturesDialog(context, ref),
                 ),
               ],
@@ -645,61 +717,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.upload_file_rounded,
                   iconColor: const Color(0xFF2563EB),
-                  title: 'Bulk Import Students (CSV)',
-                  subtitle: 'Import student roster & desk assignments from CSV',
+                  title: l10n?.bulkImportStudentsCsv ?? 'Bulk Import Students (CSV)',
+                  subtitle: l10n?.bulkImportStudentsCsvSub ?? 'Import student roster & desk assignments from CSV',
                   onTap: () => context.push(Routes.adminStudentImport),
                 ),
                 const CozySettingsDivider(),
               ],
-              if (isOwner) ...[
-                _buildSettingsTile(
-                  icon: Icons.add_business_rounded,
-                  iconColor: const Color(0xFF0D9488),
-                  title: 'Add New Branch',
-                  subtitle: 'Create another study centre branch & switch to it',
-                  onTap: () {
-                    if (!isFeatureEnabled('enableMultiBranch', true)) {
-                      showSaasGateSnack(
-                        context,
-                        'Multi-Branch is disabled on your plan. Contact Super-Admin to enable.',
-                      );
-                      return;
-                    }
-                    final owned = ref.read(ownedBranchesProvider).value ?? const [];
-                    if (activeLib != null &&
-                        !activeLib.isGrandfathered &&
-                        activeLib.maxBranches > 0 &&
-                        owned.length >= activeLib.maxBranches) {
-                      showSaasGateSnack(
-                        context,
-                        'Branch quota reached (${activeLib.maxBranches} max on ${activeLib.saasPlan.toUpperCase()} plan). Upgrade to add more.',
-                      );
-                      return;
-                    }
-                    _showAddBranchDialog(context, activeLib);
-                  },
-                ),
-                const Divider(height: 1),
-                _buildSettingsTile(
-                  icon: Icons.account_tree_outlined,
-                  iconColor: const Color(0xFF0284C7),
-                  title: 'Manage / Remove Branch',
-                  subtitle: 'Switch, archive, or delete secondary branches',
-                  onTap: () => ManageBranchesSheet.show(context),
-                ),
-                const CozySettingsDivider(),
-              ],
-              if (canManageSettings) ...[
+              if (canManageSettings || canViewAudit || (canDeleteStudents && enableRecycleBin))
                 Consumer(
                   builder: (context, ref, _) {
                     final anomalyCount = ref.watch(sentinelAnomaliesProvider).length;
                     return _buildSettingsTile(
                       icon: Icons.health_and_safety_rounded,
                       iconColor: anomalyCount > 0 ? const Color(0xFFD97706) : const Color(0xFF059669),
-                      title: 'System Health & Diagnostics',
+                      title: l10n?.systemSafetyAndLogs ?? 'System Safety & Logs',
                       subtitle: anomalyCount > 0
-                          ? '$anomalyCount issue(s) detected · Auto-healer, quota & optimizer'
-                          : 'Unified issues, auto-healer, quota & cache optimizer',
+                          ? '$anomalyCount issue(s) · Health, Backup, Audit Log & Recycle Bin'
+                          : (l10n?.systemSafetyAndLogsSub ?? 'Health diagnostics, Backup & Restore, Audit Log & Recycle Bin'),
                       trailing: anomalyCount > 0
                           ? Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -708,7 +742,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                '$anomalyCount',
+                                '$anomalyCount Check${anomalyCount == 1 ? '' : 's'}',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
@@ -717,46 +751,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             )
                           : null,
-                      onTap: () => context.push(Routes.sentinelDiagnostics),
+                      onTap: () => context.push(Routes.adminSafetyHub),
                     );
                   },
                 ),
-                if (enableDailyBackups) ...[
-                  const CozySettingsDivider(),
-                  _buildSettingsTile(
-                    icon: Icons.cloud_sync_rounded,
-                    iconColor: const Color(0xFF2563EB),
-                    title: l10n?.databaseBackupRestore ?? 'Database Backup & Restore',
-                    subtitle: l10n?.databaseBackupRestoreSub ?? 'Safely backup or restore your complete library records',
-                    onTap: () => context.push(Routes.adminBackup),
-                  ),
-                ],
-              ],
-              if (canViewAudit) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.history_rounded,
-                  iconColor: const Color(0xFFD97706),
-                  title: l10n?.auditTrailLog ?? 'Audit Trail & Activity Log',
-                  subtitle: l10n?.auditTrailLogSub ?? 'Track staff actions, financial changes & system events',
-                  onTap: () => context.push(Routes.adminAuditLog),
-                ),
-              ],
-              if (canDeleteStudents && enableRecycleBin) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.delete_outline_rounded,
-                  iconColor: const Color(0xFFDC2626),
-                  title: l10n?.recycleBinTitle ?? 'Recycle Bin',
-                  subtitle: l10n?.recycleBinSub ?? 'Restore soft-deleted students, payments, plans & sections',
-                  onTap: () => context.push(Routes.adminRecycleBin),
-                ),
-              ],
             ],
           ),
-
-          // ── Plan & Account Intelligence Card ──
-          const PlanAccountCard(),
 
           // ── Group 6: System & About ──
           _buildGroupedSection(
@@ -843,7 +843,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildSettingsTile(
                 icon: Icons.info_outline_rounded,
                 iconColor: const Color(0xFF2563EB),
-                title: 'About ${ref.watch(currentLibraryProvider).value?.name.isNotEmpty == true ? ref.watch(currentLibraryProvider).value!.name : 'Study Library'}',
+                title: '${l10n?.aboutPrefix ?? 'About'} ${ref.watch(currentLibraryProvider).value?.name.isNotEmpty == true ? ref.watch(currentLibraryProvider).value!.name : 'Study Library'}',
                 subtitle: l10n?.appVersionBuildInfo ?? 'App version, build details & system info',
                 onTap: () => _showAboutAppDialog(context, ref, ver, build),
               ),
@@ -891,8 +891,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildSettingsTile(
                 icon: Icons.star_rounded,
                 iconColor: const Color(0xFFF59E0B),
-                title: 'Rate & Review StudyHub',
-                subtitle: 'Share feedback on features & dedicated support',
+                title: l10n?.rateAndReviewTitle ?? 'Rate & Review LibSpace',
+                subtitle: l10n?.rateAndReviewSub ?? 'Share feedback on features & dedicated support',
                 onTap: () => OwnerFeedbackDialog.show(context),
               ),
             ],
@@ -901,45 +901,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: OutlinedButton.icon(
-              onPressed: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(l10n?.signOut ?? 'Sign Out'),
-                    content: Text(l10n?.signOutConfirm ?? 'Are you sure you want to sign out?'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n?.cancel ?? 'Cancel')),
-                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n?.signOut ?? 'Sign Out')),
-                    ],
-                  ),
-                );
-                if (confirm == true) {
-                  if (!context.mounted) return;
-                  final currentLibId = ref.read(currentLibraryIdProvider);
-                  // 1. Sign out of auth repository first
-                  try {
-                    await ref.read(authRepositoryProvider).signOut(libraryId: currentLibId);
-                  } catch (_) {
-                    await FirebaseAuth.instance.signOut();
-                  }
-                  // 2. Clear role, shortcuts & home widget so router redirect guard resets
-                  await BadgeService.clearBadge();
-                  QuickActionsService.clearShortcuts();
-                  await SeatWidgetService.clearWidget();
-                  if (!context.mounted) return;
-                  ref.read(userRoleProvider.notifier).clear();
-                  ref.read(currentLibraryIdProvider.notifier).clear();
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.remove('cached_current_user_role');
-                  await prefs.remove('persisted_role');
-                  await prefs.remove('persisted_uid');
-                  await prefs.remove('cached_current_library_id');
-                  await prefs.remove('last_active_route');
-                  if (context.mounted) {
-                    context.go(Routes.login);
-                  }
-                }
-              },
+              onPressed: () => AuthSessionHelper.confirmAndSignOut(
+                dialogContext: context,
+                ref: ref,
+              ),
               icon: const Icon(Icons.logout_rounded, color: Colors.red),
               label: Text(l10n?.signOut ?? 'Sign Out', style: const TextStyle(color: Colors.red)),
               style: OutlinedButton.styleFrom(
@@ -951,6 +916,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 32),
         ],
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -975,207 +943,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildPendingActionsHeroCard(BuildContext context, RequestModuleCounts counts) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2D1F08) : const Color(0xFFFFFBEB),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? const Color(0xFFF59E0B).withValues(alpha: 0.4) : const Color(0xFFFCD34D),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.12 : 0.08),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.notification_important_rounded, size: 20, color: Color(0xFFD97706)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Action Required: ${counts.totalActionableItems} Pending Item${counts.totalActionableItems > 1 ? "s" : ""}',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade600,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${counts.totalActionableItems}',
-                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        counts.detailedSummary,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF475569),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Clickable Quick-Jump Pills to specific modules
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                if (counts.admissionsPending > 0)
-                  _buildHeroPill(
-                    label: '${counts.admissionsPending} Admissions',
-                    icon: Icons.school_rounded,
-                    color: const Color(0xFF2563EB),
-                    onTap: () => context.push('${Routes.adminRequests}?category=registration'),
-                  ),
-                if (counts.seatChangesPending > 0)
-                  _buildHeroPill(
-                    label: '${counts.seatChangesPending} Seat Shifts',
-                    icon: Icons.event_seat_rounded,
-                    color: const Color(0xFFD97706),
-                    onTap: () => context.push('${Routes.adminRequests}?category=seat_change'),
-                  ),
-                if (counts.renewalsPending > 0)
-                  _buildHeroPill(
-                    label: '${counts.renewalsPending} Plan Renewals',
-                    icon: Icons.autorenew_rounded,
-                    color: const Color(0xFF059669),
-                    onTap: () => context.push('${Routes.adminRequests}?category=renewal'),
-                  ),
-                if (counts.profileUpdatesPending > 0)
-                  _buildHeroPill(
-                    label: '${counts.profileUpdatesPending} Profile Edits',
-                    icon: Icons.person_outline_rounded,
-                    color: const Color(0xFF7C3AED),
-                    onTap: () => context.push('${Routes.adminRequests}?category=profile_update'),
-                  ),
-                if (counts.openFeedbackCount > 0)
-                  _buildHeroPill(
-                    label: '${counts.openFeedbackCount} Feedbacks',
-                    icon: Icons.feedback_outlined,
-                    color: const Color(0xFF7C3AED),
-                    onTap: () => context.push(Routes.adminFeedback),
-                  ),
-                if (counts.waitingListCount > 0)
-                  _buildHeroPill(
-                    label: '${counts.waitingListCount} in Waiting List',
-                    icon: Icons.hourglass_top_rounded,
-                    color: const Color(0xFF6366F1),
-                    onTap: () => context.push(Routes.adminWaitingQueue),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => context.push(Routes.adminRequests),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark ? Colors.white12 : const Color(0xFFCBD5E1),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Open Requests Hub',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 14, color: theme.colorScheme.primary),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeroPill({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        onTap();
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(width: 3),
-            Icon(Icons.arrow_forward_ios_rounded, size: 9, color: color),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildGroupedSection(BuildContext context, {required String title, required List<Widget> children}) {
+    if (_searchQuery.isNotEmpty) {
+      final hasVisibleTile = children.any((w) => w is! SizedBox && w is! CozySettingsDivider && w is! Divider);
+      if (!hasVisibleTile) return const SizedBox.shrink();
+      final filtered = <Widget>[];
+      for (final w in children) {
+        if (w is SizedBox) continue;
+        if (w is CozySettingsDivider || w is Divider) {
+          if (filtered.isNotEmpty && filtered.last is! CozySettingsDivider && filtered.last is! Divider) {
+            filtered.add(w);
+          }
+        } else {
+          filtered.add(w);
+        }
+      }
+      while (filtered.isNotEmpty && (filtered.last is CozySettingsDivider || filtered.last is Divider)) {
+        filtered.removeLast();
+      }
+      return CozySettingsCard(title: title, children: filtered);
+    }
     return CozySettingsCard(
       title: title,
       children: children,
@@ -1281,7 +1068,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Customize active modules for this library (saved to libraries/$libraryId/settings/features).',
+                          'Customize which modules and features are enabled for this library.',
                           style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                         ),
                         const SizedBox(height: 12),
@@ -1665,7 +1452,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _showAboutAppDialog(BuildContext context, WidgetRef ref, String ver, String build) {
     final theme = Theme.of(context);
     final lib = ref.watch(currentLibraryProvider).value;
-    final imageProvider = ImageService.getImageProvider(lib?.logoUrl);
+    final imageProvider = ImageService.getAvatarProvider(lib?.logoUrl, size: 120);
 
     showDialog(
       context: context,
@@ -1678,19 +1465,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: Colors.white,
-              backgroundImage: imageProvider ?? const AssetImage('assets/images/app_logo_transparent.png'),
+              backgroundColor: imageProvider != null
+                  ? Colors.white
+                  : theme.colorScheme.primary.withValues(alpha: 0.14),
+              backgroundImage: imageProvider,
               child: (imageProvider == null)
-                  ? Image.asset(
-                      'assets/images/app_logo_transparent.png',
-                      width: 36,
-                      height: 36,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.local_library_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 24,
-                      ),
+                  ? Icon(
+                      Icons.local_library_rounded,
+                      color: theme.colorScheme.primary,
+                      size: 24,
                     )
                   : null,
             ),
@@ -1716,7 +1499,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.close_rounded),
-              tooltip: 'Close',
+              tooltip: AppLocalizations.of(context)?.close ?? 'Close',
               onPressed: () => Navigator.pop(ctx),
             ),
           ],
@@ -2086,7 +1869,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to update email: $e')),
+            SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e, actionContext: 'auth'))),
           );
         }
       }
@@ -2266,20 +2049,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            children: [
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                ),
+                                icon: const Icon(Icons.star_rounded, size: 15, color: Color(0xFFF59E0B)),
+                                label: const Text('Rate Support', style: TextStyle(fontSize: 11.5)),
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  OwnerFeedbackDialog.show(context);
+                                },
                               ),
-                              icon: const Icon(Icons.edit_outlined, size: 14),
-                              label: const Text('Edit Help Desk Details', style: TextStyle(fontSize: 11)),
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                context.push(Routes.adminLibraryProfile);
-                              },
-                            ),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                ),
+                                icon: const Icon(Icons.edit_outlined, size: 14),
+                                label: const Text('Edit Help Desk Details', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  Navigator.pop(ctx);
+                                  context.push(Routes.adminLibraryProfile);
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -2569,7 +2368,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   } catch (e) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to save policy: $e'), backgroundColor: Colors.red),
+                        SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e)), backgroundColor: Colors.red),
                       );
                     }
                   }

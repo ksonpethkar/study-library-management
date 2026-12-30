@@ -53,6 +53,20 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
   bool _isSubmitting = false;
   String? _paymentProofDataUrl;
   UpiPaymentResult? _lastUpiResult;
+  String? _pendingTxnRef;
+  String? _pendingTxnPlanId;
+
+  String _getOrCreateTxnRef({required String planId, required String studentId}) {
+    if (_pendingTxnRef != null && _pendingTxnPlanId == planId) {
+      return _pendingTxnRef!;
+    }
+    _pendingTxnPlanId = planId;
+    _pendingTxnRef = UpiIntentService.generateTxnRef(
+      prefix: 'REN',
+      seed: studentId,
+    );
+    return _pendingTxnRef!;
+  }
 
   @override
   void initState() {
@@ -392,7 +406,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           const Color(0xFF10B981),
           const Color(0xFF065F46),
           Icons.check_circle_rounded,
-          'Payment Successful!',
+          AppLocalizations.of(context)?.upiPaymentSuccessfulTitle ?? 'Payment Successful!',
           utr != null
               ? '12-digit UTR ($utr) has been auto-filled below. Just tap Submit for admin verification.'
               : 'Returned from UPI app. Please enter/paste the 12-digit UTR below and tap Submit.',
@@ -403,7 +417,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           const Color(0xFFF59E0B),
           const Color(0xFF92400E),
           Icons.hourglass_top_rounded,
-          'Payment Pending',
+          AppLocalizations.of(context)?.upiPaymentPendingTitle ?? 'Payment Pending',
           utr != null
               ? 'Bank status is pending (UTR: $utr auto-filled). Wait for confirmation or check your UPI app.'
               : 'Your payment is still processing with the bank. Please wait a moment before retrying so you are not charged twice.',
@@ -414,7 +428,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
           const Color(0xFFEF4444),
           const Color(0xFF991B1B),
           Icons.error_outline_rounded,
-          res.status == UpiPaymentStatus.cancelled ? 'Payment Cancelled' : 'Payment Failed',
+          res.status == UpiPaymentStatus.cancelled
+              ? (AppLocalizations.of(context)?.upiPaymentCancelledTitle ?? 'Payment Cancelled')
+              : (AppLocalizations.of(context)?.upiPaymentFailedTitle ?? 'Payment Failed'),
           'No renewal request was submitted. You can retry payment or use Copy UPI ID / Pay at Desk.',
           true,
         ),
@@ -450,7 +466,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   ),
                   icon: const Icon(Icons.refresh_rounded, size: 15),
-                  label: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: Text(AppLocalizations.of(context)?.actionRetry ?? 'Retry', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                 ),
             ],
           ),
@@ -547,7 +563,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               }
               return;
             }
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('[RenewPlanScreen] duplicate payment UTR check failed: $e');
+          }
 
           // 2. Check if UTR is already in another pending renewal or admission request (scoped by userId for rules safety)
           try {
@@ -577,7 +595,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                 return;
               }
             }
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('[RenewPlanScreen] duplicate request UTR check failed: $e');
+          }
         }
       }
 
@@ -680,6 +700,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         'paymentMethod': paymentMethodStr,
         'paymentModeLabel': paymentLabelStr,
         'referenceNumber': refNumberStr,
+        'merchantTxnRef': mode == RenewalPaymentMode.upi ? _pendingTxnRef : null,
         'paymentProofUrl': _paymentProofDataUrl,
         'notes': _notesController.text.trim(),
         'status': statusStr,
@@ -1632,11 +1653,14 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                           : <String, dynamic>{};
                       final refundPolicy = policies['refundPolicy']?.toString() ?? '';
 
-                      // UPI checks — NEVER fabricate a fake fallback UPI ID (e.g. phone@upi or library@upi)
-                      final customUpi = payData['upiId']?.toString().trim() ?? '';
-                      final libUpi = library?.upiId.trim() ?? '';
-                      final upiId = customUpi.isNotEmpty ? customUpi : libUpi;
-                      final hasUpiConfigured = upiId.isNotEmpty && upiId.contains('@');
+                      // Business Merchant (P2M) UPI checks — NEVER fabricate fake fallback VPAs (e.g. phone@upi or library@upi)
+                      final merchantUpi = UpiIntentService.resolveMerchantConfig(
+                        payData: payData,
+                        libraryUpiId: library?.upiId,
+                        libraryName: library?.name,
+                      );
+                      final upiId = merchantUpi.upiId;
+                      final hasUpiConfigured = merchantUpi.isValid;
 
                       // Dynamic active status evaluation - Single Source of Truth
                       final libEnabled = library?.enabledPaymentMethods ?? const ['cash', 'upi'];
@@ -1863,7 +1887,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                         Expanded(
                                           child: FilledButton.tonalIcon(
                                             icon: const Icon(Icons.share_rounded, size: 16),
-                                            label: const Text('Share Receipt'),
+                                            label: Text(AppLocalizations.of(context)?.shareReceipt ?? 'Share Receipt'),
                                             style: FilledButton.styleFrom(
                                               padding: const EdgeInsets.symmetric(vertical: 10),
                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1941,43 +1965,50 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                           ),
                         );
                       } else {
-                        // Default: RenewalPaymentMode.upi
-                        final customUpi = payData['upiId']?.toString();
-                        final libUpi = library?.upiId;
-                        final upiId = (customUpi != null && customUpi.isNotEmpty)
-                            ? customUpi
-                            : ((libUpi != null && libUpi.isNotEmpty)
-                                ? libUpi
-                                : (rawContactPhone.isNotEmpty ? '$rawContactPhone@upi' : 'library@upi'));
+                        // Default: RenewalPaymentMode.upi — STRICT Business Merchant (P2M) URI
+                        final payeeName = merchantUpi.payeeName;
+                        final txnRef = _getOrCreateTxnRef(
+                          planId: selectedPlan?.id ?? 'plan',
+                          studentId: student.id,
+                        );
+                        final lockedUpiUri = UpiIntentService.buildMerchantPaymentUri(
+                          upiId: upiId,
+                          payeeName: payeeName,
+                          amount: effectivePrice,
+                          mcc: merchantUpi.mcc,
+                          txnRef: txnRef,
+                          note: 'Renewal ${student.name}',
+                        );
+                        final openUpiUri = UpiIntentService.buildOpenMerchantUri(
+                          upiId: upiId,
+                          payeeName: payeeName,
+                          mcc: merchantUpi.mcc,
+                          txnRef: txnRef,
+                        );
 
-                        final payeeName = payData['payeeName']?.toString().isNotEmpty == true
-                            ? payData['payeeName'].toString()
-                            : (library?.name.isNotEmpty == true ? library!.name : 'Study Library');
-
-                        final isMerchant = payData['accountType'] == 'merchant';
-                        final mcc = isMerchant ? (payData['mcc']?.toString() ?? '8299') : null;
-                        final mccParam = (mcc != null && mcc.isNotEmpty) ? '&mc=$mcc' : '';
-                        final isAboveLimit = effectivePrice >= 2000 && !isMerchant;
-
-                        final cleanStudentName = student.name.replaceAll(RegExp(r'[^a-zA-Z0-9 ]'), '').trim();
-                        final sanitizedNote = cleanStudentName.isNotEmpty
-                            ? (cleanStudentName.length > 20 ? cleanStudentName.substring(0, 20) : cleanStudentName)
-                            : 'StudyLibrary';
-                        final tnParam = isMerchant ? '&tn=${Uri.encodeComponent("Renewal $sanitizedNote")}' : '';
-
-                        // Smart URI Routing:
-                        // NPCI & PhonePe block pre-filled collect deep links (&am=, &tn=, &mc=) on personal savings (P2P) VPAs.
-                        // For personal savings VPAs, never include merchant MCC codes or collect notes that trigger PhonePe rejection.
-                        // For amounts >= ₹2,000 or any P2P account with collect restrictions,
-                        // default to Open-Amount P2P Intent to eliminate bank/app rejection.
-                        final lockedUpiUri = isMerchant
-                            ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}$mccParam&am=$planPriceStr&cu=INR$tnParam'
-                            : (isAboveLimit
-                                ? 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&cu=INR'
-                                : 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&am=$planPriceStr&cu=INR');
-                        final openUpiUri = 'upi://pay?pa=$upiId&pn=${Uri.encodeComponent(payeeName)}&cu=INR';
-
-                        final activeUpiUri = (isAboveLimit && !_forceLockedQr) ? openUpiUri : lockedUpiUri;
+                        if (lockedUpiUri == null || openUpiUri == null) {
+                          paymentCard = Card(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 1,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.error_outline_rounded, color: Colors.orange),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Library Business Merchant UPI ID is not configured yet. Please contact reception or pay at the desk.',
+                                      style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        } else {
+                        final isAboveGalleryLimit = effectivePrice > 2000;
+                        final activeUpiUri = _forceLockedQr ? openUpiUri : lockedUpiUri;
 
                         paymentCard = Card(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -2021,9 +2052,9 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text(
-                                          (isAboveLimit && !_forceLockedQr) ? 'Pay ' : 'Pay ',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+                                        const Text(
+                                          'Pay ',
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
                                         ),
                                         AnimatedRollingPrice(
                                           targetPrice: effectivePrice,
@@ -2043,13 +2074,13 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                     TextButton.icon(
                                       onPressed: () => _saveQrImage(activeUpiUri, effectivePrice.toStringAsFixed(0)),
                                       icon: const Icon(Icons.download_rounded, size: 15),
-                                      label: const Text('Save QR to Photos / Downloads', style: TextStyle(fontSize: 11.5)),
+                                      label: Text(AppLocalizations.of(context)?.saveQrToGallery ?? 'Save QR to Photos / Downloads', style: const TextStyle(fontSize: 11.5)),
                                       style: TextButton.styleFrom(
                                         visualDensity: VisualDensity.compact,
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       ),
                                     ),
-                                    if (isAboveLimit) ...[
+                                    if (isAboveGalleryLimit) ...[
                                       const SizedBox(height: 6),
                                       InkWell(
                                         onTap: () => setState(() => _forceLockedQr = !_forceLockedQr),
@@ -2058,8 +2089,8 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                           child: Text(
                                             _forceLockedQr
-                                                ? 'Switch to Open-Amount QR (Prevents Bank ₹2k Limit)'
-                                                : 'Lock ₹$planPriceStr in QR',
+                                                ? 'Back to Pre-Filled ₹$planPriceStr QR (Merchant)'
+                                                : 'Use Open-Amount QR (Manual Entry)',
                                             style: TextStyle(
                                               fontSize: 10.5,
                                               color: theme.colorScheme.primary,
@@ -2073,42 +2104,6 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   ],
                                 ),
                               ),
-
-                              // Bank Security Notice for > ₹2,000 on Personal P2P VPAs
-                              if (isAboveLimit) ...[
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF3C7).withValues(alpha: 0.8),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.5)),
-                                  ),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Icon(Icons.shield_outlined, size: 18, color: Color(0xFFB45309)),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Bank Security Notice (> ₹2,000)',
-                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF92400E)),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              'Per NPCI bank rules on deep links above ₹2,000, your UPI app will open with Payee pre-selected. Please enter ₹$planPriceStr and your UPI PIN to complete payment without limit errors.',
-                                              style: const TextStyle(fontSize: 11, color: Color(0xFF78350F), height: 1.35),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
 
                               const SizedBox(height: 12),
 
@@ -2147,7 +2142,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   ActionChip(
                                     avatar: const Icon(Icons.download_rounded, size: 14),
                                     label: const Text('Save QR to Photos', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5)),
-                                    onPressed: () => _saveQrImage(lockedUpiUri, planPriceStr),
+                                    onPressed: () => _saveQrImage(activeUpiUri, planPriceStr),
                                   ),
                                 ],
                               ),
@@ -2161,12 +2156,12 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(isAboveLimit ? 'Open UPI App & Pay ' : 'Pay '),
+                                      const Text('Pay '),
                                       AnimatedRollingPrice(
                                         targetPrice: effectivePrice,
                                         style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
                                       ),
-                                      Text(isAboveLimit ? '' : ' via UPI App'),
+                                      const Text(' via UPI App'),
                                     ],
                                   ),
                                 ),
@@ -2180,7 +2175,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   context: context,
                                   activeUpiUri: activeUpiUri,
                                   planPriceStr: planPriceStr,
-                                  isAboveLimit: isAboveLimit,
+                                  isAboveLimit: false,
                                 ),
                               ),
 
@@ -2190,7 +2185,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                   context: context,
                                   activeUpiUri: activeUpiUri,
                                   planPriceStr: planPriceStr,
-                                  isAboveLimit: isAboveLimit,
+                                  isAboveLimit: false,
                                 ),
                               ),
 
@@ -2278,7 +2273,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                                               visualDensity: VisualDensity.compact,
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                                             ),
-                                            onPressed: () => _saveQrImage(lockedUpiUri, planPriceStr),
+                                            onPressed: () => _saveQrImage(activeUpiUri, planPriceStr),
                                           ),
                                         ),
                                       ],
@@ -2348,6 +2343,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                           ),
                         ),
                       );
+                      }
                     }
 
                       return Column(

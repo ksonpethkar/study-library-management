@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/core/utils/external_link_helper.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/widgets/loading_skeleton.dart';
@@ -32,6 +33,7 @@ import 'package:study_library/features/settings/presentation/providers/settings_
 import 'package:study_library/services/message_template_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 
 enum StudentSortOrder {
   recent,
@@ -475,6 +477,20 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           .get();
       serverResults.addAll(snapTitle.docs.map((d) => StudentModel.fromJson({...d.data(), 'id': d.id})));
 
+      // Query 1b: Lowercase prefix fallback for names stored without TitleCase
+      final lowerQuery = cleanQ.toLowerCase();
+      if (lowerQuery != titleQuery) {
+        final snapLower = await FirebaseFirestore.instance
+            .collection('libraries').doc(libraryId)
+            .collection('students')
+            .orderBy('name')
+            .startAt([lowerQuery])
+            .endAt(['$lowerQuery\uf8ff'])
+            .limit(10)
+            .get();
+        serverResults.addAll(snapLower.docs.map((d) => StudentModel.fromJson({...d.data(), 'id': d.id})));
+      }
+
       // Query 2: Membership ID
       final snapId = await FirebaseFirestore.instance
           .collection('libraries').doc(libraryId)
@@ -582,17 +598,50 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               tooltip: 'Select Students (Bulk Actions)',
               onPressed: () => setState(() => _isSelectionMode = true),
             ),
-            IconButton(
-              icon: const Icon(Icons.refresh_rounded),
-              tooltip: 'Refresh',
-              onPressed: () => ref.read(studentPageProvider.notifier).refresh(),
-            ),
-            IconButton(
-              icon: const Icon(Icons.upload_file),
-              tooltip: 'Import CSV',
-              onPressed: () => context.push('/admin/students/import'),
-            ),
-            const SizedBox(width: 8),
+            if (MediaQuery.sizeOf(context).width >= 520) ...[
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded),
+                tooltip: 'Refresh',
+                onPressed: () => ref.read(studentPageProvider.notifier).refresh(),
+              ),
+              IconButton(
+                icon: const Icon(Icons.upload_file),
+                tooltip: 'Import CSV',
+                onPressed: () => context.push('/admin/students/import'),
+              ),
+            ] else
+              PopupMenuButton<String>(
+                tooltip: 'More Actions',
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (value) {
+                  if (value == 'refresh') {
+                    ref.read(studentPageProvider.notifier).refresh();
+                  } else if (value == 'import') {
+                    context.push('/admin/students/import');
+                  }
+                },
+                itemBuilder: (ctx) => const [
+                  PopupMenuItem(
+                    value: 'refresh',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.refresh_rounded, size: 20),
+                      title: Text('Refresh'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'import',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.upload_file, size: 20),
+                      title: Text('Import CSV'),
+                    ),
+                  ),
+                ],
+              ),
+            const SizedBox(width: 4),
           ],
           if (_isSelectionMode) ...[
             TextButton.icon(
@@ -650,12 +699,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Error: ${studentState.error}'),
+                  Text(
+                    AppErrorFormatter.toUserFriendly(studentState.error!, actionContext: 'student'),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
                     onPressed: () => ref.read(studentPageProvider.notifier).refresh(),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text(AppLocalizations.of(context)?.actionRetry ?? 'Retry'),
                   ),
                 ],
               ),
@@ -1226,7 +1278,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete students: $e')),
+            const SnackBar(content: Text('Could not delete selected students. Please try again.')),
           );
         }
       }
@@ -1423,7 +1475,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update admission dates: $e'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('Could not update admission dates. Please try again.'), backgroundColor: Colors.red),
       );
     }
   }
@@ -1445,7 +1497,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Widget _buildBulkActionBar(BuildContext context) {
     final theme = Theme.of(context);
     final hasSelection = _selectedStudentIds.isNotEmpty;
-    final staff = ref.watch(currentStaffProvider).value;
+    final staff = ref.watch(currentUserStaffProvider).value;
+    final canManage = staff?.canManageStudents ?? true;
     final canExport = staff?.canExportData ?? true;
     final canDelete = staff?.canDeleteStudents ?? true;
     final canEditDates = staff?.canEditAdmissionDates ?? true;
@@ -1474,38 +1527,40 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 enabled: hasSelection,
                 onTap: _bulkAnnounce,
               ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.manage_accounts_rounded,
-                label: 'Change Status',
-                color: const Color(0xFF2563EB),
-                enabled: hasSelection,
-                onTap: _bulkChangeStatus,
-              ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.card_membership_rounded,
-                label: 'Change Plan',
-                color: const Color(0xFF7C3AED),
-                enabled: hasSelection,
-                onTap: _bulkChangePlan,
-              ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.more_time_rounded,
-                label: 'Extend Expiry',
-                color: const Color(0xFF0D9488),
-                enabled: hasSelection,
-                onTap: _bulkExtendValidity,
-              ),
-              const SizedBox(width: 8),
-              _buildBulkPill(
-                icon: Icons.event_seat_outlined,
-                label: 'Release Seats',
-                color: const Color(0xFFD97706),
-                enabled: hasSelection,
-                onTap: _bulkReleaseSeats,
-              ),
+              if (canManage) ...[
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.manage_accounts_rounded,
+                  label: 'Change Status',
+                  color: const Color(0xFF2563EB),
+                  enabled: hasSelection,
+                  onTap: _bulkChangeStatus,
+                ),
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.card_membership_rounded,
+                  label: 'Change Plan',
+                  color: const Color(0xFF7C3AED),
+                  enabled: hasSelection,
+                  onTap: _bulkChangePlan,
+                ),
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.more_time_rounded,
+                  label: 'Extend Expiry',
+                  color: const Color(0xFF0D9488),
+                  enabled: hasSelection,
+                  onTap: _bulkExtendValidity,
+                ),
+                const SizedBox(width: 8),
+                _buildBulkPill(
+                  icon: Icons.event_seat_outlined,
+                  label: 'Release Seats',
+                  color: const Color(0xFFD97706),
+                  enabled: hasSelection,
+                  onTap: _bulkReleaseSeats,
+                ),
+              ],
               if (canEditDates) ...[
                 const SizedBox(width: 8),
                 _buildBulkPill(
@@ -1687,7 +1742,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Status update failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     }
   }
@@ -1747,7 +1802,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Plan update failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     }
   }
@@ -1829,7 +1884,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Extension failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     }
   }
@@ -1864,7 +1919,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to release seats: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
       }
     }
   }
@@ -1905,7 +1960,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         );
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))));
     }
   }
 
@@ -2364,17 +2419,19 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Color _getStatusColor(MembershipStatus status) {
     switch (status) {
       case MembershipStatus.active:
-        return const Color(0xFF10B981);
+        return const Color(0xFF10B981); // Emerald Green
       case MembershipStatus.grace:
-        return const Color(0xFFF59E0B);
+        return const Color(0xFFD97706); // Warm Amber
       case MembershipStatus.expired:
-        return const Color(0xFFEF4444);
+        return const Color(0xFFEF4444); // Red
       case MembershipStatus.blocked:
-        return const Color(0xFF7C3AED);
+        return const Color(0xFF991B1B); // Dark Red
       case MembershipStatus.pending:
-        return const Color(0xFF0284C7);
+        return const Color(0xFF0284C7); // Sky Blue
+      case MembershipStatus.inactive:
+        return const Color(0xFF78716C); // Stone Grey
       default:
-        return const Color(0xFF64748B);
+        return const Color(0xFF64748B); // Slate Grey (Archived)
     }
   }
 
@@ -2426,7 +2483,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                   child: const Icon(Icons.phone_rounded, color: Colors.green),
                 ),
-                title: const Text('Direct Phone Call', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(AppLocalizations.of(context)?.directPhoneCall ?? 'Direct Phone Call', style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('Call ${student.phone}'),
                 onTap: () async {
                   Navigator.pop(ctx);
@@ -2443,7 +2500,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                   child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF25D366)),
                 ),
-                title: const Text('WhatsApp Message', style: TextStyle(fontWeight: FontWeight.w600)),
+                title: Text(AppLocalizations.of(context)?.whatsappMessage ?? 'WhatsApp Message', style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('Open WhatsApp reminder / chat'),
                 onTap: () async {
                   Navigator.pop(ctx);
@@ -2528,7 +2585,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.person_outline_rounded, color: Colors.blue),
-                title: const Text('View Full Profile & Dossier'),
+                title: Text(AppLocalizations.of(context)?.viewFullProfileDossier ?? 'View Full Profile & Dossier'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -2913,7 +2970,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               const SizedBox(width: 5),
                               Expanded(
                                 child: Text(
-                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Churn Risk',
+                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Renewal Needed',
                                   style: const TextStyle(
                                     color: Color(0xFFB45309),
                                     fontSize: 10.5,
@@ -3119,23 +3176,29 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   Color _getFilterChipColor(String filter, ThemeData theme) {
     switch (filter) {
       case 'Active':
-        return const Color(0xFF10B981);
+        return const Color(0xFF10B981); // Emerald Green
       case 'Due Soon':
-        return const Color(0xFFEA580C);
+        return const Color(0xFFF59E0B); // Amber
       case 'Has Dues':
-        return const Color(0xFFE11D48);
+        return const Color(0xFFEA580C); // Deep Orange
       case 'At Risk':
-        return const Color(0xFF9333EA);
+        return const Color(0xFF9333EA); // Purple
+      case 'Incomplete':
+        return const Color(0xFF0891B2); // Teal
+      case 'Frozen':
+        return const Color(0xFF0EA5E9); // Ice Blue
       case 'Expired':
-        return const Color(0xFFEF4444);
+        return const Color(0xFFEF4444); // Red
       case 'Grace':
-        return const Color(0xFFF59E0B);
+        return const Color(0xFFD97706); // Warm Amber
       case 'Pending':
-        return const Color(0xFF0284C7);
+        return const Color(0xFF0284C7); // Sky Blue
       case 'Inactive':
-        return const Color(0xFF78716C);
+        return const Color(0xFF78716C); // Stone Grey
+      case 'Blocked':
+        return const Color(0xFF991B1B); // Dark Red
       case 'Archived':
-        return const Color(0xFF64748B);
+        return const Color(0xFF64748B); // Slate Grey
       default:
         return theme.colorScheme.primary;
     }
@@ -3883,7 +3946,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Churn Risk',
+                                  student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Renewal Needed',
                                   style: const TextStyle(
                                     color: Color(0xFFB45309),
                                     fontSize: 8.5,
@@ -4036,9 +4099,7 @@ class _AddStudentQuickFormState extends ConsumerState<_AddStudentQuickForm> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString().replaceAll("Exception: ", "")}')),
-        );
+        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'student');
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
