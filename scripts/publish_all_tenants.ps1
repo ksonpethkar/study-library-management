@@ -89,6 +89,7 @@ foreach ($t in $isolatedTargets) {
     LibraryId          = $libId
     GoogleServicesPath = $t.googleServicesPath
     OutputApkName      = $t.apkAssetName
+    ShorebirdAppId     = $t.shorebirdAppId
   }
   if ($t.demoMode -eq $true) { $buildArgs['DemoMode'] = $true }
   & "$PSScriptRoot\build_tenant_apk.ps1" @buildArgs

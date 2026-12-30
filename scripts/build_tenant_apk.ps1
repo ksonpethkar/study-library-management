@@ -15,6 +15,7 @@ param(
   [Parameter(Mandatory = $true)][string]$LibraryId,
   [Parameter(Mandatory = $true)][string]$GoogleServicesPath,
   [Parameter(Mandatory = $true)][string]$OutputApkName,
+  [string]$ShorebirdAppId = "",
   [switch]$DemoMode
 )
 
@@ -42,6 +43,7 @@ if (Test-Path $backupDir) { Remove-Item $backupDir -Recurse -Force }
 New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
 
 $gsTarget = Join-Path $root "android\app\google-services.json"
+$shorebirdTarget = Join-Path $root "shorebird.yaml"
 $logoTarget = Join-Path $root "assets\images\app_logo.png"
 $logoTransTarget = Join-Path $root "assets\images\app_logo_transparent.png"
 $resDir = Join-Path $root "android\app\src\main\res"
@@ -68,6 +70,9 @@ Write-Host "==========================================================" -Foregro
 
 # Backup Client #1 files
 Copy-Item $gsTarget "$backupDir\google-services.json" -Force
+if (Test-Path $shorebirdTarget) {
+  Copy-Item $shorebirdTarget "$backupDir\shorebird.yaml" -Force
+}
 Copy-Item $logoTarget "$backupDir\app_logo.png" -Force
 Copy-Item $logoTransTarget "$backupDir\app_logo_transparent.png" -Force
 if (Test-Path $colorsTarget) {
@@ -84,7 +89,10 @@ foreach ($rel in $iconRels) {
 
 $tmpLogoFile = $null
 try {
-  # Swap in tenant firebase config & touch timestamp so Gradle invalidates cache
+  # Swap in tenant firebase config & clear build/app so Gradle never serves stale google-services.json or partial intermediates
+  Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 500
+  Remove-Item (Join-Path $root "build\app") -Recurse -Force -ErrorAction SilentlyContinue
   Copy-Item $GoogleServicesPath $gsTarget -Force
   (Get-Item $gsTarget).LastWriteTime = Get-Date
   $gsVerify = Get-Content $gsTarget -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -126,22 +134,44 @@ try {
   $isDemoStr = if ($DemoMode) { "true" } else { "false" }
   $webBase = "https://$ProjectId.web.app"
 
-  flutter build apk --release --target-platform android-arm64 `
-    "--android-project-arg=APP_ID=$ApplicationId" `
-    "--android-project-arg=APP_NAME=$AppName" `
-    "--android-project-arg=APP_HOST=$ProjectId.web.app" `
-    "--dart-define=APP_NAME=$AppName" `
-    "--dart-define=WEB_BASE_URL=$webBase" `
-    "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
-    "--dart-define=CLEAN_WHITE_LABEL=true" `
-    "--dart-define=IS_DEMO_MODE=$isDemoStr" `
-    "--dart-define=FB_PROJECT_ID=$fbProjectId" `
-    "--dart-define=FB_SENDER_ID=$fbSenderId" `
-    "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
-    "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
-    "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId"
-  if ($LASTEXITCODE -ne 0) {
-    throw "flutter build apk failed for $ProjectId"
+  if (-not [string]::IsNullOrWhiteSpace($ShorebirdAppId) -and (Get-Command shorebird -ErrorAction SilentlyContinue)) {
+    Set-Content -Path $shorebirdTarget -Value "app_id: $ShorebirdAppId`n" -Encoding UTF8
+    Write-Host "  [Shorebird] Building OTA-enabled release for app_id: $ShorebirdAppId" -ForegroundColor Cyan
+    & shorebird release android --artifact=apk --flutter-version=3.47.4 --target-platform=android-arm64 --no-tree-shake-icons `
+      "--dart-define=APP_NAME=$AppName" `
+      "--dart-define=WEB_BASE_URL=$webBase" `
+      "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
+      "--dart-define=CLEAN_WHITE_LABEL=true" `
+      "--dart-define=IS_DEMO_MODE=$isDemoStr" `
+      "--dart-define=FB_PROJECT_ID=$fbProjectId" `
+      "--dart-define=FB_SENDER_ID=$fbSenderId" `
+      "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
+      "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
+      "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId" `
+      -- "--android-project-arg=APP_ID=$ApplicationId" `
+      "--android-project-arg=APP_NAME=$AppName" `
+      "--android-project-arg=APP_HOST=$ProjectId.web.app"
+    if ($LASTEXITCODE -ne 0) {
+      throw "shorebird release android failed for $ProjectId"
+    }
+  } else {
+    flutter build apk --release --target-platform android-arm64 `
+      "--android-project-arg=APP_ID=$ApplicationId" `
+      "--android-project-arg=APP_NAME=$AppName" `
+      "--android-project-arg=APP_HOST=$ProjectId.web.app" `
+      "--dart-define=APP_NAME=$AppName" `
+      "--dart-define=WEB_BASE_URL=$webBase" `
+      "--dart-define=DEFAULT_LIBRARY_ID=$LibraryId" `
+      "--dart-define=CLEAN_WHITE_LABEL=true" `
+      "--dart-define=IS_DEMO_MODE=$isDemoStr" `
+      "--dart-define=FB_PROJECT_ID=$fbProjectId" `
+      "--dart-define=FB_SENDER_ID=$fbSenderId" `
+      "--dart-define=FB_STORAGE_BUCKET=$fbBucket" `
+      "--dart-define=FB_ANDROID_API_KEY=$fbAndroidApiKey" `
+      "--dart-define=FB_ANDROID_APP_ID=$fbAndroidAppId"
+    if ($LASTEXITCODE -ne 0) {
+      throw "flutter build apk failed for $ProjectId"
+    }
   }
 
   $outPath = Join-Path $root "build\$OutputApkName"
@@ -151,6 +181,9 @@ try {
 } finally {
   # Always restore Client #1 files intact
   Copy-Item "$backupDir\google-services.json" $gsTarget -Force
+  if (Test-Path "$backupDir\shorebird.yaml") {
+    Copy-Item "$backupDir\shorebird.yaml" $shorebirdTarget -Force
+  }
   Copy-Item "$backupDir\app_logo.png" $logoTarget -Force
   Copy-Item "$backupDir\app_logo_transparent.png" $logoTransTarget -Force
   if (Test-Path "$backupDir\colors.xml") {

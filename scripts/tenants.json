@@ -4,6 +4,7 @@
         "projectId":  "study-lib-mgmt-2026",
         "canary":  true,
         "mode":  "primary",
+        "shorebirdAppId":  "cdc72126-9566-4902-afc5-04e22a4ea2d0",
         "healthUrl":  "https://study-lib-mgmt-2026.web.app/app/"
     },
     {
@@ -21,6 +22,7 @@
         "apkAssetName":  "StudyLibrary-client2-arm64-v8a.apk",
         "apkSizeLabel":  "56.9 MB",
         "applicationId":  "com.studyhub.client2",
+        "shorebirdAppId":  "02092f64-1f95-48af-bd8a-5a0248424d99",
         "googleServicesPath":  "android_configs\\client2-google-services.json",
         "healthUrl":  "https://client2-library-2026.web.app/app/"
     },
@@ -39,6 +41,7 @@
         "apkAssetName":  "StudyLibrary-demo-arm64-v8a.apk",
         "apkSizeLabel":  "57 MB",
         "applicationId":  "com.studyhub.demo",
+        "shorebirdAppId":  "d311a380-d676-4bbc-80bb-6138ae07c3eb",
         "googleServicesPath":  "android_configs\\demo-google-services.json",
         "healthUrl":  "https://studyhub-demo-2026.web.app/app/"
     },
@@ -57,6 +60,7 @@
         "apkAssetName":  "StudyLibrary-client3-arm64-v8a.apk",
         "apkSizeLabel":  "56.9 MB",
         "applicationId":  "com.studyhub.client3",
+        "shorebirdAppId":  "425404c8-82fd-4bdb-89ab-83e7c889f9a9",
         "googleServicesPath":  "android_configs\\client3-google-services.json",
         "healthUrl":  "https://client3-library-2026.web.app/app/"
     }
