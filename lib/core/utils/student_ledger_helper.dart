@@ -68,34 +68,15 @@ class StudentLedgerHelper {
         effectiveValidFrom.month == effectiveValidTo.month &&
         effectiveValidFrom.day == effectiveValidTo.day;
 
-    final bool overlapsCurrentCycle = isLatestActiveReceipt ??
-        (studentStart == null || effectiveValidTo.isAfter(studentStart));
-
     if (isSameDayFallback && studentEnd.isAfter(effectiveValidTo)) {
       effectiveValidTo = studentEnd;
       if (studentStart != null && !studentStart.isAfter(effectiveValidTo)) {
         effectiveValidFrom = studentStart;
       }
-    } else if (overlapsCurrentCycle) {
-      final bool isDifferentEndDate = effectiveValidTo.year != studentEnd.year ||
-          effectiveValidTo.month != studentEnd.month ||
-          effectiveValidTo.day != studentEnd.day;
-      if (isDifferentEndDate) {
-        effectiveValidTo = studentEnd;
-      }
-      if (studentStart != null &&
-          !studentStart.isAfter(effectiveValidTo) &&
-          (studentStart.isBefore(effectiveValidFrom) || isSameDayFallback)) {
-        effectiveValidFrom = studentStart;
-      }
-    } else if (studentStart != null) {
-      final isMatchingCycleEnd = effectiveValidTo.year == studentEnd.year &&
-          effectiveValidTo.month == studentEnd.month &&
-          effectiveValidTo.day == studentEnd.day;
-      if (isMatchingCycleEnd && studentStart.isBefore(effectiveValidFrom)) {
-        effectiveValidFrom = studentStart;
-      }
     }
+    // Never overwrite a receipt's explicit validFrom/validTo backwards to an
+    // older student.planStartDate (which caused 1-month renewals like
+    // 01 Jan 2027 -> 31 Jan 2027 to render as 01 Dec 2026 -> 31 Jan 2027).
 
     return (validFrom: effectiveValidFrom, validTo: effectiveValidTo);
   }

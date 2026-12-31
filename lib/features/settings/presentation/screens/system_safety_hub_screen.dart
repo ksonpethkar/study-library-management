@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/services/firestore_read_monitor.dart';
 import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/features/sentinel/presentation/providers/sentinel_providers.dart';
 import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
@@ -113,18 +114,56 @@ class SystemSafetyHubScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                // Zero-extra-read Spark Free-Tier Session Monitor
+                StatefulBuilder(
+                  builder: (ctx, setMonitorState) {
+                    final reads = FirestoreReadMonitor.sessionReads;
+                    final writes = FirestoreReadMonitor.sessionWrites;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.35 : 0.45),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.speed_rounded, size: 18, color: theme.colorScheme.primary),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Spark Session Meter: $reads reads · $writes writes',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            ),
+                            onPressed: () {
+                              FirestoreReadMonitor.reset();
+                              setMonitorState(() {});
+                            },
+                            child: const Text('Reset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
                 const SizedBox(height: 18),
 
-                Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
+                Builder(
+                  builder: (_) {
+                    final tiles = <Widget>[
                       if (canManageSettings)
                         CozySettingsTile(
                           icon: Icons.health_and_safety_rounded,
@@ -135,10 +174,12 @@ class SystemSafetyHubScreen extends ConsumerWidget {
                           subtitle: anomalyCount > 0
                               ? '$anomalyCount issue(s) detected · Auto-healer, quota & optimizer'
                               : 'Unified issues, auto-healer, quota & cache optimizer',
-                          trailing: anomalyCount > 0
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 2),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (anomalyCount > 0) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: Colors.amber.shade700,
                                     borderRadius: BorderRadius.circular(12),
@@ -151,46 +192,58 @@ class SystemSafetyHubScreen extends ConsumerWidget {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                )
-                              : null,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                            ],
+                          ),
                           onTap: () => context.push(Routes.sentinelDiagnostics),
                         ),
-                      if (canManageSettings && enableDailyBackups) ...[
-                        const CozySettingsDivider(),
+                      if (canManageSettings && enableDailyBackups)
                         CozySettingsTile(
                           icon: Icons.cloud_sync_rounded,
                           iconColor: const Color(0xFF2563EB),
-                          title: l10n?.databaseBackupRestore ??
-                              'Database Backup & Restore',
+                          title: l10n?.databaseBackupRestore ?? 'Database Backup & Restore',
                           subtitle: backupLabel,
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                           onTap: () => context.push(Routes.adminBackup),
                         ),
-                      ],
-                      if (canViewAudit) ...[
-                        const CozySettingsDivider(),
+                      if (canViewAudit)
                         CozySettingsTile(
                           icon: Icons.history_rounded,
                           iconColor: const Color(0xFFD97706),
-                          title: l10n?.auditTrailLog ??
-                              'Audit Trail & Activity Log',
-                          subtitle: l10n?.auditTrailLogSub ??
-                              'Track staff actions, financial changes & system events',
+                          title: l10n?.auditTrailLog ?? 'Audit Trail & Activity Log',
+                          subtitle: l10n?.auditTrailLogSub ?? 'Track staff actions, financial changes & system events',
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                           onTap: () => context.push(Routes.adminAuditLog),
                         ),
-                      ],
-                      if (canDeleteStudents && enableRecycleBin) ...[
-                        const CozySettingsDivider(),
+                      if (canDeleteStudents && enableRecycleBin)
                         CozySettingsTile(
                           icon: Icons.delete_outline_rounded,
                           iconColor: const Color(0xFFDC2626),
                           title: l10n?.recycleBinTitle ?? 'Recycle Bin',
-                          subtitle: l10n?.recycleBinSub ??
-                              'Restore soft-deleted students, payments, plans & sections',
+                          subtitle: l10n?.recycleBinSub ?? 'Restore soft-deleted students, payments, plans & sections',
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                           onTap: () => context.push(Routes.adminRecycleBin),
                         ),
-                      ],
-                    ],
-                  ),
+                    ];
+                    final spaced = <Widget>[];
+                    for (var i = 0; i < tiles.length; i++) {
+                      if (i > 0) spaced.add(const CozySettingsDivider());
+                      spaced.add(tiles[i]);
+                    }
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Column(children: spaced),
+                    );
+                  },
                 ),
               ],
             ),
