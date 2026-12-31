@@ -16538,5 +16538,16 @@ Gender: Female
       expect(readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart').contains('Payment screenshot proof attached'), isTrue);
       expect(readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart').contains('Due Month / Cycle'), isTrue);
     });
+
+    test('Test 270: BulkRenewalBatchSheet wired into RequestListScreen', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(readProjFile('lib/features/requests/presentation/widgets/bulk_renewal_batch_sheet.dart').contains('Bulk Renewal Batch Mode'), isTrue);
+      expect(readProjFile('lib/features/requests/presentation/screens/request_list_screen.dart').contains('BulkRenewalBatchSheet.show('), isTrue);
+    });
   });
 }

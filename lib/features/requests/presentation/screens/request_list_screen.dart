@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:study_library/core/providers/library_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/features/requests/presentation/widgets/bulk_renewal_batch_sheet.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/services/badge_service.dart';
 import 'package:study_library/services/app_notification_service.dart';
@@ -755,6 +756,33 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
             appBar: AppBar(
               leading: buildBackButton(),
               title: Text(AppLocalizations.of(context)?.requestsHubTitle ?? 'Requests Hub'),
+              actions: [
+                if (pending.any((r) => r.type == 'renewal'))
+                  IconButton(
+                    icon: const Icon(Icons.playlist_add_check_rounded),
+                    tooltip: 'Bulk Renewal Batch Mode',
+                    onPressed: () {
+                      final libId = ref.read(currentLibraryIdProvider) ?? '';
+                      if (libId.isEmpty) return;
+                      final renewalItems = pending
+                          .where((r) => r.type == 'renewal')
+                          .map((r) => BulkRenewalItem(
+                                id: r.id,
+                                studentName: r.studentName,
+                                amount: r.amount ?? 0.0,
+                                referenceNumber: (r.referenceNumber ?? '').trim(),
+                                status: r.status,
+                              ))
+                          .toList();
+                      BulkRenewalBatchSheet.show(
+                        context,
+                        libraryId: libId,
+                        items: renewalItems,
+                        onCompleted: () => ref.invalidate(requestsStreamProvider),
+                      );
+                    },
+                  ),
+              ],
               bottom: TabBar(
                 controller: _tabController,
                 isScrollable: true,

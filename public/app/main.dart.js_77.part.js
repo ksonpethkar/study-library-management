@@ -1,399 +1,777 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
-$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,C,E,F,B={
-end(){return new B.J0(null)},
-J0:function J0(d){this.a=d},
-aTR:function aTR(d){var _=this
-_.w=d
-_.z=_.y=_.x=!1
-_.Q="en"
-_.d=$
-_.c=_.a=null},
-cGP:function cGP(d){this.a=d},
-cGQ:function cGQ(d){this.a=d},
-cGN:function cGN(d){this.a=d},
-cGO:function cGO(d){this.a=d},
-cGL:function cGL(d){this.a=d},
-cGM:function cGM(d){this.a=d},
-cH0:function cH0(d){this.a=d},
-cGS:function cGS(d,e){this.a=d
-this.b=e},
-cGT:function cGT(d,e){this.a=d
-this.b=e},
-cGU:function cGU(d,e,f,g){var _=this
+$__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,F,E,C={dFj:function dFj(){},
+eq4(){return new C.K8(null)},
+K8:function K8(d){this.a=d},
+aX0:function aX0(){this.d=$
+this.c=this.a=null},
+d9u:function d9u(d,e,f,g,h,i,j){var _=this
 _.a=d
 _.b=e
 _.c=f
-_.d=g},
-cGV:function cGV(d,e){this.a=d
-this.b=e},
-cGR:function cGR(d,e,f){this.a=d
+_.d=g
+_.e=h
+_.f=i
+_.r=j},
+d9t:function d9t(d,e,f,g,h,i,j){var _=this
+_.a=d
+_.b=e
+_.c=f
+_.d=g
+_.e=h
+_.f=i
+_.r=j},
+d9a:function d9a(d){this.a=d},
+d9b:function d9b(){},
+d9c:function d9c(){},
+d9l:function d9l(d,e,f){this.a=d
 this.b=e
 this.c=f},
-cGW:function cGW(d,e){this.a=d
+d91:function d91(d,e,f){this.a=d
+this.b=e
+this.c=f},
+d9m:function d9m(d,e){this.a=d
 this.b=e},
-cGX:function cGX(d,e,f,g){var _=this
+d90:function d90(d,e){this.a=d
+this.b=e},
+d9n:function d9n(d,e){this.a=d
+this.b=e},
+d9_:function d9_(d,e){this.a=d
+this.b=e},
+d9o:function d9o(d,e){this.a=d
+this.b=e},
+d8Z:function d8Z(d,e){this.a=d
+this.b=e},
+d9p:function d9p(d,e){this.a=d
+this.b=e},
+d8Y:function d8Y(d,e){this.a=d
+this.b=e},
+d9q:function d9q(d,e){this.a=d
+this.b=e},
+d8X:function d8X(d,e){this.a=d
+this.b=e},
+d9r:function d9r(d,e){this.a=d
+this.b=e},
+d99:function d99(d,e){this.a=d
+this.b=e},
+d9s:function d9s(d,e){this.a=d
+this.b=e},
+d98:function d98(d,e){this.a=d
+this.b=e},
+d9d:function d9d(d,e){this.a=d
+this.b=e},
+d97:function d97(d,e){this.a=d
+this.b=e},
+d9e:function d9e(d,e){this.a=d
+this.b=e},
+d96:function d96(d,e){this.a=d
+this.b=e},
+d9f:function d9f(d,e){this.a=d
+this.b=e},
+d95:function d95(d,e){this.a=d
+this.b=e},
+d9g:function d9g(d,e){this.a=d
+this.b=e},
+d94:function d94(d,e){this.a=d
+this.b=e},
+d9h:function d9h(d,e){this.a=d
+this.b=e},
+d93:function d93(d,e){this.a=d
+this.b=e},
+d9i:function d9i(d){this.a=d},
+d9j:function d9j(d,e,f,g,h,i,j,k,l){var _=this
+_.a=d
+_.b=e
+_.c=f
+_.d=g
+_.e=h
+_.f=i
+_.r=j
+_.w=k
+_.x=l},
+d8V:function d8V(d,e){this.a=d
+this.b=e},
+d8W:function d8W(d){this.a=d},
+d92:function d92(d,e){this.a=d
+this.b=e},
+d9k:function d9k(d,e){this.a=d
+this.b=e},
+d8U:function d8U(d,e){this.a=d
+this.b=e},
+d9G:function d9G(d){this.a=d},
+d9z:function d9z(d){this.a=d},
+d9A:function d9A(d){this.a=d},
+d9F:function d9F(d){this.a=d},
+d9B:function d9B(){},
+d9C:function d9C(d,e,f,g,h){var _=this
+_.a=d
+_.b=e
+_.c=f
+_.d=g
+_.e=h},
+d9x:function d9x(d){this.a=d},
+d9y:function d9y(d,e,f,g){var _=this
 _.a=d
 _.b=e
 _.c=f
 _.d=g},
-cGY:function cGY(d,e,f,g){var _=this
-_.a=d
-_.b=e
-_.c=f
-_.d=g},
-cGZ:function cGZ(d,e){this.a=d
-this.b=e},
-cH_:function cH_(d,e){this.a=d
-this.b=e},
-cGG:function cGG(d){this.a=d},
-cGF:function cGF(d){this.a=d},
-cGH:function cGH(d){this.a=d},
-cGE:function cGE(d){this.a=d},
-cGI:function cGI(d){this.a=d},
-cGD:function cGD(d){this.a=d},
-cGJ:function cGJ(d,e){this.a=d
-this.b=e},
-cGK:function cGK(d,e){this.a=d
-this.b=e},
-emR(d){var x,w
-if(d.length===0){x=A.j9(C.vT,y.C)
-return A.iw(x,null,null,x.$ti.i("aS.T"))}x=$.f
-w=(x==null?$.f=$.J():x).C("[DEFAULT]")
-A.C(w,$.a5(),!0)
-x=A.a2(new A.H(w)).n("libraries").u(d).n("settings").u("poster").dS().is(new B.bA9())
-return new A.cU(new B.bAa(),x,x.$ti.i("cU<aS.T,tn>"))},
-bA9:function bA9(){},
-bAa:function bAa(){},
-a3b(d,e,f){var x=0,w=A.n(y.H),v,u,t,s
-var $async$a3b=A.j(function(g,h){if(g===1)return A.k(h,w)
-for(;;)switch(x){case 0:v=(d==null?null:d.b.length!==0)===!0?d.b:"Study_Library"
-x=3
-return A.d(A.M0(d,e,f,null),$async$a3b)
-case 3:x=2
-return A.d(h.kJ(),$async$a3b)
-case 2:u=h
-t=A.ah("[^a-zA-Z0-9_\\-]",!0,!1,!1)
-s=A.aB(v,t,"_")
-x=4
-return A.d(A.mf(u,(s.length!==0?s:"Study_Library")+"_Entrance_Poster_A4.pdf","application/pdf",!1),$async$a3b)
-case 4:return A.l(null,w)}})
-return A.m($async$a3b,w)}},D,G
+d9w:function d9w(d,e,f){this.a=d
+this.b=e
+this.c=f},
+d9v:function d9v(d){this.a=d},
+d9E:function d9E(){},
+d9D:function d9D(){},
+ecQ(d){var x,w=B.c.l(d)
+if(w.length===0)return!1
+x=$.b2v
+if(x==null)x=A.dM0()
+return x.m(0,w.toLowerCase())}},D
 J=c[1]
 A=c[0]
-C=c[2]
-E=c[58]
-F=c[51]
-B=a.updateHolder(c[30],B)
-D=c[57]
-G=c[59]
-B.J0.prototype={
-ab(){return new B.aTR(new A.ce(null,y.z))}}
-B.aTR.prototype={
-FP(d){return this.bG9(d)},
-bG9(d){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h
-var $async$FP=A.j(function(e,f){if(e===1){t.push(f)
-x=u}for(;;)switch(x){case 0:if(r.x){x=1
-break}r.q(new B.cGP(r))
-u=4
-j=$.aT.bt$.x.h(0,r.w)
-j=j==null?null:j.gb8()
-q=y.D.a(j)
-if(q==null){j=A.bO("Unable to capture poster element. Please ensure it is visible.")
-throw A.w(j)}x=7
-return A.d(q.aX1(3),$async$FP)
-case 7:p=f
+B=c[2]
+F=c[40]
+E=c[85]
+C=a.updateHolder(c[29],C)
+D=c[84]
+C.K8.prototype={
+ab(){return new C.aX0()}}
+C.aX0.prototype={
+aL5(d){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i={},h=this.gL().E($.aC(),y.T)
+if(h==null||h.length===0)return
+x=d==null
+w=x?j:d.d
+if(w==null)w=""
+v=$.aA()
+u=x?j:d.e
+if(u==null)u=""
+t=x?j:d.f
+if(t==null)t=B.ql
+i.a=t
+s=x?j:d.r
+i.b=s!==!1
+s=x?j:d.w
+i.c=s!==!1
+s=x?j:d.x
+i.d=s!==!1
+s=x?j:d.y
+i.e=s===!0
+r=x?j:d.z
+i.f=r==null?t!==B.tm:r
+q=x?j:d.Q
+i.r=q==null?t===B.kj:q
+p=x?j:d.as
+i.w=p==null?t!==B.tm:p
+o=x?j:d.at
+i.x=o==null?t===B.kj:o
+n=x?j:d.ax
+i.y=n==null?t!==B.tm:n
+m=x?j:d.ay
+i.z=m==null?t!==B.tm:m
+l=x?j:d.ch
+if(l==null)l=t===B.kj||t===B.tl
+i.Q=l
+k=x?j:d.CW
+if(k==null)k=t===B.kj||t===B.tl||t===B.ql
+i.as=k
+x=x?j:d.cx
+i.at=x!==!1
+i.ax=!1
+i.ay=null
+x=this.c
+x.toString
+A.dL(j,new C.d9u(i,this,new A.ce(j,y.w),d,new A.az(new A.aW(u,B.ak,B.ag),v),new A.az(new A.aW(w,B.ak,B.ag),v),h),x,!0,B.e8,j,!0,!1,y.z)},
+aL4(){return this.aL5(null)},
+Qw(d,e){return this.bib(d,e)},
+bib(d,e){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j,i,h,g,f
+var $async$Qw=A.j(function(a0,a1){if(a0===1){t.push(a1)
+x=u}for(;;)switch(x){case 0:h=s.c.J(y.q).f
+g=s.c
+g.toString
+p=d.e
+o=d.d
+x=3
+return A.d(A.aIO(g,"Remove Staff","REMOVE",'Are you sure you want to remove "'+p+'" ('+o+")? Their administrative access to this library will be revoked immediately.","Remove Staff Member?"),$async$Qw)
+case 3:if(!a1){x=1
+break}u=5
+r=s.gL().E($.ar1(),y.i)
+g=d.a
+n=d.f
 x=8
-return A.d(p.rt(C.pM),$async$FP)
-case 8:o=f
-if(o==null){j=A.bO("Failed to generate PNG image data")
-throw A.w(j)}n=J.el(C.dd.gal(o))
-j=A.ah("[^a-zA-Z0-9_\\-]",!0,!1,!1)
-m=A.aB(d,j,"_")
-l=A.t(J.a6(m)!==0?m:"Study_Library")+"_A4_Entrance_Poster.png"
-x=9
-return A.d(A.mf(n,l,"image/png",!1),$async$FP)
-case 9:j=r.c
-if(j==null){s=[1]
-x=5
-break}j.J(y.q).f.a0(D.cSz)
-s.push(6)
-x=5
-break
-case 4:u=3
-h=t.pop()
-k=A.ae(h)
-j=r.c
-if(j==null){s=[1]
-x=5
-break}A.cq(j,k,"receipt")
-s.push(6)
-x=5
-break
-case 3:s=[2]
-case 5:u=2
-if(r.c!=null)r.q(new B.cGQ(r))
-x=s.pop()
-break
-case 6:case 1:return A.l(v,w)
-case 2:return A.k(t.at(-1),w)}})
-return A.m($async$FP,w)},
-Sf(d,e,f){return this.bCA(d,e,f)},
-bCA(d,e,f){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n
-var $async$Sf=A.j(function(g,h){if(g===1){t.push(h)
-x=u}for(;;)switch(x){case 0:if(r.y){x=1
-break}r.q(new B.cGN(r))
-u=4
-p=r.c
-p.toString
+return A.d(r.Xp(e,g,o,n),$async$Qw)
+case 8:m=$.f
+l=(m==null?$.f=$.J():m).C("[DEFAULT]")
+m=$.a5()
+A.C(l,m,!0)
+k=A.a1(new A.H(l))
+j=$.f
+l=(j==null?$.f=$.J():j).C("[DEFAULT]")
+A.C(l,m,!0)
+A.bN(new A.ey(k,A.b1(new A.H(l))).pB(B.p_,A.L(["email",o,"role",n.b],y.N,y.z),g,p,D.IS,e),y.H)
+h.a0(A.aN(null,null,null,B.bX,null,B.y,null,A.c("Removed "+p+" from staff",null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+u=2
 x=7
-return A.d(A.a3c(p,e,d,f),$async$Sf)
-case 7:s.push(6)
-x=5
 break
-case 4:u=3
-n=t.pop()
-q=A.ae(n)
-p=r.c
-if(p!=null)A.cq(p,q,"receipt")
-s.push(6)
-x=5
-break
-case 3:s=[2]
-case 5:u=2
-if(r.c!=null)r.q(new B.cGO(r))
-x=s.pop()
-break
-case 6:case 1:return A.l(v,w)
-case 2:return A.k(t.at(-1),w)}})
-return A.m($async$Sf,w)},
-a_T(d,e,f){return this.blj(d,e,f)},
-blj(d,e,f){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n
-var $async$a_T=A.j(function(g,h){if(g===1){t.push(h)
-x=u}for(;;)switch(x){case 0:if(r.z){x=1
-break}r.q(new B.cGL(r))
-u=4
+case 5:u=4
+f=t.pop()
+q=A.ae(f)
+h.a0(A.aN(null,null,null,B.cm,null,B.y,null,A.c("Failed to remove staff: "+A.rY(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=7
-return A.d(B.a3b(e,d,f),$async$a_T)
-case 7:p=r.c
-if(p==null){s=[1]
-x=5
-break}p.J(y.q).f.a0(D.cSw)
-s.push(6)
-x=5
 break
-case 4:u=3
-n=t.pop()
-q=A.ae(n)
-p=r.c
-if(p!=null)A.cq(p,q,"receipt")
-s.push(6)
-x=5
+case 4:x=2
 break
-case 3:s=[2]
-case 5:u=2
-if(r.c!=null)r.q(new B.cGM(r))
-x=s.pop()
-break
-case 6:case 1:return A.l(v,w)
+case 7:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$a_T,w)},
-R(d){var x,w,v,u,t,s,r,q,p,o,n=this,m=null,l=A.D(d),k=n.gL(),j=k.W($.c4(),y.P),i=k.W($.aD(),y.T)
-if(i==null)i=""
-x=j.gA()
-w=(x==null?m:x.b.length!==0)===!0?x.b:"Study Library"
-v=A.Jt()+"/seats?lib="+i
-k=A.ar(d,C.Q,y.J)
-k=k==null?m:k.gabj()
-k=A.c(k==null?"Share Library QR":k,m,m,m,m,m,m,m,m,m)
-u=A.aM(m,m,m,C.De,m,m,new B.cGS(d,i),m,m,m,"Customize Poster & Amenities",m)
-t=A.aM(m,m,m,D.a1z,m,m,n.x?m:new B.cGT(n,w),m,m,m,"Save as Image (PNG)",m)
-s=y.p
-k=A.dc(A.a([u,t,A.aM(m,m,m,C.NF,m,m,n.y?m:new B.cGU(n,i,x,v),m,m,m,"Print A4 Poster (PDF)",m)],s),m,m,!0,!0,m,m,1,m,m,m,!1,m,!1,m,m,m,m,!0,m,m,m,m,m,k,m,m,m,1,m,!0)
-t=l.ax
-u=t.d
-u=(u==null?t.b:u).k(0.3)
-r=A.i(16)
-r=A.bI(new A.P(C.az,A.q(A.a([A.V(C.dj,t.b,m,m,m,m),C.a7,A.F(A.c("Display this QR code at your reception or entrance so students can view live available seats on their phones.",m,m,m,m,m,l.ok.z,m,m,m),1,m)],s),C.k,C.f,C.i,0,m,m),m),m,u,0,m,m,new A.ap(r,C.G))
-u=A.aG(new A.cm(C.kq,new A.Mk(0.7070707070707071,A.ib(C.a2,new A.jC(A.h2(new B.cGV(i,x),m,A.dXi(i),y.E),n.w),C.jP),m),m),m,m)
-q=n.x
-p=q?m:new B.cGW(n,w)
-q=q?E.Rr:D.a1z
-p=A.F(A.ir(q,D.d4B,p,A.aX(m,m,m,m,C.cx,new A.ap(A.i(12),C.G),m,m,m,m)),1,m)
-q=n.y
-o=q?m:new B.cGX(n,i,x,v)
-t=q?A.bg(A.MP(m,t.c,m,m,m,m,m,2,m,m),18,18):C.NF
-o=A.q(A.a([p,C.a7,A.F(A.bi(t,D.d5H,o,A.aX(m,m,m,m,C.cx,new A.ap(A.i(12),C.G),m,m,m,m)),1,m)],s),C.k,C.f,C.i,0,m,m)
-t=n.z
-q=t?m:new B.cGY(n,i,x,v)
-t=t?E.Rr:C.yq
-return A.e4(!1,A.cs(k,m,A.bP(A.y(A.a([r,C.b9,u,C.lw,o,C.E,A.q(A.a([A.F(A.bT(t,D.d7p,q,A.cA(m,m,m,m,m,m,m,m,m,m,m,m,C.cx,m,new A.ap(A.i(12),C.G),m,m,m,m,m)),1,m),C.a7,A.F(A.bT(C.Nr,D.d8L,new B.cGZ(v,d),A.cA(m,m,m,m,m,m,m,m,m,m,m,m,C.cx,m,new A.ap(A.i(12),C.G),m,m,m,m,m)),1,m)],s),C.k,C.f,C.i,0,m,m),C.E,A.bg(A.bT(C.Dj,D.dow,new B.cH_(w,v),A.cA(m,m,m,m,m,m,m,m,m,m,m,m,C.cx,m,new A.ap(A.i(12),C.G),m,m,m,m,m)),m,1/0),C.b9,n.beH(d,x,w,v)],s),C.k,m,C.f,C.i,0,C.n),m,C.F,m,C.bi,m,m,C.ap),m,!1,m,m),new B.cH0(d),y.K)},
-beH(d,e,f,g){var x,w,v,u,t,s,r,q,p,o=this,n=null,m="library_invite",l=A.D(d),k=e==null,j=k?n:e.Mm(m,o.Q)
-if(j==null)j=A.la(o.Q,m)
-x=(k?n:e.c.length!==0)===!0?e.c:"Visit us for directions"
-if(k)k=n
-else k=e.e
-w=A.mP(j,n,n,n,n,n,n,x,k==null?"":k,f,n,n,n,n,n,n,g,n,n,n,n,n,n,n)
-k=l.ax
-x=k.p2
-if(x==null)x=k.k2
-v=A.i(16)
-u=k.to
-if(u==null){u=k.D
-if(u==null)u=k.k3}u=u.k(0.6)
-t=y.p
-s=A.q(A.a([A.V(C.ha,k.b,n,n,n,20),C.D,D.aPR],t),C.k,C.f,C.i,0,n,n)
-r=l.ok.Q
-if(r==null)r=n
-else{q=k.rx
-r=r.bi(q==null?k.k3:q)}r=A.c("Share this respectful, ready-to-post invitation with your unique library details on WhatsApp Status, Instagram, or coaching groups.",n,n,n,n,n,r,n,n,n)
-q=o.Q
-q=A.br(C.O,A.a([A.ee(n,n,n,F.Sj,n,n,new B.cGG(o),n,q==="en",n,n,n),A.ee(n,n,n,G.auo,n,n,new B.cGH(o),n,q==="mr",n,n,n),A.ee(n,n,n,D.dhJ,n,n,new B.cGI(o),n,q==="hi",n,n,n)],t),C.aL,C.O,8,8)
-p=k.RG
-k=(p==null?k.k2:p).k(0.45)
-p=A.i(12)
-return A.bI(new A.P(C.az,A.y(A.a([s,C.au,r,C.E,q,C.E,A.r(n,A.ys(w,n,D.cYw),C.m,n,n,new A.u(k,n,n,p,n,n,C.p),n,n,n,n,C.aK,n,n,1/0),C.E,A.q(A.a([A.F(A.bT(C.os,D.d68,new B.cGJ(w,d),n),1,n),C.aj,A.F(A.bi(C.v0,D.dtR,new B.cGK(w,f),n),1,n)],t),C.k,C.f,C.i,0,n,n)],t),C.x,n,C.f,C.i,0,C.n),n),n,x,0,n,n,new A.ap(v,new A.aI(u,1,C.X,-1)))}}
+return A.m($async$Qw,w)},
+Tg(d,e){return this.bMd(d,e)},
+bMd(d,e){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j,i,h,g,f
+var $async$Tg=A.j(function(a0,a1){if(a0===1){t.push(a1)
+x=u}for(;;)switch(x){case 0:j=d.cx
+i=!j
+h=s.c.J(y.q).f
+g=s.c
+g.toString
+p=i?"Activate Staff Access?":"Pause Staff Access?"
+o=d.e
+n=i?"Restore counter access for "+o+" ("+d.d+")?":"Pause counter access for "+o+"? They will not be able to sign in until reactivated."
+j=j?"Active":"Paused"
+m=i?"Active":"Paused"
+l=i?"Activate":"Pause Access"
+x=3
+return A.d(A.UU(g,m,j,l,!i,n,p),$async$Tg)
+case 3:if(!a1){x=1
+break}u=5
+r=s.gL().E($.ar1(),y.i)
+x=8
+return A.d(r.XW(e,d.bUd(i,new A.af(Date.now(),0,!1))),$async$Tg)
+case 8:h.a0(A.aN(null,null,null,B.bX,null,B.y,null,A.c(i?o+" activated":o+" paused",null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+u=2
+x=7
+break
+case 5:u=4
+f=t.pop()
+q=A.ae(f)
+h.a0(A.aN(null,null,null,B.cm,null,B.y,null,A.c("Failed to update status: "+A.rY(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+x=7
+break
+case 4:x=2
+break
+case 7:case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$Tg,w)},
+R(a6){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0=this,a1=null,a2=A.D(a6),a3=a0.gL(),a4=a3.W($.c4(),y.P).gA(),a5=a3.W($.aC(),y.T)
+if(a5==null)a5=""
+x=a3.W($.dHh(),y.G)
+w=$.f
+v=(w==null?$.f=$.J():w).C("[DEFAULT]")
+A.C(v,$.a5(),!0)
+u=A.b1(new A.H(v)).gbs()
+w=u==null
+if(w)t=a1
+else{s=u.a.c.a.b
+s=s==null?a1:B.c.l(s).toLowerCase()
+t=s}if(t==null)t=""
+s=a4==null
+r=s?a1:B.c.l(a4.f).toLowerCase()
+if(r==null)r=""
+q=a3.W($.LT(),y.n).gA()
+if(!w){a3=!s
+if(!(a3&&a4.r===u.a.c.a.a)){a3=r.length!==0&&t===r||C.ecQ(t)||!a3||a4.r.length===0
+p=a3}else p=!0}else p=!1
+if(!p){a3=q==null?a1:q.Q
+o=a3===!0}else o=!0
+a3=A.aM(a1,a1,a1,B.c0,a1,a1,new C.d9z(a6),a1,a1,a1,"Back",a1)
+n=A.as(a6,B.Q,y.J)
+n=n==null?a1:n.gabD()
+a3=A.dc(a1,a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,a3,a1,!0,a1,a1,a1,a1,a1,A.ib(B.a0,A.c(n==null?"Staff & Admin Access":n,a1,a1,a1,a1,a1,a1,a1,a1,a1),B.cA),a1,a1,a1,1,a1,!0)
+n=o?A.O3(a1,a1,E.NV,D.d6P,new C.d9A(a0)):a1
+m=a2.ax
+l=m.d
+l=(l==null?m.b:l).k(0.5)
+k=A.i(12)
+j=a2.ok
+i=y.p
+k=A.r(a1,A.q(A.a([A.V(B.px,m.b,a1,a1,a1,28),B.dz,A.F(A.c("Delegate library operations to co-owners, admins, managers, and front-desk staff with granular role-based permissions.",a1,a1,a1,a1,a1,j.z,a1,a1,a1),1,a1)],i),B.k,B.f,B.i,0,a1,a1),B.m,a1,a1,new A.u(l,a1,a1,k,a1,a1,B.p),a1,a1,a1,a1,B.az,a1,a1,a1)
+l=j.w
+h=l==null
+g=A.c("Primary Library Owner",a1,a1,a1,a1,a1,h?a1:l.aU(B.w),a1,a1,a1)
+f=A.i(14)
+e=w?a1:u.a.c.a.a
+if(e==(s?a1:a4.r)){if(w)e=a1
+else{e=u.a.c.a.c
+e=e==null?a1:B.c.l(e).length!==0}e=e===!0}else e=!1
+if(e){e=u.a.c.a.c
+e.toString
+e=B.c.l(e)}else e=(s?a1:a4.b.length!==0)===!0?a4.b+" Owner":"Library Owner"
+e=A.c(e,a1,1,B.R,a1,a1,B.cd,a1,a1,a1)
+d=w?a1:u.a.c.a.a
+if(d==(s?a1:a4.r)){if(w)d=a1
+else{d=u.a.c.a.b
+d=d==null?a1:B.c.l(d).length!==0}d=d===!0}else d=!1
+if(d){w=u.a.c.a.b
+w.toString
+w=B.c.l(w)}else if((s?a1:B.c.l(a4.f).length!==0)===!0)w=B.c.l(a4.f)
+else{w=w?a1:u.a.c.a.b
+if(w==null)w="Owner account"}j=j.Q
+s=j==null
+if(s)d=a1
+else{d=m.rx
+d=j.bi(d==null?m.k3:d)}d=A.F(A.y(A.a([e,B.aH,A.c(w,a1,1,B.R,a1,a1,d,a1,a1,a1)],i),B.x,a1,B.f,B.i,0,B.n),1,a1)
+w=A.i(12)
+f=A.bI(new A.P(B.bu,A.q(A.a([D.aEm,B.a7,d,B.D,A.r(a1,D.dr1,B.m,a1,a1,new A.u(B.dr,a1,A.a_(B.aB,1),w,a1,a1,B.p),a1,a1,a1,a1,B.dj,a1,a1,a1)],i),B.k,B.f,B.i,0,a1,a1),a1),a1,a1,a1,a1,a1,new A.ap(f,B.G))
+w=A.a([A.c("Authorized Administrators & Staff",a1,a1,a1,a1,a1,h?a1:l.aU(B.w),a1,a1,a1)],i)
+if(x.gA()!=null){l=x.gA()
+l.toString
+l=J.cd(l,new C.d9B()).gH(0)
+if(s)s=a1
+else{s=m.ry
+if(s==null){s=m.D
+if(s==null)s=m.k3}s=j.bi(s)}w.push(A.c(""+l+" active",a1,a1,a1,a1,a1,s,a1,a1,a1))}return A.e4(!1,A.cs(a3,a1,A.l_(A.fj(A.a([k,B.bo,g,B.M,f,B.b9,A.q(w,B.k,B.aD,B.i,0,a1,a1),B.M,A.fc(x,new C.d9C(a0,a2,o,p,a5),new C.d9D(),new C.d9E()),B.Ha],i),a1,a1,D.aNB,a1,a1,!1),new C.d9F(a0)),a1,!1,n,a1),new C.d9G(a6),y.K)},
+wW(d){var x=null,w=A.i(4)
+return A.r(x,A.c(d,x,x,x,x,x,D.d1z,x,x,x),B.m,x,x,new A.u(B.eL,x,x,w,x,x,B.p),x,x,x,x,B.bv,x,x,x)}}
 var z=a.updateTypes([])
-B.cGP.prototype={
-$0(){return this.a.x=!0},
+C.dFj.prototype={
+$1(d){var x,w=d.W($.aC(),y.T)
+if(w==null||w.length===0){x=A.j9(A.a([],y.y),y.B)
+return A.iw(x,null,null,x.$ti.i("aS.T"))}return d.W($.ar1(),y.i).b3c(w)},
+$S:2017}
+C.d9u.prototype={
+$1(d){var x=this
+return new A.f5(new C.d9t(x.a,x.b,x.c,x.d,x.e,x.f,x.r),null)},
+$S:18}
+C.d9t.prototype={
+$2(b0,b1){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0=this,a1=null,a2=A.aE(b0,a1,y.m).w,a3=a0.c,a4=A.aG(A.r(a1,a1,B.m,a1,a1,new A.u(B.bQ,a1,a1,A.i(2),a1,a1,B.p),a1,4,a1,a1,a1,a1,a1,40),a1,a1),a5=a0.d,a6=a5==null,a7=a6?"Add Staff / Admin Member":"Edit Staff Permissions",a8=a0.b,a9=a8.c
+a9.toString
+a9=A.D(a9).ok.r
+a7=A.c(a7,a1,a1,a1,a1,a1,a9==null?a1:a9.aU(B.w),a1,a1,a1)
+a9=a8.c
+a9.toString
+a9=A.D(a9).ok.Q
+x=y.p
+a9=A.q(A.a([A.F(A.y(A.a([a7,B.aH,A.c("Assign a Google email and configure access permissions.",a1,a1,a1,a1,a1,a9==null?a1:a9.bi(B.aE),a1,a1,a1)],x),B.x,a1,B.f,B.i,0,B.n),1,a1),A.aM(a1,a1,a1,D.aYU,a1,a1,new C.d9a(b0),a1,a1,a1,"Close",a1)],x),B.k,B.aD,B.i,0,a1,a1)
+a7=a0.e
+w=A.c9(a1,!1,a1,a7,D.bba,a1,!1,a1,a1,a1,a1,a1,a1,1,a1,!1,a1,a1,a1,a1,!1,a1,a1,B.N,a1,B.jd,a1,new C.d9b())
+v=a0.f
+u=A.c9(a1,!1,a1,v,D.bcs,a6,!1,a1,a1,a1,a1,B.l0,a1,1,a1,!1,a1,a1,a1,a1,!1,a1,a1,B.N,a1,B.P,a1,new C.d9c())
+t=a0.a
+s=a0.r
+r=A.fd(D.bc0,a1,a1,a1,t.a,!0,!1,a1,D.bMe,a1,new C.d9l(t,b1,s),a1,a1,y.x)
+q=a8.c
+q.toString
+q=A.D(q).ok.x
+q=A.c("Operational Privileges",a1,a1,a1,a1,a1,q==null?a1:q.aU(B.w),a1,a1,a1)
+p=A.fg(a1,!0,new C.d9m(t,b1),a1,D.det,D.deO,t.b)
+o=A.fg(a1,!0,new C.d9n(t,b1),a1,D.deP,D.dcD,t.c)
+n=A.fg(a1,!0,new C.d9o(t,b1),a1,D.djs,D.dqE,t.d)
+m=A.fg(a1,!0,new C.d9p(t,b1),a1,D.dh4,D.dpc,t.e)
+l=A.fg(a1,!0,new C.d9q(t,b1),a1,D.ds3,D.dtE,t.y)
+k=A.fg(a1,!0,new C.d9r(t,b1),a1,D.daJ,D.dj9,t.w)
+j=A.fg(a1,!0,new C.d9s(t,b1),a1,D.d4U,D.djR,t.f)
+i=A.fg(a1,!0,new C.d9d(t,b1),a1,D.dsF,D.dkK,t.x)
+h=A.fg(a1,!0,new C.d9e(t,b1),a1,D.dgf,D.dua,t.z)
+g=A.fg(a1,!0,new C.d9f(t,b1),a1,D.d4H,D.dc0,t.Q)
+f=A.fg(a1,!0,new C.d9g(t,b1),a1,D.dd4,D.d9b,t.as)
+e=A.fg(a1,!0,new C.d9h(t,b1),a1,D.ddH,D.del,t.r)
+d=A.F(A.jO(B.aY,new C.d9i(b0),A.cA(a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,B.cx,a1,a1,a1,a1,a1,a1,a1)),1,a1)
+a5=t.ax?a1:new C.d9j(t,a8,a3,v,a7,a5,b1,b0,s)
+a7=A.aX(a1,a1,a1,a1,B.cx,a1,a1,a1,a1,a1)
+if(t.ax)a8=B.jc
+else a8=A.c(a6?"Save & Authorize":"Save Changes",a1,a1,a1,a1,a1,a1,a1,a1,a1)
+a7=A.a([a4,B.E,a9,B.S,w,B.E,u,B.S,r,B.bo,q,B.M,p,o,n,m,l,k,j,i,h,g,f,e,B.b9,A.q(A.a([d,B.a7,A.F(A.c_(a8,a5,a7),2,a1)],x),B.k,B.f,B.i,0,a1,a1)],x)
+a4=t.ay
+if(a4!=null){a5=A.i(10)
+a8=A.a_(B.p8,1)
+B.h.B(a7,A.a([B.E,A.r(a1,A.c(a4,a1,a1,a1,a1,a1,A.z(a1,a1,B.hl,a1,a1,a1,a1,a1,a1,a1,a1,12,a1,a1,B.W,a1,a1,!0,a1,a1,a1,a1,a1,a1,a1,a1),a1,a1,a1),B.m,a1,a1,new A.u(B.ie,a1,a8,a5,a1,a1,B.p),a1,a1,a1,a1,B.c4,a1,a1,1/0)],x))}if(!a6){a4=t.at
+B.h.B(a7,A.a([B.M,A.l3(a1,B.ad,a1,new C.d9k(t,b1),a1,A.c(a4?"Can sign in to counter portal":"Access paused \u2014 cannot sign in",a1,a1,a1,a1,a1,B.bt,a1,a1,a1),D.d9F,a4)],x))}a7.push(B.b9)
+return new A.P(new A.ai(20,16,20,a2.f.d),A.bP(A.mh(a1,A.y(a7,B.x,a1,B.f,B.C,0,B.n),a3),a1,B.F,a1,a1,a1,a1,B.ap),a1)},
+$S:190}
+C.d9a.prototype={
+$0(){A.a4(this.a,!1).M(null)
+return null},
 $S:0}
-B.cGQ.prototype={
-$0(){return this.a.x=!1},
+C.d9b.prototype={
+$1(d){return A.xi(d,"Staff Member Name",2,!0)},
+$S:5}
+C.d9c.prototype={
+$1(d){return A.Ml(d,"Email Address",!0)},
+$S:5}
+C.d9l.prototype={
+$1(d){if(d!=null)this.b.$1(new C.d91(this.a,d,this.c))},
+$S:2018}
+C.d91.prototype={
+$0(){var x,w=this.b,v=this.a
+v.a=w
+x=A.dZe("","",this.c,"",w,"")
+v.b=x.r
+v.c=x.w
+v.d=x.x
+v.e=x.y
+v.f=x.z
+v.r=x.Q
+v.w=x.as
+v.x=x.at
+v.y=x.ax
+v.z=x.ay
+v.Q=x.ch
+v.as=x.CW},
 $S:0}
-B.cGN.prototype={
-$0(){return this.a.y=!0},
+C.d9m.prototype={
+$1(d){return this.b.$1(new C.d90(this.a,d))},
+$S:2}
+C.d90.prototype={
+$0(){return this.a.b=this.b},
 $S:0}
-B.cGO.prototype={
-$0(){return this.a.y=!1},
+C.d9n.prototype={
+$1(d){return this.b.$1(new C.d9_(this.a,d))},
+$S:2}
+C.d9_.prototype={
+$0(){return this.a.c=this.b},
 $S:0}
-B.cGL.prototype={
-$0(){return this.a.z=!0},
+C.d9o.prototype={
+$1(d){return this.b.$1(new C.d8Z(this.a,d))},
+$S:2}
+C.d8Z.prototype={
+$0(){return this.a.d=this.b},
 $S:0}
-B.cGM.prototype={
-$0(){return this.a.z=!1},
+C.d9p.prototype={
+$1(d){return this.b.$1(new C.d8Y(this.a,d))},
+$S:2}
+C.d8Y.prototype={
+$0(){return this.a.e=this.b},
 $S:0}
-B.cH0.prototype={
+C.d9q.prototype={
+$1(d){return this.b.$1(new C.d8X(this.a,d))},
+$S:2}
+C.d8X.prototype={
+$0(){return this.a.y=this.b},
+$S:0}
+C.d9r.prototype={
+$1(d){return this.b.$1(new C.d99(this.a,d))},
+$S:2}
+C.d99.prototype={
+$0(){return this.a.w=this.b},
+$S:0}
+C.d9s.prototype={
+$1(d){return this.b.$1(new C.d98(this.a,d))},
+$S:2}
+C.d98.prototype={
+$0(){return this.a.f=this.b},
+$S:0}
+C.d9d.prototype={
+$1(d){return this.b.$1(new C.d97(this.a,d))},
+$S:2}
+C.d97.prototype={
+$0(){return this.a.x=this.b},
+$S:0}
+C.d9e.prototype={
+$1(d){return this.b.$1(new C.d96(this.a,d))},
+$S:2}
+C.d96.prototype={
+$0(){return this.a.z=this.b},
+$S:0}
+C.d9f.prototype={
+$1(d){return this.b.$1(new C.d95(this.a,d))},
+$S:2}
+C.d95.prototype={
+$0(){return this.a.Q=this.b},
+$S:0}
+C.d9g.prototype={
+$1(d){return this.b.$1(new C.d94(this.a,d))},
+$S:2}
+C.d94.prototype={
+$0(){return this.a.as=this.b},
+$S:0}
+C.d9h.prototype={
+$1(d){return this.b.$1(new C.d93(this.a,d))},
+$S:2}
+C.d93.prototype={
+$0(){return this.a.r=this.b},
+$S:0}
+C.d9i.prototype={
+$0(){A.a4(this.a,!1).M(null)
+return null},
+$S:0}
+C.d9j.prototype={
+$0(){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,b0,b1,b2,b3,b4
+var $async$$0=A.j(function(b5,b6){if(b5===1){t.push(b6)
+x=u}for(;;)switch(x){case 0:if(!s.c.gaK().jJ()){x=1
+break}r=B.c.l(s.d.a.a).toLowerCase()
+q=B.c.l(s.e.a.a)
+k=s.b
+p=k.c.J(y.q).f
+k=k.gL()
+o=k.E($.ar1(),y.i)
+j=s.f
+i=j==null
+x=i?3:5
+break
+case 3:h=k.E($.rJ(),y.C)
+g=k.E($.c4(),y.P).gA()
+k=k.E($.dHh(),y.G).gA()
+k=k==null?null:J.a6(k)
+f=A.AJ(null,null,k==null?0:k,null,g,h,0)
+if(f!=null){s.r.$1(new C.d8V(s.a,f))
+x=1
+break}x=4
+break
+case 5:k=A.t(q)
+h=j.f
+g=j.cx?"Active":"Inactive"
+e=s.a
+d=e.a
+e=e.at?"Active":"Inactive"
+x=6
+return A.d(A.UU(s.w,d.b.toUpperCase()+" \u2022 "+e,h.b.toUpperCase()+" \u2022 "+g,"Save Changes",!1,"Save role and permission changes for "+k+"?","Confirm Staff Update"),$async$$0)
+case 6:if(!b6){x=1
+break}case 4:k=s.r
+h=s.a
+k.$1(new C.d8W(h))
+u=8
+g=s.x
+e=h.a
+d=h.b
+a0=h.c
+a1=h.d
+a2=h.e
+a3=h.f
+a4=h.r
+a5=h.w
+a6=h.x
+a7=h.y
+a8=h.z
+a9=h.Q
+b0=h.as
+b1=h.at
+x=i?11:13
+break
+case 11:n=A.ZJ(a2,b0,a6,a5,a7,d,a4,a1,a0,a8,a3,a9,new A.af(Date.now(),0,!1),r,"",b1,g,q,e,null,"")
+x=14
+return A.d(o.LF(g,n),$async$$0)
+case 14:j=$.f
+b2=(j==null?$.f=$.J():j).C("[DEFAULT]")
+j=$.a5()
+A.C(b2,j,!0)
+e=A.a1(new A.H(b2))
+d=$.f
+b2=(d==null?$.f=$.J():d).C("[DEFAULT]")
+A.C(b2,j,!0)
+j=A.b1(new A.H(b2))
+d=n.a
+a0=n.e
+A.bN(new A.ey(e,j).pB(B.oZ,A.L(["email",n.d,"role",n.f.b],y.N,y.z),d,a0,D.IS,g),y.H)
+x=12
+break
+case 13:m=j.bTQ(a2,b0,a6,a5,a7,d,a4,a1,a0,a8,a3,a9,b1,q,e,new A.af(Date.now(),0,!1))
+x=15
+return A.d(o.XW(g,m),$async$$0)
+case 15:j=$.f
+b2=(j==null?$.f=$.J():j).C("[DEFAULT]")
+j=$.a5()
+A.C(b2,j,!0)
+e=A.a1(new A.H(b2))
+d=$.f
+b2=(d==null?$.f=$.J():d).C("[DEFAULT]")
+A.C(b2,j,!0)
+j=A.b1(new A.H(b2))
+d=m.a
+a0=m.e
+A.bN(new A.ey(e,j).pB(B.ey,A.L(["email",m.d,"role",m.f.b,"isActive",m.cx],y.N,y.z),d,a0,D.IS,g),y.H)
+case 12:j=s.w
+if(j.e!=null)A.a4(j,!1).M(null)
+p.a0(A.aN(null,null,null,B.bX,null,B.y,null,A.c(i?'Staff member "'+A.t(q)+'" added & authorized!':'Role & permissions updated for "'+A.t(q)+'"!',null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+u=2
+x=10
+break
+case 8:u=7
+b4=t.pop()
+l=A.ae(b4)
+k.$1(new C.d92(h,l))
+x=10
+break
+case 7:x=2
+break
+case 10:case 1:return A.l(v,w)
+case 2:return A.k(t.at(-1),w)}})
+return A.m($async$$0,w)},
+$S:1}
+C.d8V.prototype={
+$0(){return this.a.ay=this.b},
+$S:0}
+C.d8W.prototype={
+$0(){var x=this.a
+x.ax=!0
+x.ay=null},
+$S:0}
+C.d92.prototype={
+$0(){var x=this.a
+x.ax=!1
+x.ay="Failed to save staff member: "+A.rY(this.b)},
+$S:0}
+C.d9k.prototype={
+$1(d){return this.b.$1(new C.d8U(this.a,d))},
+$S:2}
+C.d8U.prototype={
+$0(){return this.a.at=this.b},
+$S:0}
+C.d9G.prototype={
 $2(d,e){var x,w
 if(d)return
 x=this.a
 w=A.a9(x).c
 w===$&&A.b()
 if(w.bX())A.a9(x).M(null)
-else A.a9(x).aH("/admin/home",null)},
+else A.a9(x).aI("/admin/home",null)},
 $S:12}
-B.cGS.prototype={
-$0(){return A.ab3(this.a,this.b)},
+C.d9z.prototype={
+$0(){var x=this.a,w=A.a9(x).c
+w===$&&A.b()
+return w.bX()?A.a9(x).M(null):A.a9(x).aI("/admin/home",null)},
 $S:0}
-B.cGT.prototype={
-$0(){return this.a.FP(this.b)},
+C.d9A.prototype={
+$0(){return this.a.aL4()},
 $S:0}
-B.cGU.prototype={
-$0(){var x=this
-return x.a.Sf(x.b,x.c,x.d)},
-$S:0}
-B.cGV.prototype={
-$2(d,e){var x,w=e.b
-if(w==null)w=A.FM(C.k7)
-x=this.a
-return A.h2(new B.cGR(this.b,x,w),null,B.emR(x),y.C)},
-$S:1998}
-B.cGR.prototype={
-$2(d,e){var x=e.b
-if(x==null)x=C.vT
-return A.dTr(this.c,x,this.a,this.b)},
-$S:1999}
-B.cGW.prototype={
-$0(){return this.a.FP(this.b)},
-$S:0}
-B.cGX.prototype={
-$0(){var x=this
-return x.a.Sf(x.b,x.c,x.d)},
-$S:0}
-B.cGY.prototype={
-$0(){var x=this
-return x.a.a_T(x.b,x.c,x.d)},
-$S:0}
-B.cGZ.prototype={
-$0(){A.h9(new A.fV(this.a))
-this.b.J(y.q).f.a0(D.cTA)},
-$S:0}
-B.cH_.prototype={
-$0(){var x=0,w=A.n(y.H),v=this,u
-var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
-for(;;)switch(x){case 0:u=v.a
-x=2
-return A.d($.Tw().mx(A.Zs(!0,null,null,u+" \u2014 Live Seat Availability","Check live seat availability for "+u+": "+v.b)),$async$$0)
-case 2:return A.l(null,w)}})
-return A.m($async$$0,w)},
-$S:1}
-B.cGG.prototype={
-$1(d){var x=this.a
-return x.q(new B.cGF(x))},
-$S:2}
-B.cGF.prototype={
-$0(){return this.a.Q="en"},
-$S:0}
-B.cGH.prototype={
-$1(d){var x=this.a
-return x.q(new B.cGE(x))},
-$S:2}
-B.cGE.prototype={
-$0(){return this.a.Q="mr"},
-$S:0}
-B.cGI.prototype={
-$1(d){var x=this.a
-return x.q(new B.cGD(x))},
-$S:2}
-B.cGD.prototype={
-$0(){return this.a.Q="hi"},
-$S:0}
-B.cGJ.prototype={
-$0(){A.h9(new A.fV(this.a))
-this.b.J(y.q).f.a0(D.cU1)},
-$S:0}
-B.cGK.prototype={
+C.d9F.prototype={
 $0(){var x=0,w=A.n(y.H),v=this
 var $async$$0=A.j(function(d,e){if(d===1)return A.k(e,w)
-for(;;)switch(x){case 0:x=2
-return A.d($.Tw().mx(A.Zs(!0,null,null,v.b+" \u2014 Admissions & Desk Details",v.a)),$async$$0)
+for(;;)switch(x){case 0:v.a.gL().bV($.dHh())
+x=2
+return A.d(A.h5(B.fi,null,y.z),$async$$0)
 case 2:return A.l(null,w)}})
 return A.m($async$$0,w)},
 $S:1}
-B.bA9.prototype={
-$1(d){},
-$S:4}
-B.bAa.prototype={
-$1(d){return A.dXj(d.F())},
-$S:2000};(function inheritance(){var x=a.inherit,w=a.inheritMany
-x(B.J0,A.jV)
-x(B.aTR,A.jK)
-w(A.jt,[B.cGP,B.cGQ,B.cGN,B.cGO,B.cGL,B.cGM,B.cGS,B.cGT,B.cGU,B.cGW,B.cGX,B.cGY,B.cGZ,B.cH_,B.cGF,B.cGE,B.cGD,B.cGJ,B.cGK])
-w(A.ju,[B.cH0,B.cGV,B.cGR])
-w(A.iB,[B.cGG,B.cGH,B.cGI,B.bA9,B.bAa])})()
-A.k7(b.typeUniverse,JSON.parse('{"J0":{"aj":[],"v":[]},"aTR":{"am":["J0"]}}'))
+C.d9B.prototype={
+$1(d){return d.cx},
+$S:108}
+C.d9C.prototype={
+$1(d){var x,w=this,v=null,u=J.aR(d)
+if(u.gai(d)){u=w.b.ax
+x=u.ry
+if(x==null){x=u.D
+u=x==null?u.k3:x}else u=x
+x=y.p
+u=A.a([A.V(D.aTC,u,v,v,v,48),B.E,D.dlQ],x)
+if(w.c)B.h.B(u,A.a([B.S,A.ir(E.NV,D.d9E,new C.d9x(w.a),v)],x))
+return A.bI(new A.P(B.fu,A.aG(A.y(u,B.k,v,B.f,B.i,0,B.n),v,v),v),v,v,v,v,v,v)}return A.y(u.f3(d,new C.d9y(w.a,w.b,w.d,w.e),y.L).dZ(0),B.k,v,B.f,B.i,0,B.n)},
+$S:2019}
+C.d9x.prototype={
+$0(){return this.a.aL4()},
+$S:0}
+C.d9y.prototype={
+$1(d){var x,w,v,u,t,s,r,q,p,o,n=this,m=null,l=d.f,k=l===B.kj||l===B.tl,j=l===B.ql,i=l===B.Hd
+if(k)x=B.Bi
+else if(j)x=B.JL
+else{l=i?B.xk:B.W5
+x=l}if(k)w=B.JP
+else if(j)w=B.lM
+else{l=i?B.pg:B.Kr
+w=l}if(k)v="ADMIN / CO-OWNER"
+else if(j)v="MANAGER"
+else{l=i?"AUDITOR / VIEWER":"RECEPTIONIST"
+v=l}l=y.p
+u=A.a([],l)
+if(d.r)u.push(n.a.wW("Seats"))
+if(d.w)u.push(n.a.wW("Billing"))
+if(d.x)u.push(n.a.wW("Students"))
+if(d.ax)u.push(n.a.wW("Admissions"))
+if(d.as)u.push(n.a.wW("Plans"))
+if(d.z)u.push(n.a.wW("Revenue"))
+if(d.at)u.push(n.a.wW("Export"))
+if(d.ay)u.push(n.a.wW("Audit Trail"))
+if(d.ch)u.push(n.a.wW("Void Receipts"))
+if(d.CW)u.push(n.a.wW("Edit Dates"))
+t=A.i(14)
+if(k)s=B.im
+else s=j?B.CX:B.fy
+s=A.dh(x,m,A.V(s,w,m,m,m,20),m,m,20)
+r=A.c(d.e,m,1,B.R,m,m,B.cd,m,m,m)
+q=n.b
+p=q.ok.Q
+if(p==null)q=m
+else{q=q.ax
+o=q.rx
+q=p.bi(o==null?q.k3:o)}q=A.F(A.y(A.a([r,B.aH,A.c(d.d,m,1,B.R,m,m,q,m,m,m)],l),B.x,m,B.f,B.i,0,B.n),1,m)
+r=A.i(8)
+r=A.a([s,B.a7,q,B.D,A.r(m,A.c(v,m,m,m,m,m,A.z(m,m,w,m,m,m,m,m,m,m,m,10,m,m,B.w,m,m,!0,m,m,m,m,m,m,m,m),m,m,m),B.m,m,m,new A.u(x,m,m,r,m,m,B.p),m,m,m,m,B.d9,m,m,m)],l)
+if(n.c)r.push(A.Y1(B.UI,m,m,new C.d9v(d),new C.d9w(n.a,d,n.d),B.ad,m,y.N))
+s=A.a([A.q(r,B.k,B.f,B.i,0,m,m)],l)
+if(u.length!==0)B.h.B(s,A.a([B.aa,B.c8,B.aa,A.br(B.O,u,B.aL,B.O,6,6)],l))
+return A.bI(new A.P(B.bu,A.y(s,B.x,m,B.f,B.i,0,B.n),m),m,m,m,m,B.di,new A.ap(t,B.G))},
+$S:2020}
+C.d9w.prototype={
+$1(d){var x=this
+if(d==="edit")x.a.aL5(x.b)
+else if(d==="toggle_active")x.a.Tg(x.b,x.c)
+else if(d==="delete")x.a.Qw(x.b,x.c)},
+$S:8}
+C.d9v.prototype={
+$1(d){var x=null
+return A.a([D.cJu,A.Y3(A.c(this.a.cx?"Pause Access":"Activate Access",x,x,x,x,x,x,x,x,x),"toggle_active",y.N),D.cJl],y.X)},
+$S:174}
+C.d9E.prototype={
+$0(){return B.Vw},
+$S:26}
+C.d9D.prototype={
+$2(d,e){var x=null
+return A.aG(new A.P(B.bi,A.c(A.rY(d),x,x,x,x,x,A.z(x,x,B.aE,x,x,x,x,x,x,x,x,13,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),B.af,x,x),x),x,x)},
+$S:27};(function inheritance(){var x=a.inheritMany,w=a.inherit
+x(A.iB,[C.dFj,C.d9u,C.d9b,C.d9c,C.d9l,C.d9m,C.d9n,C.d9o,C.d9p,C.d9q,C.d9r,C.d9s,C.d9d,C.d9e,C.d9f,C.d9g,C.d9h,C.d9k,C.d9B,C.d9C,C.d9y,C.d9w,C.d9v])
+w(C.K8,A.jV)
+w(C.aX0,A.jK)
+x(A.ju,[C.d9t,C.d9G,C.d9D])
+x(A.jt,[C.d9a,C.d91,C.d90,C.d9_,C.d8Z,C.d8Y,C.d8X,C.d99,C.d98,C.d97,C.d96,C.d95,C.d94,C.d93,C.d9i,C.d9j,C.d8V,C.d8W,C.d92,C.d8U,C.d9z,C.d9A,C.d9F,C.d9x,C.d9E])})()
+A.k7(b.typeUniverse,JSON.parse('{"K8":{"aj":[],"v":[]},"aX0":{"am":["K8"]}}'))
 var y=(function rtii(){var x=A.av
-return{J:x("i7"),P:x("bS<ej?>"),p:x("a3<v>"),z:x("ce<am<aj>>"),E:x("R<a8<e,@>>"),K:x("a0"),C:x("tn"),q:x("kF"),D:x("YO?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.dbh=new A.h("Polite Share Message (Poster / WhatsApp)",null,C.dZ,null,null,null,null,null,null,null,null)
-D.aPR=new A.cu(1,C.b4,D.dbh,null)
-D.a1z=new A.A(C.a_I,null,null,null,null,null)
-D.ddr=new A.h("A4 Poster PDF downloaded successfully!",null,null,null,null,null,null,null,null,null,null)
-D.cpo=x([C.k4,C.D,D.ddr],y.p)
-D.cMS=new A.c7(C.am,C.f,C.i,C.k,null,C.n,null,0,D.cpo,null)
-D.cSw=new A.bt(D.cMS,C.hk,null,null,null,null,null,null,C.a8,null,null,null,null,C.H,!1,null,null,null,C.y,null)
-D.dmG=new A.h("A4 Poster image saved successfully!",null,null,null,null,null,null,null,null,null,null)
-D.c_V=x([C.k4,C.D,D.dmG],y.p)
-D.cNT=new A.c7(C.am,C.f,C.i,C.k,null,C.n,null,0,D.c_V,null)
-D.cSz=new A.bt(D.cNT,C.hk,null,null,null,null,null,null,C.a8,null,null,null,null,C.H,!1,null,null,null,C.y,null)
-D.dls=new A.h("Portal link copied to clipboard!",null,null,null,null,null,null,null,null,null,null)
-D.cTA=new A.bt(D.dls,null,null,null,null,null,null,null,C.a8,null,null,null,null,C.H,!1,null,null,null,C.y,null)
-D.dj9=new A.h("Polite invitation message copied!",null,null,null,null,null,null,null,null,null,null)
-D.cU1=new A.bt(D.dj9,null,null,null,null,null,null,null,C.a8,null,null,null,null,C.H,!1,null,null,null,C.y,null)
-D.cYw=new A.S(!0,null,null,null,null,null,12.5,null,null,null,null,null,1.45,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.d4B=new A.h("Save A4 Image",null,null,null,null,null,null,null,null,null,null)
-D.d5H=new A.h("Print Poster (A4)",null,null,null,null,null,null,null,null,null,null)
-D.d68=new A.h("Copy Invite",null,null,null,null,null,null,null,null,null,null)
-D.d7p=new A.h("Download A4 PDF",null,null,null,null,null,null,null,null,null,null)
-D.d8L=new A.h("Copy Link",null,null,null,null,null,null,null,null,null,null)
-D.dhJ=new A.h("\u0939\u093f\u0902\u0926\u0940",null,null,null,null,null,null,null,null,null,null)
-D.dow=new A.h("Share Live Link via Apps",null,null,null,null,null,null,null,null,null,null)
-D.dtR=new A.h("Share Invite",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["iD+lSWsxMhXjEWGD0fOuNEeIEdk="]=a.current})($__dart_deferred_initializers__);
+return{J:x("i7"),G:x("bS<R<kl>>"),P:x("bS<ej?>"),n:x("bS<kl?>"),L:x("j0"),l:x("be<wt>"),X:x("a3<tm<e>>"),y:x("a3<kl>"),p:x("a3<v>"),w:x("ce<HB>"),B:x("R<kl>"),m:x("kf"),K:x("a0"),_:x("k3<e>"),C:x("mU"),i:x("Rh"),x:x("wt"),N:x("e"),q:x("kF"),z:x("@"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+D.IS=new A.qz(13,"staff")
+D.b0f=new A.A(B.k3,22,B.as,null,null,null)
+D.aEm=new A.iN(D.b0f,B.dr,null,null,20,null)
+D.aNB=new A.ai(16,16,16,88)
+D.aTC=new A.a7(61657,"MaterialIcons",null,!1)
+D.aYU=new A.A(B.kL,24,null,null,null,null)
+D.aYI=new A.A(F.Mn,null,null,null,null,null)
+D.bba=new A.aU(null,null,null,"Full Name *",null,null,null,null,null,null,null,null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.aYI,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.bc0=new A.aU(null,null,null,"Role & Tier",null,null,null,null,null,null,null,null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.or,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.bcs=new A.aU(null,null,null,"Google Email Address *",null,null,null,null,null,null,"admin_or_staff@gmail.com",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.pK,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.dst=new A.h("\ud83d\udee1\ufe0f Admin / Co-Owner (Full Library Access)",null,null,null,null,null,null,null,null,null,null)
+D.aKV=new A.be(B.kj,D.dst,B.aM,null,y.l)
+D.dhD=new A.h("\ud83d\udcbc Manager (Operations & Billing)",null,null,null,null,null,null,null,null,null,null)
+D.aL2=new A.be(B.ql,D.dhD,B.aM,null,y.l)
+D.d8c=new A.h("\ud83d\udc64 Receptionist / Operator (Front Desk & Seating)",null,null,null,null,null,null,null,null,null,null)
+D.aLB=new A.be(B.tm,D.d8c,B.aM,null,y.l)
+D.d59=new A.h("\ud83d\udc41\ufe0f Auditor / Viewer (Read-Only Financials & Logs)",null,null,null,null,null,null,null,null,null,null)
+D.aKK=new A.be(B.Hd,D.d59,B.aM,null,y.l)
+D.bMe=x([D.aKV,D.aL2,D.aLB,D.aKK],A.av("a3<be<wt>>"))
+D.deQ=new A.h("Remove Member",null,B.jJ,null,null,null,null,null,null,null,null)
+D.cJl=new A.k3("delete",D.deQ,null,y._)
+D.dmB=new A.h("Edit Permissions",null,null,null,null,null,null,null,null,null,null)
+D.cJu=new A.k3("edit",D.dmB,null,y._)
+D.d1z=new A.S(!0,B.bU,null,null,null,null,10,B.W,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
+D.d4H=new A.h("Cancel issued PDF receipts and reverse payments",null,null,null,null,null,null,null,null,null,null)
+D.d4U=new A.h("Access revenue charts, collection analytics",null,null,null,null,null,null,null,null,null,null)
+D.d6P=new A.h("Add Member",null,null,null,null,null,null,null,null,null,null)
+D.d9b=new A.h("Edit Admission & Cycle Dates",null,null,null,null,null,null,null,null,null,null)
+D.d9E=new A.h("Add Co-Owner / Staff Member",null,null,null,null,null,null,null,null,null,null)
+D.d9F=new A.h("Staff Access Active",null,B.hJ,null,null,null,null,null,null,null,null)
+D.daJ=new A.h("Create, modify, and price subscription plans",null,null,null,null,null,null,null,null,null,null)
+D.dc0=new A.h("Void / Refund Receipts",null,null,null,null,null,null,null,null,null,null)
+D.dcD=new A.h("Record Payments & Invoices",null,null,null,null,null,null,null,null,null,null)
+D.dd4=new A.h("Adjust admission date, plan start & expiry overrides",null,null,null,null,null,null,null,null,null,null)
+D.ddH=new A.h("Edit library profile, operating hours, and configuration",null,null,null,null,null,null,null,null,null,null)
+D.del=new A.h("Manage Library Settings",null,null,null,null,null,null,null,null,null,null)
+D.det=new A.h("Assign desks, vacate seats, change status",null,null,null,null,null,null,null,null,null,null)
+D.deO=new A.h("Manage Seats & Layout",null,null,null,null,null,null,null,null,null,null)
+D.deP=new A.h("Collect fees, mark payments, issue receipts",null,null,null,null,null,null,null,null,null,null)
+D.dgf=new A.h("Inspect administrative logs, device logins and changes",null,null,null,null,null,null,null,null,null,null)
+D.dh4=new A.h("Soft delete and permanently remove student records",null,null,null,null,null,null,null,null,null,null)
+D.dj9=new A.h("Manage Membership Plans & Fees",null,null,null,null,null,null,null,null,null,null)
+D.djs=new A.h("Enroll new admissions, edit profile information",null,null,null,null,null,null,null,null,null,null)
+D.djR=new A.h("View Revenue & Financials",null,null,null,null,null,null,null,null,null,null)
+D.dkK=new A.h("Export Data & Backups",null,null,null,null,null,null,null,null,null,null)
+D.dlQ=new A.h("No additional administrators or staff members added yet.",null,null,null,null,null,null,null,null,null,null)
+D.dpc=new A.h("Delete Students",null,null,null,null,null,null,null,null,null,null)
+D.dqE=new A.h("Add & Edit Students",null,null,null,null,null,null,null,null,null,null)
+D.dr1=new A.h("\ud83d\udc51 OWNER",null,B.w8,null,null,null,null,null,null,null,null)
+D.ds3=new A.h("Review and approve new student online requests",null,null,null,null,null,null,null,null,null,null)
+D.dsF=new A.h("Download full database backups and CSV reports",null,null,null,null,null,null,null,null,null,null)
+D.dtE=new A.h("Approve / Reject Admissions",null,null,null,null,null,null,null,null,null,null)
+D.dua=new A.h("View Security & Audit Trail",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
+x($,"eUF","dHh",()=>A.lI(new C.dFj(),null,!1,null,null,y.B))})()};
+(a=>{a["IjLYRn7/bvkSOMORpvMTNDMLeGk="]=a.current})($__dart_deferred_initializers__);
