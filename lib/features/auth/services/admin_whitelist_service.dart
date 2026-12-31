@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:study_library/core/config/tenant_config.dart';
+import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/services/remote_config_service.dart';
 
 class AdminWhitelistService {
@@ -14,6 +16,11 @@ class AdminWhitelistService {
 
   /// Cached master admin emails (loaded once from Firestore).
   static Set<String>? _cachedMasterEmails;
+
+  /// Clears cached master admin emails so the next check reloads from Firestore.
+  static void clearCache() {
+    _cachedMasterEmails = null;
+  }
 
   /// Synchronous check using cached or compile-time master admin emails.
   static bool isMasterAdmin(String? email) {
@@ -114,12 +121,34 @@ class AdminWhitelistService {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+    AuditLogger().log(
+      action: AuditAction.created,
+      entityType: AuditEntity.settings,
+      libraryId: RemoteConfigService.defaultLibraryId,
+      entityId: normalized,
+      entityName: normalized,
+      summary: 'Added whitelisted admin: $normalized',
+      details: {'email': normalized, 'addedBy': addedBy},
+    ).ignore();
   }
 
-  /// Remove or deactivate a whitelisted admin email
+  /// Remove or deactivate a whitelisted admin email (blocks self-lockout).
   static Future<void> removeWhitelistedAdmin(String email) async {
     final normalized = email.trim().toLowerCase();
+    final currentEmail = FirebaseAuth.instance.currentUser?.email?.trim().toLowerCase();
+    if (currentEmail != null && currentEmail.isNotEmpty && currentEmail == normalized) {
+      throw Exception('You cannot remove your own currently signed-in admin email.');
+    }
     await _whitelistRef.doc(normalized).delete();
+    AuditLogger().log(
+      action: AuditAction.deleted,
+      entityType: AuditEntity.settings,
+      libraryId: RemoteConfigService.defaultLibraryId,
+      entityId: normalized,
+      entityName: normalized,
+      summary: 'Removed whitelisted admin: $normalized',
+      details: {'email': normalized},
+    ).ignore();
   }
 
   /// Stream of all whitelisted admin emails

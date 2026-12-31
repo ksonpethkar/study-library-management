@@ -105,6 +105,11 @@ class InactivityLockService {
 
   static void dispose() {
     _idleCheckTimer?.cancel();
+    _idleCheckTimer = null;
+    _onLockTriggered = null;
+    _checkLockEnabledCallback = null;
+    _pausedAt = null;
+    _isLocked = false;
   }
 }
 

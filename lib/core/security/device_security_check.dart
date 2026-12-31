@@ -20,7 +20,7 @@ class DeviceSecurityCheck {
   }
 
   static bool _checkAndroid() {
-    // Check for common root indicators
+    // Check for common root indicators (legacy + modern Magisk/KernelSU/Zygisk paths)
     final rootPaths = [
       '/system/app/Superuser.apk',
       '/system/xbin/su',
@@ -29,6 +29,11 @@ class DeviceSecurityCheck {
       '/data/local/xbin/su',
       '/data/local/bin/su',
       '/data/local/su',
+      '/sbin/.magisk',
+      '/data/adb/magisk',
+      '/data/adb/ksu',
+      '/data/adb/ksud',
+      '/data/adb/modules',
     ];
     for (final path in rootPaths) {
       if (File(path).existsSync()) return true;

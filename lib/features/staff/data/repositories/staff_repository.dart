@@ -15,7 +15,9 @@ class StaffRepository {
 
   /// Streams all staff/admin members for a library
   Stream<List<StaffModel>> streamStaff(String libraryId) {
-    return _staffRef(libraryId).snapshots().map((snapshot) {
+    return _staffRef(libraryId).snapshots().handleError((e) {
+      if (kDebugMode) debugPrint('[StaffRepo] streamStaff error: $e');
+    }).map((snapshot) {
       return snapshot.docs.map((doc) {
         return StaffModel.fromJson({...doc.data(), 'id': doc.id});
       }).toList();
@@ -53,9 +55,10 @@ class StaffRepository {
     // so never fail the library staff creation if whitelist sync is denied.
     if (staff.role == StaffRole.admin) {
       try {
+        final actorEmail = FirebaseAuth.instance.currentUser?.email?.trim();
         await AdminWhitelistService.addWhitelistedAdmin(
           staff.email,
-          addedBy: 'library_owner',
+          addedBy: (actorEmail != null && actorEmail.isNotEmpty) ? actorEmail : 'library_owner',
           notes: 'Co-Admin for Library $libraryId',
         );
       } catch (e) {
@@ -134,12 +137,21 @@ class StaffRepository {
     return false;
   }
 
-  /// Updates staff permissions and role
+  /// Updates staff permissions and role; triggers forceLogoutAt when deactivated.
   Future<void> updateStaff(String libraryId, StaffModel staff) async {
     await _staffRef(libraryId).doc(staff.id).update({
       ...staff.toJson(),
       'updatedAt': DateTime.now().toIso8601String(),
     });
+    if (!staff.isActive && staff.userId.isNotEmpty) {
+      try {
+        await _firestore.collection('users').doc(staff.userId).set({
+          'forceLogoutAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (e) {
+        if (kDebugMode) debugPrint('[StaffRepo] forceLogoutAt sync note: $e');
+      }
+    }
   }
 
   /// Removes a staff member and safely revokes their admin whitelist entry if applicable

@@ -179,6 +179,15 @@ class SecuritySettingsDialog extends ConsumerStatefulWidget {
                         setDialogState(() => dialogError = 'PIN must be exactly 4 numeric digits (0-9)');
                         return;
                       }
+                      const weakPins = {
+                        '0000', '1111', '2222', '3333', '4444',
+                        '5555', '6666', '7777', '8888', '9999',
+                        '1234', '4321', '0123', '9876', '1212', '2580',
+                      };
+                      if (weakPins.contains(pin)) {
+                        setDialogState(() => dialogError = 'This PIN is too easy to guess. Please choose a stronger 4-digit PIN.');
+                        return;
+                      }
                       if (pin != confirm) {
                         setDialogState(() => dialogError = 'PINs do not match. Please re-enter.');
                         return;

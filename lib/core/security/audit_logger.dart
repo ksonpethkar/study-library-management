@@ -161,7 +161,9 @@ class AuditLogger {
                     '')
                 .trim();
           }
-        } catch (_) {}
+        } catch (e) {
+          if (kDebugMode) debugPrint('[AuditLogger] cached actor lookup note: $e');
+        }
       }
       if (resolvedActorName.isEmpty && userEmail.isNotEmpty) {
         resolvedActorName = userEmail.split('@').first;
