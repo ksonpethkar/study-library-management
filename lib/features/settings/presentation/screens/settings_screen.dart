@@ -786,6 +786,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 iconColor: const Color(0xFF7C3AED),
                 title: l10n?.deviceSessionSecurity ?? 'Device & Session Security',
                 subtitle: l10n?.deviceSessionSecuritySub ?? 'Review active logins, device details & revoke sessions',
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                 onTap: () => _showDeviceSessionSecurityDialog(context, ref),
               ),
             ],
@@ -819,22 +820,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ? '$anomalyCount issue(s) · Health, Backup, Audit Log & Recycle Bin'
                           : (l10n?.systemSafetyAndLogsSub ?? 'Health diagnostics, Backup & Restore, Audit Log & Recycle Bin'),
                       trailing: anomalyCount > 0
-                          ? Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade700,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '$anomalyCount Check${anomalyCount == 1 ? '' : 's'}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.shade700,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '$anomalyCount Check${anomalyCount == 1 ? '' : 's'}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 4),
+                                const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                              ],
                             )
-                          : null,
+                          : const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                       onTap: () => context.push(Routes.adminSafetyHub),
                     );
                   },

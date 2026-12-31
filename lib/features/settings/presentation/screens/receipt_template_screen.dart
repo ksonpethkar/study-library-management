@@ -86,6 +86,7 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
   bool _isSaving = false;
   bool _isRepairingReceipts = false;
   bool _resetOnFinancialYear = false;
+  bool _previewGstBreakdown = false;
   bool _isUploadingStamp = false;
   bool _isUploadingWatermark = false;
 
@@ -911,6 +912,26 @@ class _ReceiptTemplateScreenState extends ConsumerState<ReceiptTemplateScreen> {
                       _resetOnFinancialYear = val;
                       _hasLocalEdits = true;
                     }),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Preview GST Tax Breakdown (18%)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    subtitle: Builder(
+                      builder: (_) {
+                        final gst = ReceiptRepository.calculateGstBreakdown(
+                          amount: 1000,
+                          isGstBilling: _previewGstBreakdown,
+                        );
+                        return Text(
+                          _previewGstBreakdown
+                              ? '₹1,000 sample: Taxable ₹${gst.taxableAmount?.toStringAsFixed(0)} + CGST ₹${gst.cgstAmount?.toStringAsFixed(0)} + SGST ₹${gst.sgstAmount?.toStringAsFixed(0)}'
+                              : 'Non-GST mode: flat ₹1,000 total receipt preview',
+                          style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                        );
+                      },
+                    ),
+                    value: _previewGstBreakdown,
+                    onChanged: (val) => setState(() => _previewGstBreakdown = val),
                   ),
                   Align(
                     alignment: Alignment.centerLeft,

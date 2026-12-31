@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,E,C={
-eeo(){return new C.FY(null)},
+eer(){return new C.FY(null)},
 FY:function FY(d){this.a=d},
 agL:function agL(){var _=this
 _.x=_.w=!1
@@ -92,7 +92,7 @@ return A.d(q.AO(a2),$async$JX)
 case 7:p=a5
 i=y.N
 x=8
-return A.d(A.b0U(B.bL.gaoi(),p,null,i,y.D),$async$JX)
+return A.d(A.b0V(B.bL.gaoi(),p,null,i,y.D),$async$JX)
 case 8:o=a5
 a0=a0.E($.c4(),y.P).gA()
 n=a0==null?null:B.c.l(a0.b)
@@ -115,7 +115,7 @@ f=A.a1(new A.G(h))
 e=$.f
 h=(e==null?$.f=$.J():e).C("[DEFAULT]")
 A.C(h,a0,!0)
-A.bN(new A.ey(f,A.b0(new A.G(h))).qf(E.p2,A.L(["type","full_json_backup","fileName",k,"size",J.a6(o)],i,y.z),B.p3,a2),y.H)
+A.bN(new A.ey(f,A.b0(new A.G(h))).qg(E.p2,A.L(["type","full_json_backup","fileName",k,"size",J.a6(o)],i,y.z),B.p3,a2),y.H)
 a0=r.c
 if(a0!=null)a0.J(y.q).f.a0(A.aN(null,null,null,B.bW,null,B.y,null,A.c("Backup downloaded successfully! ("+A.t(k)+") \u2713",null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 s.push(6)
@@ -177,7 +177,7 @@ x.bV($.c4())
 x.bV($.fH())
 x.bV($.ir())
 x.bV($.fB())
-x.bV($.dI5())},
+x.bV($.dI8())},
 afq(d){if(d>=1048576)return B.l.P(d/1048576,2)+" MB"
 return B.l.P(d/1024,1)+" KB"},
 aLc(d,e,f){var x,w=null,v={}
@@ -213,7 +213,7 @@ break}p=D.cd_
 $.j7=!0
 u=4
 x=7
-return A.d(A.dJW(A.a(["json"],y.s),B.Cr),$async$C6)
+return A.d(A.dJZ(A.a(["json"],y.s),B.Cr),$async$C6)
 case 7:p=a3
 s.push(6)
 x=5
@@ -262,7 +262,7 @@ g=A.a1(new A.G(h))
 f=$.f
 h=(f==null?$.f=$.J():f).C("[DEFAULT]")
 A.C(h,i,!0)
-A.bN(new A.ey(g,A.b0(new A.G(h))).qf(B.IZ,A.L(["type","full_json_restore","fileName",o.a,"totalRestored",l.a,"totalSkipped",l.b,"exactMirror",l.e],y.N,y.z),B.p3,d),y.H)
+A.bN(new A.ey(g,A.b0(new A.G(h))).qg(B.IZ,A.L(["type","full_json_restore","fileName",o.a,"totalRestored",l.a,"totalSkipped",l.b,"exactMirror",l.e],y.N,y.z),B.p3,d),y.H)
 x=r.c!=null?18:19
 break
 case 18:r.q(new C.c4A(r))
@@ -323,7 +323,7 @@ h=A.a1(new A.G(i))
 g=$.f
 i=(g==null?$.f=$.J():g).C("[DEFAULT]")
 A.C(i,j,!0)
-A.bN(new A.ey(h,A.b0(new A.G(i))).qf(B.IZ,A.L(["type","cloud_snapshot_restore","dateKey",q,"totalRestored",m.a,"totalSkipped",m.b,"exactMirror",m.e],y.N,y.z),B.p3,d),y.H)
+A.bN(new A.ey(h,A.b0(new A.G(i))).qg(B.IZ,A.L(["type","cloud_snapshot_restore","dateKey",q,"totalRestored",m.a,"totalSkipped",m.b,"exactMirror",m.e],y.N,y.z),B.p3,d),y.H)
 x=r.c!=null?10:11
 break
 case 10:r.q(new C.c4G(r))
@@ -365,8 +365,8 @@ s=t.d
 s=(s==null?t.b:s).k(0.35)
 r=A.i(16)
 q=t.b.k(0.2)
-p=A.D(d).ax.a===B.ar?B.a8.k(0.22):B.mR
-s=A.a([A.bI(new A.P(B.az,A.q(A.a([A.r(m,A.V(F.a_F,A.D(d).ax.a===B.ar?B.ic:B.cu,m,m,m,28),B.m,m,m,new A.u(p,m,m,m,m,m,B.ax),m,m,m,m,B.c5,m,m,m),B.dA,A.F(A.y(A.a([D.dsR,B.d6,A.c("Daily snapshots are retained in Cloud Firestore for 7 days. Export or restore at any time.",m,m,m,m,m,A.z(m,m,B.bM,m,m,m,m,m,m,m,m,12,m,m,m,m,m,!0,m,m,m,m,m,m,m,m),m,m,m)],u),B.x,m,B.f,B.i,0,B.n),1,m)],u),B.k,B.f,B.i,0,m,m),m),m,s,0,m,m,new A.ap(r,new A.aI(q,1,B.X,-1)))],u)
+p=A.D(d).ax.a===B.ar?B.a8.k(0.22):B.mS
+s=A.a([A.bI(new A.P(B.az,A.q(A.a([A.r(m,A.V(F.a_F,A.D(d).ax.a===B.ar?B.ic:B.cu,m,m,m,28),B.m,m,m,new A.u(p,m,m,m,m,m,B.ax),m,m,m,m,B.c5,m,m,m),B.dA,A.F(A.y(A.a([D.dsS,B.d6,A.c("Daily snapshots are retained in Cloud Firestore for 7 days. Export or restore at any time.",m,m,m,m,m,A.z(m,m,B.bM,m,m,m,m,m,m,m,m,12,m,m,m,m,m,!0,m,m,m,m,m,m,m,m),m,m,m)],u),B.x,m,B.f,B.i,0,B.n),1,m)],u),B.k,B.f,B.i,0,m,m),m),m,s,0,m,m,new A.ap(r,new A.aI(q,1,B.X,-1)))],u)
 r=n.x
 if(r||n.w){q=t.RG
 t=q==null?t.k2:q
@@ -378,7 +378,7 @@ s.push(B.E)
 s.push(new A.ff(new C.c4Z(n),m))
 s.push(B.hs)
 t=A.F(A.y(A.a([A.c("Daily Cloud Snapshots",m,m,m,m,m,r?m:t.aV(B.w),m,m,m),A.c("Rolling 7-day compressed history",m,m,m,m,m,A.z(m,m,B.aE,m,m,m,m,m,m,m,m,11.5,m,m,m,m,m,!0,m,m,m,m,m,m,m,m),m,m,m)],u),B.x,m,B.f,B.i,0,B.n),1,m)
-s.push(A.q(A.a([t,B.D,A.dM(B.a1s,D.dgC,n.w||n.x?m:n.gbMF(),m)],u),B.k,B.f,B.i,0,m,m))
+s.push(A.q(A.a([t,B.D,A.dM(B.a1s,D.dgD,n.w||n.x?m:n.gbMF(),m)],u),B.k,B.f,B.i,0,m,m))
 s.push(B.M)
 if(k.length!==0){u=$.f
 o=(u==null?$.f=$.J():u).C("[DEFAULT]")
@@ -412,7 +412,7 @@ return new A.f5(new C.c4M(x.a,x.b,x.c,x.d),null)},
 $S:18}
 C.c4M.prototype={
 $2(d,e){var x=this,w=null,v=y.p,u=A.q(A.a([B.a2c,B.D,A.F(A.c(x.b,w,w,w,w,w,D.cZL,w,w,w),1,w)],v),B.k,B.f,B.i,0,w,w),t=A.c(x.c,w,w,w,w,w,D.d1B,w,w,w),s=B.bd.k(0.08),r=A.i(10),q=A.Z(B.bd.k(0.3),1),p=x.a
-r=A.bO(A.y(A.a([t,B.ae,A.r(w,A.lr(B.ad,w,!0,new C.c4J(p,e),D.dfB,D.d7Z,p.a,w),B.m,w,w,new A.u(s,w,q,r,w,w,B.p),w,w,w,w,B.c5,w,w,w)],v),B.x,w,B.f,B.C,0,B.n),w,B.F,w,w,w,w,B.ap)
+r=A.bO(A.y(A.a([t,B.ae,A.r(w,A.lr(B.ac,w,!0,new C.c4J(p,e),D.dfC,D.d7Z,p.a,w),B.m,w,w,new A.u(s,w,q,r,w,w,B.p),w,w,w,w,B.c5,w,w,w)],v),B.x,w,B.f,B.C,0,B.n),w,B.F,w,w,w,w,B.ap)
 q=A.b4(B.aY,w,w,w,new C.c4K(d),w,w)
 s=A.aX(B.a0,w,w,w,w,w,w,w,w,w)
 return A.bR(A.a([q,A.c_(A.c(x.d,w,w,w,w,w,w,w,w,w),new C.c4L(p,d),s)],v),w,w,r,w,w,w,w,u,w)},
@@ -528,13 +528,13 @@ if(e.b<420){x=this.a
 w=x.w
 v=w||x.x?u:x.gaBK()
 w=w?B.hK:B.yA
-v=A.bh(A.bi(w,D.dud,v,A.aX(u,u,u,u,B.cz,u,u,u,u,u)),u,1/0)
+v=A.bh(A.bi(w,D.due,v,A.aX(u,u,u,u,B.cz,u,u,u,u,u)),u,1/0)
 x=x.w||x.x?u:x.gaJF()
 return A.y(A.a([v,B.aa,A.bh(A.bV(B.yD,D.auv,x,A.cB(u,u,u,u,u,u,u,u,u,B.ck,u,u,B.cz,u,u,new A.aI(B.ju,1,B.X,-1),u,u,u,u)),u,1/0)],y.p),B.k,u,B.f,B.i,0,B.n)}x=this.a
 w=x.w
 v=w||x.x?u:x.gaBK()
 w=w?B.hK:B.yA
-v=A.F(A.bi(w,D.dtp,v,A.aX(u,u,u,u,B.cz,u,u,u,u,u)),1,u)
+v=A.F(A.bi(w,D.dtq,v,A.aX(u,u,u,u,B.cz,u,u,u,u,u)),1,u)
 x=x.w||x.x?u:x.gaJF()
 return A.q(A.a([v,B.a7,A.F(A.bV(B.yD,D.auv,x,A.cB(u,u,u,u,u,u,u,u,u,B.ck,u,u,B.cz,u,u,new A.aI(B.ju,1,B.X,-1),u,u,u,u)),1,u)],y.p),B.k,B.f,B.i,0,u,u)},
 $S:77}
@@ -585,7 +585,7 @@ w(A.ju,[C.c4M,C.c4Q,C.c50,C.c4Z,C.c5_,C.c4W,C.c4V])})()
 A.k7(b.typeUniverse,JSON.parse('{"FY":{"aj":[],"v":[]},"agL":{"an":["FY"]}}'))
 var y=(function rtii(){var x=A.av
 return{J:x("i7"),P:x("bS<ej?>"),f:x("a4<eM<a9<e,@>>>"),s:x("a4<e>"),p:x("a4<v>"),w:x("kf"),K:x("a0"),C:x("cV<a9<e,@>>"),i:x("+confirmed,exactMirror(ab,ab)"),N:x("e"),D:x("ev"),q:x("kG"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.cDt=new A.P(B.bi,B.h0,null)
+D.cDt=new A.P(B.bi,B.h1,null)
 D.aDu=new A.di(B.a1,null,null,D.cDt,null)
 D.b8k=new A.A(B.ys,null,B.b5,null,null,null)
 D.aEy=new A.iO(D.b8k,B.xn,null,null,null,null)
@@ -598,19 +598,19 @@ D.d5X=new A.h("Restore Verified in Cloud",null,null,null,null,null,null,null,nul
 D.aQF=new A.cr(1,B.b4,D.d5X,null)
 D.bOu=x([D.b4_,B.D,D.aQF],y.p)
 D.cNF=new A.c8(B.am,B.f,B.i,B.k,null,B.n,null,0,D.bOu,null)
-D.dnX=new A.h("Daily cloud snapshot saved successfully! \u2713",null,null,null,null,null,null,null,null,null,null)
-D.cSg=new A.bt(D.dnX,B.Y,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.doZ=new A.h("Could not read the selected backup file.",null,null,null,null,null,null,null,null,null,null)
-D.cT8=new A.bt(D.doZ,B.a0,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.dnY=new A.h("Daily cloud snapshot saved successfully! \u2713",null,null,null,null,null,null,null,null,null,null)
+D.cSg=new A.bt(D.dnY,B.Y,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.dp_=new A.h("Could not read the selected backup file.",null,null,null,null,null,null,null,null,null,null)
+D.cT8=new A.bt(D.dp_,B.a0,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
 D.cYW=new A.S(!0,B.a8,null,null,null,null,12.5,B.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.cZL=new A.S(!0,null,null,null,null,null,17,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.d1B=new A.S(!0,null,null,null,null,null,13.5,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.d5m=new A.h("No daily snapshots created yet.",null,null,null,null,null,null,null,null,null,null)
 D.d7Z=new A.h("Strict Snapshot Replace Mode",null,B.ey,null,null,null,null,null,null,null,null)
-D.dfB=new A.h("Replaces entire document fields to revert edits made after this snapshot (instead of merging).",null,B.cB,null,null,null,null,null,null,null,null)
-D.dgC=new A.h("Snapshot Now",null,null,null,null,null,null,null,null,null,null)
+D.dfC=new A.h("Replaces entire document fields to revert edits made after this snapshot (instead of merging).",null,B.cB,null,null,null,null,null,null,null,null)
+D.dgD=new A.h("Snapshot Now",null,null,null,null,null,null,null,null,null,null)
 D.auv=new A.h("Restore from File",null,null,null,null,null,null,null,null,null,null)
-D.dsR=new A.h("Automated Cloud Backups Active",null,B.e_,null,null,null,null,null,null,null,null)
-D.dtp=new A.h("Export Library Backup",null,null,null,null,null,null,null,null,null,null)
-D.dud=new A.h("Export Full Library Backup",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["rFXOkU2dTdf3hbyRJplI9xKZu8Y="]=a.current})($__dart_deferred_initializers__);
+D.dsS=new A.h("Automated Cloud Backups Active",null,B.e_,null,null,null,null,null,null,null,null)
+D.dtq=new A.h("Export Library Backup",null,null,null,null,null,null,null,null,null,null)
+D.due=new A.h("Export Full Library Backup",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["EY95AfHuxhvi0fV61pfm7k3P7XU="]=a.current})($__dart_deferred_initializers__);

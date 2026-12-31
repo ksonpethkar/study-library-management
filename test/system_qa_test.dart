@@ -16708,5 +16708,23 @@ Gender: Female
       expect(settings.contains('onSelected: (enabled && !chimeOnly)'), isTrue);
       expect(settings.contains("final statusLabel = !sb.isEnabled ? 'Off' : (sb.isChimeOnly ? 'Chime' : 'On');"), isTrue);
     });
+
+    test('Test 280: ReceiptTemplate GST/Non-GST preview toggle & consistent Settings chevrons', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final rt = readProjFile('lib/features/settings/presentation/screens/receipt_template_screen.dart');
+      expect(rt.contains('_previewGstBreakdown'), isTrue);
+      expect(rt.contains('Preview GST Tax Breakdown (18%)'), isTrue);
+
+      final fc = readProjFile('lib/features/settings/presentation/screens/form_customizer_screen.dart');
+      expect(fc.contains('_moveFieldInCategory('), isTrue);
+
+      final qr = readProjFile('lib/features/qr_share/presentation/screens/qr_share_screen.dart');
+      expect(qr.contains("const Text('मराठी')"), isTrue);
+    });
   });
 }
