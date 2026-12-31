@@ -51,9 +51,10 @@ $verJsonObj = @{
     build_number = "$versionCode"
     package_name = "study_library"
 } | ConvertTo-Json -Compress
-Set-Content -Path "public\version.json" -Value $verJsonObj -Encoding UTF8 -NoNewline
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText((Join-Path (Get-Location).Path "public\version.json"), $verJsonObj, $utf8NoBom)
 if (Test-Path "..\public\version.json") {
-    Set-Content -Path "..\public\version.json" -Value $verJsonObj -Encoding UTF8 -NoNewline
+    [System.IO.File]::WriteAllText((Resolve-Path "..\public\version.json").Path, $verJsonObj, $utf8NoBom)
 }
 
 # 4. Sync update.json (web channel always; android channel if -SyncAndroid)
@@ -110,7 +111,7 @@ $jsonStr = $updateJson | ConvertTo-Json -Depth 12
 foreach ($dest in @("public\update.json", "update.json", "..\public\update.json", "..\update.json")) {
     $parentDir = Split-Path $dest -Parent
     if ($parentDir -eq "" -or (Test-Path $parentDir)) {
-        Set-Content -Path $dest -Value $jsonStr -Encoding UTF8
+        [System.IO.File]::WriteAllText((Join-Path (Get-Location).Path $dest), $jsonStr, (New-Object System.Text.UTF8Encoding($false)))
     }
 }
 

@@ -1,4 +1,4 @@
-﻿{
+{
     "web":  {
                 "version":  "1.5.99",
                 "buildNumber":  4116,
@@ -725,8 +725,8 @@
                   ],
     "android":  {
                     "releaseNotes":  "v1.5.99 (Build 4116): Direct signed arm64-v8a release APK • Bulk Import + Form Builder sync • Membership ID Prefix guard • Direct route status guards \u0026 unified grace/freeze helpers",
-                    "apkSize":  "54.7 MB",
-                    "arm64ApkSize":  "54.7 MB",
+                    "apkSize":  "57.1 MB",
+                    "arm64ApkSize":  "57.1 MB",
                     "versionCode":  4116,
                     "versionName":  "1.5.99+4116",
                     "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
@@ -735,8 +735,8 @@
                     "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.99",
                     "releasedAt":  "2026-12-30T16:26:16Z"
                 },
-    "apkSize":  "54.7 MB",
-    "arm64ApkSize":  "54.7 MB",
+    "apkSize":  "57.1 MB",
+    "arm64ApkSize":  "57.1 MB",
     "versionCode":  4116,
     "latestVersionCode":  4116,
     "latestBuild":  4116,
