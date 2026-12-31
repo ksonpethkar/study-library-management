@@ -11,6 +11,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/theme_provider.dart';
 import '../../../../core/providers/locale_provider.dart';
 import 'package:study_library/core/widgets/language_picker_sheet.dart';
@@ -96,8 +97,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final pkgInfo = ref.watch(_packageInfoProvider).value;
-    final ver = pkgInfo?.version ?? '1.5.0';
-    final build = pkgInfo?.buildNumber ?? '6';
+    final ver = pkgInfo?.version ?? AppConstants.appVersion;
+    final build = pkgInfo?.buildNumber ?? AppConstants.buildNumber.toString();
     final requestCounts = ref.watch(requestModuleCountsProvider);
     final l10n = AppLocalizations.of(context);
     final canViewRevenue = ref.watch(canViewRevenueProvider);
@@ -237,11 +238,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.edit_outlined),
-                          tooltip: 'Edit Profile',
-                          onPressed: () => context.push(Routes.adminLibraryProfile),
-                        ),
+                        if (canManageSettings || isOwner)
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined),
+                            tooltip: 'Edit Profile',
+                            onPressed: () => context.push(Routes.adminLibraryProfile),
+                          ),
                       ],
                     ),
                   ),
@@ -298,16 +300,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                Expanded(
-                  child: _QuickLaunchCard(
-                    icon: Icons.assignment_rounded,
-                    title: l10n?.plansShort ?? 'Plans',
-                    subtitle: l10n?.tiersAndPricing ?? 'Tiers & Pricing',
-                    color: const Color(0xFF2563EB),
-                    onTap: () => context.push(Routes.adminPlans),
+                if (canManagePlans) ...[
+                  Expanded(
+                    child: _QuickLaunchCard(
+                      icon: Icons.assignment_rounded,
+                      title: l10n?.plansShort ?? 'Plans',
+                      subtitle: l10n?.tiersAndPricing ?? 'Tiers & Pricing',
+                      color: const Color(0xFF2563EB),
+                      onTap: () => context.push(Routes.adminPlans),
+                    ),
                   ),
-                ),
-                if (enableAnnouncements) ...[
+                ],
+                if (enableAnnouncements && (canManageSettings || canManageStudents)) ...[
                   const SizedBox(width: 8),
                   Expanded(
                     child: _QuickLaunchCard(
@@ -493,8 +497,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.tune_rounded,
                   iconColor: const Color(0xFF0EA5E9),
-                  title: 'Operations Rules & Customization',
-                  subtitle: 'Auto-renewal, discounts, QR flow, holiday banner & waitlist rules',
+                  title: switch (Localizations.localeOf(context).languageCode) {
+                    'mr' => 'ऑपरेशन्स नियम व कस्टमायझेशन',
+                    'hi' => 'ऑपरेशंस नियम व कस्टमाइज़ेशन',
+                    _ => 'Operations Rules & Customization',
+                  },
+                  subtitle: switch (Localizations.localeOf(context).languageCode) {
+                    'mr' => 'ऑटो-रिन्यूअल, डिस्काउंट, QR फ्लो, सुट्टी बॅनर आणि वेटलिस्ट नियम',
+                    'hi' => 'ऑटो-रिन्यूअल, डिस्काउंट, QR फ़्लो, छुट्टी बैनर और वेटलिस्ट नियम',
+                    _ => 'Auto-renewal, discounts, QR flow, holiday banner & waitlist rules',
+                  },
                   onTap: () => OperationsCustomizationSheet.show(
                     context,
                     activeLib?.id ?? ref.read(currentLibraryIdProvider) ?? '',
@@ -520,7 +532,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       if (activeLib != null &&
                           (activeLib.phone.trim().isEmpty || activeLib.address.trim().isEmpty))
-                        _buildCountBadge(1, color: Colors.amber.shade800, suffix: 'Incomplete'),
+                        _buildCountBadge(
+                          1,
+                          color: Colors.amber.shade800,
+                          suffix: switch (Localizations.localeOf(context).languageCode) {
+                            'mr' => 'अपूर्ण',
+                            'hi' => 'अपूर्ण',
+                            _ => 'Incomplete',
+                          },
+                        ),
                       const SizedBox(width: 4),
                       const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                     ],
@@ -586,7 +606,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
                           ),
                           child: Text(
-                            'Setup Required',
+                            switch (Localizations.localeOf(context).languageCode) {
+                              'mr' => 'सेटअप आवश्यक',
+                              'hi' => 'सेटअप आवश्यक',
+                              _ => 'Setup Required',
+                            },
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -647,22 +671,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             context,
             title: l10n?.preferencesAndAutomation ?? 'PREFERENCES & AUTOMATION',
             children: [
-              _buildSettingsTile(
-                icon: Icons.hub_rounded,
-                iconColor: const Color(0xFF2563EB),
-                title: l10n?.communicationsAutomation ?? 'Communications & Templates',
-                subtitle: l10n?.communicationsAutomationSub ?? 'WhatsApp, SMS channels, auto-alerts & message template studio',
-                trailing: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    visualDensity: VisualDensity.compact,
+              if (canManageSettings || canManageStudents)
+                _buildSettingsTile(
+                  icon: Icons.hub_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: l10n?.communicationsAutomation ?? 'Communications & Templates',
+                  subtitle: l10n?.communicationsAutomationSub ?? 'WhatsApp, SMS channels, auto-alerts & message template studio',
+                  trailing: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.edit_note_rounded, size: 16),
+                    label: Text(l10n?.chipTemplates ?? 'Templates', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    onPressed: () => context.push(Routes.adminMessageTemplates),
                   ),
-                  icon: const Icon(Icons.edit_note_rounded, size: 16),
-                  label: Text(l10n?.chipTemplates ?? 'Templates', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                  onPressed: () => context.push(Routes.adminMessageTemplates),
+                  onTap: () => context.push(Routes.adminCommunications),
                 ),
-                onTap: () => context.push(Routes.adminCommunications),
-              ),
               if (canManageSettings || isOwner) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
@@ -694,7 +719,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const CozySettingsDivider(),
               Consumer(
                 builder: (context, ref, _) {
-                  final sb = ref.read(soundboxServiceProvider);
+                  final sb = ref.watch(soundboxServiceProvider);
                   final statusLabel = !sb.isEnabled ? 'Off' : (sb.isChimeOnly ? 'Chime' : 'On');
                   final statusColor = !sb.isEnabled ? Colors.grey : const Color(0xFF059669);
                   return _buildSettingsTile(
@@ -720,7 +745,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                       ],
                     ),
-                    onTap: () => _showSoundboxSettingsDialog(context, ref),
+                    onTap: () async {
+                      await _showSoundboxSettingsDialog(context, ref);
+                      if (mounted) setState(() {});
+                    },
                   );
                 },
               ),
@@ -817,7 +845,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       iconColor: anomalyCount > 0 ? const Color(0xFFD97706) : const Color(0xFF059669),
                       title: l10n?.systemSafetyAndLogs ?? 'System Safety & Logs',
                       subtitle: anomalyCount > 0
-                          ? '$anomalyCount issue(s) · Health, Backup, Audit Log & Recycle Bin'
+                          ? switch (Localizations.localeOf(context).languageCode) {
+                              'mr' => '$anomalyCount तपासणी प्रलंबित · हेल्थ, बॅकअप, ऑडिट लॉग व रीसायकल बिन',
+                              'hi' => '$anomalyCount जांच लंबित · हेल्थ, बैकअप, ऑडिट लॉग और रीसायकल बिन',
+                              _ => '$anomalyCount issue(s) · Health, Backup, Audit Log & Recycle Bin',
+                            }
                           : (l10n?.systemSafetyAndLogsSub ?? 'Health diagnostics, Backup & Restore, Audit Log & Recycle Bin'),
                       trailing: anomalyCount > 0
                           ? Row(
@@ -830,7 +862,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    '$anomalyCount Check${anomalyCount == 1 ? '' : 's'}',
+                                    switch (Localizations.localeOf(context).languageCode) {
+                                      'mr' => '$anomalyCount तपासणी',
+                                      'hi' => '$anomalyCount जांच',
+                                      _ => '$anomalyCount Check${anomalyCount == 1 ? '' : 's'}',
+                                    },
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 11,
@@ -1098,29 +1134,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildGroupedSection(BuildContext context, {required String title, required List<Widget> children}) {
-    if (_searchQuery.isNotEmpty) {
-      final hasVisibleTile = children.any((w) => w is! SizedBox && w is! CozySettingsDivider && w is! Divider);
-      if (!hasVisibleTile) return const SizedBox.shrink();
-      final filtered = <Widget>[];
-      for (final w in children) {
-        if (w is SizedBox) continue;
-        if (w is CozySettingsDivider || w is Divider) {
-          if (filtered.isNotEmpty && filtered.last is! CozySettingsDivider && filtered.last is! Divider) {
-            filtered.add(w);
-          }
-        } else {
+    final filtered = <Widget>[];
+    for (final w in children) {
+      if (w is SizedBox) continue;
+      if (w is CozySettingsDivider || w is Divider) {
+        if (filtered.isNotEmpty && filtered.last is! CozySettingsDivider && filtered.last is! Divider) {
           filtered.add(w);
         }
+      } else {
+        filtered.add(w);
       }
-      while (filtered.isNotEmpty && (filtered.last is CozySettingsDivider || filtered.last is Divider)) {
-        filtered.removeLast();
-      }
-      return CozySettingsCard(title: title, children: filtered);
     }
-    return CozySettingsCard(
-      title: title,
-      children: children,
-    );
+    while (filtered.isNotEmpty && (filtered.last is CozySettingsDivider || filtered.last is Divider)) {
+      filtered.removeLast();
+    }
+    if (filtered.isEmpty) return const SizedBox.shrink();
+    return CozySettingsCard(title: title, children: filtered);
   }
 
   Widget _buildSettingsTile({

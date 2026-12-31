@@ -16687,7 +16687,7 @@ Gender: Female
       expect(settings.contains('if (canManageSettings || isOwner || canManageStudents)'), isTrue);
       expect(settings.contains('!UpiIntentService.isValidVpa(activeLib.upiId)'), isTrue);
       expect(settings.contains("'Setup Required'"), isTrue);
-      expect(settings.contains("suffix: 'Incomplete'"), isTrue);
+      expect(settings.contains("'Incomplete'"), isTrue);
     });
 
     test('Test 279: Soundbox Dark Mode contrast, chimeOnly disables voice controls, _ensurePrefs, logging & Policy RBAC', () {
