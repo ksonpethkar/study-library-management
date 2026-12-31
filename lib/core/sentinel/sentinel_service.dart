@@ -60,15 +60,32 @@ class SentinelService {
   bool get isScanning => _isScanning;
   DateTime get lastAuditTime => _lastAuditTime;
 
+  String? _monitoredLibraryId;
+
   /// Starts the periodic autonomous sentinel monitor.
   void startMonitoring({String? libraryId}) {
+    _monitoredLibraryId = libraryId ?? _monitoredLibraryId;
     _periodicAuditTimer?.cancel();
-    // Background audit tick every 3 minutes
-    _periodicAuditTimer = Timer.periodic(const Duration(minutes: 3), (_) {
-      if (libraryId != null && libraryId.isNotEmpty) {
-        _runLightweightBackgroundAudit(libraryId);
+    // Background audit tick every 60 minutes (Spark quota protection)
+    _periodicAuditTimer = Timer.periodic(const Duration(minutes: 60), (_) {
+      final activeId = _monitoredLibraryId;
+      if (activeId != null && activeId.isNotEmpty) {
+        _runLightweightBackgroundAudit(activeId);
       }
     });
+  }
+
+  /// Pauses background audit ticks when the app/tab is hidden (0 idle reads).
+  void pauseMonitoring() {
+    _periodicAuditTimer?.cancel();
+    _periodicAuditTimer = null;
+  }
+
+  /// Resumes background audit ticks when the app/tab returns to foreground.
+  void resumeMonitoring() {
+    if (_periodicAuditTimer == null && _monitoredLibraryId != null) {
+      startMonitoring(libraryId: _monitoredLibraryId);
+    }
   }
 
   void stopMonitoring() {
@@ -354,9 +371,67 @@ class SentinelService {
     return updated;
   }
 
+  String? _lastHealthSummarySignature;
+  String? _lastHealthSummaryDateKey;
+
+  /// Writes a single human-friendly daily health snapshot to
+  /// `libraries/{libraryId}/metadata/health_summary` using already-loaded
+  /// in-memory anomalies (0 extra Firestore reads, max 1 write per day unless changed).
+  Future<void> writeHealthSummaryIfNeeded(String libraryId) async {
+    if (libraryId.isEmpty) return;
+    final now = DateTime.now();
+    final dateKey = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    final criticalCount = _anomalies.where((a) => a.severity == SentinelSeverity.critical).length;
+    final warningCount = _anomalies.where((a) => a.severity == SentinelSeverity.warning).length;
+    final totalCount = _anomalies.length;
+
+    final String status = criticalCount > 0
+        ? 'attention_needed'
+        : (warningCount > 0 ? 'warning' : 'healthy');
+    final String humanSummary = criticalCount > 0
+        ? '$criticalCount महत्त्वाचे आणि $warningCount लहान इश्यू आढळले. कृपया System Health मध्ये तपासा.'
+        : (warningCount > 0
+            ? '$warningCount किरकोळ सूचना आढळल्या. सिस्टीम चालू आहे.'
+            : 'सर्व सिस्टीम व्यवस्थित चालू आहे (कोणताही इश्यू नाही).');
+
+    final signature = '$dateKey|$status|$criticalCount|$warningCount|$totalCount';
+    if (_lastHealthSummaryDateKey == dateKey && _lastHealthSummarySignature == signature) {
+      return;
+    }
+
+    _lastHealthSummaryDateKey = dateKey;
+    _lastHealthSummarySignature = signature;
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('libraries')
+          .doc(libraryId)
+          .collection('metadata')
+          .doc('health_summary')
+          .set({
+        'status': status,
+        'humanSummary': humanSummary,
+        'criticalCount': criticalCount,
+        'warningCount': warningCount,
+        'totalAnomalies': totalCount,
+        'topIssues': _anomalies.take(3).map((a) => {
+          'title': a.title,
+          'severity': a.severity.name,
+          'suggestion': a.remediationSuggestion,
+        }).toList(),
+        'dateKey': dateKey,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      if (kDebugMode) debugPrint('[SentinelService] Health summary write note: $e');
+    }
+  }
+
   void _runLightweightBackgroundAudit(String libraryId) {
     // Lightweight check without loading full records
     _lastAuditTime = DateTime.now();
+    writeHealthSummaryIfNeeded(libraryId).ignore();
     _notifyListeners();
   }
 

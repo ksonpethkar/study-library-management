@@ -504,7 +504,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 });
               }
             }
-          } catch (_) {}
+          } catch (e) {
+            if (kDebugMode) debugPrint('[RecordPayment] section modifier load note: $e');
+          }
         }
       }
     } catch (_) {
@@ -622,7 +624,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               fallback: resolvedGrace,
             );
           }
-        } catch (_) {}
+        } catch (e) {
+          if (kDebugMode) debugPrint('[RecordPayment] payment method config note: $e');
+        }
 
         final data = rawData?['methods'] as List<dynamic>?;
         if (mounted) {
@@ -1238,7 +1242,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   break;
                 }
               }
-            } catch (_) {}
+            } catch (e) {
+              if (kDebugMode) debugPrint('[RecordPayment] seat section lookup note: $e');
+            }
           }
 
           if (effectiveSecId != null && effectiveSecId.isNotEmpty) {

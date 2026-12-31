@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/payment_model.dart';
@@ -104,7 +105,9 @@ class PaymentRepository {
         }
         return PaymentModel.fromJson(data);
       }
-    } catch (_) {}
+    } catch (e) {
+      if (kDebugMode) debugPrint('[PaymentRepo] findDuplicateUtr note: $e');
+    }
     return null;
   }
 

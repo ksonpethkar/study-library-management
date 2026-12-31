@@ -229,13 +229,21 @@ class TelemetryService {
     }
   }
 
-  /// Records a non-fatal exception with custom reason and optional correlation ID.
+  /// Records a non-fatal exception with custom reason, human-friendly summary,
+  /// and optional correlation ID (session-deduplicated, 0 extra reads).
   static Future<void> recordNonFatal(
     dynamic error,
     StackTrace? stack, {
     String? reason,
+    String? humanSummary,
     String? correlationId,
   }) async {
+    _mirrorCrashToFirestore(
+      error: error.toString(),
+      stack: stack?.toString() ?? '',
+      source: reason ?? 'handled_error',
+      humanSummary: humanSummary,
+    );
     if (!kIsWeb && _initialized) {
       try {
         if (correlationId != null) {
@@ -247,10 +255,12 @@ class TelemetryService {
           reason: reason ?? 'Handled non-fatal exception',
           fatal: false,
         );
-      } catch (_) {}
+      } catch (e) {
+        if (kDebugMode) debugPrint('[Telemetry] recordNonFatal error: $e');
+      }
     } else {
       StructuredLogger.log(
-        reason ?? 'Handled non-fatal exception',
+        humanSummary ?? reason ?? 'Handled non-fatal exception',
         level: LogLevel.warning,
         tag: 'Telemetry',
         correlationId: correlationId,
@@ -265,6 +275,7 @@ class TelemetryService {
     required String error,
     required String stack,
     required String source,
+    String? humanSummary,
   }) {
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -293,6 +304,7 @@ class TelemetryService {
 
       FirebaseFirestore.instance.collection('system_crashes').doc(docId).set({
         'errorMessage': safeErr,
+        if (humanSummary != null && humanSummary.isNotEmpty) 'humanSummary': humanSummary,
         'stackTrace': safeStack,
         'source': source,
         'platform': platformName,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:study_library/services/telemetry_service.dart';
 
 /// Formats raw technical exceptions into friendly, non-technical human language
 /// inspired by leading apps (Stripe, Airbnb, Google Pay) so users and admins
@@ -26,7 +27,10 @@ class AppErrorFormatter {
       if (str.contains('permission-denied') || str.contains('unauthorized')) {
         return 'Unable to submit feedback right now. Please ensure you are signed in or contact the library desk.';
       }
-      if (str.contains('network') || str.contains('socket') || str.contains('offline') || str.contains('timeout')) {
+      if (str.contains('resource-exhausted') || str.contains('quota exceeded') || str.contains('quota')) {
+        return 'Daily Firebase free quota reached. Feedback can be submitted after the daily reset (~1:30 PM IST) or after upgrading to Blaze.';
+      }
+      if (str.contains('network') || str.contains('socket') || str.contains('offline') || str.contains('timeout') || str.contains('unavailable')) {
         return 'Network issue. Your feedback could not be sent. Please check your internet connection and try again.';
       }
       return 'Unable to submit your feedback right now. Please try again shortly or speak to library staff.';
@@ -81,8 +85,14 @@ class AppErrorFormatter {
       if (str.contains('failed-precondition') || str.contains('invalid-argument')) {
         return 'Payment could not be $pastVerb due to invalid or conflicting data. Please check the fields and try again.';
       }
-      if (str.contains('network') || str.contains('socket') || str.contains('offline') || str.contains('timeout')) {
-        return 'Network connection issue while ${isUpdate ? "updating" : "recording"} payment. Please check your internet connection.';
+      if (str.contains('resource-exhausted') || str.contains('quota exceeded') || str.contains('quota')) {
+        return 'Daily Firebase free quota reached. Payments will work again after the daily reset (around 1:30 PM IST) or after upgrading to the Blaze plan.';
+      }
+      if (str.contains('network') || str.contains('socket') || str.contains('offline') || str.contains('timeout') || str.contains('unavailable')) {
+        return 'Network connection issue while ${isUpdate ? "updating" : "recording"} payment. Please check your internet connection and retry.';
+      }
+      if (str.contains('aborted') || str.contains('contention') || str.contains('transaction')) {
+        return 'Server was busy while ${isUpdate ? "updating" : "recording"} payment. Please tap again to retry.';
       }
       if (str.contains('duplicate') || str.contains('already recorded') || str.contains('utr')) {
         String customMsg = error.toString().replaceAll('Exception: ', '').trim();
@@ -234,6 +244,7 @@ class AppErrorFormatter {
   }
 
   /// Displays an empathetic floating error SnackBar with an optional Retry button
+  /// and automatically mirrors a deduplicated human-friendly summary to Telemetry.
   static void showErrorSnackBar(
     BuildContext context,
     dynamic error, {
@@ -242,6 +253,12 @@ class AppErrorFormatter {
   }) {
     if (!context.mounted) return;
     final message = toUserFriendly(error, actionContext: actionContext);
+    TelemetryService.recordNonFatal(
+      error,
+      StackTrace.current,
+      reason: 'ui_error_${actionContext ?? 'general'}',
+      humanSummary: message,
+    ).ignore();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
