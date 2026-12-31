@@ -37,6 +37,7 @@ import 'package:study_library/services/soundbox_service.dart';
 import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
+import 'package:study_library/features/settings/presentation/widgets/operations_customization_sheet.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/features/sentinel/presentation/providers/sentinel_providers.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
@@ -103,6 +104,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final canDeleteStudents = ref.watch(canDeleteStudentsProvider);
     final canManageSettings = ref.watch(canManageSettingsProvider);
     final canExportData = ref.watch(canExportDataProvider);
+    final canManagePlans = ref.watch(canManagePlansProvider);
+    final canManageRequests = ref.watch(canManageRequestsProvider);
+    final canRecordPayments = ref.watch(canRecordPaymentsProvider);
     final staff = ref.watch(currentUserStaffProvider).value;
     final canViewAudit = staff?.canViewAuditLog ?? true;
     final isOwner = staff == null || staff.role == StaffRole.owner;
@@ -330,141 +334,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
 
-          // ── Group 1: Operations & Management ──
+          // ── Group 1: Operations & Management (Daily Actions → Finance → Setup) ──
           _buildGroupedSection(
             context,
             title: l10n?.operationsAndManagement ?? 'OPERATIONS & MANAGEMENT',
             children: [
-              _buildSettingsTile(
-                icon: Icons.assignment_rounded,
-                iconColor: const Color(0xFF2563EB),
-                title: l10n?.membershipPlans ?? 'Membership Plans',
-                subtitle: l10n?.membershipPlansSub ?? 'Pricing tiers, validity durations & discounts',
-                onTap: () => context.push(Routes.adminPlans),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.receipt_rounded,
-                iconColor: const Color(0xFF059669),
-                title: l10n?.receiptsAndInvoices ?? 'Receipts & Invoices',
-                subtitle: l10n?.receiptsAndInvoicesSub ?? 'View, download, and share fee receipts',
-                onTap: () => context.push(Routes.adminReceipts),
-              ),
-              if ((enableRevenue && canViewRevenue) || (canExportData && enableDataExport)) ...[
-                const CozySettingsDivider(),
+              if (canManageRequests) ...[
                 _buildSettingsTile(
-                  icon: Icons.bar_chart_rounded,
-                  iconColor: const Color(0xFF10B981),
-                  title: l10n?.financeExpensesReports ?? 'Finance, Expenses & Reports',
-                  subtitle: l10n?.revenueAndAnalyticsSub ?? 'Revenue, operating expenses, net profit & CSV/GST exports',
+                  icon: Icons.move_to_inbox_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: l10n?.admissionsAndSeatRequests ?? 'Admissions & Seat Requests',
+                  subtitle: l10n?.admissionsAndSeatRequestsSub ?? 'Approve or reject new registrations & seat changes',
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (enableRevenue && canViewRevenue && enableExpenses)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => context.push(Routes.adminExpenses),
-                          child: Text(l10n?.chipExpenses ?? 'Expenses', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                        ),
-                      if (canExportData && enableDataExport)
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => context.push(Routes.adminDataExport),
-                          child: Text(l10n?.chipExport ?? 'Export', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                        ),
-                    ],
-                  ),
-                  onTap: () => context.push(
-                    (enableRevenue && canViewRevenue) ? Routes.adminRevenue : Routes.adminDataExport,
-                  ),
-                ),
-              ],
-              if (enableQrScan) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.qr_code_scanner_rounded,
-                  iconColor: const Color(0xFF0D9488),
-                  title: l10n?.scanStudentQrPass ?? 'Scan Student QR Pass',
-                  subtitle: l10n?.scanStudentQrPassSub ?? 'Verify digital student pass & desk allocation at counter',
-                  onTap: () => context.push(Routes.adminQrScanner),
-                ),
-              ],
-              if (enableAnnouncements) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.campaign_rounded,
-                  iconColor: const Color(0xFFD97706),
-                  title: l10n?.announcementsAndNotices ?? 'Announcements & Notices',
-                  subtitle: l10n?.announcementsAndNoticesSub ?? 'Publish notice board alerts and banners to students',
-                  onTap: () => context.push(Routes.adminAnnouncements),
-                ),
-              ],
-              if (enableHolidays) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.calendar_month_rounded,
-                  iconColor: const Color(0xFFDC2626),
-                  title: l10n?.holidaysAndClosures ?? 'Holidays & Closures',
-                  subtitle: l10n?.holidaysAndClosuresSub ?? 'Manage library holidays and closed dates',
-                  onTap: () => context.push(Routes.adminHolidays),
-                ),
-              ],
-              if (enableFeedback) ...[
-                const CozySettingsDivider(),
-                _buildSettingsTile(
-                  icon: Icons.feedback_rounded,
-                  iconColor: const Color(0xFF7C3AED),
-                  title: l10n?.studentFeedbackComplaints ?? 'Student Feedback & Complaints',
-                  subtitle: l10n?.studentFeedbackComplaintsSub ?? 'Review student suggestions, queries & issues',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (requestCounts.openSilentAlertCount > 0) ...[
-                        _buildCountBadge(
-                          requestCounts.openSilentAlertCount,
-                          color: Colors.red.shade600,
-                          suffix: requestCounts.openSilentAlertCount == 1 ? 'Alert' : 'Alerts',
-                        ),
-                        if (requestCounts.openFeedbackCount > 0) const SizedBox(width: 6),
-                      ],
-                      if (requestCounts.openFeedbackCount > 0)
-                        _buildCountBadge(
-                          requestCounts.openFeedbackCount,
-                          color: const Color(0xFF7C3AED),
-                          suffix: l10n?.openSuffix ?? 'Open',
-                        ),
+                      if (requestCounts.totalPending > 0)
+                        _buildCountBadge(requestCounts.totalPending, color: Colors.red.shade600, suffix: l10n?.pendingSuffix ?? 'Pending'),
                       const SizedBox(width: 4),
                       const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                     ],
                   ),
-                  onTap: () => context.push(Routes.adminFeedback),
+                  onTap: () => context.push(Routes.adminRequests),
                 ),
-              ],
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.move_to_inbox_rounded,
-                iconColor: const Color(0xFF2563EB),
-                title: l10n?.admissionsAndSeatRequests ?? 'Admissions & Seat Requests',
-                subtitle: l10n?.admissionsAndSeatRequestsSub ?? 'Approve or reject new registrations & seat changes',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (requestCounts.totalPending > 0)
-                      _buildCountBadge(requestCounts.totalPending, color: Colors.red.shade600, suffix: l10n?.pendingSuffix ?? 'Pending'),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
-                  ],
-                ),
-                onTap: () => context.push(Routes.adminRequests),
-              ),
-              if (enableWaitingList) ...[
                 const CozySettingsDivider(),
+              ],
+              if (enableWaitingList && canManageRequests) ...[
                 _buildSettingsTile(
                   icon: Icons.hourglass_top_rounded,
                   iconColor: const Color(0xFF6366F1),
@@ -481,7 +375,130 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   onTap: () => context.push(Routes.adminWaitingQueue),
                 ),
+                const CozySettingsDivider(),
               ],
+              if (enableQrScan && (canManageStudents || canRecordPayments)) ...[
+                _buildSettingsTile(
+                  icon: Icons.qr_code_scanner_rounded,
+                  iconColor: const Color(0xFF0D9488),
+                  title: l10n?.scanStudentQrPass ?? 'Scan Student QR Pass',
+                  subtitle: l10n?.scanStudentQrPassSub ?? 'Verify digital student pass & desk allocation at counter',
+                  onTap: () => context.push(Routes.adminQrScanner),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (enableFeedback && canManageStudents) ...[
+                _buildSettingsTile(
+                  icon: Icons.feedback_rounded,
+                  iconColor: const Color(0xFF7C3AED),
+                  title: l10n?.studentFeedbackComplaints ?? 'Student Feedback & Complaints',
+                  subtitle: l10n?.studentFeedbackComplaintsSub ?? 'Review student suggestions, queries & issues',
+                  trailing: Wrap(
+                    spacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (requestCounts.openSilentAlertCount > 0)
+                        _buildCountBadge(
+                          requestCounts.openSilentAlertCount,
+                          color: Colors.red.shade600,
+                          suffix: '!',
+                        ),
+                      if (requestCounts.openFeedbackCount > 0)
+                        _buildCountBadge(
+                          requestCounts.openFeedbackCount,
+                          color: const Color(0xFF7C3AED),
+                          suffix: l10n?.openSuffix ?? 'Open',
+                        ),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(Routes.adminFeedback),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if ((enableRevenue && canViewRevenue) || (canExportData && enableDataExport)) ...[
+                _buildSettingsTile(
+                  icon: Icons.bar_chart_rounded,
+                  iconColor: const Color(0xFF10B981),
+                  title: l10n?.financeExpensesReports ?? 'Finance, Expenses & Reports',
+                  subtitle: l10n?.revenueAndAnalyticsSub ?? 'Revenue, operating expenses, net profit & CSV/GST exports',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (enableRevenue && canViewRevenue && enableExpenses)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n?.chipExpenses ?? 'Expenses',
+                          icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                          onPressed: () => context.push(Routes.adminExpenses),
+                        ),
+                      if (canExportData && enableDataExport)
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n?.chipExport ?? 'Export',
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          onPressed: () => context.push(Routes.adminDataExport),
+                        ),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(
+                    (enableRevenue && canViewRevenue) ? Routes.adminRevenue : Routes.adminDataExport,
+                  ),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (canRecordPayments || canViewRevenue) ...[
+                _buildSettingsTile(
+                  icon: Icons.receipt_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.receiptsAndInvoices ?? 'Receipts & Invoices',
+                  subtitle: l10n?.receiptsAndInvoicesSub ?? 'View, download, and share fee receipts',
+                  onTap: () => context.push(Routes.adminReceipts),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (canManagePlans) ...[
+                _buildSettingsTile(
+                  icon: Icons.assignment_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: l10n?.membershipPlans ?? 'Membership Plans',
+                  subtitle: l10n?.membershipPlansSub ?? 'Pricing tiers, validity durations & discounts',
+                  onTap: () => context.push(Routes.adminPlans),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (enableAnnouncements && (canManageSettings || canManageStudents)) ...[
+                _buildSettingsTile(
+                  icon: Icons.campaign_rounded,
+                  iconColor: const Color(0xFFD97706),
+                  title: l10n?.announcementsAndNotices ?? 'Announcements & Notices',
+                  subtitle: l10n?.announcementsAndNoticesSub ?? 'Publish notice board alerts and banners to students',
+                  onTap: () => context.push(Routes.adminAnnouncements),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (enableHolidays && canManageSettings) ...[
+                _buildSettingsTile(
+                  icon: Icons.calendar_month_rounded,
+                  iconColor: const Color(0xFFDC2626),
+                  title: l10n?.holidaysAndClosures ?? 'Holidays & Closures',
+                  subtitle: l10n?.holidaysAndClosuresSub ?? 'Manage library holidays and closed dates',
+                  onTap: () => context.push(Routes.adminHolidays),
+                ),
+                const CozySettingsDivider(),
+              ],
+              if (canManageSettings)
+                _buildSettingsTile(
+                  icon: Icons.tune_rounded,
+                  iconColor: const Color(0xFF0EA5E9),
+                  title: 'Operations Rules & Customization',
+                  subtitle: 'Auto-renewal, discounts, QR flow, holiday banner & waitlist rules',
+                  onTap: () => OperationsCustomizationSheet.show(
+                    context,
+                    activeLib?.id ?? ref.read(currentLibraryIdProvider) ?? '',
+                  ),
+                ),
             ],
           ),
 

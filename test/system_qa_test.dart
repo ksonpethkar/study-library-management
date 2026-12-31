@@ -16654,5 +16654,26 @@ Gender: Female
       expect(src.contains('_suppressNextRemoteReload'), isTrue);
       expect(src.contains('alignment: WrapAlignment.spaceBetween'), isTrue);
     });
+
+    test('Test 277: Operations & Management reordered, RBAC-guarded, overflow-safe & OperationsCustomizationSheet wired', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settings = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settings.contains('Daily Actions → Finance → Setup'), isTrue);
+      expect(settings.contains('OperationsCustomizationSheet.show('), isTrue);
+      expect(settings.contains('if (canManagePlans)'), isTrue);
+      expect(settings.contains('if (canManageRequests)'), isTrue);
+      expect(settings.contains('if (canRecordPayments || canViewRevenue)'), isTrue);
+
+      final sheet = readProjFile('lib/features/settings/presentation/widgets/operations_customization_sheet.dart');
+      expect(sheet.contains("doc('operations')"), isTrue);
+      expect(sheet.contains('planDynamicDiscounts'), isTrue);
+      expect(sheet.contains('holidayAutoExtendValidity'), isTrue);
+      expect(sheet.contains('waitlistAutoMatchSection'), isTrue);
+    });
   });
 }

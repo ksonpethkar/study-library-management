@@ -1,5 +1,5 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
-$__dart_deferred_initializers__.current=function(a,b,c,$){var B,A={b5w:function b5w(d,e,f,g,h,i){var _=this
+$__dart_deferred_initializers__.current=function(a,b,c,$){var B,A={b5y:function b5y(d,e,f,g,h,i){var _=this
 _.c=d
 _.d=e
 _.e=f
@@ -9,8 +9,8 @@ _.b=i}},C
 B=c[0]
 A=a.updateHolder(c[34],A)
 C=c[54]
-A.b5w.prototype={
+A.b5y.prototype={
 X(){return"BillingTerm."+this.b}}
 var z=a.updateTypes([]);(function inheritance(){var y=a.inherit
-y(A.b5w,B.yT)})();(function constants(){C.Uf=new A.b5w("yearly","Yearly","12 Months",12,3,"yearly")})()};
-(a=>{a["XbkqFoWFjVHzVHwU/RW9LRkuuyY="]=a.current})($__dart_deferred_initializers__);
+y(A.b5y,B.yT)})();(function constants(){C.Ui=new A.b5y("yearly","Yearly","12 Months",12,3,"yearly")})()};
+(a=>{a["70Y5L6HzSbbbKuKVWIyjVE4VqVc="]=a.current})($__dart_deferred_initializers__);
