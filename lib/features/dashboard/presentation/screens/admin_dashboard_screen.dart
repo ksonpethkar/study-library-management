@@ -29,6 +29,7 @@ import 'package:study_library/features/students/presentation/providers/student_p
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/revenue_chart.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/app_update_banner.dart';
+import 'package:study_library/features/dashboard/presentation/widgets/smart_action_queue_card.dart';
 import 'package:study_library/core/widgets/update_reminder_dialog.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/features/seats/presentation/widgets/share_qr_dialog.dart';
@@ -45,6 +46,7 @@ import 'package:study_library/core/widgets/pressable_scale.dart';
 import 'package:study_library/core/widgets/pulsing_glow_container.dart';
 import 'package:study_library/services/quick_actions_service.dart';
 import 'package:study_library/services/remote_config_service.dart';
+import 'package:study_library/services/dashboard_stats_service.dart';
 import 'package:study_library/features/requests/presentation/providers/request_providers.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import 'package:study_library/features/waiting_list/data/repositories/waiting_list_repository.dart';
@@ -299,6 +301,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
           _renewalsDue = renewalSnap.count ?? 0;
         });
       }
+      // Keep single summary doc updated in background (Spark-tier DashboardStatsService)
+      DashboardStatsService().syncCounts(libraryId).ignore();
     } catch (_) {}
   }
 
@@ -1418,6 +1422,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> wit
                       ),
                     ),
                     const SizedBox(height: 16),
+
+                    // 2.4. Zero-Read Smart Action Queue & 30-Day Forecast
+                    const SmartActionQueueCard(),
 
                     // 2.5. 30-Day Renewal Forecast & Smart Action Inbox
                     Consumer(

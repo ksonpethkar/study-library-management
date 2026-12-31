@@ -16520,5 +16520,23 @@ Gender: Female
       expect(readProjFile('firestore.rules').contains('match /meta/{docId}'), isTrue);
       expect(readProjFile('cloudflare_worker/seats_cache_worker.js').contains('CACHE_TTL_SECONDS = 45'), isTrue);
     });
+
+    test('Test 269: SmartActionQueueCard, StudentSmartNudgeCard, CaExportService, FirestoreReadMonitor, Quiet Hours & 72h Desk Auto-Expire', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(readProjFile('lib/features/dashboard/presentation/widgets/smart_action_queue_card.dart').contains('Smart Action Queue & 30-Day Forecast'), isTrue);
+      expect(readProjFile('lib/features/dashboard/presentation/screens/admin_dashboard_screen.dart').contains('const SmartActionQueueCard()'), isTrue);
+      expect(readProjFile('lib/features/student_app/presentation/widgets/student_smart_nudge_card.dart').contains('student_nudge_dismissed_'), isTrue);
+      expect(readProjFile('lib/core/services/firestore_read_monitor.dart').contains('class FirestoreReadMonitor'), isTrue);
+      expect(readProjFile('lib/services/ca_export_service.dart').contains('buildMonthlyCsv'), isTrue);
+      expect(readProjFile('lib/services/membership_automation_service.dart').contains('expireAbandonedDeskRenewals'), isTrue);
+      expect(readProjFile('lib/services/membership_automation_service.dart').contains('isWithinReminderHours'), isTrue);
+      expect(readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart').contains('Payment screenshot proof attached'), isTrue);
+      expect(readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart').contains('Due Month / Cycle'), isTrue);
+    });
   });
 }

@@ -1469,19 +1469,41 @@
       } catch (_) {}
     }
 
-    // Fast-path REST API fetch (~150ms) - Parallel fetch of Library Branding + Sections + Live Seat Occupancy
+    // Fast-path edge-cached fetch (~45s TTL Cloudflare Worker) with direct Firestore REST fallback
+    const SEATS_CACHE_WORKER_URL = 'https://libspace-seats-cache.ksonpethkar.workers.dev/seats';
     async function fetchViaRestApi(libId, secId) {
       try {
         const targetSecId = secId || activeSectionId || DEFAULT_SECTION_ID;
-        const libUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}`;
-        const sectionsUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}/sections?pageSize=50`;
-        const seatsUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}/sections/${targetSecId}/seats?pageSize=300`;
+        let libResp = { status: 'rejected', value: null };
+        let sectionsResp = { status: 'rejected', value: null };
+        let seatsResp = { status: 'rejected', value: null };
 
-        const [libResp, sectionsResp, seatsResp] = await Promise.allSettled([
-          fetch(libUrl).then(r => r.ok ? r.json() : null),
-          fetch(sectionsUrl).then(r => r.ok ? r.json() : null),
-          fetch(seatsUrl).then(r => r.ok ? r.json() : null)
-        ]);
+        // 1. Try free Cloudflare Worker edge cache first (prevents HTTP 429 spikes)
+        try {
+          const cachedRes = await fetch(`${SEATS_CACHE_WORKER_URL}?project=study-lib-mgmt-2026&lib=${encodeURIComponent(libId)}`);
+          if (cachedRes.ok) {
+            const payload = await cachedRes.json();
+            if (payload && payload.library && payload.library.fields) {
+              libResp = { status: 'fulfilled', value: payload.library };
+              sectionsResp = { status: 'fulfilled', value: { documents: Array.isArray(payload.sections) ? payload.sections : [] } };
+              const secSeats = (payload.seatsBySection && payload.seatsBySection[targetSecId]) || [];
+              seatsResp = { status: 'fulfilled', value: { documents: Array.isArray(secSeats) ? secSeats : [] } };
+            }
+          }
+        } catch (_) {}
+
+        // 2. Fallback to direct Firestore REST if cache worker unavailable
+        if (libResp.status !== 'fulfilled') {
+          const libUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}`;
+          const sectionsUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}/sections?pageSize=50`;
+          const seatsUrl = `https://firestore.googleapis.com/v1/projects/study-lib-mgmt-2026/databases/(default)/documents/libraries/${libId}/sections/${targetSecId}/seats?pageSize=300`;
+
+          [libResp, sectionsResp, seatsResp] = await Promise.allSettled([
+            fetch(libUrl).then(r => r.ok ? r.json() : null),
+            fetch(sectionsUrl).then(r => r.ok ? r.json() : null),
+            fetch(seatsUrl).then(r => r.ok ? r.json() : null)
+          ]);
+        }
 
         // 1. Process Library Branding & Admin-Configured Amenities
         if (libResp.status === 'fulfilled' && libResp.value && libResp.value.fields) {

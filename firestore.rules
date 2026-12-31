@@ -471,12 +471,10 @@ service cloud.firestore {
 
       // ── Lightweight Live Dashboard Summary Doc (Spark Read Optimization) ──
       match /meta/{docId} {
-        allow read: if isOwner(libraryId) ||
-                       isStaff(libraryId) ||
+        allow read: if isOwnerOrStaff(libraryId) ||
                        isMasterAdmin() ||
                        isDemoSandbox(libraryId);
-        allow write: if isOwner(libraryId) ||
-                        isStaff(libraryId) ||
+        allow write: if isOwnerOrStaff(libraryId) ||
                         isMasterAdmin() ||
                         isDemoSandbox(libraryId);
       }

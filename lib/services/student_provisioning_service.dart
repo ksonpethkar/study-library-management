@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/core/utils/app_date_utils.dart';
+import 'package:study_library/core/utils/media_size_guard.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/core/utils/sequence_counter.dart';
 import 'package:study_library/features/receipts/data/repositories/receipt_repository.dart';
@@ -240,8 +241,8 @@ class StudentProvisioningService {
             planId: planId ?? existingStudent.planId,
             planStartDate: isPaid ? (planStartDate ?? existingStudent.planStartDate) : null,
             planEndDate: isPaid ? (planEndDate ?? existingStudent.planEndDate) : null,
-            govIdImageUrl: effectiveFront,
-            govIdBackImageUrl: effectiveBack,
+            govIdImageUrl: MediaSizeGuard.sanitizeForFirestore(effectiveFront) ?? '',
+            govIdBackImageUrl: MediaSizeGuard.sanitizeForFirestore(effectiveBack),
             govIdFilterMode: reqFilterMode ?? existingStudent.govIdFilterMode,
             govIdShowWatermark: reqShowWatermark ?? existingStudent.govIdShowWatermark,
             govIdRotation: reqRotation ?? existingStudent.govIdRotation,
@@ -276,15 +277,18 @@ class StudentProvisioningService {
             pincode: studentData['pincode'] ?? '',
             govIdType: govIdType,
             govIdNumber: (studentData['govIdNumber'] ?? studentData['idNumber'] ?? studentData['aadhaarNumber'] ?? studentData['panNumber'] ?? '').toString(),
-            govIdImageUrl: extractedGovIdFront,
-            govIdBackImageUrl: extractedGovIdBack,
+            govIdImageUrl: MediaSizeGuard.sanitizeForFirestore(extractedGovIdFront) ?? '',
+            govIdBackImageUrl: MediaSizeGuard.sanitizeForFirestore(extractedGovIdBack),
             govIdFilterMode: (studentData['govIdFilterMode'] ?? data['govIdFilterMode']) as String?,
             govIdShowWatermark: (studentData['govIdShowWatermark'] ?? data['govIdShowWatermark']) as bool?,
             govIdRotation: ((studentData['govIdRotation'] ?? data['govIdRotation']) as num?)?.toInt(),
             kycVerified: (studentData['kycVerified'] ?? data['kycVerified']) as bool? ?? hasAttachedGovId,
             kycVerifiedAt: hasAttachedGovId ? DateTime.now() : null,
             kycVerifiedBy: hasAttachedGovId ? approver : null,
-            photoUrl: (studentData['photoUrl'] ?? data['photoUrl'] ?? '').toString(),
+            photoUrl: MediaSizeGuard.sanitizeForFirestore(
+                  (studentData['photoUrl'] ?? data['photoUrl'] ?? '').toString(),
+                ) ??
+                '',
             college: studentData['college'] ?? '',
             course: studentData['course'] ?? '',
             year: studentData['year'] ?? '',

@@ -5,6 +5,7 @@ import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/models/seat_model.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/expiry_notification_service.dart';
+import 'package:study_library/services/student_intelligence_service.dart';
 import 'package:study_library/services/waiting_list_promotion_service.dart';
 
 /// Summary report returned after running membership automation.
@@ -616,7 +617,11 @@ class MembershipAutomationService {
       queueOp((b) => b.set(libRef, {
         'lastAutomationRunAt': now.toIso8601String(),
         'lastMaintenanceReport': report,
+        'withinReminderHours': StudentIntelligenceService.isWithinReminderHours(now),
       }, SetOptions(merge: true)));
+
+      // Clean up abandoned 72h desk_payment_pending requests so students can retry via UPI
+      expireAbandonedDeskRenewals(libRef, now).ignore();
 
       if (batchOpCount > 0) {
         pendingBatches.add(batch.commit());
@@ -931,6 +936,43 @@ class MembershipAutomationService {
 
   /// Sends a 1x/day in-app birthday wish notification to enrolled students
   /// whose birthday matches today (Spark-tier safe).
+  /// Expires abandoned `desk_payment_pending` renewal requests older than 72 hours
+  /// so students are not permanently blocked from switching back to UPI.
+  static Future<int> expireAbandonedDeskRenewals(
+    DocumentReference<Map<String, dynamic>> libRef,
+    DateTime now,
+  ) async {
+    int expiredCount = 0;
+    try {
+      final cutoff = now.subtract(const Duration(hours: 72));
+      final snap = await libRef
+          .collection('requests')
+          .where('status', isEqualTo: 'desk_payment_pending')
+          .limit(50)
+          .get();
+      for (final doc in snap.docs) {
+        final createdRaw = doc.data()['createdAt'];
+        DateTime? createdAt;
+        if (createdRaw is Timestamp) {
+          createdAt = createdRaw.toDate();
+        } else if (createdRaw is String) {
+          createdAt = DateTime.tryParse(createdRaw);
+        }
+        if (createdAt != null && createdAt.isBefore(cutoff)) {
+          await doc.reference.update({
+            'status': 'expired',
+            'expiredReason': 'abandoned_desk_payment_72h',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          expiredCount++;
+        }
+      }
+    } catch (e) {
+      debugPrint('[MembershipAutomation] expireAbandonedDeskRenewals skipped: $e');
+    }
+    return expiredCount;
+  }
+
   static Future<void> _sendBirthdayAlertsIfToday(
     DocumentReference<Map<String, dynamic>> libRef,
     Map<String, dynamic> libData,

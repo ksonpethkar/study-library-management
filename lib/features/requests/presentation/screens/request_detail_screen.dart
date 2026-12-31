@@ -5976,6 +5976,29 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     const SizedBox(height: 12),
 
                     // 3. Payment Method Dropdown
+                    if ((_requestData?['paymentProofUrl'] ?? '').toString().trim().isNotEmpty) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.verified_outlined, size: 16, color: Color(0xFF059669)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Payment screenshot proof attached by student (scroll Request Details to inspect full image).',
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFF065F46), fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     DropdownButtonFormField<String>(
                       initialValue: paymentMethod,
                       decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),
@@ -6483,6 +6506,29 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                     const SizedBox(height: 12),
 
                     // 3. Payment Method Dropdown
+                    if ((_requestData?['paymentProofUrl'] ?? '').toString().trim().isNotEmpty) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.verified_outlined, size: 16, color: Color(0xFF059669)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Payment screenshot proof attached by student (scroll Request Details to inspect full image).',
+                                style: TextStyle(fontSize: 11.5, color: Color(0xFF065F46), fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     DropdownButtonFormField<String>(
                       initialValue: paymentMethod,
                       decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder(), isDense: true),

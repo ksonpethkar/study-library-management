@@ -1457,6 +1457,18 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       text: (s.pendingDueBalance ?? 0.0) > 0 ? (s.pendingDueBalance ?? 0.0).toStringAsFixed(0) : '',
     );
     final reasonController = TextEditingController();
+    String selectedDueMonth = s.dueCycleLabel ?? DateFormat('MMM yyyy').format(DateTime.now());
+    final monthOptions = List.generate(
+      4,
+      (i) => DateFormat('MMM yyyy').format(DateTime(DateTime.now().year, DateTime.now().month - i, 1)),
+    );
+    if (!monthOptions.contains(selectedDueMonth)) {
+      monthOptions.insert(0, selectedDueMonth);
+    }
+    const reasonOptions = ['partial_payment', 'manual_adjust', 'next_cycle', 'power_surcharge'];
+    String selectedDueReason = (s.dueReason != null && s.dueReason!.isNotEmpty)
+        ? s.dueReason!
+        : 'manual_adjust';
     bool isSaving = false;
 
     showDialog<void>(
@@ -1512,6 +1524,44 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Due Month / Cycle',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: monthOptions.map((m) => ChoiceChip(
+                      label: Text(m, style: const TextStyle(fontSize: 11)),
+                      selected: selectedDueMonth == m,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setDialogState(() => selectedDueMonth = m),
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Reason Tag',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: reasonOptions.map((r) => ChoiceChip(
+                      label: Text(r.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)),
+                      selected: selectedDueReason == r,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setDialogState(() => selectedDueReason = r),
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: reasonController,
                     decoration: const InputDecoration(
@@ -1565,10 +1615,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               .update({
                             'pendingDueBalance': parsed > 0 ? parsed : 0.0,
                             if (parsed > 0) ...{
-                              'dueCycleLabel': s.dueCycleLabel ?? DateFormat('MMM yyyy').format(DateTime.now()),
+                              'dueCycleLabel': selectedDueMonth,
                               'dueReason': reasonController.text.trim().isNotEmpty
                                   ? reasonController.text.trim()
-                                  : 'manual_adjust',
+                                  : selectedDueReason,
                             } else ...{
                               'dueCycleLabel': FieldValue.delete(),
                               'dueCycleStart': FieldValue.delete(),
@@ -1647,6 +1697,18 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       text: currentWallet > 0 ? currentWallet.toStringAsFixed(0) : '0',
     );
     final reasonController = TextEditingController();
+    String selectedDueMonth = s.dueCycleLabel ?? DateFormat('MMM yyyy').format(DateTime.now());
+    final monthOptions = List.generate(
+      4,
+      (i) => DateFormat('MMM yyyy').format(DateTime(DateTime.now().year, DateTime.now().month - i, 1)),
+    );
+    if (!monthOptions.contains(selectedDueMonth)) {
+      monthOptions.insert(0, selectedDueMonth);
+    }
+    const reasonOptions = ['partial_payment', 'manual_adjust', 'next_cycle', 'power_surcharge'];
+    String selectedDueReason = (s.dueReason != null && s.dueReason!.isNotEmpty)
+        ? s.dueReason!
+        : 'manual_adjust';
     bool isSaving = false;
 
     showDialog<void>(
@@ -1727,6 +1789,44 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       prefixText: '₹ ',
                       border: OutlineInputBorder(),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Due Month / Cycle',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: monthOptions.map((m) => ChoiceChip(
+                      label: Text(m, style: const TextStyle(fontSize: 11)),
+                      selected: selectedDueMonth == m,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setDialogState(() => selectedDueMonth = m),
+                    )).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Reason Tag',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: reasonOptions.map((r) => ChoiceChip(
+                      label: Text(r.replaceAll('_', ' '), style: const TextStyle(fontSize: 11)),
+                      selected: selectedDueReason == r,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setDialogState(() => selectedDueReason = r),
+                    )).toList(),
                   ),
                   const SizedBox(height: 12),
                   TextField(
