@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +14,8 @@ import 'package:study_library/core/utils/app_haptics.dart';
 import 'package:study_library/core/utils/file_download_helper.dart';
 import 'package:study_library/features/maintenance/data/services/database_diagnostics_service.dart';
 import 'package:study_library/features/maintenance/presentation/providers/maintenance_providers.dart';
+import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 
 enum MaintenanceEmbeddedMode { quota, optimizer }
 
@@ -234,23 +235,21 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
     }
   }
 
-  Future<void> _openFirebaseConsole() async {
-    final projectId = FirebaseFirestore.instance.app.options.projectId;
-    final url = 'https://console.firebase.google.com/project/$projectId/usage';
+  Future<void> _contactSupport() async {
+    final uri = Uri.parse(
+      'https://wa.me/918625982248?text=${Uri.encodeComponent('Hi Support, I need help checking my study centre cloud usage / sync status.')}',
+    );
     try {
-      final uri = Uri.parse(url);
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open external browser for Firebase console.')),
+          const SnackBar(content: Text('Could not open WhatsApp support right now.')),
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open the link right now. Please try again.'),
-          ),
+          const SnackBar(content: Text('Could not open the link right now. Please try again.')),
         );
       }
     }
@@ -404,17 +403,40 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
         ),
       ),
       data: (m) {
+        // Fallback to already-loaded live Riverpod streams if aggregation counts returned 0/failed
+        final liveStudents = ref.watch(studentsStreamProvider).value;
+        final liveSeats = ref.watch(allSeatsProvider);
+        final liveSections = ref.watch(sectionsProvider).value;
+
+        final displayStudents = (m.studentsCount > 0 || liveStudents == null) ? m.studentsCount : liveStudents.length;
+        final displayActiveStudents = (m.activeStudentsCount > 0 || liveStudents == null)
+            ? m.activeStudentsCount
+            : liveStudents.where((s) => s.isEffectivelyActive).length;
+        final displaySeats = (m.seatsCount > 0 || liveSeats.isEmpty) ? m.seatsCount : liveSeats.length;
+        final displaySections = (m.sectionsCount > 0 || liveSections == null) ? m.sectionsCount : liveSections.length;
+
+        final hasErrors = m.hasCountErrors;
+        final isQuotaHit = m.quotaExceeded;
+        final statusColor = isQuotaHit
+            ? const Color(0xFFDC2626)
+            : (hasErrors ? const Color(0xFFD97706) : const Color(0xFF059669));
+
+        String countOrDash(String key, int value) =>
+            m.failedCollections.contains(key) ? '—' : '$value';
+
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // 1. Firebase Spark Free Tier Gauge
+            // 1. Single Clean Cloud Status Card (no duplicate banners, no internal backend jargon)
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: const Color(0xFF059669).withValues(alpha: 0.3)),
+                side: BorderSide(color: statusColor.withValues(alpha: 0.35)),
               ),
-              color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.25) : const Color(0xFFECFDF5),
+              color: isDark
+                  ? statusColor.withValues(alpha: 0.14)
+                  : statusColor.withValues(alpha: 0.06),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -423,160 +445,234 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF059669),
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: statusColor,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.verified_rounded, color: Colors.white, size: 20),
+                          child: Icon(
+                            isQuotaHit
+                                ? Icons.hourglass_bottom_rounded
+                                : (hasErrors ? Icons.sync_problem_rounded : Icons.verified_rounded),
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Firebase Spark Plan: 100% Free Quota',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                              ),
                               Text(
-                                'All daily operational usage is fully covered by Google Free Tier',
+                                isQuotaHit
+                                    ? 'Daily Cloud Limit Reached'
+                                    : (hasErrors ? 'Sync Temporarily Incomplete' : 'Cloud Storage & Sync'),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isQuotaHit
+                                    ? 'Resets automatically around 1:30 PM IST'
+                                    : (hasErrors
+                                        ? 'Some live counts could not refresh right now'
+                                        : 'All library records are running smoothly'),
                                 style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF059669),
+                            color: statusColor,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
-                            'HEALTHY 🟢',
-                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          child: Text(
+                            isQuotaHit ? 'PAUSED' : (hasErrors ? 'PARTIAL' : 'HEALTHY'),
+                            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
                     ),
-                    const Divider(height: 24),
-                    // Progress Metrics
-                    _buildQuotaBar(
-                      label: 'Daily Firestore Reads',
-                      current: m.estimatedDailyReads,
-                      max: DatabaseMetrics.sparkDailyFreeReads,
-                      percent: m.readsQuotaPercent,
-                      color: const Color(0xFF059669),
-                      unit: 'reads',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildQuotaBar(
-                      label: 'Daily Firestore Writes',
-                      current: m.estimatedDailyWrites,
-                      max: DatabaseMetrics.sparkDailyFreeWrites,
-                      percent: m.writesQuotaPercent,
-                      color: const Color(0xFF2563EB),
-                      unit: 'writes',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildQuotaBar(
-                      label: 'Stored Data Size (JSON & Metadata)',
-                      currentText: m.formattedStorageSize,
-                      maxText: '1.0 GB Free Limit',
-                      percent: m.storageQuotaPercent,
-                      color: const Color(0xFF7C3AED),
+                    const Divider(height: 22),
+                    if (isQuotaHit || (m.estimatedTotalDocs == 0 && hasErrors))
+                      Text(
+                        isQuotaHit
+                            ? "Today's free cloud read limit was reached, so live record counts are paused temporarily. Your saved student, desk, and payment data is 100% safe and nothing has been deleted."
+                            : 'Live usage stats could not be refreshed right now. Tap Refresh Status to try again or contact support if this continues.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else ...[
+                      _buildQuotaBar(
+                        label: 'Daily Reads (Estimated)',
+                        current: m.estimatedDailyReads,
+                        max: DatabaseMetrics.sparkDailyFreeReads,
+                        percent: m.readsQuotaPercent,
+                        color: const Color(0xFF059669),
+                        unit: 'reads',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildQuotaBar(
+                        label: 'Daily Writes (Estimated)',
+                        current: m.estimatedDailyWrites,
+                        max: DatabaseMetrics.sparkDailyFreeWrites,
+                        percent: m.writesQuotaPercent,
+                        color: const Color(0xFF2563EB),
+                        unit: 'writes',
+                      ),
+                      const SizedBox(height: 12),
+                      _buildQuotaBar(
+                        label: 'Saved Data Size (Estimated)',
+                        currentText: m.formattedStorageSize,
+                        maxText: '1.0 GB Free Space',
+                        percent: m.storageQuotaPercent,
+                        color: const Color(0xFF7C3AED),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => ref.invalidate(databaseMetricsProvider),
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: const Text('Refresh Status'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            onPressed: _contactSupport,
+                            icon: const Icon(Icons.support_agent_rounded, size: 17),
+                            label: const Text('Contact Support'),
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
 
-            // 2. Direct Firebase Console Link
-            OutlinedButton.icon(
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: const Text('View Real-Time Google Cloud Quota in Firebase Console'),
-              onPressed: _openFirebaseConsole,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+            // 2. Owner-Friendly Library Records Grid (6 key tiles)
+            Text('Your Library Records', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 3),
+            Text(
+              hasErrors
+                  ? 'Cards marked "—" are waiting for the next sync refresh'
+                  : 'Live summary of your saved study centre records',
+              style: theme.textTheme.bodySmall,
             ),
-
-            const SizedBox(height: 24),
-
-            // 3. Live Collection Inventory Bento Grid
-            Text('Collection Document Inventory', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text('Real-time document counts measured across all library collections', style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
 
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.8,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              children: [
-                _buildBentoTile(
-                  icon: Icons.people_rounded,
-                  color: const Color(0xFF0284C7),
-                  title: 'Students',
-                  count: '${m.studentsCount} (${m.activeStudentsCount} Active)',
-                  subtitle: 'KYC & passes',
-                ),
-                _buildBentoTile(
-                  icon: Icons.chair_rounded,
-                  color: const Color(0xFF7C3AED),
-                  title: 'Desks / Seats',
-                  count: '${m.seatsCount}',
-                  subtitle: '${m.sectionsCount} Sections',
-                ),
-                _buildBentoTile(
-                  icon: Icons.payments_rounded,
-                  color: const Color(0xFF059669),
-                  title: 'Payments',
-                  count: '${m.paymentsCount}',
-                  subtitle: 'Recorded transactions',
-                ),
-                _buildBentoTile(
-                  icon: Icons.receipt_long_rounded,
-                  color: const Color(0xFF0D9488),
-                  title: 'Receipts',
-                  count: '${m.receiptsCount}',
-                  subtitle: 'GST / Fee receipts',
-                ),
-                _buildBentoTile(
-                  icon: Icons.account_balance_wallet_rounded,
-                  color: const Color(0xFFE11D48),
-                  title: 'Expenses',
-                  count: '${m.expensesCount}',
-                  subtitle: 'Petty cash log',
-                ),
-                _buildBentoTile(
-                  icon: Icons.notifications_rounded,
-                  color: const Color(0xFFD97706),
-                  title: 'Notifications',
-                  count: '${m.notificationsCount}',
-                  subtitle: 'Alerts & circulars',
-                ),
-                _buildBentoTile(
-                  icon: Icons.history_rounded,
-                  color: const Color(0xFF64748B),
-                  title: 'Audit Logs',
-                  count: '${m.auditLogCount}',
-                  subtitle: 'Traceability trail',
-                ),
-                _buildBentoTile(
-                  icon: Icons.hourglass_top_rounded,
-                  color: const Color(0xFF8B5CF6),
-                  title: 'Waiting List',
-                  count: '${m.waitingListCount}',
-                  subtitle: 'Prospective leads',
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cols = constraints.maxWidth >= 900 ? 3 : 2;
+                return GridView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisExtent: 108,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                  ),
+                  children: [
+                    _buildBentoTile(
+                      icon: Icons.people_rounded,
+                      color: const Color(0xFF0284C7),
+                      title: 'Students',
+                      count: '$displayStudents ($displayActiveStudents Active)',
+                      subtitle: 'Enrolled members',
+                    ),
+                    _buildBentoTile(
+                      icon: Icons.chair_rounded,
+                      color: const Color(0xFF7C3AED),
+                      title: 'Desks / Seats',
+                      count: '$displaySeats',
+                      subtitle: '$displaySections Sections',
+                    ),
+                    _buildBentoTile(
+                      icon: Icons.payments_rounded,
+                      color: const Color(0xFF059669),
+                      title: 'Payments',
+                      count: countOrDash('payments', m.paymentsCount),
+                      subtitle: 'Fee collections',
+                    ),
+                    _buildBentoTile(
+                      icon: Icons.receipt_long_rounded,
+                      color: const Color(0xFF0D9488),
+                      title: 'Receipts',
+                      count: countOrDash('receipts', m.receiptsCount),
+                      subtitle: 'Issued receipts',
+                    ),
+                    _buildBentoTile(
+                      icon: Icons.account_balance_wallet_rounded,
+                      color: const Color(0xFFE11D48),
+                      title: 'Expenses',
+                      count: countOrDash('expenses', m.expensesCount),
+                      subtitle: 'Centre expenses',
+                    ),
+                    _buildBentoTile(
+                      icon: Icons.hourglass_top_rounded,
+                      color: const Color(0xFF8B5CF6),
+                      title: 'Waiting List',
+                      count: countOrDash('waiting_list', m.waitingListCount),
+                      subtitle: 'Pending enquiries',
+                    ),
+                  ],
+                );
+              },
+            ),
+
+            const SizedBox(height: 14),
+
+            // 3. Collapsed Technical Details (keeps screen calm for non-technical owners)
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6)),
+              ),
+              child: ExpansionTile(
+                shape: const Border(),
+                title: const Text('Technical Details', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                subtitle: Text('Alerts, activity logs & sync records', style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant)),
+                children: [
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.notifications_rounded, size: 19, color: Color(0xFFD97706)),
+                    title: const Text('Notifications Log'),
+                    trailing: Text(countOrDash('notifications', m.notificationsCount), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.history_rounded, size: 19, color: Color(0xFF64748B)),
+                    title: const Text('Audit Trail Entries'),
+                    trailing: Text(countOrDash('audit_log', m.auditLogCount), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.campaign_rounded, size: 19, color: Color(0xFF0284C7)),
+                    title: const Text('Announcements'),
+                    trailing: Text(countOrDash('announcements', m.announcementsCount), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
             ),
           ],
         );
@@ -910,7 +1006,7 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
             children: [
@@ -921,7 +1017,9 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
               ),
             ],
           ),
-          Text(count, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 8),
+          Text(count, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
           Text(subtitle, style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),

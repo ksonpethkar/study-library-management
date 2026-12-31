@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:study_library/core/constants/firestore_paths.dart';
 import 'package:study_library/core/security/audit_logger.dart';
 import 'package:study_library/models/expense_model.dart';
@@ -21,8 +22,9 @@ class ExpenseRepository {
     return _collection(libraryId)
         .where('isDeleted', isEqualTo: false)
         .snapshots()
-        .handleError((_) {})
-        .map((snap) {
+        .handleError((e) {
+      debugPrint('[ExpenseRepository] streamExpenses error: $e');
+    }).map((snap) {
       final list = snap.docs
           .map((doc) => ExpenseModel.fromJson({...doc.data(), 'id': doc.id}))
           .toList();
@@ -39,7 +41,9 @@ class ExpenseRepository {
   }) async {
     if (libraryId.isEmpty) return [];
     try {
-      final snap = await _collection(libraryId).get();
+      final snap = await _collection(libraryId)
+          .where('isDeleted', isEqualTo: false)
+          .get();
 
       var list = snap.docs
           .map((doc) {
@@ -89,18 +93,30 @@ class ExpenseRepository {
     return ref.id;
   }
 
-  Future<void> updateExpense(String libraryId, ExpenseModel expense) async {
+  Future<void> updateExpense(
+    String libraryId,
+    ExpenseModel expense, {
+    ExpenseModel? previousExpense,
+  }) async {
     Map<String, Map<String, dynamic>>? changes;
-    try {
-      final beforeSnap = await _collection(libraryId).doc(expense.id).get();
-      if (beforeSnap.exists && beforeSnap.data() != null) {
-        changes = AuditLogger.computeChanges(
-          beforeSnap.data()!,
-          expense.toJson(),
-          fields: const ['title', 'amount', 'category', 'paymentMethod', 'notes'],
-        );
-      }
-    } catch (_) {}
+    if (previousExpense != null) {
+      changes = AuditLogger.computeChanges(
+        previousExpense.toJson(),
+        expense.toJson(),
+        fields: const ['title', 'amount', 'category', 'paymentMethod', 'notes'],
+      );
+    } else {
+      try {
+        final beforeSnap = await _collection(libraryId).doc(expense.id).get();
+        if (beforeSnap.exists && beforeSnap.data() != null) {
+          changes = AuditLogger.computeChanges(
+            beforeSnap.data()!,
+            expense.toJson(),
+            fields: const ['title', 'amount', 'category', 'paymentMethod', 'notes'],
+          );
+        }
+      } catch (_) {}
+    }
     await _collection(libraryId).doc(expense.id).update({
       ...expense.toJson(),
       'updatedAt': FieldValue.serverTimestamp(),

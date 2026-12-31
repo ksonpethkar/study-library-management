@@ -1149,9 +1149,20 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           .recordPayment(libraryId, widget.studentId, payment)
           .timeout(const Duration(seconds: 15));
 
-      // 5. Update Student in Firestore (Due balance & validity)
+      // 5. Update Student in Firestore (Due balance, cycle attribution & validity)
       final studentUpdates = <String, dynamic>{
         'pendingDueBalance': remainingDue,
+        if (remainingDue > 0) ...{
+          'dueCycleLabel': DateFormat('MMM yyyy').format(validFrom),
+          'dueCycleStart': Timestamp.fromDate(validFrom),
+          'dueCycleEnd': Timestamp.fromDate(validTo),
+          'dueReason': isPartial ? 'partial_payment' : 'manual_adjust',
+        } else ...{
+          'dueCycleLabel': FieldValue.delete(),
+          'dueCycleStart': FieldValue.delete(),
+          'dueCycleEnd': FieldValue.delete(),
+          'dueReason': FieldValue.delete(),
+        },
         'membershipStatus': 'active',
         'graceEndDate': FieldValue.delete(), // Clear stale grace period from previous cycle
         'remindedStages': FieldValue.delete(), // Reset notification stages for new cycle
@@ -1393,13 +1404,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
       HapticFeedback.heavyImpact();
 
-      // Soundbox Counter Melodic Chime & Spoken Announcement
-      ref.read(soundboxServiceProvider).announcePayment(
-        amount: amount,
-        studentName: widget.studentName,
-        seatLabel: _studentSeatId != null ? SeatHelper.formatSeatLabel(seatId: _studentSeatId) : null,
-        libraryName: libraryName,
-      );
+      // Soundbox Counter Melodic Chime & Spoken Announcement (non-blocking so TTS never fails payment save)
+      try {
+        ref.read(soundboxServiceProvider).announcePayment(
+          amount: amount,
+          studentName: widget.studentName,
+          seatLabel: _studentSeatId != null ? SeatHelper.formatSeatLabel(seatId: _studentSeatId) : null,
+          libraryName: libraryName,
+        );
+      } catch (e) {
+        debugPrint('Soundbox announcement skipped: $e');
+      }
 
       // Instantly refresh dashboard financial pulse and student balance badges
       ref.invalidate(unifiedFinancialLedgerProvider);

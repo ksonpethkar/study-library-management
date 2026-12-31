@@ -47,6 +47,7 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final libId = ref.read(currentLibraryIdProvider);
       if (libId != null && libId.isNotEmpty) {
         loadScreenshotProtectionFromFirestore(libId);
@@ -83,6 +84,7 @@ class _StudentShellState extends ConsumerState<StudentShell> with WidgetsBinding
           if (mounted) context.push(Routes.biometricLock);
         },
         checkLockEnabled: () {
+          if (!mounted) return Future.value(false);
           final authUid = FirebaseAuth.instance.currentUser?.uid;
           final studentId = ref.read(currentStudentProvider).value?.id;
           final libraryId = ref.read(currentLibraryIdProvider);

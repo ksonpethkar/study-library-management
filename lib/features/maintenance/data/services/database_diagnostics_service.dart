@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -31,6 +32,8 @@ class DatabaseMetrics {
   final int estimatedDailyReads;
   final int estimatedDailyWrites;
   final DateTime measuredAt;
+  final List<String> failedCollections;
+  final bool quotaExceeded;
 
   const DatabaseMetrics({
     required this.studentsCount,
@@ -52,7 +55,11 @@ class DatabaseMetrics {
     required this.estimatedDailyReads,
     required this.estimatedDailyWrites,
     required this.measuredAt,
+    this.failedCollections = const [],
+    this.quotaExceeded = false,
   });
+
+  bool get hasCountErrors => failedCollections.isNotEmpty;
 
   // Firebase Spark (Free Tier) Daily Limits
   static const int sparkDailyFreeReads = 50000;
@@ -159,11 +166,27 @@ class DatabaseDiagnosticsService {
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
 
   /// Fast aggregation count on a collection (1 Firestore read per 1,000 documents).
-  Future<int> _countCollection(Query query) async {
+  /// Records any failed collection name instead of silently masking errors as 0.
+  Future<int> _countCollection(
+    Query query, {
+    String? label,
+    List<String>? failedCollections,
+    void Function()? onQuotaExceeded,
+  }) async {
     try {
       final snap = await query.count().get();
       return snap.count ?? 0;
-    } catch (_) {
+    } catch (e) {
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('resource-exhausted') || errStr.contains('quota')) {
+        onQuotaExceeded?.call();
+      }
+      if (label != null && failedCollections != null) {
+        failedCollections.add(label);
+      }
+      if (kDebugMode) {
+        debugPrint('[DatabaseDiagnostics] count() failed for ${label ?? 'query'}: $e');
+      }
       return 0;
     }
   }
@@ -171,23 +194,26 @@ class DatabaseDiagnosticsService {
   /// Gathers live document counts and computes Spark quota utilization.
   Future<DatabaseMetrics> fetchDatabaseMetrics(String libraryId) async {
     final libRef = _db.collection(FirestorePaths.libraries).doc(libraryId);
+    final failedCollections = <String>[];
+    var quotaExceeded = false;
+    void markQuotaExceeded() => quotaExceeded = true;
 
     // Run low-cost count aggregations in parallel
     final counts = await Future.wait([
-      _countCollection(libRef.collection(FirestorePaths.students)),
-      _countCollection(libRef.collection(FirestorePaths.students).where('membershipStatus', isEqualTo: 'active')),
-      _countCollection(libRef.collection(FirestorePaths.sections)),
-      _countCollection(libRef.collection(FirestorePaths.seats)),
-      _countCollection(libRef.collection(FirestorePaths.plans)),
-      _countCollection(libRef.collection(FirestorePaths.receipts)),
-      _countCollection(libRef.collection(FirestorePaths.expenses)),
-      _countCollection(libRef.collection('notifications')),
-      _countCollection(libRef.collection(FirestorePaths.auditLog)),
-      _countCollection(libRef.collection(FirestorePaths.recycleBin)),
-      _countCollection(libRef.collection(FirestorePaths.waitingList)),
-      _countCollection(libRef.collection(FirestorePaths.requests)),
-      _countCollection(libRef.collection(FirestorePaths.announcements)),
-      _countCollection(libRef.collection(FirestorePaths.payments)),
+      _countCollection(libRef.collection(FirestorePaths.students), label: 'students', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.students).where('membershipStatus', isEqualTo: 'active'), label: 'active_students', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.sections), label: 'sections', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.seats), label: 'seats', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.plans), label: 'plans', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.receipts), label: 'receipts', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.expenses), label: 'expenses', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection('notifications'), label: 'notifications', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.auditLog), label: 'audit_log', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.recycleBin), label: 'recycle_bin', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.waitingList), label: 'waiting_list', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.requests), label: 'requests', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.announcements), label: 'announcements', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
+      _countCollection(libRef.collection(FirestorePaths.payments), label: 'payments', failedCollections: failedCollections, onQuotaExceeded: markQuotaExceeded),
     ]);
 
     final students = counts[0];
@@ -233,10 +259,10 @@ class DatabaseDiagnosticsService {
     // Approximate average doc payload: ~1.8 KB per record with indexes & base64 metadata
     final estimatedBytes = totalDocs * 1850.0;
 
-    // Daily read estimation formula: Active students * 25 reads/day + Admin sessions * 120 reads/day
-    final estimatedReads = (activeStudents * 28) + (students * 4) + 650;
-    // Daily write estimation: New admissions + renewals + pass verifications + expenses
-    final estimatedWrites = (activeStudents * 3) + 40;
+    // Daily read estimation formula: avoid showing fake 650/40 baseline when counts failed to load.
+    final hasValidData = totalDocs > 0 || failedCollections.isEmpty;
+    final estimatedReads = hasValidData ? ((activeStudents * 28) + (students * 4) + 650) : 0;
+    final estimatedWrites = hasValidData ? ((activeStudents * 3) + 40) : 0;
 
     return DatabaseMetrics(
       studentsCount: students,
@@ -258,6 +284,8 @@ class DatabaseDiagnosticsService {
       estimatedDailyReads: estimatedReads,
       estimatedDailyWrites: estimatedWrites,
       measuredAt: DateTime.now(),
+      failedCollections: failedCollections,
+      quotaExceeded: quotaExceeded,
     );
   }
 

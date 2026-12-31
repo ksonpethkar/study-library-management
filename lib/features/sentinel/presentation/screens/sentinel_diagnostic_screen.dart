@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,6 +34,8 @@ class SentinelDiagnosticScreen extends ConsumerStatefulWidget {
 class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  Timer? _autoScanTimer;
+  int _lastScanEpochMs = 0;
   bool _isAutoHealing = false;
   int _cacheKeyCount = 0;
   bool _hasTemplateCache = false;
@@ -44,14 +47,287 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
     _tabController = TabController(length: 4, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _runDeepScan();
         _checkCacheHealth();
+        _maybeAutoScanOnOpen();
       }
     });
   }
 
+  Future<void> _maybeAutoScanOnOpen() async {
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    if (libraryId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final intervalMinutes = prefs.getInt('$kHealthCheckIntervalPrefPrefix$libraryId') ?? 0;
+      final lastScanMs = prefs.getInt('last_health_scan_ms_$libraryId') ?? 0;
+      final pausedUntilMs = prefs.getInt('$kHealthCheckPausedUntilPrefPrefix$libraryId') ?? 0;
+      if (mounted) {
+        setState(() => _lastScanEpochMs = lastScanMs);
+      }
+      _scheduleForegroundTimer(intervalMinutes);
+
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (intervalMinutes <= 0 || nowMs < pausedUntilMs) return;
+      if (nowMs - lastScanMs >= intervalMinutes * 60 * 1000) {
+        await _runDeepScan();
+      }
+    } catch (_) {}
+  }
+
+  void _scheduleForegroundTimer(int intervalMinutes) {
+    _autoScanTimer?.cancel();
+    _autoScanTimer = null;
+    if (intervalMinutes <= 0) return;
+    _autoScanTimer = Timer.periodic(
+      Duration(minutes: intervalMinutes.clamp(30, 10080)),
+      (_) {
+        if (mounted) {
+          _maybeAutoScanOnOpen();
+        }
+      },
+    );
+  }
+
+  String _formatNextCheckLabel(int intervalMinutes) {
+    if (intervalMinutes <= 0) return 'Manual only (Recommended)';
+    if (_lastScanEpochMs <= 0) return formatHealthCheckInterval(intervalMinutes);
+    final nextMs = _lastScanEpochMs + (intervalMinutes * 60 * 1000);
+    final diffMs = nextMs - DateTime.now().millisecondsSinceEpoch;
+    if (diffMs <= 0) return '${formatHealthCheckInterval(intervalMinutes)} • Due now';
+    final totalMin = (diffMs / 60000).ceil();
+    final h = totalMin ~/ 60;
+    final m = totalMin % 60;
+    final eta = h > 0 ? '${h}h ${m}m' : '${m}m';
+    return '${formatHealthCheckInterval(intervalMinutes)} • Next in $eta';
+  }
+
+  Future<void> _openAutoCheckScheduleSheet(int currentMinutes) async {
+    final customController = TextEditingController(
+      text: (currentMinutes > 0 && !kHealthCheckPresetMinutes.contains(currentMinutes))
+          ? '$currentMinutes'
+          : '',
+    );
+    String customUnit = 'hr';
+    String? inlineError;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final theme = Theme.of(sheetCtx);
+        final isDark = theme.brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            Future<void> selectInterval(int mins) async {
+              await ref.read(healthCheckIntervalProvider.notifier).setIntervalMinutes(mins);
+              _scheduleForegroundTimer(mins);
+              if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+            }
+
+            return SafeArea(
+              child: Center(
+                heightFactor: 1.0,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      20 + MediaQuery.of(sheetCtx).viewInsets.bottom,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.schedule_rounded, color: theme.colorScheme.primary),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'Auto-Check Schedule',
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF059669).withValues(alpha: isDark ? 0.18 : 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF059669).withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.tips_and_updates_rounded, color: Color(0xFF059669), size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Recommended on Spark Free Tier: Default to Manual Only (or Every 24 hr) to protect your 50,000 daily Firestore reads.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        ...[
+                          (0, 'Manual Only', '0 auto reads • Recommended for Spark Free Tier', const Color(0xFF059669), 'RECOMMENDED'),
+                          (1440, 'Every 24 hr', 'Very low read usage • Recommended daily check', const Color(0xFF059669), 'RECOMMENDED'),
+                          (720, 'Every 12 hr', 'Low read usage', const Color(0xFF0284C7), null),
+                          (360, 'Every 6 hr', 'Moderate read usage', const Color(0xFF64748B), null),
+                          (120, 'Every 2 hr', 'High read usage — best for Blaze plan', const Color(0xFFD97706), 'HIGH'),
+                          (60, 'Every 1 hr', 'Very high read usage — best for Blaze plan', const Color(0xFFDC2626), 'HIGH'),
+                        ].map((opt) {
+                          final mins = opt.$1;
+                          final title = opt.$2;
+                          final desc = opt.$3;
+                          final color = opt.$4;
+                          final badge = opt.$5;
+                          final selected = currentMinutes == mins;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => selectInterval(mins),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? color.withValues(alpha: isDark ? 0.22 : 0.12)
+                                      : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: selected ? color : theme.dividerColor.withValues(alpha: 0.25),
+                                    width: selected ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                                      size: 20,
+                                      color: selected ? color : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                                          Text(desc, style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant)),
+                                        ],
+                                      ),
+                                    ),
+                                    if (badge != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: color.withValues(alpha: 0.16),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          badge,
+                                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: color),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        const Divider(height: 20),
+                        const Text('Custom Interval', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextField(
+                                controller: customController,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                  hintText: 'e.g. 4',
+                                  isDense: true,
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: DropdownButtonFormField<String>(
+                                initialValue: customUnit,
+                                isDense: true,
+                                decoration: const InputDecoration(
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                                items: const [
+                                  DropdownMenuItem(value: 'min', child: Text('Minutes')),
+                                  DropdownMenuItem(value: 'hr', child: Text('Hours')),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) setSheetState(() => customUnit = v);
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed: () async {
+                                final raw = int.tryParse(customController.text.trim());
+                                if (raw == null || raw <= 0) {
+                                  setSheetState(() => inlineError = 'Enter a valid positive number.');
+                                  return;
+                                }
+                                final mins = customUnit == 'hr' ? raw * 60 : raw;
+                                if (mins < 30) {
+                                  setSheetState(() => inlineError = 'Minimum custom interval is 30 minutes to protect free quota.');
+                                  return;
+                                }
+                                await selectInterval(mins);
+                              },
+                              child: const Text('Save'),
+                            ),
+                          ],
+                        ),
+                        if (inlineError != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            inlineError!,
+                            style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    customController.dispose();
+  }
+
   @override
   void dispose() {
+    _autoScanTimer?.cancel();
     _tabController.dispose();
     super.dispose();
   }
@@ -85,6 +361,8 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
           students: students,
         );
     if (!mounted) return;
+    setState(() => _lastScanEpochMs = DateTime.now().millisecondsSinceEpoch);
+    ref.invalidate(databaseMetricsProvider);
     ref.invalidate(integrityReportProvider);
     ref.invalidate(backgroundIntegrityCheckProvider);
     await _checkCacheHealth();
@@ -383,9 +661,9 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                   AppLocalizations.of(context)?.cozySentinelTitle ?? 'App Health Check',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
-                const Text(
+                Text(
                   'Check issues, auto-fix data, quota & cache',
-                  style: TextStyle(fontSize: 11, color: Colors.white70),
+                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -890,6 +1168,46 @@ class _SentinelDiagnosticScreenState extends ConsumerState<SentinelDiagnosticScr
                     'Last Audit: ${DateFormat('hh:mm:ss a').format(metrics.lastAuditTime)}',
                     style: TextStyle(fontSize: 12, color: isDark ? Colors.white60 : Colors.black54),
                   ),
+                  const SizedBox(height: 6),
+                  Builder(builder: (context) {
+                    final intervalMins = ref.watch(healthCheckIntervalProvider).value ?? 0;
+                    final isRecommended = intervalMins == 0 || intervalMins >= 1440;
+                    final pillColor = isRecommended
+                        ? const Color(0xFF059669)
+                        : (intervalMins <= 120 ? const Color(0xFFD97706) : Theme.of(context).colorScheme.primary);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _openAutoCheckScheduleSheet(intervalMins),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: pillColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: pillColor.withValues(alpha: 0.4)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.schedule_rounded, size: 13, color: pillColor),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                'Auto-Check: ${_formatNextCheckLabel(intervalMins)}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : pillColor,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.edit_rounded, size: 11, color: pillColor),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,

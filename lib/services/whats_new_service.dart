@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_library/core/config/tenant_config.dart';
 import 'package:study_library/core/constants/app_constants.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/l10n/app_localizations.dart';
 
 class ReleaseChange {
   final IconData icon;
@@ -198,7 +199,7 @@ class ReleaseVersionEntry {
                   rawIconName: 'auto_awesome',
                   badge: 'New',
                   title: h,
-                  description: summaryText.isNotEmpty ? summaryText : 'Included in this update.',
+                  description: 'Included in this update.',
                 ))
             .toList();
       }
@@ -235,7 +236,8 @@ class ReleaseVersionEntry {
 }
 
 class WhatsNewService {
-  static const String currentVersionIdentifier = '1.5.99+4116';
+  static String get currentVersionIdentifier =>
+      '${AppConstants.appVersion}+${AppConstants.buildNumber}';
   static const String _keySeenAdmin = 'last_seen_whats_new_admin';
   static const String _keySeenStudent = 'last_seen_whats_new_student';
   static const String _keyCachedAdminFeatures = 'cached_whats_new_admin_features';
@@ -247,66 +249,76 @@ class WhatsNewService {
   static bool _isShowingDialog = false;
   static List<ReleaseVersionEntry>? _memoryCachedChangelog;
 
-  /// Fallback version-grouped changelog synced with v1.5.95 (Build 4112).
+  /// Fallback version-grouped changelog synced with AppConstants (v1.5.99, Build 4116).
   static final List<ReleaseVersionEntry> builtInChangelog = [
     ReleaseVersionEntry(
       version: AppConstants.appVersion,
       buildNumber: AppConstants.buildNumber,
-      date: '2026-12-26',
+      date: '2026-12-30',
       summary:
-          'Faster, clearer payments, safer staff access, and full Marathi & Hindi support.',
+          'Bulk Import + Form Builder sync, Membership ID Prefix guard, and unified grace/freeze status hardening.',
       adminFeatures: [
         const ReleaseChange(
-          icon: Icons.receipt_long_rounded,
-          rawIconName: 'receipt',
-          badge: 'Payments',
-          title: 'Clear Admission Payment Dates',
+          icon: Icons.tune_rounded,
+          rawIconName: 'form',
+          badge: 'Bulk Import',
+          title: 'Form Builder Sync & Active Pass Toggle',
           description:
-              'Set exact start and end dates while recording fees so renewals and pending dues always stay accurate.',
+              'Sample CSV now includes custom fields, validates required rules & custom labels, and lets you import students as Active or Inactive (Awaiting Payment).',
           actionRoute: Routes.adminStudents,
           actionLabel: 'Open Students',
         ),
         const ReleaseChange(
-          icon: Icons.event_seat_rounded,
-          rawIconName: 'seat',
-          badge: 'Queue',
-          title: 'Cleaner Waiting List Flow',
+          icon: Icons.badge_rounded,
+          rawIconName: 'badge',
+          badge: 'Prefix Guard',
+          title: 'Safe Membership ID Prefix (A-Z Only)',
           description:
-              'Send a student back to the waiting list without duplicates, and open the Walk-in form in one tap.',
-          actionRoute: Routes.adminWaitingQueue,
-          actionLabel: 'Open Queue',
+              'Prefix input now restricts to letters so migrating existing student IDs never skips records or breaks numbering.',
+          actionRoute: Routes.adminSettings,
+          actionLabel: 'Library Profile',
         ),
         const ReleaseChange(
           icon: Icons.lock_outline_rounded,
           rawIconName: 'security',
-          badge: 'Safer',
-          title: 'Stronger Staff Permissions & Mobile Views',
+          badge: 'Status Sync',
+          title: 'Auto-Release Desk & Unified Status Helpers',
           description:
-              'Sensitive controls stay hidden while permissions load, paired Call & WhatsApp buttons everywhere, and cleaner mobile menus.',
-          actionRoute: Routes.adminStaff,
-          actionLabel: 'Manage Staff',
+              'Switching a student to Expired in Edit Student now respects autoReleaseSeat, and grace/freeze checks stay consistent across screens.',
+          actionRoute: Routes.adminStudents,
+          actionLabel: 'Manage Students',
         ),
       ],
       studentFeatures: [
         const ReleaseChange(
-          icon: Icons.palette_rounded,
-          rawIconName: 'palette',
-          badge: 'Language',
-          title: 'English, Marathi & Hindi',
+          icon: Icons.lock_outline_rounded,
+          rawIconName: 'security',
+          badge: 'Account Safety',
+          title: 'Protected Renewal & Status Access',
           description:
-              'Use the app comfortably in your preferred language with updated labels and clearer error messages.',
+              'Blocked, archived, or pending accounts now see clear status guidance if opening a renewal link directly.',
           actionRoute: Routes.studentHome,
           actionLabel: 'Go Home',
         ),
         const ReleaseChange(
-          icon: Icons.system_update_rounded,
-          rawIconName: 'system_update',
-          badge: 'Clearer',
-          title: 'Accurate Renewal & Due Dates',
+          icon: Icons.card_membership_rounded,
+          rawIconName: 'card_membership',
+          badge: 'Live Validity',
+          title: 'Accurate Grace & Study Leave Status',
           description:
-              'Your plan validity, grace period, and pending dues stay cleanly updated in real time.',
+              'Your active pass, grace period, and frozen study-leave status stay cleanly synced in real time across cards and renewals.',
+          actionRoute: Routes.studentIdCard,
+          actionLabel: 'View My Pass',
+        ),
+        const ReleaseChange(
+          icon: Icons.auto_awesome_rounded,
+          rawIconName: 'auto_awesome',
+          badge: 'Performance',
+          title: 'Direct Signed Android Release & Stability',
+          description:
+              'Faster, cleaner v1.5.99 build with improved dashboard sync, receipt clarity, and Marathi/Hindi/English support.',
           actionRoute: Routes.studentReceipts,
-          actionLabel: 'View Receipts',
+          actionLabel: 'My Receipts',
         ),
       ],
     ),
@@ -721,18 +733,19 @@ class _WhatsNewDialogState extends State<WhatsNewDialog> {
         ? exactMatch.first
         : (visibleEntries.isNotEmpty ? visibleEntries.first : null);
 
+    final l10n = AppLocalizations.of(context);
     final displayVer = widget.versionName.isNotEmpty
         ? widget.versionName
         : (latestEntry?.version ?? '');
     final headerTitle = widget.isOnDemand
-        ? "What's New in v$displayVer"
-        : "Updated to v$displayVer!";
+        ? '${l10n?.whatsNew ?? "What's New"} • v$displayVer'
+        : '${l10n?.whatsNew ?? "Updated"} (v$displayVer)';
 
     final headerSubtitle = (latestEntry?.summary.isNotEmpty == true)
         ? latestEntry!.summary
         : (isStudent
-            ? "Here's what's new in your study library app"
-            : "Here's what's new in this update");
+            ? (l10n?.whatsNewSubtitle ?? "Here's what's new in your study library app")
+            : (l10n?.whatsNewViewNotes ?? "Here's what's new in this update"));
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),

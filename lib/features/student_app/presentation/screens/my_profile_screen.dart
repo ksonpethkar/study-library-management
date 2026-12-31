@@ -1743,8 +1743,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                   CozySettingsTile(
                     icon: Icons.auto_awesome_rounded,
                     iconColor: const Color(0xFF7C3AED),
-                    title: "What's New in ${library?.name.isNotEmpty == true ? library!.name : AppConstants.appName}",
-                    subtitle: 'Explore latest student tools & automations',
+                    title: '${AppLocalizations.of(context)?.whatsNew ?? "What's New"} • ${library?.name.isNotEmpty == true ? library!.name : AppConstants.appName}',
+                    subtitle: AppLocalizations.of(context)?.whatsNewSubtitle ?? 'Explore latest student tools & automations',
                     onTap: () => WhatsNewService.showChangelog(context, isStudent: true),
                   ),
                   const CozySettingsDivider(),

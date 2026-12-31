@@ -804,12 +804,17 @@
             }
           }
         }
+        var highlightFallback = (latestChangelog && Array.isArray(latestChangelog.highlights) && latestChangelog.highlights.length)
+          ? latestChangelog.highlights.map(function(h) {
+              return { icon: 'auto_awesome', badge: 'New', title: h, description: '' };
+            })
+          : null;
         var studentItems = (latestChangelog && latestChangelog.studentFeatures && latestChangelog.studentFeatures.length)
           ? latestChangelog.studentFeatures
-          : data.studentFeatures;
+          : (data.studentFeatures && data.studentFeatures.length ? data.studentFeatures : highlightFallback);
         var adminItems = (latestChangelog && latestChangelog.adminFeatures && latestChangelog.adminFeatures.length)
           ? latestChangelog.adminFeatures
-          : data.adminFeatures;
+          : (data.adminFeatures && data.adminFeatures.length ? data.adminFeatures : highlightFallback);
 
         if (studentItems) renderFeatures('studentList', studentItems, true);
         if (adminItems) renderFeatures('adminList', adminItems, false);

@@ -95,8 +95,8 @@ final unifiedFinancialLedgerProvider = FutureProvider<UnifiedFinancialLedger>((r
   final expenseRepo = ref.watch(expenseRepositoryProvider);
 
   final results = await Future.wait<dynamic>([
-    libDoc.collection('payments').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null),
-    libDoc.collection('receipts').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null),
+    libDoc.collection('payments').limit(1000).get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null),
+    libDoc.collection('receipts').limit(1000).get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null),
     expenseRepo.getExpenses(libraryId).catchError((_) => <ExpenseModel>[]),
   ]);
 

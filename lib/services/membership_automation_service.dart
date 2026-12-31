@@ -55,12 +55,12 @@ class MembershipAutomationService {
 
       final data = libDoc.data() ?? {};
 
-      // 4-hour cooldown unless forced
+      // 12-hour cooldown (twice daily max) unless forced — prevents Spark read spikes
       if (!force) {
         final lastRunStr = data['lastAutomationRunAt'] as String?;
         if (lastRunStr != null) {
           final lastRun = DateTime.tryParse(lastRunStr);
-          if (lastRun != null && now.difference(lastRun).inHours < 4) {
+          if (lastRun != null && now.difference(lastRun).inHours < 12) {
             return const AutomationResult();
           }
         }

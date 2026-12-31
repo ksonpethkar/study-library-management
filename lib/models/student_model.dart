@@ -153,6 +153,10 @@ class StudentModel {
   final String? rollNumber;       // college roll number
   final String? blockedReason;
   final double? pendingDueBalance;
+  final String? dueCycleLabel;      // e.g. "Dec 2026" (zero-read cycle attribution)
+  final DateTime? dueCycleStart;
+  final DateTime? dueCycleEnd;
+  final String? dueReason;          // 'partial_payment' | 'manual_adjust' | 'next_cycle'
   final bool pinResetByAdmin;
   final double? securityDepositAmount; // Optional refundable deposit held
   final bool isDepositRefunded;
@@ -321,6 +325,10 @@ class StudentModel {
     this.rollNumber,
     this.blockedReason,
     this.pendingDueBalance,
+    this.dueCycleLabel,
+    this.dueCycleStart,
+    this.dueCycleEnd,
+    this.dueReason,
     this.pinResetByAdmin = false,
     this.securityDepositAmount,
     this.isDepositRefunded = false,
@@ -440,6 +448,10 @@ class StudentModel {
       rollNumber: json['rollNumber'] as String?,
       blockedReason: json['blockedReason'] as String?,
       pendingDueBalance: (json['pendingDueBalance'] as num?)?.toDouble(),
+      dueCycleLabel: json['dueCycleLabel'] as String?,
+      dueCycleStart: _parseDate(json['dueCycleStart']),
+      dueCycleEnd: _parseDate(json['dueCycleEnd']),
+      dueReason: json['dueReason'] as String?,
       pinResetByAdmin: json['pinResetByAdmin'] == true,
       securityDepositAmount: (json['securityDepositAmount'] as num?)?.toDouble() ?? (json['securityDeposit'] as num?)?.toDouble(),
       isDepositRefunded: json['isDepositRefunded'] == true,
@@ -519,6 +531,10 @@ class StudentModel {
       if (rollNumber != null) 'rollNumber': rollNumber,
       if (blockedReason != null) 'blockedReason': blockedReason,
       if (pendingDueBalance != null) 'pendingDueBalance': pendingDueBalance,
+      if (dueCycleLabel != null && dueCycleLabel!.isNotEmpty) 'dueCycleLabel': dueCycleLabel,
+      if (dueCycleStart != null) 'dueCycleStart': dueCycleStart!.toIso8601String(),
+      if (dueCycleEnd != null) 'dueCycleEnd': dueCycleEnd!.toIso8601String(),
+      if (dueReason != null && dueReason!.isNotEmpty) 'dueReason': dueReason,
       if (pinResetByAdmin) 'pinResetByAdmin': true,
       if (securityDepositAmount != null) 'securityDepositAmount': securityDepositAmount,
       if (isDepositRefunded) 'isDepositRefunded': true,
@@ -595,6 +611,10 @@ class StudentModel {
     String? rollNumber,
     String? blockedReason,
     double? pendingDueBalance,
+    String? dueCycleLabel,
+    DateTime? dueCycleStart,
+    DateTime? dueCycleEnd,
+    String? dueReason,
     bool? pinResetByAdmin,
     double? securityDepositAmount,
     bool? isDepositRefunded,
@@ -672,6 +692,10 @@ class StudentModel {
       rollNumber: rollNumber ?? this.rollNumber,
       blockedReason: blockedReason ?? this.blockedReason,
       pendingDueBalance: pendingDueBalance ?? this.pendingDueBalance,
+      dueCycleLabel: dueCycleLabel ?? this.dueCycleLabel,
+      dueCycleStart: dueCycleStart ?? this.dueCycleStart,
+      dueCycleEnd: dueCycleEnd ?? this.dueCycleEnd,
+      dueReason: dueReason ?? this.dueReason,
       pinResetByAdmin: pinResetByAdmin ?? this.pinResetByAdmin,
       securityDepositAmount: securityDepositAmount ?? this.securityDepositAmount,
       isDepositRefunded: isDepositRefunded ?? this.isDepositRefunded,

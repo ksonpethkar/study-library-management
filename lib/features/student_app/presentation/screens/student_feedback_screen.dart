@@ -29,6 +29,29 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
   final _messageController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
+  String? _feedbackStreamKey;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _feedbackStream;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _getFeedbackStream(String libraryId, String authUid) {
+    final key = '$libraryId|$authUid';
+    if (_feedbackStreamKey == key && _feedbackStream != null) return _feedbackStream!;
+    _feedbackStreamKey = key;
+    Query<Map<String, dynamic>> q = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('feedback');
+    if (authUid.isNotEmpty) {
+      q = q.where(
+        Filter.or(
+          Filter('studentUserId', isEqualTo: authUid),
+          Filter('userId', isEqualTo: authUid),
+          Filter('studentId', isEqualTo: authUid),
+        ),
+      );
+    }
+    _feedbackStream = q.limit(100).snapshots().handleError((_) {});
+    return _feedbackStream!;
+  }
 
   final List<String> _categories = [
     'Cleanliness & Hygiene',
@@ -484,23 +507,8 @@ class _StudentFeedbackScreenState extends ConsumerState<StudentFeedbackScreen>
     final dateFormat = DateFormat('dd MMM yyyy • hh:mm a');
     final authUid = authUser?.uid ?? '';
 
-    Query<Map<String, dynamic>> feedbackQuery = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('feedback');
-
-    if (authUid.isNotEmpty) {
-      feedbackQuery = feedbackQuery.where(
-        Filter.or(
-          Filter('studentUserId', isEqualTo: authUid),
-          Filter('userId', isEqualTo: authUid),
-          Filter('studentId', isEqualTo: authUid),
-        ),
-      );
-    }
-
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: feedbackQuery.snapshots().handleError((_) {}),
+      stream: _getFeedbackStream(libraryId, authUid),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(

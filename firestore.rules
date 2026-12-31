@@ -469,6 +469,14 @@ service cloud.firestore {
         allow update, delete: if isMasterAdmin();
       }
 
+      // ── Used UTR Uniqueness Lock (Anti-Replay Across Students) ───────────
+      match /used_utrs/{utrId} {
+        allow read, create: if isOwner(libraryId) ||
+                               staffCan(libraryId, 'canRecordPayments') ||
+                               isMasterAdmin();
+        allow update, delete: if isMasterAdmin();
+      }
+
       // ── Requests ─────────────────────────────────────────────────────────
       // SEC-5 FIX: Students can only read their OWN requests (cross-library PII leak)
       match /requests/{id} {

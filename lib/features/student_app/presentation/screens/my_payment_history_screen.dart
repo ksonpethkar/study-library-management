@@ -25,6 +25,50 @@ class MyPaymentHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen> with SecureScreenMixin {
+  String? _streamKey;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _receiptStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _paymentStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>?>? _uidReceiptStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>?>? _uidPaymentStream;
+
+  void _ensureStreams(String libraryId, String studentId, String effectiveUid) {
+    final key = '$libraryId|$studentId|$effectiveUid';
+    if (_streamKey == key && _receiptStream != null) return;
+    _streamKey = key;
+    _receiptStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('receipts')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots();
+    _paymentStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('payments')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots();
+    _uidReceiptStream = (effectiveUid.isNotEmpty && effectiveUid != studentId)
+        ? FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('receipts')
+            .where('studentUserId', isEqualTo: effectiveUid)
+            .snapshots()
+            .handleError((_) {})
+            .cast<QuerySnapshot<Map<String, dynamic>>?>()
+        : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
+    _uidPaymentStream = (effectiveUid.isNotEmpty && effectiveUid != studentId)
+        ? FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(libraryId)
+            .collection('payments')
+            .where('studentUserId', isEqualTo: effectiveUid)
+            .snapshots()
+            .handleError((_) {})
+            .cast<QuerySnapshot<Map<String, dynamic>>?>()
+        : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
+  }
+
   @override
   Widget build(BuildContext context) {
     final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
@@ -59,53 +103,19 @@ class _MyPaymentHistoryScreenState extends ConsumerState<MyPaymentHistoryScreen>
           final effectiveUid = student.userId?.isNotEmpty == true ? student.userId! : authUid;
 
           // Zero-index single-field queries (never use Filter.or which breaks without composite indexes)
-          final receiptQuery = FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('receipts')
-              .where('studentId', isEqualTo: student.id);
-
-          final paymentQuery = FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('payments')
-              .where('studentId', isEqualTo: student.id);
-
-          final Stream<QuerySnapshot<Map<String, dynamic>>?> uidReceiptStream =
-              (effectiveUid.isNotEmpty && effectiveUid != student.id)
-                  ? FirebaseFirestore.instance
-                      .collection('libraries')
-                      .doc(libraryId)
-                      .collection('receipts')
-                      .where('studentUserId', isEqualTo: effectiveUid)
-                      .snapshots()
-                      .handleError((_) {})
-                      .cast<QuerySnapshot<Map<String, dynamic>>?>()
-                  : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
-
-          final Stream<QuerySnapshot<Map<String, dynamic>>?> uidPaymentStream =
-              (effectiveUid.isNotEmpty && effectiveUid != student.id)
-                  ? FirebaseFirestore.instance
-                      .collection('libraries')
-                      .doc(libraryId)
-                      .collection('payments')
-                      .where('studentUserId', isEqualTo: effectiveUid)
-                      .snapshots()
-                      .handleError((_) {})
-                      .cast<QuerySnapshot<Map<String, dynamic>>?>()
-                  : Stream<QuerySnapshot<Map<String, dynamic>>?>.value(null).asBroadcastStream();
+          _ensureStreams(libraryId, student.id, effectiveUid);
 
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: receiptQuery.snapshots(),
+            stream: _receiptStream,
             builder: (context, receiptSnap) {
               return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: paymentQuery.snapshots(),
+                stream: _paymentStream,
                 builder: (context, paymentSnap) {
                   return StreamBuilder<QuerySnapshot<Map<String, dynamic>>?>(
-                    stream: uidReceiptStream,
+                    stream: _uidReceiptStream,
                     builder: (context, uidReceiptSnap) {
                       return StreamBuilder<QuerySnapshot<Map<String, dynamic>>?>(
-                        stream: uidPaymentStream,
+                        stream: _uidPaymentStream,
                         builder: (context, uidPaymentSnap) {
                   if (receiptSnap.connectionState == ConnectionState.waiting &&
                       paymentSnap.connectionState == ConnectionState.waiting) {

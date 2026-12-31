@@ -46,6 +46,66 @@ void playWebSoundboxChime() {
   }
 }
 
+web.SpeechSynthesisVoice? _pickSoftFemaleVoice(
+  web.SpeechSynthesis synth,
+  String targetLang,
+) {
+  try {
+    final voices = synth.getVoices().toDart;
+    if (voices.isEmpty) return null;
+    final langPrefix = targetLang.split('-').first.toLowerCase();
+    final preferredKeywords = <String>[
+      'aarohi',
+      'swara',
+      'neerja',
+      'ananya',
+      'kavya',
+      'lekha',
+      'heera',
+      'kalpana',
+      'natural',
+      'neural',
+      'female',
+      'google हिन्दी',
+      'google मराठी',
+      'google uk english female',
+    ];
+
+    web.SpeechSynthesisVoice? bestLangVoice;
+    int bestScore = -1;
+
+    for (final v in voices) {
+      final vLang = v.lang.toLowerCase();
+      final vName = v.name.toLowerCase();
+      final exactLang = vLang == targetLang.toLowerCase();
+      final samePrefix = vLang.startsWith(langPrefix);
+      if (!exactLang && !samePrefix) continue;
+
+      int score = exactLang ? 40 : 20;
+      if (vName.contains('online') || vName.contains('natural') || vName.contains('neural')) {
+        score += 35;
+      }
+      for (final kw in preferredKeywords) {
+        if (vName.contains(kw)) {
+          score += 25;
+          break;
+        }
+      }
+      if (vName.contains('male') && !vName.contains('female')) {
+        score -= 40;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestLangVoice = v;
+      }
+    }
+    return bestLangVoice;
+  } catch (_) {
+    return null;
+  }
+}
+
 void speakWebAnnouncement(String text, String languageCode) {
   try {
     final synth = web.window.speechSynthesis;
@@ -58,17 +118,20 @@ void speakWebAnnouncement(String text, String languageCode) {
 
     final utterance = web.SpeechSynthesisUtterance(text);
 
-    if (languageCode == 'hi') {
-      utterance.lang = 'hi-IN';
-    } else if (languageCode == 'mr') {
-      utterance.lang = 'mr-IN';
-    } else {
-      utterance.lang = 'en-IN';
+    final targetLang = languageCode == 'hi'
+        ? 'hi-IN'
+        : (languageCode == 'mr' ? 'mr-IN' : 'en-IN');
+    utterance.lang = targetLang;
+
+    final preferredVoice = _pickSoftFemaleVoice(synth, targetLang);
+    if (preferredVoice != null) {
+      utterance.voice = preferredVoice;
     }
 
-    utterance.rate = 0.95; // Clear and polite pacing
-    utterance.pitch = 1.05; // Friendly clarity
-    utterance.volume = 1.0;
+    // Gentle, soft pacing and warm pitch for reception speakers
+    utterance.rate = 0.90;
+    utterance.pitch = 1.08;
+    utterance.volume = 0.95;
 
     // Retain global reference on window to prevent premature Chrome garbage collection
     _jsActiveSoundboxUtterance = utterance;

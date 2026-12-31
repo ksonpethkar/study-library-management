@@ -23,6 +23,8 @@ final feedbackStreamProvider = StreamProvider.autoDispose<List<FeedbackModel>>((
       .collection('libraries')
       .doc(libraryId)
       .collection('feedback')
+      .orderBy('createdAt', descending: true)
+      .limit(100)
       .snapshots()
       .handleError((_) {})
       .map((snapshot) {

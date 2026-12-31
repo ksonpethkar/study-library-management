@@ -552,138 +552,23 @@ class StudentProvisioningService {
               }
             }
 
-            // Create Payment and Receipt records ONLY if a positive fee was actually collected
+            // Create Payment, Receipt, used_utrs lock & Student update ATOMICALLY
             String? paymentId;
             String? receiptId;
             String? recNum;
             double remainingDue = 0.0;
             final bool skipPayment = data['skipPayment'] == true;
+            final double walletApplied = ((data['walletApplied'] as num?)?.toDouble() ?? 0.0).clamp(0.0, double.infinity);
             final double collectedPaidAmount = skipPayment
                 ? 0.0
                 : ((data['paidAmount'] as num?)?.toDouble() ??
                     (data['amount'] as num?)?.toDouble() ??
                     amount);
 
-            if (collectedPaidAmount > 0 && !isPaid) {
-              final double clearedDue = (data['pendingDueAmount'] as num?)?.toDouble() ?? 0.0;
-              final double paidAmount = collectedPaidAmount;
-              final double totalFee = (data['totalFee'] as num?)?.toDouble() ?? amount;
-              remainingDue = (data['remainingDue'] as num?)?.toDouble() ??
-                  ((totalFee - paidAmount) > 0 ? (totalFee - paidAmount) : 0.0);
-              final String? refNumber = (data['referenceNumber'] ?? data['transactionId'])?.toString();
+            final bool isRenewalFeeSettled = isPaid || collectedPaidAmount > 0;
+            final String? refNumber = (data['referenceNumber'] ?? data['transactionId'])?.toString().trim();
 
-              final recDescription = clearedDue > 0
-                  ? 'Plan Renewal ($requestedPlanName) + Cleared Past Due (₹${clearedDue.toStringAsFixed(0)})'
-                  : 'Plan Renewal - $requestedPlanName';
-
-              // Load library GST settings once for renewal receipts
-              Map<String, dynamic> libMeta = {};
-              try {
-                final lDoc = await _firestore.collection('libraries').doc(libraryId).get();
-                libMeta = lDoc.data() ?? {};
-              } catch (_) {}
-              final gst = ReceiptRepository.calculateGstBreakdown(
-                amount: paidAmount,
-                isGstBilling: libMeta['enableGstBilling'] == true,
-                gstRate: (libMeta['gstRate'] as num?)?.toDouble() ?? 18.0,
-                sacCode: (libMeta['sacCode'] as String?)?.isNotEmpty == true ? libMeta['sacCode'].toString() : '999293',
-                gstin: (libMeta['gstin'] ?? '').toString(),
-              );
-
-              recNum = await _receiptRepo.getNextReceiptNumber(libraryId);
-              final recRef = _firestore.collection('libraries').doc(libraryId).collection('receipts').doc();
-              receiptId = recRef.id;
-
-              final payRef = _firestore.collection('libraries').doc(libraryId).collection('payments').doc();
-              paymentId = payRef.id;
-
-              final batch = _firestore.batch();
-              batch.set(payRef, {
-                'id': paymentId,
-                'studentId': targetStudentId,
-                if (studentUserId.isNotEmpty) 'studentUserId': studentUserId,
-                'studentName': data['studentName'] ?? sData['name'] ?? 'Student',
-                'amount': paidAmount,
-                'totalFee': totalFee,
-                'paidAmount': paidAmount,
-                'remainingDue': remainingDue,
-                'paymentMethod': paymentMethod,
-                'method': paymentMethod,
-                'status': 'paid',
-                'receiptId': receiptId,
-                'receiptNumber': recNum,
-                if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
-                if (refNumber != null && refNumber.isNotEmpty) 'transactionId': refNumber,
-                'paymentDate': FieldValue.serverTimestamp(),
-                'date': FieldValue.serverTimestamp(),
-                'createdAt': FieldValue.serverTimestamp(),
-                'notes': recDescription,
-                'requestId': requestId,
-                'aggregateSyncedByClient': true,
-              });
-
-              batch.set(recRef, {
-                'id': recRef.id,
-                'libraryId': libraryId,
-                'receiptNumber': recNum,
-                'paymentId': paymentId,
-                'studentId': targetStudentId,
-                if (studentUserId.isNotEmpty) 'studentUserId': studentUserId,
-                'studentName': data['studentName'] ?? sData['name'] ?? 'Student',
-                'amount': paidAmount,
-                'totalFee': totalFee,
-                'paidAmount': paidAmount,
-                'remainingDue': remainingDue,
-                if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
-                if (refNumber != null && refNumber.isNotEmpty) 'transactionId': refNumber,
-                'method': paymentMethod,
-                'paymentMethod': paymentMethod,
-                'status': 'active',
-                'issuedAt': FieldValue.serverTimestamp(),
-                'description': recDescription,
-                'validFrom': Timestamp.fromDate(newStartDate),
-                'validTo': Timestamp.fromDate(newEndDate),
-                'planId': requestedPlanId.isNotEmpty ? requestedPlanId : (sData['planId'] ?? 'plan_renewal'),
-                if (gst.isGstInvoice) ...{
-                  'isGstInvoice': true,
-                  if (gst.gstin.isNotEmpty) 'gstin': gst.gstin,
-                  'sacCode': gst.sacCode,
-                  'gstRate': gst.gstRate,
-                  'taxableAmount': gst.taxableAmount,
-                  'cgstAmount': gst.cgstAmount,
-                  'sgstAmount': gst.sgstAmount,
-                },
-                'customFields': {
-                  'planName': requestedPlanName,
-                  'isRenewal': true,
-                  'requestId': requestId,
-                  if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
-                  if (gst.isGstInvoice) ...{
-                    'isGstInvoice': true,
-                    'gstin': gst.gstin,
-                    'sacCode': gst.sacCode,
-                    'gstRate': gst.gstRate,
-                    'taxableAmount': gst.taxableAmount,
-                    'cgstAmount': gst.cgstAmount,
-                    'sgstAmount': gst.sgstAmount,
-                  },
-                },
-                'createdAt': FieldValue.serverTimestamp(),
-                'updatedAt': FieldValue.serverTimestamp(),
-              });
-
-              ReceiptRepository.addRevenueAggregateToBatch(
-                batch,
-                _firestore,
-                libraryId,
-                amountDelta: paidAmount,
-                paymentsDelta: 1,
-                referenceDate: DateTime.now(),
-              );
-              await batch.commit();
-            }
-
-            // Zero-Click Auto-Seat Allocation & Retention Engine
+            // Zero-Click Auto-Seat Allocation & Retention Engine (run before atomic batch commit)
             final bool retainSeatRequested = data['retainSeat'] ?? true;
             final String? requestedDesk = (data['currentSeatId'] ??
                     data['requestedSeatId'] ??
@@ -762,21 +647,22 @@ class StudentProvisioningService {
               }
             }
 
-            // Update student document ONLY to active when fee is genuinely paid/settled
-            final bool isRenewalFeeSettled = isPaid || collectedPaidAmount > 0;
+            // Build studentUpdates — preserve existing status when payment is skipped!
+            final String existingStatus = (sData['membershipStatus'] ?? sData['status'] ?? 'inactive').toString();
             final Map<String, dynamic> studentUpdates = {
-              'membershipStatus': isRenewalFeeSettled ? 'active' : 'inactive',
-              'status': isRenewalFeeSettled ? 'active' : 'inactive',
+              if (isRenewalFeeSettled) 'membershipStatus': 'active',
+              if (isRenewalFeeSettled) 'status': 'active',
+              if (!isRenewalFeeSettled) 'membershipStatus': existingStatus,
+              if (!isRenewalFeeSettled) 'status': existingStatus,
               if (isRenewalFeeSettled) 'planStartDate': Timestamp.fromDate(newStartDate),
               if (isRenewalFeeSettled) 'planEndDate': Timestamp.fromDate(newEndDate),
               if (isRenewalFeeSettled) 'remindedStages': <String>[],
               if (!isRenewalFeeSettled) 'notes': 'Renewal Approved — Pending Fee Payment at Counter',
               'updatedAt': FieldValue.serverTimestamp(),
             };
-            if (data['clearedDue'] == true || (data['pendingDueAmount'] as num?)?.toDouble() != null) {
-              studentUpdates['pendingDueBalance'] = 0.0;
-            } else if (remainingDue > 0) {
-              studentUpdates['pendingDueBalance'] = remainingDue;
+            if (isRenewalFeeSettled && walletApplied > 0) {
+              final double currentWallet = (sData['walletBalance'] as num?)?.toDouble() ?? 0.0;
+              studentUpdates['walletBalance'] = (currentWallet - walletApplied).clamp(0.0, double.infinity);
             }
             if (assignedSeatId != null) {
               studentUpdates['seatId'] = assignedSeatId;
@@ -795,7 +681,160 @@ class StudentProvisioningService {
             if (requestedPlanName.isNotEmpty) {
               studentUpdates['planName'] = requestedPlanName;
             }
-            await studentDocRef.update(studentUpdates);
+
+            if (collectedPaidAmount > 0 && !isPaid) {
+              final double clearedDue = (data['pendingDueAmount'] as num?)?.toDouble() ?? 0.0;
+              final double paidAmount = collectedPaidAmount;
+              final double totalFee = (data['totalFee'] as num?)?.toDouble() ?? amount;
+              remainingDue = (data['remainingDue'] as num?)?.toDouble() ??
+                  ((totalFee - paidAmount) > 0 ? (totalFee - paidAmount) : 0.0);
+
+              // Accurate remainingDue — never wipe partial due balance to 0.0!
+              studentUpdates['pendingDueBalance'] = remainingDue > 0 ? remainingDue : 0.0;
+
+              // Cross-student UTR uniqueness lock inside libraries/{libraryId}/used_utrs/{utr}
+              DocumentReference<Map<String, dynamic>>? usedUtrRef;
+              if (refNumber != null && RegExp(r'^\d{12}$').hasMatch(refNumber)) {
+                usedUtrRef = _firestore
+                    .collection('libraries')
+                    .doc(libraryId)
+                    .collection('used_utrs')
+                    .doc(refNumber);
+                final utrSnap = await usedUtrRef.get();
+                if (utrSnap.exists && (utrSnap.data()?['requestId'] ?? '') != requestId) {
+                  throw Exception('Duplicate UTR: Reference $refNumber has already been used for another payment.');
+                }
+              }
+
+              final recDescription = clearedDue > 0
+                  ? 'Plan Renewal ($requestedPlanName) + Cleared Past Due (₹${clearedDue.toStringAsFixed(0)})'
+                  : 'Plan Renewal - $requestedPlanName';
+
+              // Load library GST settings once for renewal receipts
+              Map<String, dynamic> libMeta = {};
+              try {
+                final lDoc = await _firestore.collection('libraries').doc(libraryId).get();
+                libMeta = lDoc.data() ?? {};
+              } catch (_) {}
+              final gst = ReceiptRepository.calculateGstBreakdown(
+                amount: paidAmount,
+                isGstBilling: libMeta['enableGstBilling'] == true,
+                gstRate: (libMeta['gstRate'] as num?)?.toDouble() ?? 18.0,
+                sacCode: (libMeta['sacCode'] as String?)?.isNotEmpty == true ? libMeta['sacCode'].toString() : '999293',
+                gstin: (libMeta['gstin'] ?? '').toString(),
+              );
+
+              recNum = await _receiptRepo.getNextReceiptNumber(libraryId);
+              final recRef = _firestore.collection('libraries').doc(libraryId).collection('receipts').doc();
+              receiptId = recRef.id;
+
+              final payRef = _firestore.collection('libraries').doc(libraryId).collection('payments').doc();
+              paymentId = payRef.id;
+
+              final batch = _firestore.batch();
+              batch.set(payRef, {
+                'id': paymentId,
+                'studentId': targetStudentId,
+                if (studentUserId.isNotEmpty) 'studentUserId': studentUserId,
+                'studentName': data['studentName'] ?? sData['name'] ?? 'Student',
+                'amount': paidAmount,
+                'totalFee': totalFee,
+                'paidAmount': paidAmount,
+                'remainingDue': remainingDue,
+                if (walletApplied > 0) 'walletApplied': walletApplied,
+                'paymentMethod': paymentMethod,
+                'method': paymentMethod,
+                'status': 'paid',
+                'receiptId': receiptId,
+                'receiptNumber': recNum,
+                if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
+                if (refNumber != null && refNumber.isNotEmpty) 'transactionId': refNumber,
+                'paymentDate': FieldValue.serverTimestamp(),
+                'date': FieldValue.serverTimestamp(),
+                'createdAt': FieldValue.serverTimestamp(),
+                'notes': recDescription,
+                'requestId': requestId,
+                'aggregateSyncedByClient': true,
+              });
+
+              batch.set(recRef, {
+                'id': recRef.id,
+                'libraryId': libraryId,
+                'receiptNumber': recNum,
+                'paymentId': paymentId,
+                'studentId': targetStudentId,
+                if (studentUserId.isNotEmpty) 'studentUserId': studentUserId,
+                'studentName': data['studentName'] ?? sData['name'] ?? 'Student',
+                'amount': paidAmount,
+                'totalFee': totalFee,
+                'paidAmount': paidAmount,
+                'remainingDue': remainingDue,
+                if (walletApplied > 0) 'walletApplied': walletApplied,
+                if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
+                if (refNumber != null && refNumber.isNotEmpty) 'transactionId': refNumber,
+                'method': paymentMethod,
+                'paymentMethod': paymentMethod,
+                'status': 'active',
+                'issuedAt': FieldValue.serverTimestamp(),
+                'description': recDescription,
+                'validFrom': Timestamp.fromDate(newStartDate),
+                'validTo': Timestamp.fromDate(newEndDate),
+                'planId': requestedPlanId.isNotEmpty ? requestedPlanId : (sData['planId'] ?? 'plan_renewal'),
+                if (gst.isGstInvoice) ...{
+                  'isGstInvoice': true,
+                  if (gst.gstin.isNotEmpty) 'gstin': gst.gstin,
+                  'sacCode': gst.sacCode,
+                  'gstRate': gst.gstRate,
+                  'taxableAmount': gst.taxableAmount,
+                  'cgstAmount': gst.cgstAmount,
+                  'sgstAmount': gst.sgstAmount,
+                },
+                'customFields': {
+                  'planName': requestedPlanName,
+                  'isRenewal': true,
+                  'requestId': requestId,
+                  if (refNumber != null && refNumber.isNotEmpty) 'referenceNumber': refNumber,
+                  if (gst.isGstInvoice) ...{
+                    'isGstInvoice': true,
+                    'gstin': gst.gstin,
+                    'sacCode': gst.sacCode,
+                    'gstRate': gst.gstRate,
+                    'taxableAmount': gst.taxableAmount,
+                    'cgstAmount': gst.cgstAmount,
+                    'sgstAmount': gst.sgstAmount,
+                  },
+                },
+                'createdAt': FieldValue.serverTimestamp(),
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+
+              if (usedUtrRef != null) {
+                batch.set(usedUtrRef, {
+                  'utr': refNumber,
+                  'requestId': requestId,
+                  'paymentId': paymentId,
+                  'studentId': targetStudentId,
+                  'studentName': data['studentName'] ?? sData['name'] ?? 'Student',
+                  'amount': paidAmount,
+                  'createdAt': FieldValue.serverTimestamp(),
+                });
+              }
+
+              // Atomic student update INSIDE the exact same batch!
+              batch.update(studentDocRef, studentUpdates);
+
+              ReceiptRepository.addRevenueAggregateToBatch(
+                batch,
+                _firestore,
+                libraryId,
+                amountDelta: paidAmount,
+                paymentsDelta: 1,
+                referenceDate: DateTime.now(),
+              );
+              await batch.commit();
+            } else {
+              await studentDocRef.update(studentUpdates);
+            }
 
             if (paymentId != null) {
               updateData['paymentId'] = paymentId;

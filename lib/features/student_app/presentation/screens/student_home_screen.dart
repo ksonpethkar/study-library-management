@@ -3732,7 +3732,9 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     Text(
                       isAutoRenewalDue && nextCycleStart != null && nextCycleEnd != null
                           ? 'Plan & grace period ended. Next cycle: ${DateFormat('dd MMM').format(nextCycleStart)} – ${DateFormat('dd MMM yyyy').format(nextCycleEnd)}'
-                          : 'Please clear dues to keep your desk reserved',
+                          : (student.dueCycleLabel != null && student.dueCycleLabel!.isNotEmpty
+                              ? 'Pending balance for ${student.dueCycleLabel}. Please clear dues to keep your desk reserved'
+                              : 'Please clear dues to keep your desk reserved'),
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF64748B),

@@ -16432,5 +16432,46 @@ Gender: Female
       expect(readProjFile('lib/features/audit_log/presentation/providers/audit_log_provider.dart').contains('.limit(100)'), isTrue);
       expect(readProjFile('lib/core/sentinel/sentinel_service.dart').contains('Duration(minutes: 60)'), isTrue);
     });
+
+    test('Test 266: Phase 1 dueCycle attribution, utrSource tracking & pending UPI retry double-debit guard', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final studentSrc = readProjFile('lib/models/student_model.dart');
+      expect(studentSrc.contains('final String? dueCycleLabel;'), isTrue);
+      expect(studentSrc.contains('final String? dueReason;'), isTrue);
+
+      final renewSrc = readProjFile('lib/features/student_app/presentation/screens/renew_plan_screen.dart');
+      expect(renewSrc.contains("String _utrSource = 'manual';"), isTrue);
+      expect(renewSrc.contains("'utrSource': _utrSource"), isTrue);
+      expect(renewSrc.contains('Avoid Double Payment'), isTrue);
+
+      final recSrc = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(recSrc.contains("'dueCycleLabel': DateFormat('MMM yyyy').format(validFrom)"), isTrue);
+      expect(recSrc.contains("'dueReason': isPartial ? 'partial_payment' : 'manual_adjust'"), isTrue);
+    });
+
+    test('Test 267: Phase 2 Soft Female Soundbox voice (EN/HI/MR), non-blocking chime & low-read ExpenseRepository', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final webAudioSrc = readProjFile('lib/services/soundbox_audio_web.dart');
+      expect(webAudioSrc.contains('_pickSoftFemaleVoice'), isTrue);
+      expect(webAudioSrc.contains('utterance.rate = 0.90;'), isTrue);
+
+      final soundboxSrc = readProjFile('lib/services/soundbox_service.dart');
+      expect(soundboxSrc.contains('रुपये जमा झाले. धन्यवाद.'), isTrue);
+      expect(soundboxSrc.contains('रुपये प्राप्त हुए। धन्यवाद।'), isTrue);
+
+      final expSrc = readProjFile('lib/features/expenses/data/repositories/expense_repository.dart');
+      expect(expSrc.contains("ExpenseModel? previousExpense"), isTrue);
+      expect(expSrc.contains("[ExpenseRepository] streamExpenses error:"), isTrue);
+    });
   });
 }

@@ -25,6 +25,25 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   String _searchQuery = '';
   int _currentLimit = _pageSize;
   final TextEditingController _searchController = TextEditingController();
+  String? _streamLibraryId;
+  int? _streamLimit;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _auditStream;
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _getAuditStream(String libraryId, int limit) {
+    if (_streamLibraryId == libraryId && _streamLimit == limit && _auditStream != null) {
+      return _auditStream!;
+    }
+    _streamLibraryId = libraryId;
+    _streamLimit = limit;
+    _auditStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('audit_log')
+        .orderBy('timestamp', descending: true)
+        .limit(limit)
+        .snapshots();
+    return _auditStream!;
+  }
 
   @override
   void dispose() {
@@ -787,13 +806,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       );
     }
 
-    final stream = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('audit_log')
-        .orderBy('timestamp', descending: true)
-        .limit(_currentLimit)
-        .snapshots();
+    final stream = _getAuditStream(libraryId, _currentLimit);
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: stream,

@@ -80,7 +80,7 @@ class MyMembershipScreen extends ConsumerWidget {
                           .doc(libraryId)
                           .collection('requests')
                           .where('studentId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                          .where('status', isEqualTo: 'pending')
+                          .where('status', whereIn: const ['pending', 'payment_pending', 'desk_payment_pending'])
                           .limit(1)
                           .snapshots(),
                       builder: (context, snap) {
@@ -855,7 +855,7 @@ class MyMembershipScreen extends ConsumerWidget {
                         .doc(libraryId)
                         .collection('requests')
                         .where('type', isEqualTo: 'seat_change')
-                        .where('status', isEqualTo: 'pending')
+                        .where('status', whereIn: const ['pending', 'payment_pending', 'desk_payment_pending'])
                         .snapshots(),
                     builder: (context, reqSnap) {
                       final docs = reqSnap.data?.docs ?? [];
@@ -1347,7 +1347,7 @@ class MyMembershipScreen extends ConsumerWidget {
   }
 }
 
-class _StudentTransactionsSection extends StatelessWidget {
+class _StudentTransactionsSection extends StatefulWidget {
   final String libraryId;
   final StudentModel student;
   final List<PlanModel> plans;
@@ -1359,29 +1359,48 @@ class _StudentTransactionsSection extends StatelessWidget {
   });
 
   @override
+  State<_StudentTransactionsSection> createState() => _StudentTransactionsSectionState();
+}
+
+class _StudentTransactionsSectionState extends State<_StudentTransactionsSection> {
+  String? _streamKey;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _receiptStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _paymentStream;
+
+  void _ensureStreams() {
+    final key = '${widget.libraryId}|${widget.student.id}';
+    if (_streamKey == key && _receiptStream != null) return;
+    _streamKey = key;
+    _receiptStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(widget.libraryId)
+        .collection('receipts')
+        .where('studentId', isEqualTo: widget.student.id)
+        .snapshots();
+    _paymentStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(widget.libraryId)
+        .collection('payments')
+        .where('studentId', isEqualTo: widget.student.id)
+        .snapshots();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final libraryId = widget.libraryId;
+    final student = widget.student;
+    final plans = widget.plans;
     final theme = Theme.of(context);
     final dateFormat = DateFormat('dd MMM yyyy');
 
-    // Zero-Index Single-Field Queries for instant loading without composite indexes
-    final receiptQuery = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('receipts')
-        .where('studentId', isEqualTo: student.id);
+    _ensureStreams();
 
-    final paymentQuery = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('payments')
-        .where('studentId', isEqualTo: student.id);
-
-    // Stream both receipts and payments for the student
+    // Stream both receipts and payments for the student (memoized)
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: receiptQuery.snapshots(),
+      stream: _receiptStream,
       builder: (context, receiptSnap) {
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: paymentQuery.snapshots(),
+          stream: _paymentStream,
           builder: (context, paymentSnap) {
             if (receiptSnap.connectionState == ConnectionState.waiting &&
                 paymentSnap.connectionState == ConnectionState.waiting) {

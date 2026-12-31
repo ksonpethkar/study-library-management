@@ -262,41 +262,17 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
     }
   }
 
-  String? _subscribedLibraryId;
-
   void _startLiveSubscriptions(String libraryId) {
-    if (_subscribedLibraryId == libraryId && _receiptsSub != null) return;
+    // Spark-tier read protection: Do NOT open 3 unbounded full-collection
+    // .snapshots() listeners (receipts, payments, expenses) that double-read
+    // the entire database on load and on every change. Refresh explicitly via
+    // _loadData() on initState, library switch, or pull-to-refresh.
     _receiptsSub?.cancel();
     _paymentsSub?.cancel();
     _expensesSub?.cancel();
-    _subscribedLibraryId = libraryId;
-
-    _receiptsSub = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('receipts')
-        .snapshots()
-        .listen((_) {
-      if (mounted) _loadData(silent: true);
-    }, onError: (_) {});
-
-    _paymentsSub = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('payments')
-        .snapshots()
-        .listen((_) {
-      if (mounted) _loadData(silent: true);
-    }, onError: (_) {});
-
-    _expensesSub = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('expenses')
-        .snapshots()
-        .listen((_) {
-      if (mounted) _loadData(silent: true);
-    }, onError: (_) {});
+    _receiptsSub = null;
+    _paymentsSub = null;
+    _expensesSub = null;
   }
 
   @override

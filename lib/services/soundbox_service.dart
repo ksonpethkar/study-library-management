@@ -128,42 +128,45 @@ class SoundboxService {
         : 'Study Library';
     final amtFormatted = amount.toStringAsFixed(0);
     final studentClean = (studentName ?? '').trim();
+    final firstName = studentClean.isNotEmpty
+        ? studentClean.split(RegExp(r'\s+')).first
+        : '';
     final rawSeat = (seatLabel ?? '').trim();
     String seatPartEn = '';
     if (rawSeat.isNotEmpty) {
       if (rawSeat.toLowerCase().startsWith('seat') ||
           rawSeat.toLowerCase().startsWith('desk')) {
-        seatPartEn = ' $rawSeat';
+        seatPartEn = ' for $rawSeat';
       } else {
-        seatPartEn = ' Seat $rawSeat';
+        seatPartEn = ' for Seat $rawSeat';
       }
     }
 
     switch (lang.toLowerCase()) {
       case 'hi':
         if (_privacyMode) {
-          return '$libName पर $amtFormatted रुपये प्राप्त हुए।';
+          return '$libName में $amtFormatted रुपये प्राप्त हुए। धन्यवाद।';
         }
-        final stuHi = studentClean.isNotEmpty ? ' $studentClean के लिए' : '';
-        final seatHi = rawSeat.isNotEmpty ? ' सीट $rawSeat,' : '';
-        return '$libName पर$stuHi$seatHi $amtFormatted रुपये प्राप्त हुए।';
+        final stuHi = firstName.isNotEmpty ? ' $firstName जी से,' : '';
+        final seatHi = rawSeat.isNotEmpty ? ' $rawSeat के लिए,' : '';
+        return '$libName में$stuHi$seatHi $amtFormatted रुपये प्राप्त हुए। धन्यवाद।';
       case 'mr':
         if (_privacyMode) {
-          return '$libName वर $amtFormatted रुपये प्राप्त झाले.';
+          return '$libName मध्ये $amtFormatted रुपये जमा झाले. धन्यवाद.';
         }
-        final stuMr = studentClean.isNotEmpty ? ' $studentClean साठी' : '';
-        final seatMr = rawSeat.isNotEmpty ? ' सीट $rawSeat,' : '';
-        return '$libName वर$stuMr$seatMr $amtFormatted रुपये प्राप्त झाले.';
+        final stuMr = firstName.isNotEmpty ? ' $firstName यांच्याकडून,' : '';
+        final seatMr = rawSeat.isNotEmpty ? ' $rawSeat साठी,' : '';
+        return '$libName मध्ये$stuMr$seatMr $amtFormatted रुपये जमा झाले. धन्यवाद.';
       case 'en':
       default:
         if (_privacyMode) {
-          return 'Payment of $amtFormatted rupees received on $libName.';
+          return 'Rupees $amtFormatted received at $libName. Thank you.';
         }
-        final studentPart = studentClean.isNotEmpty ? ' for $studentClean' : '';
+        final studentPart = firstName.isNotEmpty ? ' from $firstName' : '';
         final detail = (studentPart.isNotEmpty || seatPartEn.isNotEmpty)
             ? '$studentPart$seatPartEn'
             : '';
-        return 'Payment of $amtFormatted rupees received$detail on $libName.';
+        return 'Rupees $amtFormatted received$detail at $libName. Thank you.';
     }
   }
 
@@ -201,8 +204,8 @@ class SoundboxService {
     playChime();
     await Future.delayed(const Duration(milliseconds: 320));
     final speechText = formatAnnouncement(
-      amount: 500,
-      studentName: 'Ashish Wagesh Chaudhari',
+      amount: 700,
+      studentName: 'Aarav Sharma',
       seatLabel: 'Seat 14',
       libraryName: libraryName,
       languageOverride: lang,

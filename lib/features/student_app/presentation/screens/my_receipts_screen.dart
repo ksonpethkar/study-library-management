@@ -31,6 +31,27 @@ class MyReceiptsScreen extends ConsumerStatefulWidget {
 class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with SecureScreenMixin {
   bool _isGenerating = false;
   String _activePaymentFilter = 'all';
+  String? _streamKey;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _receiptStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _paymentStream;
+
+  void _ensureStreams(String libraryId, String studentId) {
+    final key = '$libraryId|$studentId';
+    if (_streamKey == key && _receiptStream != null) return;
+    _streamKey = key;
+    _receiptStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('receipts')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots();
+    _paymentStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('payments')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots();
+  }
 
   Future<void> _generateActiveEnrollmentReceipt({
     required String libraryId,
@@ -168,28 +189,17 @@ class _MyReceiptsScreenState extends ConsumerState<MyReceiptsScreen> with Secure
           final authUid = FirebaseAuth.instance.currentUser?.uid ?? '';
           final effectiveUid = student.userId?.isNotEmpty == true ? student.userId! : authUid;
 
-          // Zero-Index Single-Field Receipts & Payments Queries (Zero composite indexes needed)
-          final receiptQuery = FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('receipts')
-              .where('studentId', isEqualTo: student.id);
-
-          final paymentQuery = FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(libraryId)
-              .collection('payments')
-              .where('studentId', isEqualTo: student.id);
+          _ensureStreams(libraryId, student.id);
 
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: receiptQuery.snapshots(),
+            stream: _receiptStream,
             builder: (context, receiptSnapshot) {
               if (receiptSnapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
 
               return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: paymentQuery.snapshots(),
+                stream: _paymentStream,
                 builder: (context, paymentSnapshot) {
                   final hasPaymentsTruth =
                       paymentSnapshot.hasData && !paymentSnapshot.hasError;

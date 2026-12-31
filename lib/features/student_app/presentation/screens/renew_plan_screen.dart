@@ -55,6 +55,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
   bool _isSubmitting = false;
   String? _paymentProofDataUrl;
   UpiPaymentResult? _lastUpiResult;
+  String _utrSource = 'manual'; // 'upi_intent' | 'clipboard' | 'manual'
   String? _pendingTxnRef;
   String? _pendingTxnPlanId;
   String? _coverageLoadedForId;
@@ -221,6 +222,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         if (_transactionRefController.text.trim() != utr) {
           setState(() {
             _transactionRefController.text = utr;
+            _utrSource = 'clipboard';
           });
           HapticFeedback.mediumImpact();
           if (mounted) {
@@ -328,6 +330,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
                 (result.status == UpiPaymentStatus.success ||
                     result.status == UpiPaymentStatus.pending)) {
               _transactionRefController.text = autoUtr;
+              _utrSource = 'upi_intent';
             }
           });
           _saveDraft();
@@ -493,7 +496,31 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
               ),
               if (showRetry)
                 TextButton.icon(
-                  onPressed: onRetry,
+                  onPressed: () async {
+                    if (res.status == UpiPaymentStatus.pending) {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dlgCtx) => AlertDialog(
+                          title: const Text('Avoid Double Payment'),
+                          content: const Text(
+                            'Your previous UPI payment is still pending with the bank. Please check your UPI app transaction history first. Retry only if no money was debited.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(dlgCtx, false),
+                              child: const Text('Wait & Check'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(dlgCtx, true),
+                              child: const Text('Retry Anyway'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
+                    }
+                    onRetry();
+                  },
                   style: TextButton.styleFrom(
                     foregroundColor: fg,
                     visualDensity: VisualDensity.compact,
@@ -788,6 +815,7 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
         'paymentMethod': paymentMethodStr,
         'paymentModeLabel': paymentLabelStr,
         'referenceNumber': refNumberStr,
+        if (mode == RenewalPaymentMode.upi) 'utrSource': _utrSource,
         'merchantTxnRef': mode == RenewalPaymentMode.upi ? _pendingTxnRef : null,
         'paymentProofUrl': _paymentProofDataUrl,
         'notes': _notesController.text.trim(),

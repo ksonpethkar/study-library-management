@@ -14,12 +14,15 @@ final recycleBinStreamProvider = StreamProvider.autoDispose<List<Map<String, dyn
     return Stream<List<Map<String, dynamic>>>.value([]).asBroadcastStream();
   }
 
-  return FirebaseFirestore.instance
-      .collection('libraries')
-      .doc(libraryId)
-      .collection('recycle_bin')
-      .snapshots()
-      .map((snapshot) {
+  return Stream.fromFuture(
+    FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('recycle_bin')
+        .orderBy('deletedAt', descending: true)
+        .limit(100)
+        .get(),
+  ).map((snapshot) {
     final items = snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
     items.sort((a, b) {
       final aTime = a['deletedAt'];

@@ -6796,8 +6796,13 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         'planEndDate': Timestamp.fromDate(effectiveEndDate),
         'graceEndDate': FieldValue.delete(),
         'remindedStages': FieldValue.delete(),
-        if (_requestData?['clearedDue'] == true || (_requestData?['pendingDueAmount'] as num?)?.toDouble() != null)
+        if (_requestData?['clearedDue'] == true || (_requestData?['pendingDueAmount'] as num?)?.toDouble() != null) ...{
           'pendingDueBalance': 0.0,
+          'dueCycleLabel': FieldValue.delete(),
+          'dueCycleStart': FieldValue.delete(),
+          'dueCycleEnd': FieldValue.delete(),
+          'dueReason': FieldValue.delete(),
+        },
         if (walletApplied > 0)
           'walletBalance': remainingWallet > 0 ? remainingWallet : FieldValue.delete(),
         if (effectivePlanId.isNotEmpty) 'planId': effectivePlanId,

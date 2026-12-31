@@ -32,6 +32,35 @@ class RecycleBinScreen extends ConsumerStatefulWidget {
 
 class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
   String _selectedTab = 'All';
+  String? _streamLibraryId;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _libBinStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _plansStream;
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _globalBinStream;
+
+  void _ensureStreams(String libraryId) {
+    if (_streamLibraryId == libraryId && _libBinStream != null) return;
+    _streamLibraryId = libraryId;
+    _libBinStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('recycle_bin')
+        .orderBy('deletedAt', descending: true)
+        .limit(100)
+        .snapshots();
+    _plansStream = FirebaseFirestore.instance
+        .collection('libraries')
+        .doc(libraryId)
+        .collection('plans')
+        .snapshots();
+    _globalBinStream = FirebaseFirestore.instance
+        .collection('recycle_bin')
+        .where('libraryId', isEqualTo: libraryId)
+        .limit(100)
+        .snapshots()
+        .handleError((e) {
+      debugPrint('Global bin query note: $e');
+    });
+  }
 
   final List<String> _tabs = [
     'All',
@@ -469,25 +498,10 @@ class _RecycleBinScreenState extends ConsumerState<RecycleBinScreen> {
       );
     }
 
-    final libBinStream = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('recycle_bin')
-        .snapshots();
-
-    final plansStream = FirebaseFirestore.instance
-        .collection('libraries')
-        .doc(libraryId)
-        .collection('plans')
-        .snapshots();
-
-    final globalBinStream = FirebaseFirestore.instance
-        .collection('recycle_bin')
-        .where('libraryId', isEqualTo: libraryId)
-        .snapshots()
-        .handleError((e) {
-      debugPrint('Global bin query note: $e');
-    });
+    _ensureStreams(libraryId);
+    final libBinStream = _libBinStream!;
+    final plansStream = _plansStream!;
+    final globalBinStream = _globalBinStream!;
 
     return PopScope(
       canPop: false,

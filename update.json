@@ -1,8 +1,8 @@
 ﻿{
     "web":  {
-                "version":  "1.5.98",
-                "buildNumber":  4115,
-                "buildDate":  "2026-12-30"
+                "version":  "1.5.99",
+                "buildNumber":  4116,
+                "buildDate":  "2026-12-31"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  true,
@@ -16,6 +16,69 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.5.99",
+                          "buildNumber":  4116,
+                          "date":  "2026-12-30",
+                          "summary":  "Direct signed arm64-v8a release APKs for all clients (v1.5.99) with Bulk Import + Form Builder sync, Prefix guard, and Status/Renewal hardening.",
+                          "highlights":  [
+                                             "Bulk Import synced with Admin Form Builder: dynamic sample CSV, required/validation rules, custom label mapping, and Active/Inactive pass toggle",
+                                             "Membership ID Prefix input locked to A-Z letters for safe migration, plus direct route status guards on RenewPlanScreen",
+                                             "Unified grace/freeze status helpers and EditStudentScreen auto-release desk sync on Expired status"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "form",
+                                                    "badge":  "Bulk Import",
+                                                    "title":  "Form Builder Sync \u0026 Active Pass Toggle",
+                                                    "description":  "Sample CSV now includes custom fields, validates required rules \u0026 custom labels, and lets you import students as Active or Inactive (Awaiting Payment).",
+                                                    "actionRoute":  "/admin/students",
+                                                    "actionLabel":  "Open Students"
+                                                },
+                                                {
+                                                    "icon":  "badge",
+                                                    "badge":  "Prefix Guard",
+                                                    "title":  "Safe Membership ID Prefix (A-Z Only)",
+                                                    "description":  "Prefix input now restricts to letters so migrating existing student IDs never skips records or breaks numbering.",
+                                                    "actionRoute":  "/admin/settings",
+                                                    "actionLabel":  "Library Profile"
+                                                },
+                                                {
+                                                    "icon":  "security",
+                                                    "badge":  "Status Sync",
+                                                    "title":  "Auto-Release Desk \u0026 Unified Status Helpers",
+                                                    "description":  "Switching a student to Expired in Edit Student now respects autoReleaseSeat, and grace/freeze checks stay consistent across screens.",
+                                                    "actionRoute":  "/admin/students",
+                                                    "actionLabel":  "Manage Students"
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "security",
+                                                      "badge":  "Account Safety",
+                                                      "title":  "Protected Renewal \u0026 Status Access",
+                                                      "description":  "Blocked, archived, or pending accounts now see clear status guidance if opening a renewal link directly.",
+                                                      "actionRoute":  "/student/home",
+                                                      "actionLabel":  "Go Home"
+                                                  },
+                                                  {
+                                                      "icon":  "card_membership",
+                                                      "badge":  "Live Validity",
+                                                      "title":  "Accurate Grace \u0026 Study Leave Status",
+                                                      "description":  "Your active pass, grace period, and frozen study-leave status stay cleanly synced in real time across cards and renewals.",
+                                                      "actionRoute":  "/student/id-card",
+                                                      "actionLabel":  "View My Pass"
+                                                  },
+                                                  {
+                                                      "icon":  "auto_awesome",
+                                                      "badge":  "Performance",
+                                                      "title":  "Direct Signed Android Release \u0026 Stability",
+                                                      "description":  "Faster, cleaner v1.5.99 build with improved dashboard sync, receipt clarity, and Marathi/Hindi/English support.",
+                                                      "actionRoute":  "/student/receipts",
+                                                      "actionLabel":  "My Receipts"
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.98",
                           "buildNumber":  4115,
@@ -660,49 +723,79 @@
                                               ]
                       }
                   ],
-    "studentFeatures":  [
-                            {
-                                "icon":  "notifications",
-                                "badge":  "Clean Alerts",
-                                "title":  "Overflow-Safe Notification Center \u0026 Full Alert Readability",
-                                "description":  "Clean 2-row header with unclipped Mark all read / Clear Read controls and expanded multi-line alert titles and descriptions."
-                            }
-                        ],
+    "android":  {
+                    "releaseNotes":  "v1.5.99 (Build 4116): Direct signed arm64-v8a release APK • Bulk Import + Form Builder sync • Membership ID Prefix guard • Direct route status guards \u0026 unified grace/freeze helpers",
+                    "apkSize":  "54.7 MB",
+                    "arm64ApkSize":  "54.7 MB",
+                    "versionCode":  4116,
+                    "versionName":  "1.5.99+4116",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.99",
+                    "releasedAt":  "2026-12-30T16:26:16Z"
+                },
+    "apkSize":  "54.7 MB",
+    "arm64ApkSize":  "54.7 MB",
+    "versionCode":  4116,
+    "latestVersionCode":  4116,
+    "latestBuild":  4116,
+    "latestVersion":  "1.5.99",
+    "versionName":  "1.5.99+4116",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+    "forceUpdate":  true,
     "adminFeatures":  [
                           {
-                              "icon":  "notifications",
-                              "badge":  "Notification Center",
-                              "title":  "Overflow-Safe Notification Center \u0026 Exact Card Counts",
-                              "description":  "2-row header prevents Clear/Close clipping on mobile, system alert pills (4 Due - Read) never truncate, and All Alerts/Unread badges match rendered cards."
+                              "icon":  "form",
+                              "badge":  "Bulk Import",
+                              "title":  "Form Builder Sync \u0026 Active Pass Toggle",
+                              "description":  "Sample CSV now includes custom fields, validates required rules \u0026 custom labels, and lets you import students as Active or Inactive (Awaiting Payment).",
+                              "actionRoute":  "/admin/students",
+                              "actionLabel":  "Open Students"
                           },
                           {
-                              "icon":  "approval",
-                              "badge":  "Auto-Read Sync",
-                              "title":  "Auto-Cleared Request Alerts \u0026 Direct Review Deep-Links",
-                              "description":  "Approving or rejecting a request automatically clears its unread registration alert, and Review Request pills jump directly to that request detail view."
+                              "icon":  "badge",
+                              "badge":  "Prefix Guard",
+                              "title":  "Safe Membership ID Prefix (A-Z Only)",
+                              "description":  "Prefix input now restricts to letters so migrating existing student IDs never skips records or breaks numbering.",
+                              "actionRoute":  "/admin/settings",
+                              "actionLabel":  "Library Profile"
+                          },
+                          {
+                              "icon":  "security",
+                              "badge":  "Status Sync",
+                              "title":  "Auto-Release Desk \u0026 Unified Status Helpers",
+                              "description":  "Switching a student to Expired in Edit Student now respects autoReleaseSeat, and grace/freeze checks stay consistent across screens.",
+                              "actionRoute":  "/admin/students",
+                              "actionLabel":  "Manage Students"
                           }
                       ],
-    "android":  {
-                    "releaseNotes":  "v1.5.98 (Build 4115): Shorebird OTA base release (--no-tree-shake-icons) • Latest UI, dashboard \u0026 native manifest updates • Android 17 alarm fallback \u0026 16 KB page-size ready • Crashlytics symbol upload enabled",
-                    "apkSize":  "59.6 MB",
-                    "arm64ApkSize":  "59.6 MB",
-                    "versionCode":  4115,
-                    "versionName":  "1.5.98+4115",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.98",
-                    "releasedAt":  "2026-12-30T03:40:22Z"
-                },
-    "apkSize":  "59.6 MB",
-    "arm64ApkSize":  "59.6 MB",
-    "versionCode":  4115,
-    "latestVersionCode":  4115,
-    "latestBuild":  4115,
-    "latestVersion":  "1.5.98",
-    "versionName":  "1.5.98+4115",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.98/StudyLibrary-arm64-v8a.apk",
-    "forceUpdate":  true,
-    "releaseNotes":  "v1.5.98 (Build 4115): Shorebird OTA-enabled base release (--no-tree-shake-icons) for instant future Dart/UI patches • Latest Admin \u0026 Student dashboard, typography, occupancy donut, and renewal flow improvements • Android 17 alarm fallback, 16 KB page-size packaging, and Crashlytics symbol upload enabled"
+    "studentFeatures":  [
+                            {
+                                "icon":  "security",
+                                "badge":  "Account Safety",
+                                "title":  "Protected Renewal \u0026 Status Access",
+                                "description":  "Blocked, archived, or pending accounts now see clear status guidance if opening a renewal link directly.",
+                                "actionRoute":  "/student/home",
+                                "actionLabel":  "Go Home"
+                            },
+                            {
+                                "icon":  "card_membership",
+                                "badge":  "Live Validity",
+                                "title":  "Accurate Grace \u0026 Study Leave Status",
+                                "description":  "Your active pass, grace period, and frozen study-leave status stay cleanly synced in real time across cards and renewals.",
+                                "actionRoute":  "/student/id-card",
+                                "actionLabel":  "View My Pass"
+                            },
+                            {
+                                "icon":  "auto_awesome",
+                                "badge":  "Performance",
+                                "title":  "Direct Signed Android Release \u0026 Stability",
+                                "description":  "Faster, cleaner v1.5.99 build with improved dashboard sync, receipt clarity, and Marathi/Hindi/English support.",
+                                "actionRoute":  "/student/receipts",
+                                "actionLabel":  "My Receipts"
+                            }
+                        ],
+    "releaseNotes":  "v1.5.99 (Build 4116): Bulk Import synced with Admin Form Builder: dynamic sample CSV, required/validation rules, custom label mapping, and Active/Inactive pass toggle • Membership ID Prefix input locked to A-Z letters for safe migration, plus direct route status guards on RenewPlanScreen • Unified grace/freeze status helpers and EditStudentScreen auto-release desk sync on Expired status"
 }

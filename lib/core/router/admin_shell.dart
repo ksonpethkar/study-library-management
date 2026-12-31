@@ -33,21 +33,8 @@ import 'package:study_library/core/widgets/subscription_gate_banner.dart';
 import 'package:study_library/core/providers/saas_providers.dart';
 import 'package:study_library/core/services/saas_license_service.dart';
 import 'package:study_library/features/super_admin/data/saas_package_models.dart';
+import 'package:study_library/core/sentinel/sentinel_service.dart';
 import 'package:study_library/models/library_model.dart';
-
-/// Stream provider for pending request count shown in the bottom nav badge.
-final _pendingCountProvider = StreamProvider.autoDispose<int>((ref) {
-  final libraryId = ref.watch(currentLibraryIdProvider);
-  if (libraryId == null || libraryId.isEmpty) return Stream.value(0).asBroadcastStream();
-  return FirebaseFirestore.instance
-      .collection('libraries')
-      .doc(libraryId)
-      .collection('requests')
-      .where('status', whereIn: ['pending', 'desk_payment_pending', 'payment_pending'])
-      .snapshots()
-      .handleError((_) {})
-      .map((snap) => snap.docs.length);
-});
 
 /// Admin shell with PopScope exit-app dialog so back never closes the app silently.
 class AdminShell extends ConsumerStatefulWidget {
@@ -225,6 +212,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
 
     // Automated rolling daily cloud backup snapshot check
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final libId = ref.read(currentLibraryIdProvider);
       if (libId != null && libId.isNotEmpty) {
         ref.read(backupServiceProvider).checkAndRunRollingBackup(libId);
@@ -235,6 +223,11 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     InactivityLockService.onAppLifecycleStateChanged(state);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.detached) {
+      SentinelService.instance.pauseMonitoring();
+    } else if (state == AppLifecycleState.resumed) {
+      SentinelService.instance.resumeMonitoring();
+    }
   }
 
   @override
@@ -307,9 +300,7 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
     final isMainTab = _isMainTab(context);
     final currentIndex = _getSelectedIndex(context);
     final reqCounts = ref.watch(requestModuleCountsProvider);
-    final pendingCount = reqCounts.totalActionableItems > 0
-        ? reqCounts.totalActionableItems
-        : (ref.watch(_pendingCountProvider).value ?? 0);
+    final pendingCount = reqCounts.totalActionableItems;
 
     final libraryId = ref.watch(currentLibraryIdProvider);
 
@@ -538,25 +529,31 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                                 padding: const EdgeInsets.only(top: 10, bottom: 12),
                                 child: Column(
                                   children: [
-                                    InkWell(
-                                      onTap: () {
-                                        if (licenseState.isReadOnlyAdmin) {
-                                          showSaasGateSnack(
-                                            context,
-                                            licenseState.message.isNotEmpty
-                                                ? licenseState.message
-                                                : 'Subscription suspended: Read-only mode active.',
-                                          );
-                                          return;
-                                        }
-                                        _showQuickActions(context);
-                                      },
-                                      borderRadius: BorderRadius.circular(14),
-                                      child: Cozy3DIconBadge(
-                                        icon: Icons.add_rounded,
-                                        color: Theme.of(context).colorScheme.primary,
-                                        size: 44,
-                                        iconSize: 22,
+                                    Semantics(
+                                      button: true,
+                                      label: 'Quick actions',
+                                      child: InkWell(
+                                        onTap: () {
+                                          if (licenseState.isReadOnlyAdmin) {
+                                            showSaasGateSnack(
+                                              context,
+                                              licenseState.message.isNotEmpty
+                                                  ? licenseState.message
+                                                  : 'Subscription suspended: Read-only mode active.',
+                                            );
+                                            return;
+                                          }
+                                          _showQuickActions(context);
+                                        },
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: ExcludeSemantics(
+                                          child: Cozy3DIconBadge(
+                                            icon: Icons.add_rounded,
+                                            color: Theme.of(context).colorScheme.primary,
+                                            size: 44,
+                                            iconSize: 22,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 10),
@@ -581,53 +578,69 @@ class _AdminShellState extends ConsumerState<AdminShell> with WidgetsBindingObse
                               },
                               destinations: [
                                 NavigationRailDestination(
-                                  icon: Cozy3DIconBadge(
-                                    icon: Icons.home_rounded,
-                                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
-                                    size: 28,
-                                    iconSize: 15,
+                                  icon: ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.home_rounded,
+                                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
+                                      size: 28,
+                                      iconSize: 15,
+                                    ),
                                   ),
-                                  selectedIcon: Cozy3DIconBadge(
-                                    icon: Icons.home_rounded,
-                                    color: Theme.of(context).colorScheme.primary,
-                                    size: 34,
-                                    iconSize: 18,
+                                  selectedIcon: ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.home_rounded,
+                                      color: Theme.of(context).colorScheme.primary,
+                                      size: 34,
+                                      iconSize: 18,
+                                    ),
                                   ),
                                   label: Text(AppLocalizations.of(context)?.navHome ?? 'Home'),
                                 ),
                                 NavigationRailDestination(
-                                  icon: Cozy3DIconBadge(
-                                    icon: Icons.event_seat_rounded,
-                                    color: const Color(0xFF059669).withValues(alpha: 0.55),
-                                    size: 28,
-                                    iconSize: 15,
+                                  icon: ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.event_seat_rounded,
+                                      color: const Color(0xFF059669).withValues(alpha: 0.55),
+                                      size: 28,
+                                      iconSize: 15,
+                                    ),
                                   ),
-                                  selectedIcon: const Cozy3DIconBadge(
-                                    icon: Icons.event_seat_rounded,
-                                    color: Color(0xFF059669),
-                                    size: 34,
-                                    iconSize: 18,
+                                  selectedIcon: const ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.event_seat_rounded,
+                                      color: Color(0xFF059669),
+                                      size: 34,
+                                      iconSize: 18,
+                                    ),
                                   ),
                                   label: Text(AppLocalizations.of(context)?.navSeats ?? 'Seats'),
                                 ),
                                 NavigationRailDestination(
-                                  icon: Cozy3DIconBadge(
-                                    icon: Icons.people_rounded,
-                                    color: const Color(0xFF2563EB).withValues(alpha: 0.55),
-                                    size: 28,
-                                    iconSize: 15,
+                                  icon: ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.people_rounded,
+                                      color: const Color(0xFF2563EB).withValues(alpha: 0.55),
+                                      size: 28,
+                                      iconSize: 15,
+                                    ),
                                   ),
-                                  selectedIcon: const Cozy3DIconBadge(
-                                    icon: Icons.people_rounded,
-                                    color: Color(0xFF2563EB),
-                                    size: 34,
-                                    iconSize: 18,
+                                  selectedIcon: const ExcludeSemantics(
+                                    child: Cozy3DIconBadge(
+                                      icon: Icons.people_rounded,
+                                      color: Color(0xFF2563EB),
+                                      size: 34,
+                                      iconSize: 18,
+                                    ),
                                   ),
                                   label: Text(AppLocalizations.of(context)?.navStudents ?? 'Students'),
                                 ),
                                 NavigationRailDestination(
-                                  icon: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
-                                  selectedIcon: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
+                                  icon: ExcludeSemantics(
+                                    child: _badgedIcon(Icons.more_horiz_outlined, pendingCount),
+                                  ),
+                                  selectedIcon: ExcludeSemantics(
+                                    child: _badgedIcon(Icons.more_horiz_rounded, pendingCount, selected: true),
+                                  ),
                                   label: Text(AppLocalizations.of(context)?.navMore ?? 'More'),
                                 ),
                               ],

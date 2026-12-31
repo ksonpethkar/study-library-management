@@ -61,8 +61,65 @@ class BackgroundHealthAlert {
   int get staleCleanupCount => staleNotificationsCount + expiredRecycleBinCount;
 }
 
-/// Throttled (once per 6h) background database invariant check for Admin Home & Bell.
-/// Dispatches 1 deduplicated Admin Notification when discrepancies are detected.
+/// Preference key prefix for per-library App Health Check auto-scan interval (minutes).
+/// `0` means Manual Only (recommended for Firebase Spark Free Tier).
+const String kHealthCheckIntervalPrefPrefix = 'health_check_interval_minutes_';
+const String kHealthCheckPausedUntilPrefPrefix = 'health_check_paused_until_ms_';
+
+/// Preset options for App Health Check scheduling (minutes). `0` = Manual Only.
+const List<int> kHealthCheckPresetMinutes = [0, 60, 120, 360, 720, 1440];
+
+String formatHealthCheckInterval(int minutes) {
+  if (minutes <= 0) return 'Manual only';
+  if (minutes % 60 == 0) {
+    final hours = minutes ~/ 60;
+    return 'Every $hours hr';
+  }
+  final hours = minutes ~/ 60;
+  final rem = minutes % 60;
+  if (hours == 0) return 'Every $rem min';
+  return 'Every ${hours}h ${rem}m';
+}
+
+/// Reads & persists the per-library auto-check interval in SharedPreferences (0 Firestore reads).
+/// Defaults to `0` (Manual Only) to protect Firebase Spark daily free quota.
+class HealthCheckIntervalNotifier extends AsyncNotifier<int> {
+  @override
+  Future<int> build() async {
+    final libraryId = ref.watch(currentLibraryIdProvider) ?? '';
+    if (libraryId.isEmpty) return 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getInt('$kHealthCheckIntervalPrefPrefix$libraryId');
+      if (saved == null) return 0;
+      return saved <= 0 ? 0 : saved.clamp(30, 10080);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> setIntervalMinutes(int minutes) async {
+    final normalized = minutes <= 0 ? 0 : minutes.clamp(30, 10080);
+    state = AsyncValue.data(normalized);
+    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+    if (libraryId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('$kHealthCheckIntervalPrefPrefix$libraryId', normalized);
+      // Clear quota backoff when user explicitly changes schedule
+      await prefs.remove('$kHealthCheckPausedUntilPrefPrefix$libraryId');
+    } catch (_) {}
+    ref.invalidate(backgroundIntegrityCheckProvider);
+  }
+}
+
+final healthCheckIntervalProvider =
+    AsyncNotifierProvider<HealthCheckIntervalNotifier, int>(
+  HealthCheckIntervalNotifier.new,
+);
+
+/// Throttled background database invariant check for Admin Home & Bell.
+/// Respects the user's configured interval (default: Manual Only = 0) and auto-pauses on quota errors.
 final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHealthAlert?>((ref) async {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) return null;
@@ -70,10 +127,12 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
   try {
     final prefs = await SharedPreferences.getInstance();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final lastScanMs = prefs.getInt('last_health_scan_ms_$libraryId') ?? 0;
-    const sixHoursMs = 6 * 60 * 60 * 1000;
+    final intervalMinutes = ref.watch(healthCheckIntervalProvider).value ??
+        prefs.getInt('$kHealthCheckIntervalPrefPrefix$libraryId') ??
+        0;
+    final pausedUntilMs = prefs.getInt('$kHealthCheckPausedUntilPrefPrefix$libraryId') ?? 0;
 
-    if (nowMs - lastScanMs < sixHoursMs) {
+    BackgroundHealthAlert? buildCachedAlert() {
       final cachedCount = prefs.getInt('last_health_issues_count_$libraryId') ?? 0;
       final cachedStaleNotifs = prefs.getInt('last_health_stale_notifs_$libraryId') ?? 0;
       final cachedExpiredTrash = prefs.getInt('last_health_expired_trash_$libraryId') ?? 0;
@@ -87,6 +146,18 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
         );
       }
       return null;
+    }
+
+    // Manual Only (default) or paused due to quota exhaustion -> never burn Firestore reads.
+    if (intervalMinutes <= 0 || nowMs < pausedUntilMs) {
+      return buildCachedAlert();
+    }
+
+    final lastScanMs = prefs.getInt('last_health_scan_ms_$libraryId') ?? 0;
+    final intervalMs = intervalMinutes * 60 * 1000;
+
+    if (nowMs - lastScanMs < intervalMs) {
+      return buildCachedAlert();
     }
 
     final service = ref.read(databaseDiagnosticsServiceProvider);
@@ -135,8 +206,8 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
       final lastNotifMs = prefs.getInt('last_health_notif_ms_$libraryId') ?? 0;
       final lastNotifCount = prefs.getInt('last_health_notif_count_$libraryId') ?? 0;
 
-      // Notify Admin Bell once every 6h (or immediately if issue count increased)
-      if (nowMs - lastNotifMs >= sixHoursMs || report.issues.length > lastNotifCount) {
+      // Notify Admin Bell at most once per configured interval (or immediately if issue count increased)
+      if (nowMs - lastNotifMs >= intervalMs || report.issues.length > lastNotifCount) {
         await prefs.setInt('last_health_notif_ms_$libraryId', nowMs);
         await prefs.setInt('last_health_notif_count_$libraryId', report.issues.length);
 
@@ -170,6 +241,16 @@ final backgroundIntegrityCheckProvider = FutureProvider.autoDispose<BackgroundHe
       );
     }
   } catch (e) {
+    final errStr = e.toString().toLowerCase();
+    if (errStr.contains('resource-exhausted') || errStr.contains('quota exceeded')) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(
+          '$kHealthCheckPausedUntilPrefPrefix$libraryId',
+          DateTime.now().millisecondsSinceEpoch + (6 * 60 * 60 * 1000),
+        );
+      } catch (_) {}
+    }
     if (kDebugMode) debugPrint('[BackgroundHealthCheck] Skipped: $e');
   }
 

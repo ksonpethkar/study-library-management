@@ -33,6 +33,7 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
   bool _allowPublic = true;
   bool _submitting = false;
   bool _submitted = false;
+  bool _hqMirrorFailed = false;
   String? _errorText;
   final _commentCtrl = TextEditingController();
 
@@ -121,7 +122,8 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
       _errorText = null;
     });
 
-    bool savedAny = false;
+    bool savedLib = false;
+    bool savedSaas = false;
     Object? lastError;
 
     try {
@@ -178,11 +180,14 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
               .add(libPayload)
               .timeout(const Duration(seconds: 8))
               .then((_) {
-            savedAny = true;
+            savedLib = true;
           }).catchError((Object e) {
+            debugPrint('[OwnerFeedbackDialog] owner_feedback write failed: $e');
             lastError ??= e;
           }),
         );
+      } else {
+        debugPrint('[OwnerFeedbackDialog] resolvedLibId is empty; skipping owner_feedback');
       }
 
       // 2. Mirror to root saas_feedback for Super-Admin HQ aggregation (parallel)
@@ -192,21 +197,25 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
             .add(saasPayload)
             .timeout(const Duration(seconds: 8))
             .then((_) {
-          savedAny = true;
+          savedSaas = true;
         }).catchError((Object e) {
+          debugPrint('[OwnerFeedbackDialog] saas_feedback write failed: $e');
           lastError ??= e;
         }),
       );
 
       await Future.wait(futures);
     } catch (e) {
+      debugPrint('[OwnerFeedbackDialog] unexpected submit error: $e');
       lastError ??= e;
     } finally {
       if (mounted) {
+        final savedAny = savedLib || savedSaas;
         if (savedAny) {
           setState(() {
             _submitting = false;
             _submitted = true;
+            _hqMirrorFailed = !savedSaas;
           });
         } else {
           final msg = lastError is TimeoutException
@@ -246,6 +255,14 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
               t['thankBody']!,
               textAlign: TextAlign.center,
             ),
+            if (_hqMirrorFailed) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Saved locally in your library records. HQ sync will complete on next refresh.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -257,34 +274,47 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
       );
     }
 
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(t['title']!),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              t['prompt']!,
-              style: const TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(5, (i) {
-                final star = i + 1;
-                return IconButton(
-                  tooltip: '$star star',
-                  onPressed: _submitting ? null : () => setState(() => _rating = star),
-                  icon: Icon(
-                    star <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: const Color(0xFFF59E0B),
-                    size: 32,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(t['title']!),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t['prompt']!,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(5, (i) {
+                        final star = i + 1;
+                        return IconButton(
+                          tooltip: '$star star',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          onPressed: _submitting ? null : () => setState(() => _rating = star),
+                          icon: Icon(
+                            star <= _rating ? Icons.star_rounded : Icons.star_outline_rounded,
+                            color: const Color(0xFFF59E0B),
+                            size: 32,
+                          ),
+                        );
+                      }),
+                    ),
                   ),
-                );
-              }),
-            ),
+                ),
             const SizedBox(height: 6),
             Text(
               '${t['nps']}: $_nps / 10',
@@ -343,6 +373,7 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
             ],
           ],
         ),
+        ),
       ),
       actions: [
         TextButton(
@@ -354,6 +385,7 @@ class _OwnerFeedbackDialogState extends ConsumerState<OwnerFeedbackDialog> {
           child: Text(_submitting ? t['sending']! : t['submit']!),
         ),
       ],
+    ),
     );
   }
 }
