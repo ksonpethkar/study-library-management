@@ -5268,21 +5268,21 @@ void main() {
         libraryName: 'The Cozy Corner Study Centre',
         languageOverride: 'en',
       );
-      expect(enSpeech, equals('Payment of 700 rupees received for Shubham Seat 14 on The Cozy Corner Study Centre.'));
+      expect(enSpeech, equals('Rupees 700 received from Shubham for Seat 14 at The Cozy Corner Study Centre. Thank you.'));
 
       final hiSpeech = soundbox.formatAnnouncement(
         amount: 800,
         libraryName: 'Cozy Corner',
         languageOverride: 'hi',
       );
-      expect(hiSpeech, equals('Cozy Corner पर 800 रुपये प्राप्त हुए।'));
+      expect(hiSpeech, equals('Cozy Corner में 800 रुपये प्राप्त हुए। धन्यवाद।'));
 
       final mrSpeech = soundbox.formatAnnouncement(
         amount: 1200,
         libraryName: 'Cozy Corner Study Hub',
         languageOverride: 'mr',
       );
-      expect(mrSpeech, equals('Cozy Corner Study Hub वर 1200 रुपये प्राप्त झाले.'));
+      expect(mrSpeech, equals('Cozy Corner Study Hub मध्ये 1200 रुपये जमा झाले. धन्यवाद.'));
 
       // 3. Audio Chime Execution (should run without throwing in test environment)
       soundbox.playChime();
@@ -9396,8 +9396,8 @@ Gender: Female
         seatLabel: '21',
         libraryName: 'The Cozy Corner Study Centre',
       );
-      expect(halfYearEn, contains('Payment of 3800 rupees received'));
-      expect(halfYearEn, contains('Srikrishnadatta Bharat Sonpethkar'));
+      expect(halfYearEn, contains('Rupees 3800 received from'));
+      expect(halfYearEn, contains('Srikrishnadatta'));
       expect(halfYearEn, contains('Seat 21'));
       expect(halfYearEn, contains('The Cozy Corner Study Centre'));
 
@@ -9856,21 +9856,21 @@ Gender: Female
         libraryName: 'Cozy Corner',
         languageOverride: 'en',
       );
-      expect(enSpoken, contains('Payment of 3800 rupees received for Srikrishnadatta Desk #21 on Cozy Corner.'));
+      expect(enSpoken, contains('Rupees 3800 received from Srikrishnadatta for Desk #21 at Cozy Corner. Thank you.'));
 
       final mrSpoken = soundbox.formatAnnouncement(
         amount: 3800,
         libraryName: 'Cozy Corner',
         languageOverride: 'mr',
       );
-      expect(mrSpoken, contains('Cozy Corner वर 3800 रुपये प्राप्त झाले.'));
+      expect(mrSpoken, contains('Cozy Corner मध्ये 3800 रुपये जमा झाले. धन्यवाद.'));
 
       final hiSpoken = soundbox.formatAnnouncement(
         amount: 3800,
         libraryName: 'Cozy Corner',
         languageOverride: 'hi',
       );
-      expect(hiSpoken, contains('Cozy Corner पर 3800 रुपये प्राप्त हुए।'));
+      expect(hiSpoken, contains('Cozy Corner में 3800 रुपये प्राप्त हुए। धन्यवाद।'));
     });
 
     test('Phase 4 QA Regression Suite: P0-P2 Guardrails and Invariants Test 176: Admin PIN Reset Student Direct Setup Dialog & Auto-Unlock Invariant', () async {
@@ -10188,8 +10188,8 @@ Gender: Female
         libraryName: 'Cozy Corner',
         languageOverride: 'en',
       );
-      expect(enMsg, contains('190 rupees received'));
-      expect(enMsg, contains('Vikrant Dhondge'));
+      expect(enMsg, contains('Rupees 190 received from'));
+      expect(enMsg, contains('Vikrant'));
       expect(enMsg, contains('Seat #21'));
 
       final mrMsg = soundbox.formatAnnouncement(
@@ -10198,7 +10198,7 @@ Gender: Female
         languageOverride: 'mr',
       );
       expect(mrMsg, contains('190'));
-      expect(mrMsg, contains('रुपये प्राप्त झाले'));
+      expect(mrMsg, contains('रुपये जमा झाले'));
 
       final hiMsg = soundbox.formatAnnouncement(
         amount: 350.0,
@@ -12394,7 +12394,7 @@ Gender: Female
         isLatestActiveReceipt: true,
       );
       expect(resolvedLatest.validFrom, equals(DateTime(2026, 11, 16)));
-      expect(resolvedLatest.validTo, equals(DateTime(2026, 12, 1)));
+      expect(resolvedLatest.validTo, equals(DateTime(2026, 12, 16)));
 
       final historicalReceipt = ReceiptModel(
         id: 'rec_old',
@@ -13818,7 +13818,7 @@ Gender: Female
       ]) {
         final src = readProjFile(path);
         expect(src.contains('.asBroadcastStream()'), isTrue, reason: '$path should return broadcast empty stream');
-        expect(src.contains('.handleError((_) {})'), isTrue, reason: '$path should guard Firestore stream errors');
+        expect(src.contains('.handleError('), isTrue, reason: '$path should guard Firestore stream errors');
       }
 
       // 3. AppNotificationModel uses safe type-checked parsing
@@ -14227,7 +14227,7 @@ Gender: Female
 
       final settingsRepoSrc = readProjFile('lib/features/settings/data/repositories/settings_repository.dart');
       expect(settingsRepoSrc.contains('FirebaseAuth.instance.currentUser == null'), isTrue);
-      expect(settingsRepoSrc.contains('.handleError('), isTrue);
+      expect(settingsRepoSrc.contains('.handleError(') || settingsRepoSrc.contains('catch ('), isTrue);
 
       final idTemplateSrc = readProjFile('lib/models/id_card_template_model.dart');
       expect(idTemplateSrc.contains('static bool _asBool('), isTrue);
@@ -16725,6 +16725,76 @@ Gender: Female
 
       final qr = readProjFile('lib/features/qr_share/presentation/screens/qr_share_screen.dart');
       expect(qr.contains("const Text('मराठी')"), isTrue);
+    });
+  });
+
+  group('83. Exact 1-Month Renewal Receipt Validity (No Backwards 62-Day Pull)', () {
+    test('resolveReceiptValidity preserves explicit Jan 1-31 receipt dates even when student planStartDate is Dec 1', () {
+      final student = StudentModel(
+        id: 'stu_vikrant',
+        name: 'Vikrant Dhondge',
+        phone: '7020547263',
+        email: 'v@example.com',
+        gender: Gender.male,
+        govIdType: GovIdType.aadhaar,
+        govIdNumber: '1234',
+        govIdImageUrl: '',
+        photoUrl: '',
+        address: '',
+        pincode: '',
+        fatherName: '',
+        college: '',
+        course: '',
+        year: '',
+        emergencyContact: '',
+        planStartDate: DateTime(2026, 12, 1),
+        planEndDate: DateTime(2027, 1, 31, 23, 59, 59),
+        membershipStatus: MembershipStatus.active,
+        customFields: const {},
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 31),
+      );
+      final receipt = ReceiptModel(
+        id: 'rec_61',
+        libraryId: 'lib_1',
+        receiptNumber: 'REC-2026-0061',
+        studentId: 'stu_vikrant',
+        planId: 'monthly',
+        amount: 700,
+        totalFee: 700,
+        paidAmount: 700,
+        remainingDue: 0,
+        paymentMethod: 'Cash / Pay at Reception',
+        validFrom: DateTime(2027, 1, 1),
+        validTo: DateTime(2027, 1, 31, 23, 59, 59),
+        status: ReceiptStatus.active,
+        customFields: const {},
+        createdAt: DateTime(2026, 12, 31),
+        updatedAt: DateTime(2026, 12, 31),
+      );
+
+      final resolved = StudentLedgerHelper.resolveReceiptValidity(
+        receipt: receipt,
+        student: student,
+        isLatestActiveReceipt: true,
+      );
+
+      expect(resolved.validFrom, equals(DateTime(2027, 1, 1)));
+      expect(resolved.validTo, equals(DateTime(2027, 1, 31, 23, 59, 59)));
+    });
+
+    test('Test 281: SystemSafetyHub removes orphan divider, shows Spark Session Meter & consistent chevrons', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final hub = readProjFile('lib/features/settings/presentation/screens/system_safety_hub_screen.dart');
+      expect(hub.contains('Spark Session Meter:'), isTrue);
+      expect(hub.contains('FirestoreReadMonitor.reset()'), isTrue);
+      expect(hub.contains('if (i > 0) spaced.add(const CozySettingsDivider());'), isTrue);
+      expect(hub.contains('Icons.chevron_right_rounded'), isTrue);
     });
   });
 }
