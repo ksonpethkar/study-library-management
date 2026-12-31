@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={
-ejs(d,e,f,g,h){return new C.HF(f,g,h,d,e,null)},
+ejt(d,e,f,g,h){return new C.HF(f,g,h,d,e,null)},
 HF:function HF(d,e,f,g,h,i){var _=this
 _.d=d
 _.f=e
@@ -22,8 +22,8 @@ clR:function clR(d){this.a=d},
 clP:function clP(d,e){this.a=d
 this.b=e},
 clQ:function clQ(d){this.a=d},
-dLS(d){var x=0,w=A.n(y.w),v,u,t
-var $async$dLS=A.j(function(e,f){if(e===1)return A.k(f,w)
+dLT(d){var x=0,w=A.n(y.w),v,u,t
+var $async$dLT=A.j(function(e,f){if(e===1)return A.k(f,w)
 for(;;)switch(x){case 0:u=$.f
 t=(u==null?$.f=$.J():u).C("[DEFAULT]")
 A.C(t,$.a5(),!0)
@@ -32,7 +32,7 @@ v=new A.nN(u).rH(d)
 x=1
 break
 case 1:return A.l(v,w)}})
-return A.m($async$dLS,w)}},D
+return A.m($async$dLT,w)}},D
 J=c[1]
 A=c[0]
 B=c[2]
@@ -51,7 +51,7 @@ v=3
 s=t.gL().E($.aD(),y.x)
 if(s==null||s.length===0){g=A.bO("Library not found")
 throw A.w(g)}x=6
-return A.d(C.dLS(s),$async$F8)
+return A.d(C.dLT(s),$async$F8)
 case 6:r=b3
 t.y=r
 g=$.f
@@ -83,7 +83,7 @@ A.C(f,g,!0)
 a2=A.a1(new A.H(f))
 j=new A.nN(a2)
 x=8
-return A.d(j.aZF(s,k),$async$F8)
+return A.d(j.aZG(s,k),$async$F8)
 case 8:i=b3
 a2=$.f
 f=(a2==null?$.f=$.J():a2).C("[DEFAULT]")
@@ -99,7 +99,7 @@ a7=t.a
 a8=a7.f
 a7=B.l.P(a7.w,0)
 a9=t.a
-A.bN(new A.ey(a2,g).qg(B.p_,A.L(["studentName",a9.f,"studentId",a9.d,"receiptNumber",r,"amount",a9.w,"paymentMethod",a9.x],a5,a6),i,a3,B.AM,s,"Generated receipt #"+a4+" for "+a8+" (\u20b9"+a7+")"),y.v)
+A.bN(new A.ey(a2,g).qg(B.p_,A.L(["studentName",a9.f,"studentId",a9.d,"receiptNumber",r,"amount",a9.w,"paymentMethod",a9.x],a5,a6),i,a3,B.AN,s,"Generated receipt #"+a4+" for "+a8+" (\u20b9"+a7+")"),y.v)
 t.q(new C.clN(t,i))
 v=1
 x=5
@@ -232,7 +232,7 @@ o=g.F()
 o.toString
 f=A.cJ(o,b6,b7)
 J.D(f,"id",g.gad())
-n=A.aGD(f)}case 23:case 21:u=2
+n=A.aGC(f)}case 23:case 21:u=2
 x=18
 break
 case 16:u=15
@@ -251,7 +251,7 @@ case 25:e=c9
 d="receipt_"+s.y+".pdf"
 u=27
 o=$.TE()
-f=A.a([A.dMX(e,"application/pdf",d)],y.y)
+f=A.a([A.dMY(e,"application/pdf",d)],y.y)
 a0=s.y
 x=30
 return A.d(o.mx(A.Zx(!0,f,null,"Fee Receipt - "+a0,"Fee Receipt "+a0)),$async$t4)
@@ -283,7 +283,7 @@ u=y.u
 v=A.a([t.a0j("Student",v.f),t.a0j("Amount","\u20b9"+B.l.P(v.w,0)),t.a0j("Method",t.a.x)],u)
 t.a.toString
 v.push(t.a0j("Date",new A.af(Date.now(),0,!1).p(0).split(" ")[0]))
-x=A.y(A.a([D.b1d,B.S,w,B.M,x,B.hr,A.bI(new A.P(B.az,A.y(v,B.x,s,B.f,B.i,0,B.n),s),s,s,s,s,s,s),B.hr,A.bg(A.bi(B.yt,D.dce,new C.clP(t,d),s),s,1/0),B.E,A.bg(A.bT(B.b5K,D.d76,t.gbI1(),s),s,1/0),B.E,A.bg(A.b3(B.wd,s,s,s,new C.clQ(d),s,s),s,1/0)],u),B.k,s,B.f,B.i,0,B.n)}else x=A.aG(A.y(A.a([D.b_t,B.S,D.dbm,B.S,A.Ha(B.qt,t.gbnV(),s)],y.u),B.k,s,B.b0,B.i,0,B.n),s,s)
+x=A.y(A.a([D.b1d,B.S,w,B.M,x,B.hr,A.bI(new A.P(B.az,A.y(v,B.x,s,B.f,B.i,0,B.n),s),s,s,s,s,s,s),B.hr,A.bg(A.bi(B.yu,D.dcf,new C.clP(t,d),s),s,1/0),B.E,A.bg(A.bT(B.b5K,D.d77,t.gbI2(),s),s,1/0),B.E,A.bg(A.b3(B.wd,s,s,s,new C.clQ(d),s,s),s,1/0)],u),B.k,s,B.f,B.i,0,B.n)}else x=A.aG(A.y(A.a([D.b_t,B.S,D.dbn,B.S,A.Ha(B.qt,t.gbnW(),s)],y.u),B.k,s,B.b0,B.i,0,B.n),s,s)
 return A.e4(!1,A.cs(q,s,new A.P(B.bi,x,s),s,!1,s,s),new C.clR(d),y.E)},
 a0j(d,e){var x=null
 return new A.P(B.ih,A.q(A.a([A.c(d,x,x,x,x,x,B.jK,x,x,x),A.c(e,x,x,x,x,x,B.bJ,x,x,x)],y.u),B.k,B.aE,B.i,0,x,x),x)}}
@@ -311,28 +311,28 @@ else A.a8(x).aI("/admin/home",null)},
 $S:12}
 C.clP.prototype={
 $0(){var x=this.a,w=x.z
-if(w!=null&&w.length!==0)A.a8(this.b).asm("/admin/receipts/"+w,null,y.q)
+if(w!=null&&w.length!==0)A.a8(this.b).asn("/admin/receipts/"+w,null,y.q)
 else x.t4()},
 $S:0}
 C.clQ.prototype={
 $0(){return A.a4(this.a,!1).cA()},
 $S:0};(function installTearOffs(){var x=a._instance_0u
 var w
-x(w=C.aiX.prototype,"gbnV","F8",0)
-x(w,"gbI1","t4",0)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
+x(w=C.aiX.prototype,"gbnW","F8",0)
+x(w,"gbI2","t4",0)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(C.HF,A.jV)
 x(C.aiX,A.jK)
 w(A.jt,[C.clM,C.clN,C.clO,C.clP,C.clQ])
 x(C.clR,A.ju)})()
 A.k7(b.typeUniverse,JSON.parse('{"HF":{"aj":[],"v":[]},"aiX":{"an":["HF"]}}'))
 var y={F:A.av("i7"),u:A.av("a3<v>"),y:A.av("a3<nm>"),E:A.av("a0"),w:A.av("e"),b:A.av("@"),q:A.av("a0?"),x:A.av("e?"),v:A.av("~")};(function constants(){var x=a.makeConstList
-D.dhB=new A.h("Generating receipt...",null,null,null,null,null,null,null,null,null,null)
-D.c4U=x([B.h0,B.S,D.dhB],y.u)
+D.dhC=new A.h("Generating receipt...",null,null,null,null,null,null,null,null,null,null)
+D.c4U=x([B.h0,B.S,D.dhC],y.u)
 D.aIp=new A.eP(B.ap,B.b0,B.i,B.k,null,B.n,null,0,D.c4U,null)
 D.aE_=new A.df(B.a0,null,null,D.aIp,null)
-D.b_t=new A.A(B.CA,64,B.a3,null,null,null)
-D.b1d=new A.A(B.Cy,80,B.Y,null,null,null)
-D.d76=new A.h("Share / Print PDF",null,null,null,null,null,null,null,null,null,null)
-D.dbm=new A.h("Failed to generate receipt",null,null,null,null,null,null,null,null,null,null)
-D.dce=new A.h("View Official Receipt Preview",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["8AbJyZYDa+16tuvPqeHHx8lr9Zw="]=a.current})($__dart_deferred_initializers__);
+D.b_t=new A.A(B.CB,64,B.a3,null,null,null)
+D.b1d=new A.A(B.Cz,80,B.Y,null,null,null)
+D.d77=new A.h("Share / Print PDF",null,null,null,null,null,null,null,null,null,null)
+D.dbn=new A.h("Failed to generate receipt",null,null,null,null,null,null,null,null,null,null)
+D.dcf=new A.h("View Official Receipt Preview",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["39LMF7xlu73m+lnaXnQ4yxdRY5I="]=a.current})($__dart_deferred_initializers__);

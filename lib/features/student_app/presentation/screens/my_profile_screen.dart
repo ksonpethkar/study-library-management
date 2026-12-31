@@ -1732,14 +1732,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       );
                     },
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 5. Modern Settings Group 3: App Updates, Legal & Info
-              CozySettingsCard(
-                margin: EdgeInsets.zero,
-                children: [
+                  const CozySettingsDivider(),
                   CozySettingsTile(
                     icon: Icons.auto_awesome_rounded,
                     iconColor: const Color(0xFF7C3AED),

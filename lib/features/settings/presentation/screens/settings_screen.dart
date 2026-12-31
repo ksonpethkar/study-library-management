@@ -767,50 +767,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 builder: (context, ref, _) {
                   final themeMode = ref.watch(themeNotifierProvider);
                   final isDark = themeMode == ThemeMode.dark;
-                  if (!_matchesQuery('Dark Theme', 'Light Dark Theme')) return const SizedBox.shrink();
-                  return CozySettingsTile(
-                    icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                    iconColor: Colors.amber.shade700,
-                    title: l10n?.darkTheme ?? 'Dark Theme',
-                    subtitle: isDark ? (l10n?.darkThemeEnabled ?? 'Dark theme enabled') : (l10n?.lightThemeEnabled ?? 'Light theme enabled'),
-                    trailing: Switch(
-                      value: isDark,
-                      onChanged: (_) => ref.read(themeNotifierProvider.notifier).toggleTheme(),
-                    ),
-                    onTap: () => ref.read(themeNotifierProvider.notifier).toggleTheme(),
+                  final darkTitle = l10n?.darkTheme ?? 'Dark Theme';
+                  if (!_matchesQuery('$darkTitle डार्क थीम डार्क मोड', 'Light Dark Theme')) return const SizedBox.shrink();
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CozySettingsTile(
+                        icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                        iconColor: Colors.amber.shade700,
+                        title: darkTitle,
+                        subtitle: isDark ? (l10n?.darkThemeEnabled ?? 'Dark theme enabled') : (l10n?.lightThemeEnabled ?? 'Light theme enabled'),
+                        trailing: Switch(
+                          value: isDark,
+                          onChanged: (_) => ref.read(themeNotifierProvider.notifier).toggleTheme(),
+                        ),
+                        onTap: () => ref.read(themeNotifierProvider.notifier).toggleTheme(),
+                      ),
+                      const CozySettingsDivider(),
+                    ],
                   );
                 },
               ),
-              const CozySettingsDivider(),
               Consumer(
                 builder: (context, ref, _) {
                   final fontSettings = ref.watch(fontSettingsProvider);
-                  if (!_matchesQuery('Typography & Font Size', 'Text scale font')) return const SizedBox.shrink();
-                  return CozySettingsTile(
-                    icon: Icons.format_size_rounded,
-                    iconColor: const Color(0xFF8B5CF6),
-                    title: l10n?.typographyAndText ?? 'Typography & Text Size',
-                    subtitle: '${fontSettings.scale.label} (${fontSettings.scale.percentage}) · ${fontSettings.family.name}',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        fontSettings.scale.percentage,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF8B5CF6),
+                  final typoTitle = l10n?.typographyAndText ?? 'Typography & Text Size';
+                  if (!_matchesQuery('$typoTitle फॉन्ट अक्षर आकार', 'Typography Font Text scale')) return const SizedBox.shrink();
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CozySettingsTile(
+                        icon: Icons.format_size_rounded,
+                        iconColor: const Color(0xFF8B5CF6),
+                        title: typoTitle,
+                        subtitle: '${fontSettings.scale.label} (${fontSettings.scale.percentage}) · ${fontSettings.family.name}',
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            fontSettings.scale.percentage,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF8B5CF6),
+                            ),
+                          ),
                         ),
+                        onTap: () => TypographySettingsSheet.show(context),
                       ),
-                    ),
-                    onTap: () => TypographySettingsSheet.show(context),
+                      const CozySettingsDivider(),
+                    ],
                   );
                 },
               ),
-              const CozySettingsDivider(),
               Consumer(
                 builder: (context, ref, _) {
                   final currentCode = ref.watch(localeProvider).languageCode;
@@ -886,6 +898,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: l10n?.supportHelpDesk ?? 'Support & Help Desk',
                 subtitle: l10n?.supportHelpDeskSub ?? 'Contact support via WhatsApp, phone, or email',
                 onTap: () => _showSupportDialog(context, ref, ver, build),
+              ),
+              const CozySettingsDivider(),
+              _buildSettingsTile(
+                icon: Icons.cleaning_services_rounded,
+                iconColor: const Color(0xFF0EA5E9),
+                title: 'Refresh Cache & Sync',
+                subtitle: 'Reload latest library, plan & UI cache safely',
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  ref.invalidate(currentLibraryProvider);
+                  ScaffoldMessenger.of(context)
+                    ..clearSnackBars()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('Cache refreshed — latest data syncing.'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                },
               ),
               const CozySettingsDivider(),
               _buildSettingsTile(
@@ -1412,11 +1444,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (!context.mounted) return;
     final updateState = ref.read(updateServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
 
     if (updateState.status == UpdateStatus.optionalUpdate ||
         updateState.status == UpdateStatus.forceUpdate) {
       if (kIsWeb) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: const Text('✨ A newer web version is available!'),
             behavior: SnackBarBehavior.floating,
@@ -1431,7 +1465,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         UpdateReminderDialog.checkAndShow(context, ref, force: true);
       }
     } else if (updateState.status == UpdateStatus.checkFailed) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(updateState.errorMessage ?? 'Could not reach update server. Check your connection.'),
           behavior: SnackBarBehavior.floating,
@@ -1439,7 +1473,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(updateState.errorMessage ?? (kIsWeb ? 'Web portal is running the latest version.' : 'Your Android app is on the latest version!')),
           behavior: SnackBarBehavior.floating,
@@ -1451,7 +1485,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _showAboutAppDialog(BuildContext context, WidgetRef ref, String ver, String build) {
     final theme = Theme.of(context);
-    final lib = ref.watch(currentLibraryProvider).value;
+    final lib = ref.read(currentLibraryProvider).value;
     final imageProvider = ImageService.getAvatarProvider(lib?.logoUrl, size: 120);
 
     showDialog(
@@ -1523,36 +1557,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 18,
-                            backgroundColor: theme.colorScheme.primaryContainer,
-                            backgroundImage: imageProvider,
-                            child: imageProvider == null
-                                ? Icon(Icons.business_rounded, color: theme.colorScheme.primary, size: 20)
-                                : null,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  lib?.name.isNotEmpty == true ? lib!.name : 'Study Library',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                  maxLines: 2,
-                                ),
-                                if (lib?.tagline.isNotEmpty == true)
-                                  Text(
-                                    lib!.tagline,
-                                    style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
                       if (lib?.address.isNotEmpty == true) ...[
                         const SizedBox(height: 8),
                         Row(
@@ -1900,10 +1904,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               : '6:00 AM – 11:00 PM';
 
           return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: SingleChildScrollView(
-                child: Column(
+            child: Center(
+              heightFactor: 1.0,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 540),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  child: SingleChildScrollView(
+                    child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2179,6 +2187,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
               ),
             ),
           );

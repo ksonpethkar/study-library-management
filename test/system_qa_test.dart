@@ -16620,5 +16620,22 @@ Gender: Female
       final auto = readProjFile('lib/services/membership_automation_service.dart');
       expect(auto.contains('libDoc.metadata.isFromCache'), isTrue);
     });
+
+    test('Test 275: System Preferences & About merged in Student Portal and audited fixes in Admin Settings', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final profile = readProjFile('lib/features/student_app/presentation/screens/my_profile_screen.dart');
+      expect(profile.contains('Modern Settings Group 3: App Updates, Legal & Info'), isFalse);
+
+      final settings = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settings.contains('Refresh Cache & Sync'), isTrue);
+      expect(settings.contains('messenger.clearSnackBars();'), isTrue);
+      expect(settings.contains('const BoxConstraints(maxWidth: 540)'), isTrue);
+      expect(settings.contains('final lib = ref.read(currentLibraryProvider).value;'), isTrue);
+    });
   });
 }
