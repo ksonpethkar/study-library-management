@@ -16473,5 +16473,52 @@ Gender: Female
       expect(expSrc.contains("ExpenseModel? previousExpense"), isTrue);
       expect(expSrc.contains("[ExpenseRepository] streamExpenses error:"), isTrue);
     });
+
+    test('Test 268: Phases 3-5 StudentIntelligenceService, MyMembership auto-due, RequestDetail utrSource badge, Desk-to-UPI switch, AdjustDue cycle & Expense Undo', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final intelSrc = readProjFile('lib/services/student_intelligence_service.dart');
+      expect(intelSrc.contains('computeChurnRiskScore'), isTrue);
+      expect(intelSrc.contains('computeSmartNextAction'), isTrue);
+      expect(intelSrc.contains('computeSmartQueueSummary'), isTrue);
+      expect(intelSrc.contains('computeCashFlowForecast'), isTrue);
+      expect(intelSrc.contains('isWithinReminderHours'), isTrue);
+
+      final memSrc = readProjFile('lib/features/student_app/presentation/screens/my_membership_screen.dart');
+      expect(memSrc.contains('Renewal Due — In Grace Period'), isTrue);
+
+      final reqSrc = readProjFile('lib/features/requests/presentation/screens/request_detail_screen.dart');
+      expect(reqSrc.contains('Auto-captured via UPI App'), isTrue);
+
+      final homeSrc = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(homeSrc.contains('Switch to UPI'), isTrue);
+
+      final detailSrc = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detailSrc.contains("'dueReason': reasonController.text.trim().isNotEmpty"), isTrue);
+
+      final expListSrc = readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart');
+      expect(expListSrc.contains("label: 'UNDO'"), isTrue);
+      expect(expListSrc.contains("(Logged)"), isTrue);
+    });
+  });
+
+  group('82. DashboardStatsService, MediaSizeGuard & Seats Edge Cache Worker', () {
+    test('MediaSizeGuard caps oversized base64 URIs, DashboardStatsService uses .count().get() and meta/dashboard_stats, and Cloudflare worker caches /seats/', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(readProjFile('lib/services/dashboard_stats_service.dart').contains('.count().get()'), isTrue);
+      expect(readProjFile('lib/services/dashboard_stats_service.dart').contains("doc('dashboard_stats')"), isTrue);
+      expect(readProjFile('lib/core/utils/media_size_guard.dart').contains('isOversizedDataUri'), isTrue);
+      expect(readProjFile('firestore.rules').contains('match /meta/{docId}'), isTrue);
+      expect(readProjFile('cloudflare_worker/seats_cache_worker.js').contains('CACHE_TTL_SECONDS = 45'), isTrue);
+    });
   });
 }

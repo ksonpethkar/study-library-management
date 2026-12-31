@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,7 +64,27 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
           ref.invalidate(unifiedFinancialLedgerProvider);
           ref.invalidate(netProfitProvider);
           messenger.showSnackBar(
-            SnackBar(content: Text(deletedMsg), backgroundColor: Colors.green),
+            SnackBar(
+              content: Text(deletedMsg),
+              backgroundColor: Colors.green,
+              action: SnackBarAction(
+                label: 'UNDO',
+                textColor: Colors.white,
+                onPressed: () async {
+                  try {
+                    await FirebaseFirestore.instance
+                        .collection('libraries')
+                        .doc(libraryId)
+                        .collection('expenses')
+                        .doc(expense.id)
+                        .update({'isDeleted': false, 'deletedAt': FieldValue.delete()});
+                    ref.invalidate(expensesStreamProvider);
+                    ref.invalidate(unifiedFinancialLedgerProvider);
+                    ref.invalidate(netProfitProvider);
+                  } catch (_) {}
+                },
+              ),
+            ),
           );
         } catch (e) {
           messenger.showSnackBar(
@@ -136,7 +157,9 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                       size: 16,
                       color: logged ? Colors.green.shade700 : null,
                     ),
-                    label: Text('${t.category.iconEmoji} ${t.label}'),
+                    label: Text(
+                      logged ? '${t.category.iconEmoji} ${t.label} (Logged)' : '${t.category.iconEmoji} ${t.label}',
+                    ),
                     onPressed: () {
                       HapticFeedback.selectionClick();
                       AddExpenseDialog.show(

@@ -168,7 +168,7 @@ class MyMembershipScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 110.0),
               children: [
-                // Outstanding Fee Balance Warning Card with 1-Tap UPI
+                // Outstanding Fee Balance or Auto-Renewal Due Warning Card with 1-Tap UPI
                 if ((student.pendingDueBalance ?? 0) > 0) ...[
                   _buildPendingDueWarningCard(
                     context: context,
@@ -176,6 +176,49 @@ class MyMembershipScreen extends ConsumerWidget {
                     student: student,
                     library: library,
                     theme: theme,
+                  ),
+                  const SizedBox(height: 16),
+                ] else if ((effStatus == MembershipStatus.grace || effStatus == MembershipStatus.expired) &&
+                    student.planEndDate != null) ...[
+                  Card(
+                    elevation: 0,
+                    color: effStatus == MembershipStatus.grace
+                        ? const Color(0xFFFFFBEB)
+                        : const Color(0xFFFEF2F2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(
+                        color: (effStatus == MembershipStatus.grace
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFFEF4444))
+                            .withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(
+                        effStatus == MembershipStatus.grace
+                            ? Icons.hourglass_bottom_rounded
+                            : Icons.autorenew_rounded,
+                        color: effStatus == MembershipStatus.grace
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFFDC2626),
+                      ),
+                      title: Text(
+                        effStatus == MembershipStatus.grace
+                            ? 'Renewal Due — In Grace Period'
+                            : 'Membership Expired — Renew to Rejoin',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      subtitle: const Text(
+                        'Tap Renew Plan to keep your desk and continue uninterrupted access.',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                      trailing: FilledButton.tonal(
+                        onPressed: () => context.push(Routes.studentRenew),
+                        child: const Text('Renew', style: TextStyle(fontSize: 12)),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],

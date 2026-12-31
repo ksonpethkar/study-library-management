@@ -3595,6 +3595,38 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                     ),
                     const SizedBox(width: 4),
                   ],
+                  if (isDeskPayment) ...[
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: const Color(0xFF059669),
+                      ),
+                      icon: const Icon(Icons.qr_code_2_rounded, size: 14),
+                      label: const Text('Switch to UPI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        try {
+                          await FirebaseFirestore.instance
+                              .collection('libraries')
+                              .doc(libraryId)
+                              .collection('requests')
+                              .doc(requestId)
+                              .delete();
+                          ref.invalidate(studentPendingRenewalProvider);
+                          if (context.mounted) {
+                            context.push(Routes.studentRenew);
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(AppErrorFormatter.toUserFriendly(e))),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),

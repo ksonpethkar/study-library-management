@@ -5991,6 +5991,55 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                     // 4. Dynamic Conditional Fields Based on Payment Method
                     if (paymentMethod == 'UPI') ...[
+                      Builder(builder: (context) {
+                        final utrSrc = (_requestData?['utrSource'] ?? '').toString().toLowerCase();
+                        final (String badgeText, Color badgeColor, IconData badgeIcon) = switch (utrSrc) {
+                          'upi_intent' => ('Auto-captured via UPI App', const Color(0xFF059669), Icons.verified_rounded),
+                          'clipboard' => ('Auto-pasted from Clipboard', const Color(0xFF0284C7), Icons.content_paste_rounded),
+                          _ => ('Manually Entered UTR', const Color(0xFFD97706), Icons.edit_note_rounded),
+                        };
+                        if (studentRef.isEmpty) return const SizedBox.shrink();
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: badgeColor.withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(badgeIcon, size: 15, color: badgeColor),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  badgeText,
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: badgeColor),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: studentRef));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('UTR copied to clipboard!'),
+                                      duration: Duration(seconds: 2),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  child: Text(
+                                    'Copy',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: badgeColor),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                       TextField(
                         controller: referenceController,
                         decoration: InputDecoration(
@@ -6449,6 +6498,55 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
 
                     // 4. Dynamic Conditional Fields Based on Payment Method
                     if (paymentMethod == 'UPI') ...[
+                      Builder(builder: (context) {
+                        final utrSrc = (_requestData?['utrSource'] ?? '').toString().toLowerCase();
+                        final (String badgeText, Color badgeColor, IconData badgeIcon) = switch (utrSrc) {
+                          'upi_intent' => ('Auto-captured via UPI App', const Color(0xFF059669), Icons.verified_rounded),
+                          'clipboard' => ('Auto-pasted from Clipboard', const Color(0xFF0284C7), Icons.content_paste_rounded),
+                          _ => ('Manually Entered UTR', const Color(0xFFD97706), Icons.edit_note_rounded),
+                        };
+                        if (studentRef.isEmpty) return const SizedBox.shrink();
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: badgeColor.withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(badgeIcon, size: 15, color: badgeColor),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  badgeText,
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: badgeColor),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  Clipboard.setData(ClipboardData(text: studentRef));
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('UTR copied to clipboard!'),
+                                      duration: Duration(seconds: 2),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  child: Text(
+                                    'Copy',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: badgeColor),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                       TextField(
                         controller: referenceController,
                         decoration: InputDecoration(

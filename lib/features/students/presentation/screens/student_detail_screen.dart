@@ -1564,6 +1564,17 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                               .doc(s.id)
                               .update({
                             'pendingDueBalance': parsed > 0 ? parsed : 0.0,
+                            if (parsed > 0) ...{
+                              'dueCycleLabel': s.dueCycleLabel ?? DateFormat('MMM yyyy').format(DateTime.now()),
+                              'dueReason': reasonController.text.trim().isNotEmpty
+                                  ? reasonController.text.trim()
+                                  : 'manual_adjust',
+                            } else ...{
+                              'dueCycleLabel': FieldValue.delete(),
+                              'dueCycleStart': FieldValue.delete(),
+                              'dueCycleEnd': FieldValue.delete(),
+                              'dueReason': FieldValue.delete(),
+                            },
                             'updatedAt': FieldValue.serverTimestamp(),
                           });
 
