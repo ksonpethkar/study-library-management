@@ -1,7 +1,7 @@
-﻿{
+{
     "web":  {
-                "version":  "1.5.99",
-                "buildNumber":  4116,
+                "version":  "1.6.0",
+                "buildNumber":  4117,
                 "buildDate":  "2026-12-31"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
@@ -16,6 +16,61 @@
                          "logoUrl":  "/app/favicon.png"
                      },
     "changelog":  [
+                      {
+                          "version":  "1.6.0",
+                          "buildNumber":  4117,
+                          "date":  "2026-12-31",
+                          "summary":  "Security \u0026 Access Control hardening, System Preferences \u0026 About fixes, More Tab RBAC/Soundbox live refresh, EditPaymentScreen sync, and BOM-free OTA updates.",
+                          "highlights":  [
+                                             "Security \u0026 Access Control: weak PIN block, inactivity dispose cleanup, modern root paths, whitelist self-delete \u0026 audit log, staff forceLogoutAt",
+                                             "System Preferences \u0026 About: full cache clear (SettingsRepository + imageCache), RBAC guards, encoded mailto, retry on update check \u0026 Student Portal parity",
+                                             "More Tab: RBAC guards on Quick Launch \u0026 Communications, live Soundbox badge refresh, clean dividers, EN/HI/MR badges \u0026 EditPaymentScreen parallel reads"
+                                         ],
+                          "adminFeatures":  [
+                                                {
+                                                    "icon":  "shield",
+                                                    "badge":  "Security",
+                                                    "title":  "Hardened Security \u0026 Access Control",
+                                                    "description":  "Blocks weak 4-digit PINs, prevents whitelist self-delete, logs staff deactivation with forceLogoutAt, and adds modern root checks.",
+                                                    "actionRoute":  "/admin/settings",
+                                                    "actionLabel":  "Open Settings"
+                                                },
+                                                {
+                                                    "icon":  "sync",
+                                                    "badge":  "Refresh",
+                                                    "title":  "Full Cache Refresh \u0026 Live Soundbox Badge",
+                                                    "description":  "Refresh Cache \u0026 Sync now clears settings and image caches cleanly, and Soundbox status updates live in the More tab.",
+                                                    "actionRoute":  "/admin/settings",
+                                                    "actionLabel":  "Settings"
+                                                },
+                                                {
+                                                    "icon":  "receipt",
+                                                    "badge":  "Payments",
+                                                    "title":  "Faster \u0026 Safer Payment Editing",
+                                                    "description":  "EditPaymentScreen caches receipt references, reads docs in parallel inside transactions, and syncs validity dates cleanly.",
+                                                    "actionRoute":  "/admin/receipts",
+                                                    "actionLabel":  "Receipts"
+                                                }
+                                            ],
+                          "studentFeatures":  [
+                                                  {
+                                                      "icon":  "sync",
+                                                      "badge":  "New",
+                                                      "title":  "Refresh Cache \u0026 Sync",
+                                                      "description":  "Reload the latest library profile, settings, and image cache safely right from your profile settings.",
+                                                      "actionRoute":  "/student/profile",
+                                                      "actionLabel":  "My Profile"
+                                                  },
+                                                  {
+                                                      "icon":  "lock",
+                                                      "badge":  "Security",
+                                                      "title":  "Stronger App Lock PIN Policy",
+                                                      "description":  "Common and easily guessed 4-digit PINs are now blocked to keep your pass more secure.",
+                                                      "actionRoute":  "/student/profile",
+                                                      "actionLabel":  "Security"
+                                                  }
+                                              ]
+                      },
                       {
                           "version":  "1.5.99",
                           "buildNumber":  4116,
@@ -725,25 +780,18 @@
                   ],
     "android":  {
                     "releaseNotes":  "v1.5.99 (Build 4116): Direct signed arm64-v8a release APK • Bulk Import + Form Builder sync • Membership ID Prefix guard • Direct route status guards \u0026 unified grace/freeze helpers",
-                    "apkSize":  "54.7 MB",
-                    "arm64ApkSize":  "54.7 MB",
-                    "versionCode":  4116,
-                    "versionName":  "1.5.99+4116",
-                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
-                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
-                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
-                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.5.99",
-                    "releasedAt":  "2026-12-30T16:26:16Z"
+                    "apkSize":  "57.1 MB",
+                    "arm64ApkSize":  "57.1 MB",
+                    "versionCode":  4117,
+                    "versionName":  "1.6.0+4117",
+                    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
+                    "apkUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
+                    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
+                    "releaseUrl":  "https://github.com/ksonpethkar/study-library-management/releases/tag/v1.6.0",
+                    "releasedAt":  "2026-12-31T16:38:56Z"
                 },
-    "apkSize":  "54.7 MB",
-    "arm64ApkSize":  "54.7 MB",
-    "versionCode":  4116,
-    "latestVersionCode":  4116,
-    "latestBuild":  4116,
-    "latestVersion":  "1.5.99",
-    "versionName":  "1.5.99+4116",
-    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.5.99/StudyLibrary-arm64-v8a.apk",
+    "apkSize":  "57.1 MB",
+    "arm64ApkSize":  "57.1 MB",
     "forceUpdate":  true,
     "adminFeatures":  [
                           {
@@ -797,5 +845,12 @@
                                 "actionLabel":  "My Receipts"
                             }
                         ],
-    "releaseNotes":  "v1.5.99 (Build 4116): Bulk Import synced with Admin Form Builder: dynamic sample CSV, required/validation rules, custom label mapping, and Active/Inactive pass toggle • Membership ID Prefix input locked to A-Z letters for safe migration, plus direct route status guards on RenewPlanScreen • Unified grace/freeze status helpers and EditStudentScreen auto-release desk sync on Expired status"
+    "releaseNotes":  "v1.6.0 (Build 4117): Security \u0026 Access Control: weak PIN block, inactivity dispose cleanup, modern root paths, whitelist self-delete \u0026 audit log, staff forceLogoutAt • System Preferences \u0026 About: full cache clear (SettingsRepository + imageCache), RBAC guards, encoded mailto, retry on update check \u0026 Student Portal parity • More Tab: RBAC guards on Quick Launch \u0026 Communications, live Soundbox badge refresh, clean dividers, EN/HI/MR badges \u0026 EditPaymentScreen parallel reads",
+    "versionCode":  4117,
+    "latestVersionCode":  4117,
+    "latestBuild":  4117,
+    "latestVersion":  "1.6.0",
+    "versionName":  "1.6.0+4117",
+    "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk"
 }
