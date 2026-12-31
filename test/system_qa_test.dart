@@ -16637,5 +16637,22 @@ Gender: Female
       expect(settings.contains('const BoxConstraints(maxWidth: 540)'), isTrue);
       expect(settings.contains('final lib = ref.read(currentLibraryProvider).value;'), isTrue);
     });
+
+    test('Test 276: CommunicationsHub secrets stripped, shared studentsStreamProvider, Quiet Hours, Health Pills & Wrap overflow fix', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final src = readProjFile('lib/features/settings/presentation/screens/communications_hub_screen.dart');
+      expect(src.contains('messagingFullMap'), isFalse);
+      expect(src.contains('Ashish Wagesh Chaudhari'), isFalse);
+      expect(src.contains('ref.watch(studentsStreamProvider)'), isTrue);
+      expect(src.contains('_buildHealthPill('), isTrue);
+      expect(src.contains('Active Reminder Window (9 AM – 8 PM)'), isTrue);
+      expect(src.contains('_suppressNextRemoteReload'), isTrue);
+      expect(src.contains('alignment: WrapAlignment.spaceBetween'), isTrue);
+    });
   });
 }

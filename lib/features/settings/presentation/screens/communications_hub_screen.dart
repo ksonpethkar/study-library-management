@@ -23,8 +23,11 @@ import 'package:study_library/core/utils/error_formatter.dart';
 import 'package:study_library/services/soundbox_service.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/models/app_notification_model.dart';
+import 'package:study_library/models/student_model.dart';
 import 'package:study_library/services/in_app_notification_toast.dart';
+import 'package:study_library/services/student_intelligence_service.dart';
 
 class CommunicationsHubScreen extends ConsumerStatefulWidget {
   const CommunicationsHubScreen({super.key});
@@ -89,6 +92,8 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
   bool _isSendingNightlySettlement = false;
   bool _isTestingCascade = false;
   bool _hasInitializedTextFields = false;
+  bool _hasUnsavedChanges = false;
+  bool _suppressNextRemoteReload = false;
   StreamSubscription? _commSettingsSub;
 
   @override
@@ -233,15 +238,45 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
           _isLoading = false;
         });
 
-        // Attach live real-time settings subscription
+        // Attach live real-time settings subscription (reads directly from snapshot — 0 extra .get() calls)
         _commSettingsSub ??= FirebaseFirestore.instance
             .collection('libraries')
             .doc(libraryId)
             .collection('settings')
             .doc('communications')
             .snapshots()
-            .listen((_) {
-          if (mounted) _loadSettings(silent: true);
+            .listen((snap) {
+          if (!mounted || !snap.exists) return;
+          if (_suppressNextRemoteReload) {
+            _suppressNextRemoteReload = false;
+            return;
+          }
+          final cData = snap.data() ?? {};
+          final cCh = (cData['channels'] as Map<String, dynamic>?) ?? {};
+          final cRu = (cData['rules'] as Map<String, dynamic>?) ?? {};
+          setState(() {
+            _pushEnabled = cCh['pushEnabled'] as bool? ?? _pushEnabled;
+            _smsEnabled = cCh['smsEnabled'] as bool? ?? _smsEnabled;
+            _telegramEnabled = cCh['telegramEnabled'] as bool? ?? _telegramEnabled;
+            _whatsappEnabled = cCh['whatsappEnabled'] as bool? ?? _whatsappEnabled;
+            _localBridgeEnabled = cCh['localBridgeEnabled'] as bool? ?? _localBridgeEnabled;
+            _customWebhookEnabled = cCh['customWebhookEnabled'] as bool? ?? _customWebhookEnabled;
+            _metaWhatsAppEnabled = cCh['metaWhatsAppEnabled'] as bool? ?? _metaWhatsAppEnabled;
+            _smsGatewayEnabled = cCh['smsGatewayEnabled'] as bool? ?? _smsGatewayEnabled;
+
+            _allNotifications = cRu['allNotifications'] as bool? ?? _allNotifications;
+            _newStudentRequest = cRu['newStudentRequest'] as bool? ?? _newStudentRequest;
+            _dailyExpirySummary = cRu['dailyExpirySummary'] as bool? ?? _dailyExpirySummary;
+            _studentIssuesAlert = cRu['studentIssuesAlert'] as bool? ?? _studentIssuesAlert;
+            _paymentReceipts = cRu['paymentReceipts'] as bool? ?? _paymentReceipts;
+            _planExpiring = cRu['planExpiring'] as bool? ?? _planExpiring;
+            _planExpired = cRu['planExpired'] as bool? ?? _planExpired;
+            _announcementPush = cRu['announcementPush'] as bool? ?? _announcementPush;
+            _multiStageRenewals = cRu['multiStageRenewals'] as bool? ?? _multiStageRenewals;
+            _morningBriefing = cRu['morningBriefing'] as bool? ?? _morningBriefing;
+            _nightlySettlement = cRu['nightlySettlement'] as bool? ?? _nightlySettlement;
+            _waitlistCascade = cRu['waitlistCascade'] as bool? ?? _waitlistCascade;
+          });
         }, onError: (_) {});
       }
     } catch (e) {
@@ -399,25 +434,6 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
-    final messagingFullMap = {
-      'pushEnabled': _pushEnabled,
-      'smsEnabled': _smsEnabled,
-      'telegramEnabled': _telegramEnabled,
-      'telegramBotToken': _telegramTokenController.text.trim(),
-      'telegramChatId': _telegramChatIdController.text.trim(),
-      'whatsappEnabled': _whatsappEnabled,
-      'localBridgeEnabled': _localBridgeEnabled,
-      'localBridgeUrl': _localBridgeUrlController.text.trim(),
-      'customWebhookEnabled': _customWebhookEnabled,
-      'customWebhookUrl': _customWebhookUrlController.text.trim(),
-      'metaWhatsAppEnabled': _metaWhatsAppEnabled,
-      'metaPhoneNumberId': _metaPhoneIdController.text.trim(),
-      'metaAccessToken': _metaTokenController.text.trim(),
-      'smsGatewayEnabled': _smsGatewayEnabled,
-      'smsApiKey': _smsApiKeyController.text.trim(),
-      'smsSenderId': _smsSenderIdController.text.trim(),
-    };
-
     final rulesMap = {
       'allNotifications': _allNotifications,
       'newStudentRequest': _newStudentRequest,
@@ -456,14 +472,14 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
           .doc('communications');
       batch.set(secretRef, secretsMap, SetOptions(merge: true));
 
-      // 3. Messaging doc (locked to Owner/Staff in firestore.rules) for backward compatibility
+      // 3. Messaging doc (non-secret flags only — raw API secrets live exclusively in admin_secrets/communications)
       final msgRef = firestore
           .collection('libraries')
           .doc(libraryId)
           .collection('settings')
           .doc('messaging');
       batch.set(msgRef, {
-        ...messagingFullMap,
+        ...publicChannelsMap,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
@@ -482,16 +498,20 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
+      _suppressNextRemoteReload = true;
       await batch.commit();
 
+      if (mounted) setState(() => _hasUnsavedChanges = false);
       if (mounted && !silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Communications & Automation Hub saved successfully! ✅'),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.green,
-          ),
-        );
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('Communications & Automation Hub saved successfully! ✅'),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.green,
+            ),
+          );
       }
     } catch (e) {
       if (mounted) {
@@ -759,7 +779,11 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                         )
                       : const Icon(Icons.save_rounded, size: 16),
                   label: Text(
-                    _isSaving ? 'Saving...' : (isCompact ? 'Save' : 'Save Changes'),
+                    _isSaving
+                        ? 'Saving...'
+                        : (_hasUnsavedChanges
+                            ? (isCompact ? 'Save*' : 'Save Changes*')
+                            : (isCompact ? 'Save' : 'Save Changes')),
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),
@@ -830,6 +854,22 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
           ),
         ),
         const SizedBox(height: 16),
+
+        // 1-Line Channel Health Status Pills
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _buildHealthPill('Push', _pushEnabled, Colors.deepOrange),
+              _buildHealthPill('WhatsApp', _whatsappEnabled, const Color(0xFF25D366)),
+              _buildHealthPill('Telegram', _telegramEnabled, Colors.blue),
+              _buildHealthPill('Meta API', _metaWhatsAppEnabled, const Color(0xFF075E54)),
+              _buildHealthPill('SMS', _smsEnabled || _smsGatewayEnabled, Colors.indigo),
+            ],
+          ),
+        ),
 
         // Channel 1: Push Notifications (FCM)
         Card(
@@ -1417,7 +1457,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                               child: Text(
                                 soundbox.formatAnnouncement(
                                   amount: 500,
-                                  studentName: 'Ashish Wagesh Chaudhari',
+                                  studentName: 'Rahul Sharma',
                                   seatLabel: '14',
                                   libraryName: libName,
                                 ),
@@ -1473,6 +1513,36 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             80.0 + MediaQuery.of(context).padding.bottom,
           ),
       children: [
+        // Quiet Hours Status Badge
+        Builder(
+          builder: (ctx) {
+            final activeNow = StudentIntelligenceService.isWithinReminderHours(DateTime.now());
+            final c = activeNow ? const Color(0xFF059669) : Colors.indigo;
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: c.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(activeNow ? Icons.notifications_active_rounded : Icons.bedtime_rounded, size: 16, color: c),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      activeNow
+                          ? 'Active Reminder Window (9 AM – 8 PM) • Safe to send alerts'
+                          : 'Quiet Hours Active (8 PM – 9 AM) • Auto-reminders paused',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
         // Master Automation Switch
         Card(
           color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.4),
@@ -1486,6 +1556,7 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             onChanged: (val) {
               setState(() {
                 _allNotifications = val;
+                _hasUnsavedChanges = true;
                 if (!val) {
                   _newStudentRequest = false;
                   _dailyExpirySummary = false;
@@ -1494,6 +1565,10 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
                   _planExpiring = false;
                   _planExpired = false;
                   _announcementPush = false;
+                  _multiStageRenewals = false;
+                  _morningBriefing = false;
+                  _nightlySettlement = false;
+                  _waitlistCascade = false;
                 }
               });
             },
@@ -1807,6 +1882,33 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
 );
   }
 
+  Widget _buildHealthPill(String label, bool active, Color color) {
+    final effColor = active ? color : Colors.grey;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: effColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: effColor.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: effColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$label: ${active ? 'On' : 'Off'}',
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: effColor),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStageChip(String label, String desc, Color color) {
     return Row(
       children: [
@@ -1837,178 +1939,144 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
   // TAB 1: ACTION QUEUE (1-TAP WHATSAPP NUDGES)
   // ═══════════════════════════════════════════════════════════════════════════
   Widget _buildActionQueueTab(ThemeData theme) {
-    var libraryId = ref.watch(currentLibraryIdProvider);
-    if (libraryId == null || libraryId.isEmpty) {
-      libraryId = ref.watch(currentLibraryProvider).value?.id ?? CurrentLibraryNotifier.defaultLibraryId;
+    final studentsAsync = ref.watch(studentsStreamProvider);
+    if (studentsAsync.isLoading && !studentsAsync.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (studentsAsync.hasError) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Text(AppErrorFormatter.toUserFriendly(studentsAsync.error, actionContext: 'announcement')),
+        ),
+      );
     }
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('libraries')
-          .doc(libraryId)
-          .collection('students')
-          .where('membershipStatus', whereIn: ['active', 'grace'])
-          .snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    final allStudents = studentsAsync.value ?? const <StudentModel>[];
+    final plans = ref.watch(plansStreamProvider).value ?? [];
+    final plansById = {for (final p in plans) p.id: p};
+    final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+    final now = DateTime.now();
+    final todayMid = DateTime(now.year, now.month, now.day);
+    final todayNudgeKey = 'whatsapp_nudge_${DateFormat('yyyyMMdd').format(now)}';
 
-        if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Text(AppErrorFormatter.toUserFriendly(snapshot.error, actionContext: 'announcement')),
-            ),
-          );
-        }
+    final List<Map<String, dynamic>> queueItems = [];
 
-        final docs = snapshot.data?.docs ?? [];
-        final plans = ref.watch(plansStreamProvider).value ?? [];
-        final plansById = {for (final p in plans) p.id: p};
-        final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
-        final now = DateTime.now();
-        final todayMid = DateTime(now.year, now.month, now.day);
-        final todayNudgeKey = 'whatsapp_nudge_${DateFormat('yyyyMMdd').format(now)}';
+    for (final s in allStudents) {
+      if (s.membershipStatus != MembershipStatus.active &&
+          s.membershipStatus != MembershipStatus.grace) {
+        continue;
+      }
+      final name = s.name.isNotEmpty ? s.name : 'Student';
+      final phone = s.phone;
+      final status = s.membershipStatus.name;
+      final planId = s.planId;
+      final matchedPlan = planId != null ? plansById[planId] : null;
+      final planName = (s.customPlanName?.isNotEmpty == true)
+          ? s.customPlanName!
+          : (matchedPlan?.name ?? 'Monthly');
+      final seatId = s.seatId;
+      final hasActiveSeat = seatId != null && seatId.isNotEmpty;
+      final seatLabel = hasActiveSeat ? SeatHelper.formatDeskLabel(seatId: seatId) : null;
+      final fee = (s.customPlanFee != null && s.customPlanFee! > 0)
+          ? s.customPlanFee!
+          : (matchedPlan?.price ?? 0.0);
+      final remindedStages = s.remindedStages;
+      final isNudgeSentToday = remindedStages.contains(todayNudgeKey);
 
-        final List<Map<String, dynamic>> queueItems = [];
+      final planEnd = s.planEndDate;
+      if (planEnd == null) continue;
 
-        for (final doc in docs) {
-          final data = doc.data() as Map<String, dynamic>;
-          final name = data['name'] as String? ?? 'Student';
-          final phone = data['phone'] as String? ?? '';
-          final status = data['membershipStatus'] as String? ?? 'active';
-          final planId = data['planId'] as String?;
-          final matchedPlan = planId != null ? plansById[planId] : null;
-          final planName = (data['customPlanName'] as String?)?.isNotEmpty == true
-              ? data['customPlanName'] as String
-              : ((data['planName'] as String?)?.isNotEmpty == true
-                  ? data['planName'] as String
-                  : (matchedPlan?.name ?? 'Monthly'));
-          final seatId = data['seatId'] as String?;
-          final rawSeatLabel = data['seatLabel'] as String?;
-          final hasActiveSeat = seatId != null && seatId.isNotEmpty;
-          final seatLabel = hasActiveSeat
-              ? SeatHelper.formatDeskLabel(seatId: seatId, rawLabel: rawSeatLabel)
-              : null;
-          final customFee = (data['customPlanFee'] as num?)?.toDouble();
-          final recordedAmt = (data['amount'] as num?)?.toDouble() ?? (data['totalPlanFee'] as num?)?.toDouble();
-          final fee = (customFee != null && customFee > 0)
-              ? customFee
-              : ((recordedAmt != null && recordedAmt > 0)
-                  ? recordedAmt
-                  : (matchedPlan?.price ?? 0.0));
-          final remindedStages = List<String>.from(data['remindedStages'] as List<dynamic>? ?? []);
-          final isNudgeSentToday = remindedStages.contains(todayNudgeKey);
+      final resolvedGraceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: planId);
+      final graceEnd = s.graceEndDate ?? planEnd.add(Duration(days: resolvedGraceDays));
+      final planEndMid = DateTime(planEnd.year, planEnd.month, planEnd.day);
+      final daysLeft = planEndMid.difference(todayMid).inDays;
 
-          DateTime? planEnd;
-          final pEndRaw = data['planEndDate'];
-          if (pEndRaw is Timestamp) {
-            planEnd = pEndRaw.toDate();
-          } else if (pEndRaw is String) {
-            planEnd = DateTime.tryParse(pEndRaw);
-          }
+      final isGrace = s.membershipStatus == MembershipStatus.grace ||
+          (now.isAfter(planEnd) && now.isBefore(graceEnd));
 
-          final resolvedGraceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: planId);
-          DateTime? graceEnd;
-          final gEndRaw = data['graceEndDate'];
-          if (gEndRaw is Timestamp) {
-            graceEnd = gEndRaw.toDate();
-          } else if (gEndRaw is String) {
-            graceEnd = DateTime.tryParse(gEndRaw);
-          } else if (planEnd != null) {
-            graceEnd = planEnd.add(Duration(days: resolvedGraceDays));
-          }
+      if (isGrace) {
+        final graceEndMid = DateTime(graceEnd.year, graceEnd.month, graceEnd.day);
+        final daysUntilDealloc = graceEndMid.difference(todayMid).inDays;
 
-          if (planEnd == null) continue;
-
-          final planEndMid = DateTime(planEnd.year, planEnd.month, planEnd.day);
-          final daysLeft = planEndMid.difference(todayMid).inDays;
-
-          final isGrace = status == 'grace' || (now.isAfter(planEnd) && (graceEnd == null || now.isBefore(graceEnd)));
-
-          if (isGrace) {
-            final graceEndMid = graceEnd != null ? DateTime(graceEnd.year, graceEnd.month, graceEnd.day) : planEndMid.add(Duration(days: resolvedGraceDays));
-            final daysUntilDealloc = graceEndMid.difference(todayMid).inDays;
-
-            queueItems.add({
-              'id': doc.id,
-              'name': name,
-              'phone': phone,
-              'status': status,
-              'planName': planName,
-              'seatLabel': seatLabel,
-              'planEnd': planEnd,
-              'graceEnd': graceEnd,
-              'planFee': fee,
-              'category': 'grace',
-              'stage': 'T+2',
-              'badgeText': !hasActiveSeat
-                  ? 'GRACE: NO DESK (${daysUntilDealloc <= 0 ? 'ENDS TODAY' : '$daysUntilDealloc DAYS LEFT'})'
-                  : (daysUntilDealloc <= 1
-                      ? 'GRACE: RELEASES TOMORROW'
-                      : 'GRACE: SEAT HELD ($daysUntilDealloc DAYS LEFT)'),
-              'badgeColor': const Color(0xFFF59E0B),
-              'isNudgeSentToday': isNudgeSentToday,
-              'daysLeft': daysLeft,
-            });
-          } else if (daysLeft == 0) {
-            queueItems.add({
-              'id': doc.id,
-              'name': name,
-              'phone': phone,
-              'status': status,
-              'planName': planName,
-              'seatLabel': seatLabel,
-              'planEnd': planEnd,
-              'graceEnd': graceEnd,
-              'planFee': fee,
-              'category': 'today',
-              'stage': 'T-0',
-              'badgeText': 'EXPIRES TODAY',
-              'badgeColor': const Color(0xFFEF4444),
-              'isNudgeSentToday': isNudgeSentToday,
-              'daysLeft': daysLeft,
-            });
-          } else if (daysLeft > 0 && daysLeft <= 3) {
-            queueItems.add({
-              'id': doc.id,
-              'name': name,
-              'phone': phone,
-              'status': status,
-              'planName': planName,
-              'seatLabel': seatLabel,
-              'planEnd': planEnd,
-              'graceEnd': graceEnd,
-              'planFee': fee,
-              'category': 'upcoming',
-              'stage': 'T-3',
-              'badgeText': daysLeft == 1 ? 'EXPIRES IN 1 DAY' : 'EXPIRES IN $daysLeft DAYS',
-              'badgeColor': const Color(0xFF6366F1),
-              'isNudgeSentToday': isNudgeSentToday,
-              'daysLeft': daysLeft,
-            });
-          }
-        }
-
-        // Sort: grace first, then today, then upcoming
-        queueItems.sort((a, b) {
-          final catOrder = {'grace': 0, 'today': 1, 'upcoming': 2};
-          final cA = catOrder[a['category']] ?? 3;
-          final cB = catOrder[b['category']] ?? 3;
-          if (cA != cB) return cA.compareTo(cB);
-          return (a['daysLeft'] as int).compareTo(b['daysLeft'] as int);
+        queueItems.add({
+          'id': s.id,
+          'name': name,
+          'phone': phone,
+          'status': status,
+          'planName': planName,
+          'seatLabel': seatLabel,
+          'planEnd': planEnd,
+          'graceEnd': graceEnd,
+          'planFee': fee,
+          'category': 'grace',
+          'stage': 'T+2',
+          'badgeText': !hasActiveSeat
+              ? 'GRACE: NO DESK (${daysUntilDealloc <= 0 ? 'ENDS TODAY' : '$daysUntilDealloc DAYS LEFT'})'
+              : (daysUntilDealloc <= 1
+                  ? 'GRACE: RELEASES TOMORROW'
+                  : 'GRACE: SEAT HELD ($daysUntilDealloc DAYS LEFT)'),
+          'badgeColor': const Color(0xFFF59E0B),
+          'isNudgeSentToday': isNudgeSentToday,
+          'daysLeft': daysLeft,
         });
+      } else if (daysLeft == 0) {
+        queueItems.add({
+          'id': s.id,
+          'name': name,
+          'phone': phone,
+          'status': status,
+          'planName': planName,
+          'seatLabel': seatLabel,
+          'planEnd': planEnd,
+          'graceEnd': graceEnd,
+          'planFee': fee,
+          'category': 'today',
+          'stage': 'T-0',
+          'badgeText': 'EXPIRES TODAY',
+          'badgeColor': const Color(0xFFEF4444),
+          'isNudgeSentToday': isNudgeSentToday,
+          'daysLeft': daysLeft,
+        });
+      } else if (daysLeft > 0 && daysLeft <= 3) {
+        queueItems.add({
+          'id': s.id,
+          'name': name,
+          'phone': phone,
+          'status': status,
+          'planName': planName,
+          'seatLabel': seatLabel,
+          'planEnd': planEnd,
+          'graceEnd': graceEnd,
+          'planFee': fee,
+          'category': 'upcoming',
+          'stage': 'T-3',
+          'badgeText': daysLeft == 1 ? 'EXPIRES IN 1 DAY' : 'EXPIRES IN $daysLeft DAYS',
+          'badgeColor': const Color(0xFF6366F1),
+          'isNudgeSentToday': isNudgeSentToday,
+          'daysLeft': daysLeft,
+        });
+      }
+    }
 
-        final totalGrace = queueItems.where((i) => i['category'] == 'grace').length;
-        final totalToday = queueItems.where((i) => i['category'] == 'today').length;
-        final totalUpcoming = queueItems.where((i) => i['category'] == 'upcoming').length;
+    // Sort: grace first, then today, then upcoming
+    queueItems.sort((a, b) {
+      final catOrder = {'grace': 0, 'today': 1, 'upcoming': 2};
+      final cA = catOrder[a['category']] ?? 3;
+      final cB = catOrder[b['category']] ?? 3;
+      if (cA != cB) return cA.compareTo(cB);
+      return (a['daysLeft'] as int).compareTo(b['daysLeft'] as int);
+    });
 
-        final filteredItems = _actionFilter == 'all'
-            ? queueItems
-            : queueItems.where((i) => i['category'] == _actionFilter).toList();
+    final totalGrace = queueItems.where((i) => i['category'] == 'grace').length;
+    final totalToday = queueItems.where((i) => i['category'] == 'today').length;
+    final totalUpcoming = queueItems.where((i) => i['category'] == 'upcoming').length;
 
-        return Center(
+    final filteredItems = _actionFilter == 'all'
+        ? queueItems
+        : queueItems.where((i) => i['category'] == _actionFilter).toList();
+
+    return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1280),
             child: ListView(
@@ -2174,8 +2242,6 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
             ),
           ),
         );
-      },
-    );
   }
 
   Widget _buildMetricTile({
@@ -2329,8 +2395,11 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
               ],
             ),
             const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (isNudgeSentToday)
                   Row(
@@ -2444,12 +2513,14 @@ class _CommunicationsHubScreenState extends ConsumerState<CommunicationsHubScree
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('✅ WhatsApp reminder opened for $studentName!'),
-              backgroundColor: Colors.green.shade700,
-            ),
-          );
+          ScaffoldMessenger.of(context)
+            ..clearSnackBars()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('✅ WhatsApp reminder opened for $studentName!'),
+                backgroundColor: Colors.green.shade700,
+              ),
+            );
         }
       }
     } catch (e) {
