@@ -48,8 +48,10 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
   late String _selectedMethod;
   bool _syncReceipt = true;
   bool _syncStudentValidity = true;
+  bool _syncValidityToggledByUser = false;
   DateTime? _receiptValidFrom;
   DateTime? _receiptValidTo;
+  DocumentReference<Map<String, dynamic>>? _cachedReceiptRef;
   bool _validityDatesEdited = false;
   bool _isSaving = false;
   String? _inlineError;
@@ -111,15 +113,18 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         final q = await col.where('receiptNumber', isEqualTo: targetReceiptId).limit(1).get();
         if (q.docs.isNotEmpty) doc = q.docs.first;
       }
-      if (doc.exists && doc.data() != null && mounted && !_validityDatesEdited) {
-        final rd = doc.data()!;
-        final vf = StudentModel.parseDateStatic(rd['validFrom']);
-        final vt = StudentModel.parseDateStatic(rd['validTo']);
-        if (vf != null || vt != null) {
-          setState(() {
-            if (vf != null) _receiptValidFrom = vf;
-            if (vt != null) _receiptValidTo = vt;
-          });
+      if (doc.exists && doc.data() != null && mounted) {
+        _cachedReceiptRef = doc.reference;
+        if (!_validityDatesEdited) {
+          final rd = doc.data()!;
+          final vf = StudentModel.parseDateStatic(rd['validFrom']);
+          final vt = StudentModel.parseDateStatic(rd['validTo']);
+          if (vf != null || vt != null) {
+            setState(() {
+              if (vf != null) _receiptValidFrom = vf;
+              if (vt != null) _receiptValidTo = vt;
+            });
+          }
         }
       }
     } catch (_) { /* intentionally silent */ }
@@ -260,35 +265,21 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         updatedDue = (updatedDue - deltaPaid).clamp(0.0, double.infinity);
       }
 
-      // 2. Pre-resolve Receipt document reference if sync enabled
+      // 2. Use cached Receipt doc reference if available to avoid extra pre-transaction round-trip
       DocumentReference? targetReceiptRef;
       final targetReceiptId = widget.payment.receiptId;
       if (_syncReceipt && targetReceiptId != null && targetReceiptId.isNotEmpty) {
-        final directReceiptDoc = FirebaseFirestore.instance
-            .collection('libraries')
-            .doc(widget.libraryId)
-            .collection('receipts')
-            .doc(targetReceiptId);
-        final directSnap = await directReceiptDoc.get();
-        if (directSnap.exists) {
-          targetReceiptRef = directReceiptDoc;
-        } else {
-          final querySnap = await FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(widget.libraryId)
-              .collection('receipts')
-              .where('receiptNumber', isEqualTo: targetReceiptId)
-              .limit(1)
-              .get();
-          if (querySnap.docs.isNotEmpty) {
-            targetReceiptRef = querySnap.docs.first.reference;
-          }
-        }
+        targetReceiptRef = _cachedReceiptRef ??
+            FirebaseFirestore.instance
+                .collection('libraries')
+                .doc(widget.libraryId)
+                .collection('receipts')
+                .doc(targetReceiptId);
       }
 
       // 3. Atomic Firestore Transaction: Guarantee 100% ledger parity across Payment, Receipt, and Student
       await FirebaseFirestore.instance.runTransaction((tx) async {
-        // ── READS FIRST ──
+        // ── READS FIRST (parallel inside transaction) ──
         final paymentRef = FirebaseFirestore.instance
             .collection('libraries')
             .doc(widget.libraryId)
@@ -301,22 +292,30 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
             .collection('students')
             .doc(widget.student.id);
 
-        final paymentSnap = await tx.get(paymentRef);
+        final readFutures = <Future<DocumentSnapshot>>[
+          tx.get(paymentRef),
+          tx.get(studentRef),
+          if (targetReceiptRef != null) tx.get(targetReceiptRef),
+        ];
+        final snaps = await Future.wait(readFutures);
+
+        final paymentSnap = snaps[0];
         if (!paymentSnap.exists) {
           throw Exception('This payment record no longer exists. Please refresh the page.');
         }
 
-        final studentSnap = await tx.get(studentRef);
+        final studentSnap = snaps[1];
         if (!studentSnap.exists) {
           throw Exception('Student profile could not be found. Please refresh the page.');
         }
-        final studentData = studentSnap.data() ?? {};
+        final rawStudent = studentSnap.data();
+        final studentData = rawStudent is Map ? Map<String, dynamic>.from(rawStudent) : <String, dynamic>{};
 
         double? currentReceiptDue;
         Map<String, dynamic> existingReceiptCustomFields = {};
         bool receiptExists = false;
-        if (targetReceiptRef != null) {
-          final receiptSnap = await tx.get(targetReceiptRef);
+        if (targetReceiptRef != null && snaps.length > 2) {
+          final receiptSnap = snaps[2];
           if (receiptSnap.exists) {
             receiptExists = true;
             final rawReceipt = receiptSnap.data();
@@ -420,7 +419,14 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
           },
           'updatedAt': FieldValue.serverTimestamp(),
         };
-        if (_syncStudentValidity && _validityDatesEdited) {
+        final bool coversCurrentOrFutureCycle = _receiptValidTo != null &&
+            (widget.student.planEndDate == null ||
+                !DateTime(_receiptValidTo!.year, _receiptValidTo!.month, _receiptValidTo!.day).isBefore(
+                  DateTime(widget.student.planEndDate!.year, widget.student.planEndDate!.month, widget.student.planEndDate!.day),
+                ));
+        final bool shouldSyncStudentValidity = _syncStudentValidity &&
+            (_validityDatesEdited || _syncValidityToggledByUser || coversCurrentOrFutureCycle);
+        if (shouldSyncStudentValidity) {
           if (_receiptValidFrom != null) {
             final startTs = Timestamp.fromDate(
               DateTime(_receiptValidFrom!.year, _receiptValidFrom!.month, _receiptValidFrom!.day),
@@ -466,23 +472,24 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
         ).ignore();
       }
 
-      // Auto-fulfill any pending renewal requests now covered by edited validity dates
+      // Auto-fulfill any pending renewal requests now covered by edited validity dates (non-blocking)
       if (_syncStudentValidity &&
           _receiptValidTo != null &&
           _selectedStatus == PaymentStatus.paid) {
-        try {
-          final coveredEndDay = DateTime(
-            _receiptValidTo!.year,
-            _receiptValidTo!.month,
-            _receiptValidTo!.day,
-          );
-          final pendingReqs = await FirebaseFirestore.instance
-              .collection('libraries')
-              .doc(widget.libraryId)
-              .collection('requests')
-              .where('studentId', isEqualTo: widget.student.id)
-              .where('type', isEqualTo: 'renewal')
-              .get();
+        final coveredEndDay = DateTime(
+          _receiptValidTo!.year,
+          _receiptValidTo!.month,
+          _receiptValidTo!.day,
+        );
+        FirebaseFirestore.instance
+            .collection('libraries')
+            .doc(widget.libraryId)
+            .collection('requests')
+            .where('studentId', isEqualTo: widget.student.id)
+            .where('type', isEqualTo: 'renewal')
+            .get()
+            .timeout(const Duration(seconds: 6))
+            .then((pendingReqs) async {
           for (final doc in pendingReqs.docs) {
             final d = doc.data();
             final st = (d['status'] ?? '').toString().toLowerCase();
@@ -500,9 +507,9 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
               }
             }
           }
-        } catch (e) {
-          debugPrint('[EditPaymentScreen] linked receipt cleanup query failed: $e');
-        }
+        }).catchError((Object e) {
+          debugPrint('[EditPaymentScreen] linked renewal cleanup failed: $e');
+        });
       }
 
       // 4. Audit Log Entry
@@ -1279,7 +1286,10 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
                           'Updates student plan start & end dates alongside the receipt.',
                           style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
                         ),
-                        onChanged: (v) => setState(() => _syncStudentValidity = v),
+                        onChanged: (v) => setState(() {
+                          _syncStudentValidity = v;
+                          _syncValidityToggledByUser = v;
+                        }),
                       ),
                       const SizedBox(height: 8),
                       if (displayReceiptNum.startsWith('DRAFT-')) ...[

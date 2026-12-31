@@ -16326,7 +16326,8 @@ Gender: Female
 
       final editSrc = readProjFile('lib/features/payments/presentation/screens/edit_payment_screen.dart');
       expect(editSrc.contains("if (!paymentSnap.exists)"), isTrue);
-      expect(editSrc.contains("if (_syncStudentValidity && _validityDatesEdited)"), isTrue);
+      expect(editSrc.contains("final bool shouldSyncStudentValidity = _syncStudentValidity &&"), isTrue);
+      expect(editSrc.contains("_validityDatesEdited"), isTrue);
       expect(editSrc.contains("'customFields': mergedCustomFields"), isTrue);
       expect(editSrc.contains("actionContext: 'payment_update'"), isTrue);
       expect(editSrc.contains("displayReceiptNum.startsWith('DRAFT-')"), isTrue);
