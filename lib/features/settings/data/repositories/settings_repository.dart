@@ -105,4 +105,21 @@ class SettingsRepository {
       await _writeCache(libraryId, docName, data);
     }
   }
+
+  /// Clears all cached settings JSON and timestamps for the given library.
+  Future<void> clearCacheForLibrary(String libraryId) async {
+    if (libraryId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final prefix = 'cached_setting_${libraryId}_';
+      final tsPrefix = 'cached_setting_ts_${libraryId}_';
+      final keysToRemove = prefs
+          .getKeys()
+          .where((k) => k.startsWith(prefix) || k.startsWith(tsPrefix))
+          .toList();
+      for (final key in keysToRemove) {
+        await prefs.remove(key);
+      }
+    } catch (_) {}
+  }
 }

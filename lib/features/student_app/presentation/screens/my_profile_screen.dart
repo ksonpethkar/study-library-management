@@ -36,6 +36,7 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/core/widgets/dynamic_form_field_renderer.dart';
 import 'package:study_library/core/widgets/student_initials_avatar.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/features/settings/presentation/widgets/owner_feedback_dialog.dart';
 import 'package:study_library/services/quick_actions_service.dart';
@@ -1654,7 +1655,9 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                         icon: isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                         iconColor: Colors.amber.shade700,
                         title: AppLocalizations.of(context)?.darkMode ?? 'Dark Mode',
-                        subtitle: isDark ? 'Dark theme active' : 'Light theme active',
+                        subtitle: isDark
+                            ? (AppLocalizations.of(context)?.darkThemeEnabled ?? 'Dark theme enabled')
+                            : (AppLocalizations.of(context)?.lightThemeEnabled ?? 'Light theme enabled'),
                         trailing: Switch(
                           value: isDark,
                           onChanged: (_) {
@@ -1779,6 +1782,47 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       _ => 'Share your app experience & suggestions (1–5★)',
                     },
                     onTap: () => OwnerFeedbackDialog.show(context, isStudent: true),
+                  ),
+                  const CozySettingsDivider(),
+                  CozySettingsTile(
+                    icon: Icons.cleaning_services_rounded,
+                    iconColor: const Color(0xFF0EA5E9),
+                    title: switch (Localizations.localeOf(context).languageCode) {
+                      'mr' => 'कॅश रिफ्रेश आणि सिंक करा',
+                      'hi' => 'कैश रिफ्रेश और सिंक करें',
+                      _ => 'Refresh Cache & Sync',
+                    },
+                    subtitle: switch (Localizations.localeOf(context).languageCode) {
+                      'mr' => 'नवीनतम लायब्ररी, सेटिंग्ज आणि इमेज कॅश पुन्हा लोड करा',
+                      'hi' => 'नवीनतम लाइब्रेरी, सेटिंग्स और इमेज कैश पुनः लोड करें',
+                      _ => 'Reload latest library, settings & image cache safely',
+                    },
+                    onTap: () async {
+                      HapticFeedback.lightImpact();
+                      final libId = library?.id ?? '';
+                      PaintingBinding.instance.imageCache.clear();
+                      PaintingBinding.instance.imageCache.clearLiveImages();
+                      if (libId.isNotEmpty) {
+                        await ref.read(settingsRepositoryProvider).clearCacheForLibrary(libId);
+                      }
+                      ref.invalidate(currentLibraryProvider);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              switch (Localizations.localeOf(context).languageCode) {
+                                'mr' => 'कॅश रिफ्रेश झाला — नवीनतम डेटा सिंक होत आहे.',
+                                'hi' => 'कैश रिफ्रेश हो गया — नवीनतम डेटा सिंक हो रहा है।',
+                                _ => 'Cache refreshed — latest data syncing.',
+                              },
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                    },
                   ),
                   const CozySettingsDivider(),
                   CozySettingsTile(

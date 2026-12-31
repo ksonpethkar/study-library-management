@@ -919,31 +919,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 builder: (context, ref, _) {
                   final currentCode = ref.watch(localeProvider).languageCode;
                   final innerL10n = AppLocalizations.of(context);
-                  return _buildSettingsTile(
-                    icon: Icons.translate_rounded,
-                    iconColor: const Color(0xFF0284C7),
-                    title: innerL10n?.appLanguage ?? 'App Language',
-                    subtitle: innerL10n?.languageSubtitle ?? 'Choose your personal display language',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0284C7).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        LocaleNotifier.displayNameFor(currentCode),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0284C7),
+                  final langTitle = innerL10n?.appLanguage ?? 'App Language';
+                  if (!_matchesQuery('$langTitle भाषा मराठी हिन्दी English', 'Language Locale Translate')) return const SizedBox.shrink();
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildSettingsTile(
+                        icon: Icons.translate_rounded,
+                        iconColor: const Color(0xFF0284C7),
+                        title: langTitle,
+                        subtitle: innerL10n?.languageSubtitle ?? 'Choose your personal display language',
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            LocaleNotifier.displayNameFor(currentCode),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0284C7),
+                            ),
+                          ),
                         ),
+                        onTap: () => showLanguagePickerSheet(context, ref),
                       ),
-                    ),
-                    onTap: () => showLanguagePickerSheet(context, ref),
+                      const CozySettingsDivider(),
+                    ],
                   );
                 },
               ),
-              const CozySettingsDivider(),
               _buildSettingsTile(
                 icon: Icons.info_outline_rounded,
                 iconColor: const Color(0xFF2563EB),
@@ -956,7 +963,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: Icons.system_update_rounded,
                 iconColor: const Color(0xFF059669),
                 title: l10n?.checkForUpdates ?? 'Check for Updates',
-                subtitle: l10n?.checkUpdatesSub ?? 'Check for the latest version and features',
+                subtitle: 'v$ver+$build • ${l10n?.checkUpdatesSub ?? 'Tap to check for latest version'}',
                 onTap: () => _onCheckForUpdates(context, ref),
               ),
               const CozySettingsDivider(),
@@ -992,26 +999,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: () => _showSupportDialog(context, ref, ver, build),
               ),
               const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.cleaning_services_rounded,
-                iconColor: const Color(0xFF0EA5E9),
-                title: 'Refresh Cache & Sync',
-                subtitle: 'Reload latest library, plan & UI cache safely',
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  ref.invalidate(currentLibraryProvider);
-                  ScaffoldMessenger.of(context)
-                    ..clearSnackBars()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Cache refreshed — latest data syncing.'),
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                },
-              ),
-              const CozySettingsDivider(),
+              if (_matchesQuery('Refresh Cache Sync कॅश रिफ्रेश सिंक', 'cache clear reload sync')) ...[
+                _buildSettingsTile(
+                  icon: Icons.cleaning_services_rounded,
+                  iconColor: const Color(0xFF0EA5E9),
+                  title: switch (Localizations.localeOf(context).languageCode) {
+                    'mr' => 'कॅश रिफ्रेश आणि सिंक करा',
+                    'hi' => 'कैश रिफ्रेश और सिंक करें',
+                    _ => 'Refresh Cache & Sync',
+                  },
+                  subtitle: switch (Localizations.localeOf(context).languageCode) {
+                    'mr' => 'नवीनतम लायब्ररी, सेटिंग्ज आणि इमेज कॅश पुन्हा लोड करा',
+                    'hi' => 'नवीनतम लाइब्रेरी, सेटिंग्स और इमेज कैश पुनः लोड करें',
+                    _ => 'Reload latest library, settings & image cache safely',
+                  },
+                  onTap: () async {
+                    HapticFeedback.lightImpact();
+                    final libId = ref.read(currentLibraryProvider).value?.id ?? '';
+                    PaintingBinding.instance.imageCache.clear();
+                    PaintingBinding.instance.imageCache.clearLiveImages();
+                    if (libId.isNotEmpty) {
+                      await ref.read(settingsRepositoryProvider).clearCacheForLibrary(libId);
+                    }
+                    ref.invalidate(currentLibraryProvider);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            switch (Localizations.localeOf(context).languageCode) {
+                              'mr' => 'कॅश रिफ्रेश झाला — नवीनतम डेटा सिंक होत आहे.',
+                              'hi' => 'कैश रिफ्रेश हो गया — नवीनतम डेटा सिंक हो रहा है।',
+                              _ => 'Cache refreshed — latest data syncing.',
+                            },
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                  },
+                ),
+                const CozySettingsDivider(),
+              ],
               _buildSettingsTile(
                 icon: Icons.star_rounded,
                 iconColor: const Color(0xFFF59E0B),
@@ -1562,6 +1592,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           content: Text(updateState.errorMessage ?? 'Could not reach update server. Check your connection.'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: Colors.red.shade700,
+          action: SnackBarAction(
+            label: 'Retry',
+            textColor: Colors.white,
+            onPressed: () => _onCheckForUpdates(context, ref),
+          ),
         ),
       );
     } else {
@@ -1578,6 +1613,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _showAboutAppDialog(BuildContext context, WidgetRef ref, String ver, String build) {
     final theme = Theme.of(context);
     final lib = ref.read(currentLibraryProvider).value;
+    final staff = ref.read(currentStaffProvider).value;
+    final canEditProfile = ref.read(canManageSettingsProvider) || staff == null || staff.role == StaffRole.owner;
     final imageProvider = ImageService.getAvatarProvider(lib?.logoUrl, size: 120);
 
     showDialog(
@@ -1704,22 +1741,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           }).toList(),
                         ),
                       ],
-                      const SizedBox(height: 10),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                      if (canEditProfile) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            icon: const Icon(Icons.edit_outlined, size: 14),
+                            label: const Text('Edit Library Profile', style: TextStyle(fontSize: 12)),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              context.push(Routes.adminLibraryProfile);
+                            },
                           ),
-                          icon: const Icon(Icons.edit_outlined, size: 14),
-                          label: const Text('Edit Library Profile', style: TextStyle(fontSize: 12)),
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            context.push(Routes.adminLibraryProfile);
-                          },
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -1985,6 +2024,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (ctx) => Consumer(
         builder: (context, ref, _) {
           final lib = ref.watch(currentLibraryProvider).value;
+          final staff = ref.watch(currentStaffProvider).value;
+          final canEditSupport = ref.watch(canManageSettingsProvider) || staff == null || staff.role == StaffRole.owner;
           final helpline = lib?.effectiveContact.isNotEmpty == true
               ? lib!.effectiveContact
               : (lib?.effectiveHelpline ?? '');
@@ -2166,18 +2207,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   OwnerFeedbackDialog.show(context);
                                 },
                               ),
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  visualDensity: VisualDensity.compact,
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                              if (canEditSupport)
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  icon: const Icon(Icons.edit_outlined, size: 14),
+                                  label: const Text('Edit Help Desk Details', style: TextStyle(fontSize: 11)),
+                                  onPressed: () {
+                                    Navigator.pop(ctx);
+                                    context.push(Routes.adminLibraryProfile);
+                                  },
                                 ),
-                                icon: const Icon(Icons.edit_outlined, size: 14),
-                                label: const Text('Edit Help Desk Details', style: TextStyle(fontSize: 11)),
-                                onPressed: () {
-                                  Navigator.pop(ctx);
-                                  context.push(Routes.adminLibraryProfile);
-                                },
-                              ),
                             ],
                           ),
                         ],
@@ -2193,7 +2235,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               .collection('settings')
                               .doc('support')
                               .snapshots()
-                              .handleError((_) {})
+                              .handleError((e) {
+                                if (kDebugMode) {
+                                  debugPrint('[SupportSettings] stream error: $e');
+                                }
+                              })
                           : const Stream<DocumentSnapshot<Map<String, dynamic>>>.empty().asBroadcastStream(),
                       builder: (context, supportSnap) {
                         final devEmail = supportSnap.data?.data()?['developerEmail'] as String? ??
@@ -2222,19 +2268,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     ),
                                   ),
                                   const Spacer(),
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  if (canEditSupport)
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      ),
+                                      icon: const Icon(Icons.edit_outlined, size: 14),
+                                      label: const Text('Edit Email', style: TextStyle(fontSize: 11)),
+                                      onPressed: () {
+                                        if (lib?.id != null) {
+                                          _editDeveloperEmail(context, lib!.id, devEmail);
+                                        }
+                                      },
                                     ),
-                                    icon: const Icon(Icons.edit_outlined, size: 14),
-                                    label: const Text('Edit Email', style: TextStyle(fontSize: 11)),
-                                    onPressed: () {
-                                      if (lib?.id != null) {
-                                        _editDeveloperEmail(context, lib!.id, devEmail);
-                                      }
-                                    },
-                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
@@ -2247,29 +2294,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit_outlined, size: 18),
-                                      tooltip: 'Edit Support Email',
-                                      onPressed: () {
-                                        if (lib?.id != null) {
-                                          _editDeveloperEmail(context, lib!.id, devEmail);
-                                        }
-                                      },
-                                    ),
+                                    if (canEditSupport)
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 18),
+                                        tooltip: 'Edit Support Email',
+                                        onPressed: () {
+                                          if (lib?.id != null) {
+                                            _editDeveloperEmail(context, lib!.id, devEmail);
+                                          }
+                                        },
+                                      ),
                                     IconButton(
                                       icon: const Icon(Icons.send_rounded, size: 18),
                                       tooltip: 'Send Email',
                                       onPressed: () async {
-                                        final uri = Uri.parse('mailto:$devEmail?subject=Support%20Request%20-%20v$ver%20(Build%20$build)&body=Library:%20${lib?.name}%20(ID:%20${lib?.id})%0APlatform:%20${_getSafePlatformVersion()}');
+                                        final subj = Uri.encodeComponent('Support Request - v$ver (Build $build)');
+                                        final body = Uri.encodeComponent(
+                                          'Library: ${lib?.name ?? 'N/A'} (ID: ${lib?.id ?? 'N/A'})\nPlatform: ${_getSafePlatformVersion()}',
+                                        );
+                                        final uri = Uri.parse('mailto:$devEmail?subject=$subj&body=$body');
                                         if (await canLaunchUrl(uri)) await launchUrl(uri);
                                       },
                                     ),
                                   ],
                                 ),
-                                onTap: () {
-                                  if (lib?.id != null) {
-                                    _editDeveloperEmail(context, lib!.id, devEmail);
-                                  }
+                                onTap: () async {
+                                  final subj = Uri.encodeComponent('Support Request - v$ver (Build $build)');
+                                  final body = Uri.encodeComponent(
+                                    'Library: ${lib?.name ?? 'N/A'} (ID: ${lib?.id ?? 'N/A'})\nPlatform: ${_getSafePlatformVersion()}',
+                                  );
+                                  final uri = Uri.parse('mailto:$devEmail?subject=$subj&body=$body');
+                                  if (await canLaunchUrl(uri)) await launchUrl(uri);
                                 },
                               ),
                             ],

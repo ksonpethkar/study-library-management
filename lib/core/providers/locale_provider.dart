@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,7 +63,11 @@ class LocaleNotifier extends Notifier<Locale> {
         prefs = await SharedPreferences.getInstance();
       }
       await prefs.setString(_prefLocaleKey, raw);
-    } catch (_) {}
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[LocaleNotifier] syncFromCloud failed: $e');
+      }
+    }
   }
 
   Future<void> _loadLocale() async {
@@ -72,7 +77,11 @@ class LocaleNotifier extends Notifier<Locale> {
       if (savedCode == 'hi' || savedCode == 'mr') {
         state = Locale(savedCode);
       }
-    } catch (_) {}
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[LocaleNotifier] _loadLocale failed: $e');
+      }
+    }
   }
 
   Future<void> setLocale(String languageCode) async {
@@ -94,9 +103,17 @@ class LocaleNotifier extends Notifier<Locale> {
             .collection('users')
             .doc(uid)
             .set({'preferredLanguage': normalized}, SetOptions(merge: true))
-            .ignore();
+            .catchError((Object e) {
+          if (kDebugMode) {
+            debugPrint('[LocaleNotifier] setLocale cloud sync failed: $e');
+          }
+        });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[LocaleNotifier] setLocale failed: $e');
+      }
+    }
   }
 
   static String displayNameFor(String code) {
