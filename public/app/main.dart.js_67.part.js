@@ -1,7 +1,7 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={
-erH(){return new C.Ry(null)},
-Ry:function Ry(d){this.a=d},
+erI(){return new C.Rz(null)},
+Rz:function Rz(d){this.a=d},
 bPa:function bPa(d){this.a=d},
 bP5:function bP5(d){this.a=d},
 bP6:function bP6(d){this.a=d},
@@ -13,16 +13,16 @@ A=c[0]
 B=c[2]
 C=a.updateHolder(c[23],C)
 D=c[83]
-C.Ry.prototype={
-kS(a2,a3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i=A.as(a2,B.Q,y.F),h=A.E(a2),g=h.ax,f=y.e,e=a3.W($.dI_(),f),d=a3.W($.dRJ(),f),a0=a3.W($.a33(),f),a1=a3.W($.dI7(),y.d).gA()
+C.Rz.prototype={
+kS(a2,a3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i=A.as(a2,B.Q,y.F),h=A.D(a2),g=h.ax,f=y.e,e=a3.W($.dI0(),f),d=a3.W($.dRK(),f),a0=a3.W($.a33(),f),a1=a3.W($.dI8(),y.d).gA()
 if(a1==null)a1=B.eS
 x=!J.p(a1.h(0,"enableDailyBackups"),!1)
 w=!J.p(a1.h(0,"enableRecycleBin"),!1)
 v=J.a6(a3.W($.b26(),y.c))
 f=i==null
-u=f?j:i.ganp()
+u=f?j:i.ganq()
 if(u==null)u="Safely backup or restore your complete library records"
-t=A.de(j,j,j,!0,!0,j,j,1,j,j,j,!1,j,!1,j,j,A.aL(j,j,j,B.c0,j,j,new C.bP5(a2),j,j,j,"Back",j),j,!0,j,j,j,j,j,D.d5X,j,j,j,1,j,!0)
+t=A.de(j,j,j,!0,!0,j,j,1,j,j,j,!1,j,!1,j,j,A.aJ(j,j,j,B.c0,j,j,new C.bP5(a2),j,j,j,"Back",j),j,!0,j,j,j,j,j,D.d5Z,j,j,j,1,j,!0)
 s=A.aE(a2,j,y.x).w
 r=v>0
 q=r?B.as:B.a8
@@ -49,18 +49,18 @@ n=A.a([],k)
 if(e){m=r?B.as:B.a8
 l=r?""+v+" issue(s) detected \xb7 Auto-healer, quota & optimizer":"Unified issues, auto-healer, quota & cache optimizer"
 if(r){r=A.i(12)
-r=A.r(j,A.c(""+v,j,j,j,j,j,B.ji,j,j,j),B.m,j,j,new A.u(B.eN,j,j,r,j,j,B.p),j,j,j,j,B.fz,j,j,j)}else r=j
-n.push(A.lv(B.MS,m,new C.bP6(a2),l,"System Health & Diagnostics",r))}if(e&&x){r=f?j:i.gano()
+r=A.r(j,A.c(""+v,j,j,j,j,j,B.jh,j,j,j),B.m,j,j,new A.u(B.eN,j,j,r,j,j,B.p),j,j,j,j,B.fz,j,j,j)}else r=j
+n.push(A.lv(B.MS,m,new C.bP6(a2),l,"System Health & Diagnostics",r))}if(e&&x){r=f?j:i.ganp()
 if(r==null)r="Database Backup & Restore"
-B.h.B(n,A.a([B.cw,A.lv(B.ys,B.bY,new C.bP7(a2),u,r,j)],k))}if(d){r=f?j:i.gLX()
+B.h.B(n,A.a([B.cw,A.lv(B.ys,B.bX,new C.bP7(a2),u,r,j)],k))}if(d){r=f?j:i.gM_()
 if(r==null)r="Audit Trail & Activity Log"
-m=f?j:i.galw()
+m=f?j:i.galx()
 if(m==null)m="Track staff actions, financial changes & system events"
-B.h.B(n,A.a([B.cw,A.lv(B.hp,B.as,new C.bP8(a2),m,r,j)],k))}if(a0&&w){r=f?j:i.gXo()
+B.h.B(n,A.a([B.cw,A.lv(B.hp,B.as,new C.bP8(a2),m,r,j)],k))}if(a0&&w){r=f?j:i.gXp()
 if(r==null)r="Recycle Bin"
-i=f?j:i.gat5()
+i=f?j:i.gat6()
 if(i==null)i="Restore soft-deleted students, payments, plans & sections"
-B.h.B(n,A.a([B.cw,A.lv(B.j2,B.c4,new C.bP9(a2),i,r,j)],k))}return A.e4(!1,A.ct(t,j,A.aF(new A.ch(B.UI,A.fj(A.a([p,B.ep,A.r(j,A.y(n,B.k,j,B.f,B.i,0,B.n),B.m,j,j,new A.u(g.k2,j,q,o,j,j,B.p),j,j,j,j,j,j,j,j)],k),j,j,new A.ai(16,16,16,80+s.r.d),j,j,!1),j),j,j),j,!1,j,j),new C.bPa(a2),y.E)}}
+B.h.B(n,A.a([B.cw,A.lv(B.j1,B.c4,new C.bP9(a2),i,r,j)],k))}return A.e3(!1,A.ct(t,j,A.aF(new A.ch(B.UI,A.fj(A.a([p,B.ep,A.r(j,A.y(n,B.k,j,B.f,B.i,0,B.n),B.m,j,j,new A.u(g.k2,j,q,o,j,j,B.p),j,j,j,j,j,j,j,j)],k),j,j,new A.ai(16,16,16,80+s.r.d),j,j,!1),j),j,j),j,!1,j,j),new C.bPa(a2),y.E)}}
 var z=a.updateTypes([])
 C.bPa.prototype={
 $2(d,e){var x,w
@@ -88,9 +88,9 @@ $S:0}
 C.bP9.prototype={
 $0(){return A.a8(this.a).b4("/admin/recycle-bin",null,y.q)},
 $S:0};(function inheritance(){var x=a.inherit,w=a.inheritMany
-x(C.Ry,A.Gf)
+x(C.Rz,A.Gf)
 x(C.bPa,A.ju)
 w(A.jt,[C.bP5,C.bP6,C.bP7,C.bP8,C.bP9])})()
-A.k7(b.typeUniverse,JSON.parse('{"Ry":{"aj":[],"v":[]}}'))
-var y={F:A.av("i7"),d:A.av("bS<a9<e,@>>"),u:A.av("a4<v>"),c:A.av("R<iV>"),x:A.av("kf"),E:A.av("a0"),e:A.av("ab"),q:A.av("a0?")};(function constants(){D.d5X=new A.h("System Safety & Logs",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["DISLzgfskpDOhT+aYyo6fFgwKS4="]=a.current})($__dart_deferred_initializers__);
+A.k7(b.typeUniverse,JSON.parse('{"Rz":{"aj":[],"v":[]}}'))
+var y={F:A.av("i7"),d:A.av("bS<a9<e,@>>"),u:A.av("a4<v>"),c:A.av("R<iV>"),x:A.av("kf"),E:A.av("a0"),e:A.av("ab"),q:A.av("a0?")};(function constants(){D.d5Z=new A.h("System Safety & Logs",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["Eb0WyEivfWi+2xCxOahRS+nywgc="]=a.current})($__dart_deferred_initializers__);

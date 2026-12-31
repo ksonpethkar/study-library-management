@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var A,B,F,E,C={
-eon(d){return new C.J_(d,null)},
+eoo(d){return new C.J_(d,null)},
 J_:function J_(d,e){this.d=d
 this.a=e},
 aTQ:function aTQ(d){var _=this
@@ -97,11 +97,11 @@ v.aF()
 w=v.gL().E($.FA(),x.O).ghZ()
 if(w==="hi")v.x=E.rW
 else if(w==="mr")v.x=E.rX},
-aHF(d,e,f,g,h){var w,v=null,u=$.aA(),t=A.E(d),s=h===E.rX,r=h===E.rW
+aHG(d,e,f,g,h){var w,v=null,u=$.aA(),t=A.D(d),s=h===E.rX,r=h===E.rW
 if(s)w="\u092e\u0930\u093e\u0920\u0940"
 else w=r?"\u0939\u093f\u0928\u094d\u0926\u0940":"English"
 A.by(v,v,!1,v,new C.cHr(this,t,w,s,new A.az(new A.aW(f,B.ak,B.ag),u),g,r,e),d,v,!0,!0,x.z)},
-R(d){var w,v,u,t,s,r=this,q=A.E(d),p=r.gL(),o=p.W($.eV(),x.l),n=p.W($.aD(),x.T),m=r.a.d
+R(d){var w,v,u,t,s,r=this,q=A.D(d),p=r.gL(),o=p.W($.eV(),x.l),n=p.W($.aD(),x.T),m=r.a.d
 if(!(m!=null&&m.length!==0))m=n!=null&&n.length!==0?n:A.db()
 w=p.W($.c4(),x.P).gA()
 v=(w==null?null:w.b.length!==0)===!0?w.b:"The Cozy Corner Study Centre"
@@ -113,14 +113,14 @@ t=$.f
 s=(t==null?$.f=$.J():t).C("[DEFAULT]")
 A.C(s,$.a5(),!0)
 return A.h6(new C.cHz(r,p===E.rX,p===E.rW,m,u,o===B.cc,q),null,A.a1(new A.G(s)).n("libraries").u(m).n("settings").u("legal").e_(),x._)}}
-var z=a.updateTypes(["~(dt<uO>)"])
+var z=a.updateTypes(["~(du<uO>)"])
 C.cHr.prototype={
 $1(d){var w=this
 return new A.f5(new C.cHq(w.a,w.b,w.c,d,w.d,w.e,w.f,w.r,w.w),null)},
 $S:18}
 C.cHq.prototype={
-$2(d,e){var w,v,u=this,t=null,s=A.i(20),r=u.b.ax,q=u.c,p=u.d,o=x.p,n=A.q(A.a([A.V(B.kH,r.b,t,t,t,t),B.D,A.F(A.c("Edit Privacy Policy ("+q+")",t,t,t,t,t,B.d7,t,t,t),1,t),A.aL(t,t,t,B.e6,t,t,new C.cHm(p),t,t,t,t,t)],o),B.k,B.f,B.i,0,t,t),m=Math.min(A.aE(d,t,x.w).w.a.a-32,600),l=u.e,k=l?"Custom Marathi Privacy Guidelines (\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0927\u094b\u0930\u0923)":"Custom Library Privacy Guidelines",j=r.rx,i=u.f,h=u.w
-j=A.bo(B.jk,A.a([A.c(k,t,t,t,t,t,A.z(t,t,j==null?r.k3:j,t,t,t,t,t,t,t,t,12,t,t,B.W,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),A.dM(D.b05,D.d7A,new C.cHn(e,i,l,u.r,h,d,q),A.e2(t,t,t,t,t,t,t,t,t,t,t,t,t,B.fz,t,t,t,t,t,t,B.ab))],o),B.ch,B.N,4,8)
+$2(d,e){var w,v,u=this,t=null,s=A.i(20),r=u.b.ax,q=u.c,p=u.d,o=x.p,n=A.q(A.a([A.V(B.kH,r.b,t,t,t,t),B.D,A.F(A.c("Edit Privacy Policy ("+q+")",t,t,t,t,t,B.d7,t,t,t),1,t),A.aJ(t,t,t,B.e6,t,t,new C.cHm(p),t,t,t,t,t)],o),B.k,B.f,B.i,0,t,t),m=Math.min(A.aE(d,t,x.w).w.a.a-32,600),l=u.e,k=l?"Custom Marathi Privacy Guidelines (\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0927\u094b\u0930\u0923)":"Custom Library Privacy Guidelines",j=r.rx,i=u.f,h=u.w
+j=A.bo(B.jj,A.a([A.c(k,t,t,t,t,t,A.z(t,t,j==null?r.k3:j,t,t,t,t,t,t,t,t,12,t,t,B.W,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),A.dM(D.b06,D.d7C,new C.cHn(e,i,l,u.r,h,d,q),A.e8(t,t,t,t,t,t,t,t,t,t,t,t,t,B.fz,t,t,t,t,t,t,B.ab))],o),B.ch,B.N,4,8)
 k=A.i(12)
 w=r.to
 if(w==null){w=r.D
@@ -131,11 +131,11 @@ else w=h?"\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0928\u093f\u092f\u0
 m=A.bh(A.y(A.a([j,B.au,A.r(t,A.bn(t,B.ac,!1,t,!0,B.y,t,A.bq(),i,t,t,t,t,t,2,A.c3(t,B.tG,t,B.aL,t,t,t,t,!0,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,w,t,t,t,t,t,t,t,t,t,!0,!0,!1,t,t,t,t,t,t,t,t,t,t,t,t,t,t),B.F,!0,t,!0,t,!0,t,B.al,t,t,t,t,t,t,t,t,t,t,t,!1,"\u2022",t,t,t,t,t,!1,t,t,!1,t,!0,t,B.a5,t,t,t,t,t,t,t,t,t,t,t,E.at0,!0,B.O,t,B.P,t,t,t,t),B.m,t,t,new A.u(t,t,r,k,t,t,B.p),t,350,t,t,t,t,t,t)],o),B.aZ,t,B.f,B.C,0,B.n),t,m)
 r=u.a
 k=r.w
-j=A.b3(B.aY,t,t,t,k?t:new C.cHo(p),t,t)
-w=k?B.hK:B.rQ
+j=A.b4(B.aY,t,t,t,k?t:new C.cHo(p),t,t)
+w=k?B.hK:B.rR
 v=A.c(k?"Saving\u2026":"Save & Publish",t,t,t,t,t,t,t,t,t)
 return A.bR(A.a([j,A.bi(w,v,k?t:new C.cHp(r,e,l,h,u.x,i,d,p,q),t)],o),t,D.aO4,m,D.aO3,t,t,new A.ap(s,B.G),n,D.aOj)},
-$S:32}
+$S:31}
 C.cHm.prototype={
 $0(){A.a3(this.a,!1).M(null)
 return null},
@@ -184,7 +184,7 @@ p.fi(o,A.L(["policyUpdatedAt",new A.aa(h,h)],g,x.A),f)
 h=B.c.l(r.f.a.a)
 e=i.a9()
 d=i.a9()
-i=i.rf(1)
+i=i.rg(1)
 a0=$.f
 j=(a0==null?$.f=$.J():a0).C("[DEFAULT]")
 A.C(j,k,!0)
@@ -244,20 +244,20 @@ s=u}else{u=a1.e
 u=a1.c?y.l+u+y.j+u+y.g:y.E+u+y.f+u+y.w
 s=u}u=a4==null?a2:a4.h(0,"privacyUpdatedAt")
 x.B.a(u)
-r=A.aL(a2,a2,a2,B.c0,a2,a2,new C.cHt(a5),a2,a2,a2,"Back",a2)
+r=A.aJ(a2,a2,a2,B.c0,a2,a2,new C.cHt(a5),a2,a2,a2,"Back",a2)
 if(a3)q="\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0927\u094b\u0930\u0923 (Privacy)"
 else{q=A.as(a5,B.Q,x.J)
-q=q==null?a2:q.gNW()
+q=q==null?a2:q.gNZ()
 if(q==null)q="Privacy Policy"}q=A.c(q,a2,a2,a2,a2,a2,a2,a2,a2,a2)
 p=a3?"\u0927\u094b\u0930\u0923 \u0915\u0949\u092a\u0940 \u0915\u0930\u093e":"Copy Policy"
 o=x.p
-p=A.a([A.aL(a2,a2,a2,E.a1w,a2,a2,new C.cHu(s,a5,a3),a2,a2,a2,p,a2)],o)
+p=A.a([A.aJ(a2,a2,a2,E.a1w,a2,a2,new C.cHu(s,a5,a3),a2,a2,a2,p,a2)],o)
 a3=a1.f
-if(a3)p.push(A.aL(a2,a2,a2,B.Dn,a2,a2,new C.cHv(a1.a,a5,w,s,a1.e),a2,a2,a2,"Edit Privacy Policy",a2))
+if(a3)p.push(A.aJ(a2,a2,a2,B.Dn,a2,a2,new C.cHv(a1.a,a5,w,s,a1.e),a2,a2,a2,"Edit Privacy Policy",a2))
 r=A.de(p,a2,a2,!0,!0,a2,a2,1,a2,a2,a2,!1,a2,!1,a2,a2,r,a2,!0,a2,a2,a2,a2,a2,q,a2,a2,a2,1,a2,!0)
 q=a1.a
 p=x.Y
-p=A.aF(A.AS(new C.cHw(q),E.acR,A.eJ([q.x],p),!0,a2,p),a2,a2)
+p=A.aF(A.AT(new C.cHw(q),E.acR,A.eJ([q.x],p),!0,a2,p),a2,a2)
 n=a1.r
 m=n.ax
 l=m.d
@@ -275,7 +275,7 @@ d=A.c(e,a2,a2,a2,a2,a2,B.bS,a2,a2,a2)
 u=u!=null?"Last Updated: "+A.aC("dd MMM yyyy, hh:mm a",a2).a2(A.eQ(u.gbh())):"Data Protection & Member Privacy Standards"
 a0=m.rx
 u=A.a([f,B.aj,A.F(A.y(A.a([d,A.c(u,a2,a2,a2,a2,a2,A.z(a2,a2,a0==null?m.k3:a0,a2,a2,a2,a2,a2,a2,a2,a2,12,a2,a2,a2,a2,a2,!0,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2,a2)],o),B.x,a2,B.f,B.i,0,B.n),1,a2)],o)
-if(a3)u.push(A.iv(B.Dc,D.dab,new C.cHx(q,a5,w,s,e),A.aX(a2,a2,a2,a2,B.lV,a2,a2,a2,a2,B.ab)))
+if(a3)u.push(A.iw(B.Dc,D.dad,new C.cHx(q,a5,w,s,e),A.aX(a2,a2,a2,a2,B.lV,a2,a2,a2,a2,B.ab)))
 w=A.a([A.q(u,B.k,B.f,B.i,0,a2,a2)],o)
 if(a3)B.h.B(w,A.a([B.M,A.c("Admin Note: You can customize data retention, CCTV clauses, and student information policies for your library.",a2,a2,a2,a2,a2,A.z(a2,a2,g,a2,a2,a2,a2,a2,a2,a2,a2,11,B.hn,a2,a2,a2,a2,!0,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2,a2)],o))
 a3=A.r(a2,A.y(w,B.x,a2,B.f,B.i,0,B.n),B.m,a2,a2,new A.u(l,a2,h,k,a2,a2,B.p),a2,a2,a2,a2,B.az,a2,a2,a2)
@@ -284,7 +284,7 @@ if(i){u=m.D
 if(u==null)u=m.k3}else u=j
 u=A.Z(u.k(0.4),1)
 n=n.ok.z
-return A.e4(!1,A.ct(r,a2,A.fj(A.a([p,B.S,a3,B.bq,A.r(a2,A.c(s,a2,a2,a2,a2,a2,n==null?a2:n.GK(m.k3,14,1.65),a2,a2,a2),B.m,a2,a2,new A.u(m.k2,a2,u,w,a2,a2,B.p),a2,a2,a2,a2,B.a5,a2,a2,a2)],o),a2,a2,E.Yr,B.hw,a2,!1),a2,!1,a2,a2),new C.cHy(a5),x.K)},
+return A.e3(!1,A.ct(r,a2,A.fj(A.a([p,B.S,a3,B.bq,A.r(a2,A.c(s,a2,a2,a2,a2,a2,n==null?a2:n.GM(m.k3,14,1.65),a2,a2,a2),B.m,a2,a2,new A.u(m.k2,a2,u,w,a2,a2,B.p),a2,a2,a2,a2,B.a5,a2,a2,a2)],o),a2,a2,E.Yr,B.hw,a2,!1),a2,!1,a2,a2),new C.cHy(a5),x.K)},
 $S:634}
 C.cHy.prototype={
 $2(d,e){var w,v
@@ -312,7 +312,7 @@ w.a0(A.aN(v,v,v,v,B.a9,B.y,v,A.c(this.c?"\u0917\u094b\u092a\u0928\u0940\u092f\u0
 $S:0}
 C.cHv.prototype={
 $0(){var w=this,v=w.a
-return v.aHF(w.b,w.c,w.d,w.e,v.x)},
+return v.aHG(w.b,w.c,w.d,w.e,v.x)},
 $S:0}
 C.cHw.prototype={
 $1(d){var w=this.a
@@ -324,11 +324,11 @@ return this.a.x=w.ga5(w)},
 $S:0}
 C.cHx.prototype={
 $0(){var w=this,v=w.a
-return v.aHF(w.b,w.c,w.d,w.e,v.x)},
+return v.aHG(w.b,w.c,w.d,w.e,v.x)},
 $S:0};(function inheritance(){var w=a.inherit,v=a.inheritMany
 w(C.J_,A.jV)
 w(C.aTQ,A.jK)
-v(A.iD,[C.cHr,C.cHw])
+v(A.iE,[C.cHr,C.cHw])
 v(A.ju,[C.cHq,C.cHz,C.cHy])
 v(A.jt,[C.cHm,C.cHn,C.cHl,C.cHo,C.cHp,C.cHi,C.cHj,C.cHk,C.cHt,C.cHu,C.cHv,C.cHs,C.cHx])})()
 A.k7(b.typeUniverse,JSON.parse('{"J_":{"aj":[],"v":[]},"aTQ":{"an":["J_"]}}'))
@@ -337,7 +337,7 @@ var x=(function rtii(){var w=A.av
 return{J:w("i7"),l:w("na"),P:w("bS<ej?>"),_:w("ez<a9<e,@>>"),A:w("aa"),p:w("a4<v>"),Y:w("uO"),O:w("kX"),a:w("a9<e,@>"),w:w("kf"),K:w("a0"),N:w("e"),q:w("kG"),z:w("@"),T:w("e?"),B:w("dz?"),H:w("~")}})();(function constants(){D.aO3=new A.ai(20,0,20,10)
 D.aO4=new A.ai(20,0,20,16)
 D.aOj=new A.ai(20,20,20,10)
-D.b05=new A.A(B.uX,16,null,null,null,null)
-D.d7A=new A.h("Load Standard",null,B.dF,null,null,null,null,null,null,null,null)
-D.dab=new A.h("Edit Policy",null,B.bt,null,null,null,null,null,null,null,null)})()};
-(a=>{a["BtwRpVRs+tiHZSfSX6MgTFFY9ks="]=a.current})($__dart_deferred_initializers__);
+D.b06=new A.A(B.uX,16,null,null,null,null)
+D.d7C=new A.h("Load Standard",null,B.dF,null,null,null,null,null,null,null,null)
+D.dad=new A.h("Edit Policy",null,B.bt,null,null,null,null,null,null,null,null)})()};
+(a=>{a["VQ6qBhiBJ3rR+Q/19LS84VgV41c="]=a.current})($__dart_deferred_initializers__);

@@ -663,42 +663,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 onTap: () => context.push(Routes.adminCommunications),
               ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.gavel_rounded,
-                iconColor: const Color(0xFFD97706),
-                title: l10n?.libraryPoliciesRules ?? 'Library Policies & Rules',
-                subtitle: l10n?.libraryPoliciesRulesSub ?? 'Grace period, freeze & exit policy, and student conduct rules',
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              if (canManageSettings || isOwner) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.gavel_rounded,
+                  iconColor: const Color(0xFFD97706),
+                  title: l10n?.libraryPoliciesRules ?? 'Library Policies & Rules',
+                  subtitle: l10n?.libraryPoliciesRulesSub ?? 'Grace period, freeze & exit policy, and student conduct rules',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
                         visualDensity: VisualDensity.compact,
+                        tooltip: l10n?.chipFreeze ?? 'Freeze & Exit Policy',
+                        icon: const Icon(Icons.ac_unit_rounded, size: 18),
+                        onPressed: () => _showCancellationPolicyDialog(context, ref),
                       ),
-                      onPressed: () => _showCancellationPolicyDialog(context, ref),
-                      child: Text(l10n?.chipFreeze ?? 'Freeze', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      IconButton(
                         visualDensity: VisualDensity.compact,
+                        tooltip: l10n?.chipRules ?? 'Conduct Rules',
+                        icon: const Icon(Icons.rule_rounded, size: 18),
+                        onPressed: () => context.push(Routes.adminRules),
                       ),
-                      onPressed: () => context.push(Routes.adminRules),
-                      child: Text(l10n?.chipRules ?? 'Rules', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(Routes.adminGracePeriod),
                 ),
-                onTap: () => context.push(Routes.adminGracePeriod),
-              ),
+              ],
               const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.speaker_phone_rounded,
-                iconColor: const Color(0xFF059669),
-                title: l10n?.soundboxCounterAlerts ?? 'Soundbox Counter Alerts',
-                subtitle: l10n?.soundboxCounterAlertsSub ?? 'Paytm/PhonePe style voice announcement & chime on payment',
-                onTap: () => _showSoundboxSettingsDialog(context, ref),
+              Consumer(
+                builder: (context, ref, _) {
+                  final sb = ref.read(soundboxServiceProvider);
+                  final statusLabel = !sb.isEnabled ? 'Off' : (sb.isChimeOnly ? 'Chime' : 'On');
+                  final statusColor = !sb.isEnabled ? Colors.grey : const Color(0xFF059669);
+                  return _buildSettingsTile(
+                    icon: Icons.speaker_phone_rounded,
+                    iconColor: const Color(0xFF059669),
+                    title: l10n?.soundboxCounterAlerts ?? 'Soundbox Counter Alerts',
+                    subtitle: l10n?.soundboxCounterAlertsSub ?? 'Paytm/PhonePe style voice announcement & chime on payment',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: statusColor),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                      ],
+                    ),
+                    onTap: () => _showSoundboxSettingsDialog(context, ref),
+                  );
+                },
               ),
             ],
           ),
@@ -2501,9 +2525,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Plays a melodic electronic chime and speaks a clear verbal confirmation whenever a fee is recorded at the reception desk.',
-                  style: TextStyle(fontSize: 12.5, color: Colors.black87, height: 1.35),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Theme.of(dialogCtx).colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 SwitchListTile.adaptive(
@@ -2524,7 +2552,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   activeTrackColor: const Color(0xFF059669),
                   title: const Text('Privacy Mode (Amount Only)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                   subtitle: const Text('Omit student name & desk number at crowded counters', style: TextStyle(fontSize: 11)),
-                  onChanged: enabled
+                  onChanged: (enabled && !chimeOnly)
                       ? (val) async {
                           setDlgState(() => privacyMode = val);
                           await soundbox.setPrivacyMode(val);
@@ -2558,7 +2586,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ChoiceChip(
                       label: const Text('English (en-IN)'),
                       selected: activeLang == 'en',
-                      onSelected: enabled
+                      onSelected: (enabled && !chimeOnly)
                           ? (sel) async {
                                 if (sel) {
                                   setDlgState(() => activeLang = 'en');
@@ -2571,7 +2599,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ChoiceChip(
                       label: const Text('हिन्दी (Hindi)'),
                       selected: activeLang == 'hi',
-                      onSelected: enabled
+                      onSelected: (enabled && !chimeOnly)
                           ? (sel) async {
                                 if (sel) {
                                   setDlgState(() => activeLang = 'hi');
@@ -2584,7 +2612,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ChoiceChip(
                       label: const Text('मराठी (Marathi)'),
                       selected: activeLang == 'mr',
-                      onSelected: enabled
+                      onSelected: (enabled && !chimeOnly)
                           ? (sel) async {
                                 if (sel) {
                                   setDlgState(() => activeLang = 'mr');

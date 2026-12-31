@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,C={
-edN(){return new C.FJ(null)},
+edO(){return new C.FJ(null)},
 FJ:function FJ(d){this.a=d},
 agv:function agv(){this.d=$
 this.c=this.a=null},
@@ -33,7 +33,7 @@ this.b=e
 this.c=f},
 c1O:function c1O(d,e){this.a=d
 this.b=e},
-edP(){var x=$.b1u().e_()
+edQ(){var x=$.b1u().e_()
 return new A.cU(new C.b2I(),x,x.$ti.i("cU<aS.T,R<a9<e,@>>>"))},
 b2I:function b2I(){},
 b2H:function b2H(){}},D
@@ -45,27 +45,27 @@ D=c[41]
 C.FJ.prototype={
 aa(){return new C.agv()}}
 C.agv.prototype={
-bIq(){var x=null,w=$.aA(),v=this.c
+bIr(){var x=null,w=$.aA(),v=this.c
 v.toString
 A.by(x,x,!0,x,new C.c1N(this,new A.ce(x,y.w),new A.az(B.aw,w),new A.az(B.aw,w)),v,x,!0,!0,y.z)},
-bin(d){var x=null,w=this.c
+bio(d){var x=null,w=this.c
 w.toString
 A.by(x,x,!0,x,new C.c1J(this,d),w,x,!0,!0,y.z)},
-R(d){var x,w,v=null,u=A.E(d),t=$.f,s=(t==null?$.f=$.J():t).C("[DEFAULT]")
+R(d){var x,w,v=null,u=A.D(d),t=$.f,s=(t==null?$.f=$.J():t).C("[DEFAULT]")
 A.C(s,$.a5(),!0)
 t=A.b0(new A.G(s)).gbs()
 if(t==null)x=v
 else{t=t.a.c.a.b
-x=t==null?v:t.toLowerCase()}t=A.aL(v,v,v,B.c0,v,v,new C.c1Q(d),v,v,v,"Back",v)
+x=t==null?v:t.toLowerCase()}t=A.aJ(v,v,v,B.c0,v,v,new C.c1Q(d),v,v,v,"Back",v)
 w=A.as(d,B.Q,y.J)
-w=w==null?v:w.galx()
+w=w==null?v:w.galy()
 t=A.de(v,v,v,!0,!0,v,v,1,v,v,v,!1,v,!1,v,v,t,v,!0,v,v,v,v,v,A.c(w==null?"Authorized Admin Emails":w,v,v,v,v,v,v,v,v,v),v,v,v,1,v,!0)
-w=A.O6(v,v,D.b0U,D.d77,this.gbIp())
-return A.e4(!1,A.ct(t,v,A.h6(new C.c1R(this,u,x),v,C.edP(),y.D),v,!1,w,v),new C.c1S(d),y.K)}}
+w=A.O7(v,v,D.b0V,D.d79,this.gbIq())
+return A.e3(!1,A.ct(t,v,A.h6(new C.c1R(this,u,x),v,C.edQ(),y.D),v,!1,w,v),new C.c1S(d),y.K)}}
 var z=a.updateTypes(["~()"])
 C.c1N.prototype={
-$1(d){var x=this,w=null,v=x.b,u=x.c,t=x.d,s=y.p,r=A.mh(w,A.y(A.a([D.dcx,B.S,A.c9(w,!1,w,u,D.bch,w,!1,w,w,w,w,B.l0,w,1,w,!1,w,w,w,w,!1,w,w,B.O,w,B.P,w,new C.c1K()),B.E,A.c9(w,!1,w,t,D.bcK,w,!1,w,w,w,w,w,w,1,w,!1,w,w,w,w,!1,w,w,B.O,w,B.P,w,w)],s),B.k,w,B.f,B.C,0,B.n),v)
-return A.bR(A.a([A.b3(B.aY,w,w,w,new C.c1L(d),w,w),A.c_(D.dfn,new C.c1M(x.a,v,u,t,d),w)],s),w,w,r,w,w,w,w,D.cMw,w)},
+$1(d){var x=this,w=null,v=x.b,u=x.c,t=x.d,s=y.p,r=A.mh(w,A.y(A.a([D.dcz,B.S,A.c9(w,!1,w,u,D.bck,w,!1,w,w,w,w,B.l0,w,1,w,!1,w,w,w,w,!1,w,w,B.O,w,B.P,w,new C.c1K()),B.E,A.c9(w,!1,w,t,D.bcN,w,!1,w,w,w,w,w,w,1,w,!1,w,w,w,w,!1,w,w,B.O,w,B.P,w,w)],s),B.k,w,B.f,B.C,0,B.n),v)
+return A.bR(A.a([A.b4(B.aY,w,w,w,new C.c1L(d),w,w),A.c_(D.dfp,new C.c1M(x.a,v,u,t,d),w)],s),w,w,r,w,w,w,w,D.cMz,w)},
 $S:6}
 C.c1K.prototype={
 $1(d){if(d==null||B.c.l(d).length===0)return"Email is required"
@@ -100,11 +100,11 @@ C.c1J.prototype={
 $1(d){var x,w,v=null,u=this.a,t=u.c
 t.toString
 t=A.as(t,B.Q,y.J)
-t=t==null?v:t.gatu()
+t=t==null?v:t.gatv()
 t=A.c(t==null?"Revoke Admin Authorization?":t,v,v,v,v,v,v,v,v,v)
 x=this.b
 w=A.c('Are you sure you want to remove "'+x+'"? They will no longer be able to log in to administrative portals.',v,v,v,v,v,v,v,v,v)
-return A.bR(A.a([A.b3(B.aY,v,v,v,new C.c1H(d),v,v),A.c_(D.drm,new C.c1I(u,x,d),A.aX(B.a0,v,v,v,v,v,v,v,v,v))],y.p),v,v,w,v,v,v,v,t,v)},
+return A.bR(A.a([A.b4(B.aY,v,v,v,new C.c1H(d),v,v),A.c_(D.dro,new C.c1I(u,x,d),A.aX(B.a0,v,v,v,v,v,v,v,v,v))],y.p),v,v,w,v,v,v,v,t,v)},
 $S:6}
 C.c1H.prototype={
 $0(){A.a3(this.a,!1).M(null)
@@ -157,7 +157,7 @@ s=s==null?p:s.aV(B.w)
 s=A.a([t,B.bq,A.c("Approved Admin Accounts ("+q+")",p,p,p,p,p,s,p,p,p),B.E],r)
 if(u.gai(x)){w=v.ry
 if(w==null){w=v.D
-if(w==null)w=v.k3}s.push(A.bI(new A.P(B.fl,A.aF(A.y(A.a([A.V(B.kH,w,p,p,p,48),B.E,D.d93],r),B.k,p,B.f,B.i,0,B.n),p,p),p),p,p,p,p,p,p))}else B.h.B(s,u.f3(x,new C.c1P(this.a,this.c,w),y.l))
+if(w==null)w=v.k3}s.push(A.bI(new A.P(B.fl,A.aF(A.y(A.a([A.V(B.kH,w,p,p,p,48),B.E,D.d95],r),B.k,p,B.f,B.i,0,B.n),p,p),p),p,p,p,p,p,p))}else B.h.B(s,u.f3(x,new C.c1P(this.a,this.c,w),y.l))
 s.push(B.Hi)
 return A.fj(s,p,p,B.az,p,p,!1)},
 $S:2000}
@@ -173,11 +173,11 @@ m=A.i(12)
 if(v)u=B.Y.k(0.15)
 else{u=o.c.ax
 t=u.d
-u=t==null?u.b:t}t=v?B.im:B.px
+u=t==null?u.b:t}t=v?B.im:B.py
 u=A.dl(u,n,A.V(t,v?B.Y:o.c.ax.b,n,n,n,n),n,n,n)
 t=y.p
 s=A.a([new A.d3(1,B.bf,A.c(l,n,n,B.R,n,n,B.bK,n,n,n),n)],t)
-if(v)B.h.B(s,A.a([B.D,A.r(n,D.dlm,B.m,n,n,new A.u(B.Y.k(0.15),n,n,A.i(8),n,n,B.p),n,n,n,n,B.fz,n,n,n)],t))
+if(v)B.h.B(s,A.a([B.D,A.r(n,D.dlo,B.m,n,n,new A.u(B.Y.k(0.15),n,n,A.i(8),n,n,B.p),n,n,n,n,B.fz,n,n,n)],t))
 s=A.q(s,B.k,B.f,B.i,0,n,n)
 t=A.a([],t)
 if(x.length!==0)t.push(A.c(x,n,n,n,n,n,B.lB,n,n,n))
@@ -189,10 +189,10 @@ p=r.ry
 if(p==null){p=r.D
 r=p==null?r.k3:p}else r=p
 r=q.bk(r)}t.push(A.c("Added by: "+w,n,n,n,n,n,r,n,n,n))}t=A.y(t,B.x,n,B.f,B.i,0,B.n)
-return A.bI(A.c0(!1,n,n,n,!0,n,n,n,!0,n,n,u,n,n,n,n,n,!1,n,n,n,n,n,t,n,n,s,n,v?n:A.aL(n,n,n,B.pK,n,n,new C.c1O(o.a,l),n,n,n,"Revoke Admin Access",n),n),n,n,n,n,B.f7,new A.ap(m,B.G))},
+return A.bI(A.c0(!1,n,n,n,!0,n,n,n,!0,n,n,u,n,n,n,n,n,!1,n,n,n,n,n,t,n,n,s,n,v?n:A.aJ(n,n,n,B.pL,n,n,new C.c1O(o.a,l),n,n,n,"Revoke Admin Access",n),n),n,n,n,n,B.f7,new A.ap(m,B.G))},
 $S:493}
 C.c1O.prototype={
-$0(){return this.a.bin(this.b)},
+$0(){return this.a.bio(this.b)},
 $S:0}
 C.b2I.prototype={
 $1(d){var x=d.ga3(),w=A.ad(x).i("T<1,a9<e,@>>")
@@ -203,27 +203,27 @@ C.b2H.prototype={
 $1(d){var x=A.cJ(d.F(),y.N,y.z)
 x.j(0,"id",d.gad())
 return x},
-$S:104};(function installTearOffs(){var x=a._instance_0u
-x(C.agv.prototype,"gbIp","bIq",0)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
+$S:113};(function installTearOffs(){var x=a._instance_0u
+x(C.agv.prototype,"gbIq","bIr",0)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(C.FJ,A.jV)
 x(C.agv,A.jK)
-w(A.iD,[C.c1N,C.c1K,C.c1J,C.c1P,C.b2I,C.b2H])
+w(A.iE,[C.c1N,C.c1K,C.c1J,C.c1P,C.b2I,C.b2H])
 w(A.jt,[C.c1L,C.c1M,C.c1H,C.c1I,C.c1Q,C.c1O])
 w(A.ju,[C.c1S,C.c1R])})()
 A.k7(b.typeUniverse,JSON.parse('{"FJ":{"aj":[],"v":[]},"agv":{"an":["FJ"]}}'))
 var y=(function rtii(){var x=A.av
 return{J:x("i7"),t:x("a4<a9<e,@>>"),p:x("a4<v>"),w:x("ce<HC>"),D:x("R<a9<e,@>>"),K:x("a0"),N:x("e"),l:x("v"),q:x("kG"),z:x("@"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.b0U=new A.A(B.N_,null,null,null,null,null)
-D.bch=new A.aU(null,null,null,"Google Email",null,null,null,null,null,null,"admin@gmail.com",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.pL,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.bcK=new A.aU(null,null,null,"Designation / Note (Optional)",null,null,null,null,null,null,"e.g. Branch Co-Owner, Manager",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.os,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.b0h=new A.A(B.px,null,B.eT,null,null,null)
-D.d6w=new A.h("Add Admin Email",null,null,null,null,null,null,null,null,null,null)
-D.cdH=x([D.b0h,B.aj,D.d6w],y.p)
-D.cMw=new A.c8(B.am,B.f,B.i,B.k,null,B.n,null,0,D.cdH,null)
-D.d77=new A.h("Authorize Email",null,null,null,null,null,null,null,null,null,null)
-D.d93=new A.h("No additional admin emails whitelisted yet.",null,null,null,null,null,null,null,null,null,null)
-D.dcx=new A.h("Enter the Google account email address of the person you want to authorize as an administrator.",null,B.fJ,null,null,null,null,null,null,null,null)
-D.dfn=new A.h("Authorize Admin",null,null,null,null,null,null,null,null,null,null)
-D.dlm=new A.h("You",null,B.wa,null,null,null,null,null,null,null,null)
-D.drm=new A.h("Revoke Access",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["YgEFIWIPmm+RMnimGBHNmxraNB4="]=a.current})($__dart_deferred_initializers__);
+D.b0V=new A.A(B.N_,null,null,null,null,null)
+D.bck=new A.aU(null,null,null,"Google Email",null,null,null,null,null,null,"admin@gmail.com",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.pM,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.bcN=new A.aU(null,null,null,"Designation / Note (Optional)",null,null,null,null,null,null,"e.g. Branch Co-Owner, Manager",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.os,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.b0i=new A.A(B.py,null,B.eT,null,null,null)
+D.d6y=new A.h("Add Admin Email",null,null,null,null,null,null,null,null,null,null)
+D.cdK=x([D.b0i,B.aj,D.d6y],y.p)
+D.cMz=new A.c8(B.am,B.f,B.i,B.k,null,B.n,null,0,D.cdK,null)
+D.d79=new A.h("Authorize Email",null,null,null,null,null,null,null,null,null,null)
+D.d95=new A.h("No additional admin emails whitelisted yet.",null,null,null,null,null,null,null,null,null,null)
+D.dcz=new A.h("Enter the Google account email address of the person you want to authorize as an administrator.",null,B.fJ,null,null,null,null,null,null,null,null)
+D.dfp=new A.h("Authorize Admin",null,null,null,null,null,null,null,null,null,null)
+D.dlo=new A.h("You",null,B.wa,null,null,null,null,null,null,null,null)
+D.dro=new A.h("Revoke Access",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["gljKLgf9Qtn4+9U4yoMY9ZPhPkE="]=a.current})($__dart_deferred_initializers__);

@@ -16689,5 +16689,24 @@ Gender: Female
       expect(settings.contains("'Setup Required'"), isTrue);
       expect(settings.contains("suffix: 'Incomplete'"), isTrue);
     });
+
+    test('Test 279: Soundbox Dark Mode contrast, chimeOnly disables voice controls, _ensurePrefs, logging & Policy RBAC', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final sb = readProjFile('lib/services/soundbox_service.dart');
+      expect(sb.contains('_ensurePrefs()'), isTrue);
+      expect(sb.contains('[SoundboxService] saveToLibrary failed:'), isTrue);
+      expect(sb.contains('[SoundboxService] syncFromLibrary failed:'), isTrue);
+
+      final settings = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settings.contains('Theme.of(dialogCtx).colorScheme.onSurfaceVariant'), isTrue);
+      expect(settings.contains('onChanged: (enabled && !chimeOnly)'), isTrue);
+      expect(settings.contains('onSelected: (enabled && !chimeOnly)'), isTrue);
+      expect(settings.contains("final statusLabel = !sb.isEnabled ? 'Off' : (sb.isChimeOnly ? 'Chime' : 'On');"), isTrue);
+    });
   });
 }

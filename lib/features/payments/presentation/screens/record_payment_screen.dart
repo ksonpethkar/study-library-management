@@ -1017,6 +1017,17 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             );
           }
         }
+      } else if (_customCustomExpiryDate != null &&
+          _customStartDate == null &&
+          _studentPlanEndDate != null &&
+          _customCustomExpiryDate!.isAfter(_studentPlanEndDate!)) {
+        // Prevent 2-month receipt span (e.g. 01 Dec -> 31 Jan) when admin picks
+        // next month's expiry while _extendValidity was auto-disabled for dues.
+        validFrom = DateTime(
+          _studentPlanEndDate!.year,
+          _studentPlanEndDate!.month,
+          _studentPlanEndDate!.day + 1,
+        );
       }
 
       // Compute clean, customer-facing plan name (custom or catalog)
@@ -1238,9 +1249,9 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         }
       }
       if (_extendValidity) {
-        if (!isAdvance) {
-          studentUpdates['planStartDate'] = Timestamp.fromDate(validFrom);
-        }
+        // Keep student profile validity strictly aligned with the paid 1-month
+        // cycle (prevents 01 Dec -> 31 Jan 2-month span on profile).
+        studentUpdates['planStartDate'] = Timestamp.fromDate(validFrom);
         studentUpdates['planEndDate'] = Timestamp.fromDate(validTo);
         if (isAdvance) {
           studentUpdates['advanceRenewalActive'] = true;

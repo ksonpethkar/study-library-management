@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'soundbox_audio_stub.dart' if (dart.library.js_interop) 'soundbox_audio_web.dart';
@@ -50,24 +51,36 @@ class SoundboxService {
   bool get isPrivacyMode => _privacyMode;
   bool get isChimeOnly => _chimeOnly;
 
+  Future<SharedPreferences?> _ensurePrefs() async {
+    if (_prefs != null) return _prefs;
+    try {
+      _prefs = await SharedPreferences.getInstance();
+    } catch (_) {}
+    return _prefs;
+  }
+
   Future<void> setEnabled(bool value) async {
     _enabled = value;
-    await _prefs?.setBool(_kSoundboxEnabled, value);
+    final p = await _ensurePrefs();
+    await p?.setBool(_kSoundboxEnabled, value);
   }
 
   Future<void> setLanguage(String value) async {
     _language = value;
-    await _prefs?.setString(_kSoundboxLanguage, value);
+    final p = await _ensurePrefs();
+    await p?.setString(_kSoundboxLanguage, value);
   }
 
   Future<void> setPrivacyMode(bool value) async {
     _privacyMode = value;
-    await _prefs?.setBool(_kSoundboxPrivacyMode, value);
+    final p = await _ensurePrefs();
+    await p?.setBool(_kSoundboxPrivacyMode, value);
   }
 
   Future<void> setChimeOnly(bool value) async {
     _chimeOnly = value;
-    await _prefs?.setBool(_kSoundboxChimeOnly, value);
+    final p = await _ensurePrefs();
+    await p?.setBool(_kSoundboxChimeOnly, value);
   }
 
   /// Syncs soundbox preferences from Firestore across all reception devices.
@@ -87,7 +100,9 @@ class SoundboxService {
         await setPrivacyMode(d['privacyMode'] as bool? ?? _privacyMode);
         await setChimeOnly(d['chimeOnly'] as bool? ?? _chimeOnly);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SoundboxService] syncFromLibrary failed: $e');
+    }
   }
 
   /// Persists soundbox preferences to Firestore for multi-device reception sync.
@@ -106,7 +121,9 @@ class SoundboxService {
         'chimeOnly': _chimeOnly,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SoundboxService] saveToLibrary failed: $e');
+    }
   }
 
   /// Plays the ascending electronic soundbox payment chime.
