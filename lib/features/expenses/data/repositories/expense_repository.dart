@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:study_library/core/constants/firestore_paths.dart';
 import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/core/services/firestore_read_monitor.dart';
 import 'package:study_library/models/expense_model.dart';
 
 class ExpenseRepository {
@@ -25,6 +26,7 @@ class ExpenseRepository {
         .handleError((e) {
       debugPrint('[ExpenseRepository] streamExpenses error: $e');
     }).map((snap) {
+      FirestoreReadMonitor.recordRead(source: 'expenses.streamExpenses', count: snap.docs.length);
       final list = snap.docs
           .map((doc) => ExpenseModel.fromJson({...doc.data(), 'id': doc.id}))
           .toList();
@@ -44,6 +46,7 @@ class ExpenseRepository {
       final snap = await _collection(libraryId)
           .where('isDeleted', isEqualTo: false)
           .get();
+      FirestoreReadMonitor.recordRead(source: 'expenses.getExpenses', count: snap.docs.length);
 
       var list = snap.docs
           .map((doc) {

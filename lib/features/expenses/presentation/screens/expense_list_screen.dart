@@ -8,6 +8,8 @@ import 'package:study_library/core/providers/library_provider.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:study_library/features/expenses/presentation/screens/add_expense_dialog.dart';
 import 'package:study_library/models/expense_model.dart';
+import 'package:study_library/models/receipt_model.dart';
+import 'package:study_library/services/ca_export_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/utils/error_formatter.dart';
@@ -202,6 +204,53 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
               ),
               actions: [
                 IconButton(
+                  icon: const Icon(Icons.download_for_offline_rounded),
+                  tooltip: 'Export Monthly CA / GST CSV Packet',
+                  onPressed: () async {
+                    final libraryId = ref.read(currentLibraryIdProvider) ?? '';
+                    if (libraryId.isEmpty) return;
+                    final expenses = ref.read(expensesStreamProvider).value ?? const <ExpenseModel>[];
+                    final now = DateTime.now();
+                    final monthStart = DateTime(now.year, now.month, 1);
+                    final messenger = ScaffoldMessenger.of(context);
+                    try {
+                      final snap = await FirebaseFirestore.instance
+                          .collection('libraries')
+                          .doc(libraryId)
+                          .collection('receipts')
+                          .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(monthStart))
+                          .get();
+                      final receipts = snap.docs.map((doc) {
+                        final data = doc.data();
+                        if (!data.containsKey('id') || (data['id'] as String?)?.isEmpty == true) {
+                          data['id'] = doc.id;
+                        }
+                        return ReceiptModel.fromJson(data);
+                      }).toList();
+                      await CaExportService.downloadMonthlyPacket(
+                        month: now,
+                        receipts: receipts,
+                        expenses: expenses,
+                      );
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'CA/GST packet exported (${DateFormat('MMM yyyy').format(now)})',
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            AppErrorFormatter.toUserFriendly(e, actionContext: 'expense'),
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                IconButton(
                   icon: const Icon(Icons.refresh_rounded),
                   tooltip: 'Refresh',
                   onPressed: () {
@@ -214,6 +263,52 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
             ),
       body: Column(
         children: [
+          // ── 0. Monthly Bill Reminder Chip (1st–5th of month, 0 extra reads) ──
+          if (DateTime.now().day <= 5)
+            Builder(
+              builder: (ctx) {
+                final now = DateTime.now();
+                final currentExpenses = ref.watch(expensesStreamProvider).value ?? const <ExpenseModel>[];
+                final loggedCats = currentExpenses
+                    .where((e) => !e.isDeleted && e.date.year == now.year && e.date.month == now.month)
+                    .map((e) => e.category)
+                    .toSet();
+                final missingLabels = <String>[
+                  if (!loggedCats.contains(ExpenseCategory.rent)) 'Rent',
+                  if (!loggedCats.contains(ExpenseCategory.electricity)) 'Electricity',
+                  if (!loggedCats.contains(ExpenseCategory.wifi)) 'Wi-Fi',
+                ];
+                if (missingLabels.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.35)),
+                    ),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Icon(Icons.calendar_today_rounded, size: 15, color: Colors.amber.shade900),
+                        Text(
+                          'Monthly Bills Pending (${DateFormat('MMM').format(now)}): ${missingLabels.join(', ')}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           // ── 1. Net Profit Engine Summary Banner ────────────────────────────
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

@@ -403,6 +403,21 @@ class _EditPaymentScreenState extends ConsumerState<EditPaymentScreen> {
 
         final studentUpdates = <String, dynamic>{
           'pendingDueBalance': finalStudentDue,
+          if (finalStudentDue <= 0) ...{
+            'dueCycleLabel': FieldValue.delete(),
+            'dueCycleStart': FieldValue.delete(),
+            'dueCycleEnd': FieldValue.delete(),
+            'dueReason': FieldValue.delete(),
+          } else if (_receiptValidFrom != null) ...{
+            'dueCycleLabel': DateFormat('MMM yyyy').format(_receiptValidFrom!),
+            'dueCycleStart': Timestamp.fromDate(
+              DateTime(_receiptValidFrom!.year, _receiptValidFrom!.month, _receiptValidFrom!.day),
+            ),
+            if (_receiptValidTo != null)
+              'dueCycleEnd': Timestamp.fromDate(
+                DateTime(_receiptValidTo!.year, _receiptValidTo!.month, _receiptValidTo!.day, 23, 59, 59),
+              ),
+          },
           'updatedAt': FieldValue.serverTimestamp(),
         };
         if (_syncStudentValidity && _validityDatesEdited) {

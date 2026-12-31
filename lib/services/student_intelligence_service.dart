@@ -354,4 +354,151 @@ class StudentIntelligenceService {
       hasHighDueAnomaly: hasHighDueAnomaly,
     );
   }
+
+  /// Detects orphan active students (missing plan/expiry), duplicate seat overlaps,
+  /// and 7+ day expired rejoin candidates purely in memory (0 extra Firestore reads).
+  static ({
+    int orphanActiveCount,
+    List<String> duplicateSeatIds,
+    int rejoin7PlusDaysCount,
+    int draftRiskCount,
+  }) detectOrphanAndDuplicateGuards(
+    List<StudentModel> students, {
+    int gracePeriodDays = 3,
+    DateTime? now,
+  }) {
+    final effNow = now ?? DateTime.now();
+    final todayMid = DateTime(effNow.year, effNow.month, effNow.day);
+    int orphanActiveCount = 0;
+    int rejoin7PlusDaysCount = 0;
+    final seatOwners = <String, int>{};
+
+    for (final s in students) {
+      final status = s.effectiveStatusWithGrace(gracePeriodDays);
+      if (status == MembershipStatus.active) {
+        if ((s.planId == null || s.planId!.isEmpty) || s.planEndDate == null) {
+          orphanActiveCount++;
+        }
+      }
+      if (status == MembershipStatus.active || status == MembershipStatus.grace) {
+        final seat = s.seatId?.trim() ?? '';
+        if (seat.isNotEmpty) {
+          seatOwners[seat] = (seatOwners[seat] ?? 0) + 1;
+        }
+      }
+      if (status == MembershipStatus.expired && s.planEndDate != null) {
+        final endMid = DateTime(s.planEndDate!.year, s.planEndDate!.month, s.planEndDate!.day);
+        if (todayMid.difference(endMid).inDays >= 7) {
+          rejoin7PlusDaysCount++;
+        }
+      }
+    }
+
+    final duplicateSeatIds = seatOwners.entries
+        .where((e) => e.value > 1)
+        .map((e) => e.key)
+        .toList();
+
+    return (
+      orphanActiveCount: orphanActiveCount,
+      duplicateSeatIds: duplicateSeatIds,
+      rejoin7PlusDaysCount: rejoin7PlusDaysCount,
+      draftRiskCount: 0,
+    );
+  }
+
+  /// Priority follow-up order (`Grace Last Day` → `Expiring Tomorrow` → `High Due` → `Expired 7+d Rejoin`),
+  /// respecting `remindedStages` so students never get duplicate reminders (anti-spam).
+  static List<StudentModel> buildPriorityFollowUpQueue(
+    List<StudentModel> students, {
+    int gracePeriodDays = 3,
+    DateTime? now,
+  }) {
+    final effNow = now ?? DateTime.now();
+    final todayMid = DateTime(effNow.year, effNow.month, effNow.day);
+    final scored = <({StudentModel student, int rank})>[];
+
+    for (final s in students) {
+      final status = s.effectiveStatusWithGrace(gracePeriodDays);
+      final reminded = s.remindedStages;
+      if (status == MembershipStatus.grace && s.planEndDate != null) {
+        final endMid = DateTime(s.planEndDate!.year, s.planEndDate!.month, s.planEndDate!.day);
+        final graceDay = todayMid.difference(endMid).inDays;
+        if (graceDay >= gracePeriodDays && !reminded.contains('grace_last_day')) {
+          scored.add((student: s, rank: 1));
+        }
+      } else if (status == MembershipStatus.active && s.planEndDate != null) {
+        final endMid = DateTime(s.planEndDate!.year, s.planEndDate!.month, s.planEndDate!.day);
+        final daysLeft = endMid.difference(todayMid).inDays;
+        if (daysLeft <= 1 && daysLeft >= 0 && !reminded.contains('expiring_tomorrow')) {
+          scored.add((student: s, rank: 2));
+        }
+      } else if ((s.pendingDueBalance ?? 0) >= 500 && !reminded.contains('high_due')) {
+        scored.add((student: s, rank: 3));
+      } else if (status == MembershipStatus.expired && s.planEndDate != null) {
+        final endMid = DateTime(s.planEndDate!.year, s.planEndDate!.month, s.planEndDate!.day);
+        if (todayMid.difference(endMid).inDays >= 7 && !reminded.contains('rejoin_7d')) {
+          scored.add((student: s, rank: 4));
+        }
+      }
+    }
+
+    scored.sort((a, b) => a.rank.compareTo(b.rank));
+    return scored.map((e) => e.student).toList();
+  }
+
+  /// Computes peak seat demand months purely from in-memory student start/join dates.
+  static ({int? peakMonth, int peakCount, Map<int, int> byMonth}) computeExamSeasonDemandInsight(
+    List<StudentModel> students,
+  ) {
+    final byMonth = <int, int>{};
+    for (final s in students) {
+      final refDate = s.planStartDate ?? s.createdAt;
+      if (refDate == null) continue;
+      byMonth[refDate.month] = (byMonth[refDate.month] ?? 0) + 1;
+    }
+    int? peakMonth;
+    int peakCount = 0;
+    byMonth.forEach((m, count) {
+      if (count > peakCount) {
+        peakMonth = m;
+        peakCount = count;
+      }
+    });
+    return (peakMonth: peakMonth, peakCount: peakCount, byMonth: byMonth);
+  }
+
+  /// Matches the oldest waiting/pending student for a freshly released seat.
+  static StudentModel? suggestWaitlistMatch({
+    required List<StudentModel> students,
+    String? preferredSectionId,
+  }) {
+    final waiting = students
+        .where((s) => s.membershipStatus == MembershipStatus.pending)
+        .toList();
+    if (waiting.isEmpty) return null;
+    waiting.sort((a, b) {
+      final aPref = preferredSectionId != null && a.previousSectionId == preferredSectionId ? 0 : 1;
+      final bPref = preferredSectionId != null && b.previousSectionId == preferredSectionId ? 0 : 1;
+      if (aPref != bPref) return aPref.compareTo(bPref);
+      final aTime = a.createdAt ?? DateTime(2099);
+      final bTime = b.createdAt ?? DateTime(2099);
+      return aTime.compareTo(bTime);
+    });
+    return waiting.first;
+  }
+
+  /// Verifies daily backup snapshot counts match live ledger counts.
+  static bool computeBackupIntegrityCheck({
+    required int liveStudents,
+    required int liveReceipts,
+    required int liveExpenses,
+    required int backupStudents,
+    required int backupReceipts,
+    required int backupExpenses,
+  }) {
+    return liveStudents == backupStudents &&
+        liveReceipts == backupReceipts &&
+        liveExpenses == backupExpenses;
+  }
 }

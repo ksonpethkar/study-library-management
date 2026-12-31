@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/providers/library_provider.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/features/expenses/data/repositories/expense_repository.dart';
 import 'package:study_library/models/expense_model.dart';
 
@@ -11,6 +12,7 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
 final expensesStreamProvider = StreamProvider<List<ExpenseModel>>((ref) {
   final libraryId = ref.watch(currentLibraryIdProvider);
   if (libraryId == null || libraryId.isEmpty) return Stream.value(<ExpenseModel>[]).asBroadcastStream();
+  if (!ref.watch(canViewRevenueProvider)) return Stream.value(<ExpenseModel>[]).asBroadcastStream();
   return ref.watch(expenseRepositoryProvider).streamExpenses(libraryId);
 });
 

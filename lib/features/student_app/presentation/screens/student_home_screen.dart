@@ -21,6 +21,7 @@ import 'package:study_library/features/student_app/presentation/widgets/student_
 import 'package:study_library/features/student_app/presentation/widgets/student_daily_focus_card.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_daily_engagement_hub.dart';
 import 'package:study_library/features/student_app/presentation/widgets/student_home_widgets.dart';
+import 'package:study_library/features/student_app/presentation/widgets/student_smart_nudge_card.dart';
 import 'package:study_library/features/holidays/presentation/screens/holiday_calendar_screen.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
@@ -1186,6 +1187,12 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                   theme,
                   student,
                   library?.id ?? ref.read(currentLibraryIdProvider) ?? '',
+                ),
+
+                // Zero-extra-read contextual smart nudge card (daily dismissible)
+                StudentSmartNudgeCard(
+                  student: student,
+                  gracePeriodDays: _gracePeriodDays,
                 ),
 
                 // Dynamic Outstanding Fee Balance / Auto-Generated Post-Grace Renewal Due Card

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:study_library/core/security/audit_logger.dart';
+import 'package:study_library/core/services/firestore_read_monitor.dart';
 import 'package:study_library/models/payment_model.dart';
 import 'package:study_library/services/remote_config_service.dart';
 
@@ -48,6 +49,7 @@ class PaymentRepository {
         .where('studentId', isEqualTo: studentId)
         .snapshots()
         .map((snap) {
+          FirestoreReadMonitor.recordRead(source: 'payments.getPayments', count: snap.docs.length);
           final payments = snap.docs.map((doc) {
             final data = doc.data();
             if (!data.containsKey('id') || (data['id'] as String?)?.isEmpty == true) {
@@ -66,6 +68,7 @@ class PaymentRepository {
       final snapshot = await _paymentsRef(libraryId)
           .where('studentId', isEqualTo: studentId)
           .get();
+      FirestoreReadMonitor.recordRead(source: 'payments.checkDuplicate', count: snapshot.docs.length);
       
       return snapshot.docs.any((doc) {
         final data = doc.data();
@@ -96,6 +99,7 @@ class PaymentRepository {
           .where('referenceNumber', isEqualTo: cleanRef)
           .limit(2)
           .get();
+      FirestoreReadMonitor.recordRead(source: 'payments.findDuplicateUtr', count: snapshot.docs.length);
 
       for (final doc in snapshot.docs) {
         if (excludePaymentId != null && doc.id == excludePaymentId) continue;

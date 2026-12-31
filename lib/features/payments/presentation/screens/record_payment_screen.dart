@@ -904,6 +904,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     }
 
     setState(() => _isLoading = true);
+    bool paymentSavedToLedger = false;
+    String? savedReceiptId;
+    String savedReceiptNumber = '';
+    String activeStep = 'validate_and_check_duplicates';
     try {
       final amount = _payingAmount;
       // L5 FIX: Disallow zero, negative, or unreasonable payment amounts
@@ -1023,6 +1027,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           : (_selectedPlanName ?? 'Standard Plan');
 
       // 3. Atomically Generate Official Receipt (if enabled)
+      activeStep = 'receipt_generation';
       String? createdReceiptId;
       final dynamicLibPrefix = ref.read(currentLibraryProvider).value?.membershipPrefix.trim() ?? '';
       final fallbackPrefix = dynamicLibPrefix.isNotEmpty ? dynamicLibPrefix.toUpperCase() : 'REC';
@@ -1106,9 +1111,12 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
               recordMatchingPayment: false,
             )
             .timeout(const Duration(seconds: 15));
+        savedReceiptId = createdReceiptId;
+        savedReceiptNumber = receiptNumber;
       }
 
       // 4. Save Payment Record linked to receipt
+      activeStep = 'record_payment';
       String? paymentNotes;
       if (isAdvance) {
         paymentNotes = '${_notesController.text.trim().isNotEmpty ? "${_notesController.text.trim()} • " : ""}⚡ Advance Plan Renewal: ${DateFormat('dd MMM yyyy').format(validFrom)} – ${DateFormat('dd MMM yyyy').format(validTo)}';
@@ -1148,8 +1156,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       await repo
           .recordPayment(libraryId, widget.studentId, payment)
           .timeout(const Duration(seconds: 15));
+      paymentSavedToLedger = true;
+      savedReceiptNumber = receiptNumber;
 
       // 5. Update Student in Firestore (Due balance, cycle attribution & validity)
+      activeStep = 'student_profile_sync';
       final studentUpdates = <String, dynamic>{
         'pendingDueBalance': remainingDue,
         if (remainingDue > 0) ...{
@@ -1572,13 +1583,45 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       }
     } catch (e, stack) {
       HapticFeedback.heavyImpact();
-      debugPrint('Record payment failed: $e\n$stack');
+      debugPrint(
+        'Record payment failed at [$activeStep] (savedToLedger=$paymentSavedToLedger): $e\n$stack',
+      );
       // S9: Report payment errors to Crashlytics
       if (!kIsWeb) {
-        FirebaseCrashlytics.instance.recordError(e, stack, reason: 'record_payment_failed', fatal: false);
+        FirebaseCrashlytics.instance.recordError(
+          e,
+          stack,
+          reason: 'record_payment_failed_$activeStep',
+          fatal: false,
+        );
       }
       if (mounted) {
-        AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
+        if (paymentSavedToLedger || (savedReceiptId != null && savedReceiptId.isNotEmpty)) {
+          final refLabel = savedReceiptNumber.isNotEmpty
+              ? 'Receipt #$savedReceiptNumber'
+              : (savedReceiptId != null ? 'Receipt ID $savedReceiptId' : 'ledger');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Colors.orange.shade800,
+              duration: const Duration(seconds: 7),
+              content: Text(
+                'Payment was SAVED ($refLabel) — do NOT record again. '
+                'Profile sync hit a minor issue ($activeStep). Please refresh student details.',
+              ),
+              action: savedReceiptId != null && savedReceiptId.isNotEmpty
+                  ? SnackBarAction(
+                      label: 'View Receipt',
+                      textColor: Colors.white,
+                      onPressed: () {
+                        if (mounted) context.pushReplacement('/admin/receipts/$savedReceiptId');
+                      },
+                    )
+                  : null,
+            ),
+          );
+        } else {
+          AppErrorFormatter.showErrorSnackBar(context, e, actionContext: 'payment');
+        }
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

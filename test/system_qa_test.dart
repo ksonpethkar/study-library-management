@@ -16549,5 +16549,76 @@ Gender: Female
       expect(readProjFile('lib/features/requests/presentation/widgets/bulk_renewal_batch_sheet.dart').contains('Bulk Renewal Batch Mode'), isTrue);
       expect(readProjFile('lib/features/requests/presentation/screens/request_list_screen.dart').contains('BulkRenewalBatchSheet.show('), isTrue);
     });
+
+    test('Test 271: RecordPaymentScreen guards against false-negative error after ledger save', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final src = readProjFile('lib/features/payments/presentation/screens/record_payment_screen.dart');
+      expect(src.contains('bool paymentSavedToLedger = false;'), isTrue);
+      expect(src.contains("activeStep = 'student_profile_sync';"), isTrue);
+      expect(src.contains('do NOT record again'), isTrue);
+      expect(src.contains("label: 'View Receipt'"), isTrue);
+    });
+
+    test('Test 272: StudentSmartNudgeCard, CaExportService, SmartNextAction, previousSeatAvailable & FirestoreReadMonitor wired', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart').contains('StudentSmartNudgeCard('), isTrue);
+      expect(readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart').contains('CaExportService.downloadMonthlyPacket('), isTrue);
+      expect(readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart').contains('StudentIntelligenceService.computeSmartNextAction('), isTrue);
+      expect(readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart').contains('previousSeatAvailable'), isTrue);
+      expect(readProjFile('lib/features/expenses/data/repositories/expense_repository.dart').contains('FirestoreReadMonitor.recordRead('), isTrue);
+      expect(readProjFile('lib/features/payments/data/repositories/payment_repository.dart').contains('FirestoreReadMonitor.recordRead('), isTrue);
+    });
+
+    test('Test 273: EditPayment dueCycle sync, RBAC expense stream scoping, SeatHelper nudge & Monthly Bill Reminder chip', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      expect(readProjFile('lib/features/payments/presentation/screens/edit_payment_screen.dart').contains("'dueCycleLabel': FieldValue.delete()"), isTrue);
+      expect(readProjFile('lib/features/expenses/presentation/providers/expense_providers.dart').contains('canViewRevenueProvider'), isTrue);
+      expect(readProjFile('lib/features/student_app/presentation/widgets/student_smart_nudge_card.dart').contains('SeatHelper.formatDeskLabel('), isTrue);
+      expect(readProjFile('lib/features/expenses/presentation/screens/expense_list_screen.dart').contains('Monthly Bills Pending'), isTrue);
+    });
+
+    test('Test 274: Intelligence guards, Priority Follow-Up, Exam-Season Peak Demand, Waitlist Match, Backup Integrity & Offline-First guard', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final intel = readProjFile('lib/services/student_intelligence_service.dart');
+      expect(intel.contains('detectOrphanAndDuplicateGuards('), isTrue);
+      expect(intel.contains('buildPriorityFollowUpQueue('), isTrue);
+      expect(intel.contains('computeExamSeasonDemandInsight('), isTrue);
+      expect(intel.contains('suggestWaitlistMatch('), isTrue);
+      expect(intel.contains('computeBackupIntegrityCheck('), isTrue);
+
+      final card = readProjFile('lib/features/dashboard/presentation/widgets/smart_action_queue_card.dart');
+      expect(card.contains('Missing Plan/Expiry'), isTrue);
+      expect(card.contains('Seat Overlap'), isTrue);
+      expect(card.contains('Peak Demand:'), isTrue);
+      expect(card.contains('Priority Follow-Up'), isTrue);
+      expect(card.contains('Waitlist Match:'), isTrue);
+
+      final nudge = readProjFile('lib/features/student_app/presentation/widgets/student_smart_nudge_card.dart');
+      expect(nudge.contains('Activate Pass'), isTrue);
+      expect(nudge.contains('Save With Multi-Month Plans'), isTrue);
+
+      final auto = readProjFile('lib/services/membership_automation_service.dart');
+      expect(auto.contains('libDoc.metadata.isFromCache'), isTrue);
+    });
   });
 }

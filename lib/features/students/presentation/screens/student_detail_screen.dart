@@ -21,6 +21,7 @@ import 'package:study_library/services/image_service.dart';
 import 'package:study_library/core/widgets/styled_document_image.dart';
 import 'package:study_library/services/form_config_service.dart';
 import 'package:study_library/services/message_template_service.dart';
+import 'package:study_library/services/student_intelligence_service.dart';
 import 'package:study_library/features/id_cards/presentation/screens/id_card_preview_screen.dart';
 import 'package:study_library/models/student_model.dart';
 import 'package:study_library/models/plan_model.dart';
@@ -82,6 +83,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   String seatLabel = '';
   String sectionName = '';
   String previousSeatLabel = '';
+  bool? previousSeatAvailable;
   String previousSectionName = '';
   int? sectionCols;
   String planName = '';
@@ -280,6 +282,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
         // Load previous seat + section names safely (for Restore Desk accuracy)
         String loadedPreviousSeatLabel = data['previousSeatLabel']?.toString() ?? '';
         String loadedPreviousSectionName = data['previousSectionName']?.toString() ?? '';
+        bool? loadedPreviousSeatAvailable;
         if (s.previousSeatId != null && s.previousSeatId!.isNotEmpty) {
           final prevSecId = s.previousSectionId;
           if (prevSecId != null && prevSecId.isNotEmpty) {
@@ -293,7 +296,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 final prevCols = (prevSecDoc.data()?['cols'] ?? prevSecDoc.data()?['columns']) as int?;
                 final prevSeatDoc = await prevSecDoc.reference.collection('seats').doc(s.previousSeatId).get();
                 if (prevSeatDoc.exists) {
-                  loadedPreviousSeatLabel = prevSeatDoc.data()?['label']?.toString() ?? '';
+                  final prevData = prevSeatDoc.data() ?? {};
+                  loadedPreviousSeatLabel = prevData['label']?.toString() ?? '';
+                  final prevOccupant = prevData['studentId']?.toString() ?? '';
+                  final prevStatus = (prevData['status']?.toString() ?? 'available').toLowerCase();
+                  loadedPreviousSeatAvailable = prevStatus == 'available' && prevOccupant.isEmpty;
                 } else if (prevCols != null && prevCols > 0) {
                   loadedPreviousSeatLabel = SeatHelper.formatSeatNumberOnly(seatId: s.previousSeatId, cols: prevCols);
                 }
@@ -361,6 +368,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             seatLabel = loadedSeatLabel;
             sectionName = loadedSectionName;
             previousSeatLabel = loadedPreviousSeatLabel;
+          previousSeatAvailable = loadedPreviousSeatAvailable;
             previousSectionName = loadedPreviousSectionName;
             sectionCols = loadedSectionCols;
             planName = loadedPlanName;
@@ -4535,6 +4543,49 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+                    Builder(
+                      builder: (ctx) {
+                        final nextAction = StudentIntelligenceService.computeSmartNextAction(
+                          s,
+                          gracePeriodDays: 3,
+                        );
+                        if (nextAction.priority != SmartActionPriority.high &&
+                            nextAction.priority != SmartActionPriority.medium) {
+                          return const SizedBox.shrink();
+                        }
+                        final accent = nextAction.priority == SmartActionPriority.high
+                            ? Colors.deepOrange
+                            : Colors.indigo;
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: accent.withValues(alpha: 0.25)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.auto_awesome_rounded, size: 16, color: accent),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${nextAction.title} — ${nextAction.subtitle}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(ctx).colorScheme.onSurface,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                     if (effectiveSeatId != null && effectiveSeatId.isNotEmpty)
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -4644,9 +4695,32 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                   Icon(Icons.history_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Text(
-                                      'Previously Allocated: ${SeatHelper.formatSeatLabel(seatId: s.previousSeatId, rawLabel: previousSeatLabel.isNotEmpty ? previousSeatLabel : null, cols: sectionCols ?? 10)}',
-                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Previously Allocated: ${SeatHelper.formatSeatLabel(seatId: s.previousSeatId, rawLabel: previousSeatLabel.isNotEmpty ? previousSeatLabel : null, cols: sectionCols ?? 10)}',
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                                        ),
+                                        if (previousSeatAvailable != null)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: (previousSeatAvailable! ? Colors.green : Colors.orange).withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              previousSeatAvailable! ? 'Available' : 'Occupied',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: previousSeatAvailable! ? Colors.green.shade800 : Colors.orange.shade900,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                   CozyPressable(

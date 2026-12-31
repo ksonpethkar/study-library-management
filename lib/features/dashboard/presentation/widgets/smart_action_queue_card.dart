@@ -31,13 +31,21 @@ class SmartActionQueueCard extends ConsumerWidget {
       plans: plans,
       expenses: expenses,
     );
+    final guards = StudentIntelligenceService.detectOrphanAndDuplicateGuards(students);
+    final followUpQueue = StudentIntelligenceService.buildPriorityFollowUpQueue(students);
+    final demand = StudentIntelligenceService.computeExamSeasonDemandInsight(students);
+    final waitlistMatch = StudentIntelligenceService.suggestWaitlistMatch(students: students);
+    const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
     final hasAnyAction = summary.graceEndingToday > 0 ||
         summary.expiringIn3Days > 0 ||
         summary.unpaidFirstActivation > 0 ||
         summary.pendingDues > 0 ||
         summary.expiredWithOldSeat > 0 ||
-        summary.unrefundedDeposits > 0;
+        summary.unrefundedDeposits > 0 ||
+        guards.orphanActiveCount > 0 ||
+        guards.duplicateSeatIds.isNotEmpty ||
+        followUpQueue.isNotEmpty;
 
     if (!hasAnyAction && forecast.expected30DayRenewals <= 0) {
       return const SizedBox.shrink();
@@ -121,6 +129,18 @@ class SmartActionQueueCard extends ConsumerWidget {
                 chip('Rejoin Candidates (${summary.expiredWithOldSeat})', const Color(0xFF7C3AED), Routes.adminStudents),
               if (summary.unrefundedDeposits > 0)
                 chip('Deposits Due (${summary.unrefundedDeposits})', const Color(0xFF0F766E), Routes.adminStudents),
+              if (summary.powerSurchargeActive > 0)
+                chip('AC Power (${summary.powerSurchargeActive})', const Color(0xFF4F46E5), Routes.adminStudents),
+              if (guards.orphanActiveCount > 0)
+                chip('Missing Plan/Expiry (${guards.orphanActiveCount})', Colors.red.shade700, Routes.adminStudents),
+              if (guards.duplicateSeatIds.isNotEmpty)
+                chip('Seat Overlap (${guards.duplicateSeatIds.length})', Colors.red.shade900, Routes.adminStudents),
+              if (guards.rejoin7PlusDaysCount > 0)
+                chip('Rejoin 7+d (${guards.rejoin7PlusDaysCount})', const Color(0xFF6D28D9), Routes.adminStudents),
+              if (followUpQueue.isNotEmpty)
+                chip('Priority Follow-Up (${followUpQueue.length})', const Color(0xFF0369A1), Routes.adminStudents),
+              if (waitlistMatch != null && summary.expiredWithOldSeat > 0)
+                chip('Waitlist Match: ${waitlistMatch.name}', const Color(0xFF059669), Routes.adminWaitingList),
             ],
           ),
           const SizedBox(height: 10),
@@ -142,6 +162,11 @@ class SmartActionQueueCard extends ConsumerWidget {
                 'Expenses: ₹${forecast.monthlyRecurringExpenses.toStringAsFixed(0)}',
                 style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant),
               ),
+              if (demand.peakMonth != null && demand.peakCount > 0)
+                Text(
+                  'Peak Demand: ${monthNames[demand.peakMonth!]} (${demand.peakCount})',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
+                ),
             ],
           ),
         ],

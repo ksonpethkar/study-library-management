@@ -52,7 +52,8 @@ class MembershipAutomationService {
       final libRef = _firestore.collection('libraries').doc(libraryId);
       final libDoc = await libRef.get();
 
-      if (!libDoc.exists) return const AutomationResult();
+      // Offline-first guard: never run auto-release or due updates from stale cached data.
+      if (!libDoc.exists || libDoc.metadata.isFromCache) return const AutomationResult();
 
       final data = libDoc.data() ?? {};
 
