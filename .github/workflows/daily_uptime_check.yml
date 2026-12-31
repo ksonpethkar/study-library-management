@@ -1,0 +1,38 @@
+name: Daily Portal Uptime Check
+
+on:
+  schedule:
+    # Runs daily at 09:00 IST (03:30 UTC)
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  check-portals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all 5 live portals (HTTP 200)
+        run: |
+          FAILED=0
+          URLS=(
+            "https://study-lib-mgmt-2026.web.app/app/"
+            "https://study-lib-mgmt-2026.web.app/update.json"
+            "https://client2-library-2026.web.app/app/"
+            "https://studyhub-demo-2026.web.app/app/"
+            "https://client3-library-2026.web.app/app/"
+            "https://studyhub-saas-control-2026.web.app/"
+            "https://studyhub-saas-control-2026.web.app/update.json"
+          )
+          for URL in "${URLS[@]}"; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$URL" || echo "000")
+            if [ "$CODE" -eq 200 ]; then
+              echo "✅ OK ($CODE): $URL"
+            else
+              echo "❌ DOWN ($CODE): $URL"
+              FAILED=1
+            fi
+          done
+          if [ "$FAILED" -ne 0 ]; then
+            echo "One or more portals are unreachable or returned a non-200 status."
+            exit 1
+          fi
+          echo "All portals and update manifests are healthy (HTTP 200 OK)."

@@ -127,7 +127,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
     if (isAdmin && libraryId.isNotEmpty) {
       try {
         await BiometricService.restoreSecuritySettingsFromFirestore(libraryId);
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[biometric_lock_screen] note: $e'); }
     }
 
     // Proactively resolve student document & restore security from Firestore if student
@@ -207,7 +207,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
             }
           }
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[biometric_lock_screen] note: $e'); }
     }
 
     if (!mounted) return;
@@ -2108,7 +2108,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
                             await prefs.remove('persisted_role');
                             await prefs.remove('persisted_uid');
                             await prefs.remove('last_active_route');
-                          } catch (_) {}
+                          } catch (e) { if (kDebugMode) debugPrint('[biometric_lock_screen] note: $e'); }
                           if (!mounted) return;
                           ref.invalidate(userRoleProvider);
                           if (context.mounted) {

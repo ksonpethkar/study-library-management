@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -208,14 +207,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             .collection('students')
             .doc('demo_stu_1')
             .set({'userId': uid}, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[login_screen] note: $e'); }
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
           'cached_student_doc_id_${DemoLibrarySeeder.demoLibraryId}_$uid',
           'demo_stu_1',
         );
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[login_screen] note: $e'); }
       ref.read(currentLibraryIdProvider.notifier).set(DemoLibrarySeeder.demoLibraryId);
       ref.read(userRoleProvider.notifier).setRole(AppUserRole.student);
       if (mounted) context.go(Routes.studentHome);
@@ -312,7 +311,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             }
             return;
           }
-        } catch (_) {}
+        } catch (e) { if (kDebugMode) debugPrint('[login_screen] note: $e'); }
       }
 
       // ── Step 0b: Enrolled Student Precedence & Auto-Healing ─────────────
@@ -405,7 +404,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               await prefs.remove('persisted_uid');
               await FirebaseFirestore.instance.collection('users').doc(user.uid).delete().catchError((_) {});
             }
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[login_screen] note: $e'); }
         }
       }
 
@@ -615,7 +614,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           await _goStudent(user: user, libId: libId);
           return;
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[login_screen] note: $e'); }
 
       // ── Step 4: No admission record found — Show dialog (NO ghost student write!) ──
       if (!mounted) return;
@@ -739,13 +738,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => Navigator.pop(ctx, true),
-                  icon: CachedNetworkImage(
-                    imageUrl: 'https://www.google.com/favicon.ico',
-                    width: 18,
-                    height: 18,
-                    placeholder: (context, url) => const SizedBox(width: 18, height: 18),
-                    errorWidget: (context, url, error) => const Icon(Icons.login, size: 18),
-                  ),
+                  icon: _buildGoogleLogoBadge(size: 18),
                   label: const Text('Continue with Google'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -965,6 +958,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     context.go(isLocked ? Routes.biometricLock : Routes.studentHome);
   }
 
+  Widget _buildGoogleLogoBadge({double size = 20}) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFDADCE0), width: 1),
+      ),
+      child: Text(
+        'G',
+        style: TextStyle(
+          color: const Color(0xFF4285F4),
+          fontWeight: FontWeight.w800,
+          fontSize: size * 0.68,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1089,14 +1104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: _handleSignIn,
-                      icon: CachedNetworkImage(
-                        imageUrl: 'https://www.google.com/favicon.ico',
-                        width: 20,
-                        height: 20,
-                        placeholder: (context, url) => const SizedBox(width: 20, height: 20),
-                        errorWidget: (context, url, error) =>
-                            const Icon(Icons.login_rounded, size: 20),
-                      ),
+                      icon: _buildGoogleLogoBadge(size: 20),
                       label: Text(
                         AppLocalizations.of(context)?.signInWithGoogle ?? 'Sign in with Google',
                         style: const TextStyle(

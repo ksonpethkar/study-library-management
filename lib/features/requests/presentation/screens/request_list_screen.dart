@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -185,6 +186,8 @@ final requestsStreamProvider = StreamProvider.autoDispose<List<StudentRequestIte
       .collection('libraries')
       .doc(libraryId)
       .collection('requests')
+      .orderBy('createdAt', descending: true)
+      .limit(150)
       .snapshots()
       .map((snapshot) {
     final list = <StudentRequestItem>[];
@@ -1373,7 +1376,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
               }
               return;
             }
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_list_screen] note: $e'); }
         }
       }
 
@@ -1708,7 +1711,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                                             amount: paidAmt,
                                             studentName: studentName,
                                           );
-                                        } catch (_) {}
+                                        } catch (e) { if (kDebugMode) debugPrint('[request_list_screen] note: $e'); }
                                       }
 
                                       // WhatsApp Receipt Dispatch ONLY if payment > 0 was collected
@@ -1733,7 +1736,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
                                             paymentMethod: selectedPaymentMethod,
                                             remainingDue: remDue > 0 ? remDue : null,
                                           );
-                                        } catch (_) {}
+                                        } catch (e) { if (kDebugMode) debugPrint('[request_list_screen] note: $e'); }
                                       }
 
                                       if (ctx.mounted) {
@@ -1805,7 +1808,7 @@ class _RequestListScreenState extends ConsumerState<RequestListScreen> with Sing
               seatId: reqSeatId,
               expectedCandidateId: expectedCand,
             );
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_list_screen] note: $e'); }
         }
 
         // Notify student of rejection/update

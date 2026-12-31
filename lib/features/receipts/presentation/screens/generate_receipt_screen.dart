@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -185,7 +186,7 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
         if (pDoc.exists) {
           resolvedPlan = PlanModel.fromJson({...pDoc.data()!, 'id': pDoc.id});
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[generate_receipt_screen] note: $e'); }
     }
 
     final plan = resolvedPlan ?? PlanModel(
@@ -231,7 +232,7 @@ class _GenerateReceiptScreenState extends ConsumerState<GenerateReceiptScreen> {
             }
           }
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[generate_receipt_screen] note: $e'); }
     }
 
     final library = LibraryModel.fromJson({...libData, 'id': libraryId});

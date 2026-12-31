@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -224,7 +225,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 occupantName = occData['name']?.toString() ?? 'Enrolled Student';
               }
             }
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
 
           if (isActuallyActive) {
             isOccupied = true;
@@ -716,7 +717,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               finalPlanStartDate = StudentModel.parseDateStatic(sData['planStartDate']) ?? DateTime.now();
               finalPlanEndDate = StudentModel.parseDateStatic(sData['planEndDate']);
             }
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
         }
 
         // Guaranteed fallback calculation if student plan dates were not yet committed
@@ -1073,7 +1074,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               studentName: studentNameVal,
               libraryName: libModel?.name,
             );
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
         }
       } else if (type == 'waiting_list_promotion') {
         final waitlistEntryId = widget.requestId.startsWith('wl_hold_')
@@ -1448,7 +1449,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             seatId: reqSeatId,
             expectedCandidateId: expectedCand,
           );
-        } catch (_) {}
+        } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
       }
 
       // Dispatch in-app notification to student
@@ -1487,7 +1488,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
                 });
               }
             });
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
         }
         if (waitlistEntryId.isNotEmpty) {
           try {
@@ -1503,7 +1504,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
               'offeredSeatLabel': null,
               'reservationExpiresAt': null,
             });
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
         }
       }
       final studentName = (_requestData?['studentName'] ?? 'Student').toString();
@@ -3735,7 +3736,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
     return ''; // Discard strings that do not represent valid calendar dates
   }
 
@@ -6868,7 +6869,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             seatLabel: assignedSeatId != null ? SeatHelper.formatSeatLabel(seatId: assignedSeatId) : null,
             libraryName: libModel?.name,
           );
-        } catch (_) {}
+        } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
       }
 
       // Dispatch in-app notification to student for confirmed renewal payment
@@ -6958,7 +6959,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         if (libDoc.exists && libDoc.data() != null) {
           library = LibraryModel.fromJson({...libDoc.data()!, 'id': libDoc.id});
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
     }
 
     final data = _requestData ?? {};
@@ -6977,7 +6978,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
         if (sDoc.exists && sDoc.data() != null) {
           liveStudentData = sDoc.data()!;
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
     }
 
     // 2. Resolve Admission / Member ID (prefer clean official membership number e.g. CC20260014)
@@ -7018,7 +7019,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             rawSeatLabel = sLabel;
           }
         }
-      } catch (_) {}
+      } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
     }
     final friendlySeatLabel = _formatFriendlySeatLabel(rawSeatLabel, rawSeatId);
 
@@ -7044,7 +7045,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
           if (planDoc.exists && planDoc.data() != null) {
             resolvedPlanName = (planDoc.data()!['name'] ?? '').toString();
           }
-        } catch (_) {}
+        } catch (e) { if (kDebugMode) debugPrint('[request_detail_screen] note: $e'); }
       }
     }
     if (resolvedPlanName.isEmpty) {

@@ -714,7 +714,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         try {
           final sMatch = streamStudents.firstWhere((s) => s.id == receipt.studentId);
           resolvedStudentData = sMatch.toJson();
-        } catch (_) {}
+        } catch (e) { if (kDebugMode) debugPrint('[receipt_preview_screen] note: $e'); }
       }
     }
 
@@ -814,7 +814,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> wit
         if (derivedSecId != null && derivedSecId.isNotEmpty) {
           try {
             secDoc = await firestore.collection('libraries').doc(effectiveLibId).collection('sections').doc(derivedSecId).get();
-          } catch (_) {}
+          } catch (e) { if (kDebugMode) debugPrint('[receipt_preview_screen] note: $e'); }
         }
       }
 
