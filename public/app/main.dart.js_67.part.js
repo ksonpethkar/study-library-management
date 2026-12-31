@@ -14,7 +14,7 @@ B=c[2]
 C=a.updateHolder(c[23],C)
 D=c[83]
 C.Ry.prototype={
-kT(a2,a3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i=A.as(a2,B.Q,y.F),h=A.E(a2),g=h.ax,f=y.e,e=a3.W($.dI_(),f),d=a3.W($.dRJ(),f),a0=a3.W($.a33(),f),a1=a3.W($.dI7(),y.d).gA()
+kS(a2,a3){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j=null,i=A.as(a2,B.Q,y.F),h=A.E(a2),g=h.ax,f=y.e,e=a3.W($.dI_(),f),d=a3.W($.dRJ(),f),a0=a3.W($.a33(),f),a1=a3.W($.dI7(),y.d).gA()
 if(a1==null)a1=B.eS
 x=!J.p(a1.h(0,"enableDailyBackups"),!1)
 w=!J.p(a1.h(0,"enableRecycleBin"),!1)
@@ -40,7 +40,7 @@ l=l.Q
 if(l==null)l=j
 else{k=g.rx
 l=l.bk(k==null?g.k3:k)}k=y.u
-p=A.r(j,A.q(A.a([n,B.dA,A.F(A.y(A.a([m,B.aH,A.c("Diagnostics, backups, staff audit logs, and deleted-record recovery in one place.",j,j,j,j,j,l,j,j,j)],k),B.x,j,B.f,B.i,0,B.n),1,j)],k),B.k,B.f,B.i,0,j,j),B.m,j,j,new A.u(q,j,o,p,j,j,B.p),j,j,j,j,B.ay,j,j,j)
+p=A.r(j,A.q(A.a([n,B.dA,A.F(A.y(A.a([m,B.aH,A.c("Diagnostics, backups, staff audit logs, and deleted-record recovery in one place.",j,j,j,j,j,l,j,j,j)],k),B.x,j,B.f,B.i,0,B.n),1,j)],k),B.k,B.f,B.i,0,j,j),B.m,j,j,new A.u(q,j,o,p,j,j,B.p),j,j,j,j,B.az,j,j,j)
 o=A.i(18)
 q=g.to
 if(q==null){q=g.D
@@ -49,14 +49,14 @@ n=A.a([],k)
 if(e){m=r?B.as:B.a8
 l=r?""+v+" issue(s) detected \xb7 Auto-healer, quota & optimizer":"Unified issues, auto-healer, quota & cache optimizer"
 if(r){r=A.i(12)
-r=A.r(j,A.c(""+v,j,j,j,j,j,B.ji,j,j,j),B.m,j,j,new A.u(B.eN,j,j,r,j,j,B.p),j,j,j,j,B.fy,j,j,j)}else r=j
+r=A.r(j,A.c(""+v,j,j,j,j,j,B.ji,j,j,j),B.m,j,j,new A.u(B.eN,j,j,r,j,j,B.p),j,j,j,j,B.fz,j,j,j)}else r=j
 n.push(A.lv(B.MS,m,new C.bP6(a2),l,"System Health & Diagnostics",r))}if(e&&x){r=f?j:i.gano()
 if(r==null)r="Database Backup & Restore"
-B.h.B(n,A.a([B.cw,A.lv(B.yr,B.bY,new C.bP7(a2),u,r,j)],k))}if(d){r=f?j:i.gLX()
+B.h.B(n,A.a([B.cw,A.lv(B.ys,B.bY,new C.bP7(a2),u,r,j)],k))}if(d){r=f?j:i.gLX()
 if(r==null)r="Audit Trail & Activity Log"
 m=f?j:i.galw()
 if(m==null)m="Track staff actions, financial changes & system events"
-B.h.B(n,A.a([B.cw,A.lv(B.hp,B.as,new C.bP8(a2),m,r,j)],k))}if(a0&&w){r=f?j:i.gXn()
+B.h.B(n,A.a([B.cw,A.lv(B.hp,B.as,new C.bP8(a2),m,r,j)],k))}if(a0&&w){r=f?j:i.gXo()
 if(r==null)r="Recycle Bin"
 i=f?j:i.gat5()
 if(i==null)i="Restore soft-deleted students, payments, plans & sections"
@@ -93,4 +93,4 @@ x(C.bPa,A.ju)
 w(A.jt,[C.bP5,C.bP6,C.bP7,C.bP8,C.bP9])})()
 A.k7(b.typeUniverse,JSON.parse('{"Ry":{"aj":[],"v":[]}}'))
 var y={F:A.av("i7"),d:A.av("bS<a9<e,@>>"),u:A.av("a4<v>"),c:A.av("R<iV>"),x:A.av("kf"),E:A.av("a0"),e:A.av("ab"),q:A.av("a0?")};(function constants(){D.d5X=new A.h("System Safety & Logs",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["mSn+18CQxrN1b/3G9fRcsQIgCso="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["DISLzgfskpDOhT+aYyo6fFgwKS4="]=a.current})($__dart_deferred_initializers__);

@@ -16675,5 +16675,19 @@ Gender: Female
       expect(sheet.contains('holidayAutoExtendValidity'), isTrue);
       expect(sheet.contains('waitlistAutoMatchSection'), isTrue);
     });
+
+    test('Test 278: Facility Profile & Templates RBAC-guarded with live UPI Setup Required & Incomplete badges', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final settings = readProjFile('lib/features/settings/presentation/screens/settings_screen.dart');
+      expect(settings.contains('if (canManageSettings || isOwner || canManageStudents)'), isTrue);
+      expect(settings.contains('!UpiIntentService.isValidVpa(activeLib.upiId)'), isTrue);
+      expect(settings.contains("'Setup Required'"), isTrue);
+      expect(settings.contains("suffix: 'Incomplete'"), isTrue);
+    });
   });
 }

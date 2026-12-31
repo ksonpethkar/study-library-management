@@ -95,9 +95,9 @@ C.aTQ.prototype={
 au(){var w,v=this
 v.aF()
 w=v.gL().E($.FA(),x.O).ghZ()
-if(w==="hi")v.x=E.rV
-else if(w==="mr")v.x=E.rW},
-aHF(d,e,f,g,h){var w,v=null,u=$.aA(),t=A.E(d),s=h===E.rW,r=h===E.rV
+if(w==="hi")v.x=E.rW
+else if(w==="mr")v.x=E.rX},
+aHF(d,e,f,g,h){var w,v=null,u=$.aA(),t=A.E(d),s=h===E.rX,r=h===E.rW
 if(s)w="\u092e\u0930\u093e\u0920\u0940"
 else w=r?"\u0939\u093f\u0928\u094d\u0926\u0940":"English"
 A.by(v,v,!1,v,new C.cHr(this,t,w,s,new A.az(new A.aW(f,B.ak,B.ag),u),g,r,e),d,v,!0,!0,x.z)},
@@ -112,7 +112,7 @@ p=r.x
 t=$.f
 s=(t==null?$.f=$.J():t).C("[DEFAULT]")
 A.C(s,$.a5(),!0)
-return A.h6(new C.cHz(r,p===E.rW,p===E.rV,m,u,o===B.cc,q),null,A.a1(new A.G(s)).n("libraries").u(m).n("settings").u("legal").e_(),x._)}}
+return A.h6(new C.cHz(r,p===E.rX,p===E.rW,m,u,o===B.cc,q),null,A.a1(new A.G(s)).n("libraries").u(m).n("settings").u("legal").e_(),x._)}}
 var z=a.updateTypes(["~(dt<uO>)"])
 C.cHr.prototype={
 $1(d){var w=this
@@ -120,7 +120,7 @@ return new A.f5(new C.cHq(w.a,w.b,w.c,d,w.d,w.e,w.f,w.r,w.w),null)},
 $S:18}
 C.cHq.prototype={
 $2(d,e){var w,v,u=this,t=null,s=A.i(20),r=u.b.ax,q=u.c,p=u.d,o=x.p,n=A.q(A.a([A.V(B.kH,r.b,t,t,t,t),B.D,A.F(A.c("Edit Privacy Policy ("+q+")",t,t,t,t,t,B.d7,t,t,t),1,t),A.aL(t,t,t,B.e6,t,t,new C.cHm(p),t,t,t,t,t)],o),B.k,B.f,B.i,0,t,t),m=Math.min(A.aE(d,t,x.w).w.a.a-32,600),l=u.e,k=l?"Custom Marathi Privacy Guidelines (\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0927\u094b\u0930\u0923)":"Custom Library Privacy Guidelines",j=r.rx,i=u.f,h=u.w
-j=A.bo(B.jk,A.a([A.c(k,t,t,t,t,t,A.z(t,t,j==null?r.k3:j,t,t,t,t,t,t,t,t,12,t,t,B.W,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),A.dM(D.b05,D.d7A,new C.cHn(e,i,l,u.r,h,d,q),A.e2(t,t,t,t,t,t,t,t,t,t,t,t,t,B.fy,t,t,t,t,t,t,B.ab))],o),B.ch,B.N,4,8)
+j=A.bo(B.jk,A.a([A.c(k,t,t,t,t,t,A.z(t,t,j==null?r.k3:j,t,t,t,t,t,t,t,t,12,t,t,B.W,t,t,!0,t,t,t,t,t,t,t,t),t,t,t),A.dM(D.b05,D.d7A,new C.cHn(e,i,l,u.r,h,d,q),A.e2(t,t,t,t,t,t,t,t,t,t,t,t,t,B.fz,t,t,t,t,t,t,B.ab))],o),B.ch,B.N,4,8)
 k=A.i(12)
 w=r.to
 if(w==null){w=r.D
@@ -128,7 +128,7 @@ r=w==null?r.k3:w}else r=w
 r=A.Z(r,1)
 if(l)w="\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0928\u093f\u092f\u092e, \u0921\u0947\u091f\u093e \u0938\u0902\u0930\u0915\u094d\u0937\u0923 \u092e\u093e\u0930\u094d\u0917\u0926\u0930\u094d\u0936\u0915 \u0924\u0924\u094d\u0924\u094d\u0935\u0947 \u092a\u094d\u0930\u0935\u093f\u0937\u094d\u091f \u0915\u0930\u093e..."
 else w=h?"\u0917\u094b\u092a\u0928\u0940\u092f\u0924\u093e \u0928\u093f\u092f\u092e, \u0921\u0947\u091f\u093e \u0938\u0941\u0930\u0915\u094d\u0937\u093e \u0926\u093f\u0936\u093e\u0928\u093f\u0930\u094d\u0926\u0947\u0936 \u0926\u0930\u094d\u091c \u0915\u0930\u0947\u0902...":"Enter privacy clauses, data protection guidelines, and student rights..."
-m=A.bh(A.y(A.a([j,B.au,A.r(t,A.bn(t,B.ac,!1,t,!0,B.y,t,A.bq(),i,t,t,t,t,t,2,A.c3(t,B.tF,t,B.aL,t,t,t,t,!0,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,w,t,t,t,t,t,t,t,t,t,!0,!0,!1,t,t,t,t,t,t,t,t,t,t,t,t,t,t),B.F,!0,t,!0,t,!0,t,B.al,t,t,t,t,t,t,t,t,t,t,t,!1,"\u2022",t,t,t,t,t,!1,t,t,!1,t,!0,t,B.a5,t,t,t,t,t,t,t,t,t,t,t,E.at0,!0,B.O,t,B.P,t,t,t,t),B.m,t,t,new A.u(t,t,r,k,t,t,B.p),t,350,t,t,t,t,t,t)],o),B.aZ,t,B.f,B.C,0,B.n),t,m)
+m=A.bh(A.y(A.a([j,B.au,A.r(t,A.bn(t,B.ac,!1,t,!0,B.y,t,A.bq(),i,t,t,t,t,t,2,A.c3(t,B.tG,t,B.aL,t,t,t,t,!0,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,w,t,t,t,t,t,t,t,t,t,!0,!0,!1,t,t,t,t,t,t,t,t,t,t,t,t,t,t),B.F,!0,t,!0,t,!0,t,B.al,t,t,t,t,t,t,t,t,t,t,t,!1,"\u2022",t,t,t,t,t,!1,t,t,!1,t,!0,t,B.a5,t,t,t,t,t,t,t,t,t,t,t,E.at0,!0,B.O,t,B.P,t,t,t,t),B.m,t,t,new A.u(t,t,r,k,t,t,B.p),t,350,t,t,t,t,t,t)],o),B.aZ,t,B.f,B.C,0,B.n),t,m)
 r=u.a
 k=r.w
 j=A.b3(B.aY,t,t,t,k?t:new C.cHo(p),t,t)
@@ -253,7 +253,7 @@ p=a3?"\u0927\u094b\u0930\u0923 \u0915\u0949\u092a\u0940 \u0915\u0930\u093e":"Cop
 o=x.p
 p=A.a([A.aL(a2,a2,a2,E.a1w,a2,a2,new C.cHu(s,a5,a3),a2,a2,a2,p,a2)],o)
 a3=a1.f
-if(a3)p.push(A.aL(a2,a2,a2,B.Dm,a2,a2,new C.cHv(a1.a,a5,w,s,a1.e),a2,a2,a2,"Edit Privacy Policy",a2))
+if(a3)p.push(A.aL(a2,a2,a2,B.Dn,a2,a2,new C.cHv(a1.a,a5,w,s,a1.e),a2,a2,a2,"Edit Privacy Policy",a2))
 r=A.de(p,a2,a2,!0,!0,a2,a2,1,a2,a2,a2,!1,a2,!1,a2,a2,r,a2,!0,a2,a2,a2,a2,a2,q,a2,a2,a2,1,a2,!0)
 q=a1.a
 p=x.Y
@@ -275,10 +275,10 @@ d=A.c(e,a2,a2,a2,a2,a2,B.bS,a2,a2,a2)
 u=u!=null?"Last Updated: "+A.aC("dd MMM yyyy, hh:mm a",a2).a2(A.eQ(u.gbh())):"Data Protection & Member Privacy Standards"
 a0=m.rx
 u=A.a([f,B.aj,A.F(A.y(A.a([d,A.c(u,a2,a2,a2,a2,a2,A.z(a2,a2,a0==null?m.k3:a0,a2,a2,a2,a2,a2,a2,a2,a2,12,a2,a2,a2,a2,a2,!0,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2,a2)],o),B.x,a2,B.f,B.i,0,B.n),1,a2)],o)
-if(a3)u.push(A.iv(B.Db,D.dab,new C.cHx(q,a5,w,s,e),A.aX(a2,a2,a2,a2,B.lV,a2,a2,a2,a2,B.ab)))
+if(a3)u.push(A.iv(B.Dc,D.dab,new C.cHx(q,a5,w,s,e),A.aX(a2,a2,a2,a2,B.lV,a2,a2,a2,a2,B.ab)))
 w=A.a([A.q(u,B.k,B.f,B.i,0,a2,a2)],o)
 if(a3)B.h.B(w,A.a([B.M,A.c("Admin Note: You can customize data retention, CCTV clauses, and student information policies for your library.",a2,a2,a2,a2,a2,A.z(a2,a2,g,a2,a2,a2,a2,a2,a2,a2,a2,11,B.hn,a2,a2,a2,a2,!0,a2,a2,a2,a2,a2,a2,a2,a2),a2,a2,a2)],o))
-a3=A.r(a2,A.y(w,B.x,a2,B.f,B.i,0,B.n),B.m,a2,a2,new A.u(l,a2,h,k,a2,a2,B.p),a2,a2,a2,a2,B.ay,a2,a2,a2)
+a3=A.r(a2,A.y(w,B.x,a2,B.f,B.i,0,B.n),B.m,a2,a2,new A.u(l,a2,h,k,a2,a2,B.p),a2,a2,a2,a2,B.az,a2,a2,a2)
 w=A.i(16)
 if(i){u=m.D
 if(u==null)u=m.k3}else u=j
@@ -337,7 +337,7 @@ var x=(function rtii(){var w=A.av
 return{J:w("i7"),l:w("na"),P:w("bS<ej?>"),_:w("ez<a9<e,@>>"),A:w("aa"),p:w("a4<v>"),Y:w("uO"),O:w("kX"),a:w("a9<e,@>"),w:w("kf"),K:w("a0"),N:w("e"),q:w("kG"),z:w("@"),T:w("e?"),B:w("dz?"),H:w("~")}})();(function constants(){D.aO3=new A.ai(20,0,20,10)
 D.aO4=new A.ai(20,0,20,16)
 D.aOj=new A.ai(20,20,20,10)
-D.b05=new A.A(B.uW,16,null,null,null,null)
+D.b05=new A.A(B.uX,16,null,null,null,null)
 D.d7A=new A.h("Load Standard",null,B.dF,null,null,null,null,null,null,null,null)
 D.dab=new A.h("Edit Policy",null,B.bt,null,null,null,null,null,null,null,null)})()};
-(a=>{a["j4vVK23C1aOn23tdcn6RfV2G9yA="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["BtwRpVRs+tiHZSfSX6MgTFFY9ks="]=a.current})($__dart_deferred_initializers__);

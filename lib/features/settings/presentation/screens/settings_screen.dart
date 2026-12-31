@@ -38,6 +38,7 @@ import 'package:study_library/core/widgets/cozy_settings_tile.dart';
 import 'package:study_library/core/providers/font_settings_provider.dart';
 import 'package:study_library/features/settings/presentation/widgets/typography_settings_sheet.dart';
 import 'package:study_library/features/settings/presentation/widgets/operations_customization_sheet.dart';
+import 'package:study_library/services/upi_intent_service.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/features/sentinel/presentation/providers/sentinel_providers.dart';
 import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
@@ -503,26 +504,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           // ── Group 2: Library Profile & Templates ──
+          if (canManageSettings || isOwner || canManageStudents)
           _buildGroupedSection(
             context,
             title: l10n?.facilityProfileTemplates ?? 'FACILITY PROFILE & TEMPLATES',
             children: [
-              _buildSettingsTile(
-                icon: Icons.business_rounded,
-                iconColor: const Color(0xFF2563EB),
-                title: l10n?.libraryProfileFacilities ?? 'Library Profile & Facilities',
-                subtitle: l10n?.libraryProfileFacilitiesSub ?? 'Name, logo, contact, operating hours & amenities',
-                onTap: () => context.push(Routes.adminLibraryProfile),
-              ),
-              const CozySettingsDivider(),
+              if (canManageSettings || isOwner) ...[
+                _buildSettingsTile(
+                  icon: Icons.business_rounded,
+                  iconColor: const Color(0xFF2563EB),
+                  title: l10n?.libraryProfileFacilities ?? 'Library Profile & Facilities',
+                  subtitle: l10n?.libraryProfileFacilitiesSub ?? 'Name, logo, contact, operating hours & amenities',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (activeLib != null &&
+                          (activeLib.phone.trim().isEmpty || activeLib.address.trim().isEmpty))
+                        _buildCountBadge(1, color: Colors.amber.shade800, suffix: 'Incomplete'),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(Routes.adminLibraryProfile),
+                ),
+                const CozySettingsDivider(),
+              ],
               _buildSettingsTile(
                 icon: Icons.qr_code_2_rounded,
                 iconColor: const Color(0xFF059669),
                 title: l10n?.entranceQrPoster ?? 'Entrance QR Poster & Portal',
                 subtitle: l10n?.entranceQrPosterSub ?? 'Print A4 entrance poster and share live portal link',
+                trailing: const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
                 onTap: () => context.push(Routes.adminQrShare),
               ),
-              if (enableCustomIdTemplate) ...[
+              if (enableCustomIdTemplate && (canManageSettings || isOwner)) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.badge_rounded,
@@ -532,7 +547,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push(Routes.adminIdCardTemplate),
                 ),
               ],
-              if (enableCustomReceiptTemplate) ...[
+              if (enableCustomReceiptTemplate && (canManageSettings || isOwner)) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(
                   icon: Icons.receipt_long_rounded,
@@ -542,22 +557,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => context.push(Routes.adminReceiptTemplate),
                 ),
               ],
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.app_registration_rounded,
-                iconColor: const Color(0xFF0284C7),
-                title: l10n?.admissionFormBuilder ?? 'Admission Form Builder',
-                subtitle: l10n?.admissionFormBuilderSub ?? 'Configure required fields and student signup preview',
-                onTap: () => context.push(Routes.adminFormCustomizer),
-              ),
-              const CozySettingsDivider(),
-              _buildSettingsTile(
-                icon: Icons.payment_rounded,
-                iconColor: const Color(0xFF059669),
-                title: l10n?.paymentMethodsUpi ?? 'Payment Methods & UPI',
-                subtitle: l10n?.paymentMethodsUpiSub ?? 'Configure UPI QR, bank account details & cash desk',
-                onTap: () => context.push(Routes.adminPaymentMethods),
-              ),
+              if (canManageSettings || isOwner) ...[
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.app_registration_rounded,
+                  iconColor: const Color(0xFF0284C7),
+                  title: l10n?.admissionFormBuilder ?? 'Admission Form Builder',
+                  subtitle: l10n?.admissionFormBuilderSub ?? 'Configure required fields and student signup preview',
+                  onTap: () => context.push(Routes.adminFormCustomizer),
+                ),
+                const CozySettingsDivider(),
+                _buildSettingsTile(
+                  icon: Icons.payment_rounded,
+                  iconColor: const Color(0xFF059669),
+                  title: l10n?.paymentMethodsUpi ?? 'Payment Methods & UPI',
+                  subtitle: l10n?.paymentMethodsUpiSub ?? 'Configure UPI QR, bank account details & cash desk',
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (activeLib != null &&
+                          activeLib.id != 'demo_library' &&
+                          !UpiIntentService.isValidVpa(activeLib.upiId))
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
+                          ),
+                          child: Text(
+                            'Setup Required',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.red.shade700,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                    ],
+                  ),
+                  onTap: () => context.push(Routes.adminPaymentMethods),
+                ),
+              ],
               if (isOwner) ...[
                 const CozySettingsDivider(),
                 _buildSettingsTile(

@@ -183,9 +183,9 @@ if(B.c.m(x,"cheque"))return"Cheque"
 if(B.c.m(x,"plan assigned"))return"Plan Assigned"
 return d.length!==0?d:"Payment"},
 boT(d,e){var x
-if(e)return B.cm
+if(e)return B.ck
 x=d.toLowerCase()
-if(B.c.m(x,"upi"))return B.cK
+if(B.c.m(x,"upi"))return B.cL
 if(B.c.m(x,"cash"))return B.a8
 if(B.c.m(x,"card"))return B.bY
 if(B.c.m(x,"bank")||B.c.m(x,"netbanking"))return B.VV
@@ -224,7 +224,7 @@ w=A.I(w,w)
 o=o.W($.fH(),y.u).gA()
 o=J.bx(o==null?[]:o)
 while(o.G()){v=o.ga1()
-w.j(0,v.gad(),v.gdi())}o=A.aL(p,p,p,B.yu,p,p,new C.cJJ(q,d),p,p,p,"Back",p)
+w.j(0,v.gad(),v.gdi())}o=A.aL(p,p,p,B.yv,p,p,new C.cJJ(q,d),p,p,p,"Back",p)
 u=q.as?A.bn(p,B.ac,!0,p,!0,B.y,p,A.bq(),q.x,p,p,p,p,p,2,D.b9A,B.F,!0,p,!0,p,!1,p,B.al,p,p,p,p,p,p,p,p,1,p,p,!1,"\u2022",p,new C.cJK(q),p,p,p,!1,p,p,!1,p,!0,p,B.a5,p,p,p,p,p,p,p,p,p,p,p,B.HH,!0,B.O,p,B.P,p,p,p,p):D.dkH
 t=q.as
 s=A.V(t?B.kL:B.rM,p,p,p,p,p)
@@ -332,13 +332,13 @@ n=A.as(w,B.Q,m)
 n=n==null?s:n.gaur()
 v=t.a
 u=t.f
-o=A.a([q,new A.P(B.Yu,p,s),B.cb,A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.yx,s,s,s,s,new C.cJ7(d,w,x),!1,s,s,s,s,s,s,s,s,A.c(n==null?"View / Share PDF":n,s,s,s,s,s,s,s,s,s),s,s,s),A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.Dm,s,s,s,s,new C.cJ8(v,d,w,x,u),!1,s,s,s,s,s,s,s,s,D.dgD,s,s,s)],o)
+o=A.a([q,new A.P(B.Yu,p,s),B.cb,A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.yy,s,s,s,s,new C.cJ7(d,w,x),!1,s,s,s,s,s,s,s,s,A.c(n==null?"View / Share PDF":n,s,s,s,s,s,s,s,s,s),s,s,s),A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.Dn,s,s,s,s,new C.cJ8(v,d,w,x,u),!1,s,s,s,s,s,s,s,s,D.dgD,s,s,s)],o)
 if(x.id===B.ir){q=A.as(w,B.Q,m)
 q=q==null?s:q.gauO()
 o.push(A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,D.b4j,s,s,s,s,new C.cJ9(v,d,w,x,u),!1,s,s,s,s,s,D.dgn,B.fi,s,A.c(q==null?"Void Receipt":q,s,s,s,s,s,s,s,s,s),s,s,s))}else o.push(A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,E.a0E,s,s,s,s,new C.cJa(w,d,u,x),!1,s,s,s,s,s,D.dmt,B.cu,s,D.dhv,s,s,s))
 q=A.as(w,B.Q,m)
 q=q==null?s:q.ganz()
-o.push(A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.pK,s,s,s,s,new C.cJb(v,d,w,x,u),!1,s,s,s,s,s,D.dsL,B.a2,s,A.c(q==null?"Delete Receipt":q,s,s,s,s,s,s,s,s,s),s,s,s))
+o.push(A.c0(!1,s,s,s,!0,s,s,s,!0,s,s,B.pK,s,s,s,s,new C.cJb(v,d,w,x,u),!1,s,s,s,s,s,D.dsL,B.a0,s,A.c(q==null?"Delete Receipt":q,s,s,s,s,s,s,s,s,s),s,s,s))
 o.push(B.M)
 return A.e8(!0,A.bO(A.y(o,B.k,s,B.f,B.C,0,B.n),s,B.F,s,new A.ai(0,0,0,12+r.r.d),s,s,B.ap),!0,!1,B.ad,!0,!0)},
 $S:41}
@@ -375,7 +375,7 @@ break
 case 3:v=2
 n=u.pop()
 s=A.ae(n)
-o.a0(A.aN(null,null,null,B.a2,null,B.y,null,A.c("Failed to restore receipt: "+A.t(s),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+o.a0(A.aN(null,null,null,B.a0,null,B.y,null,A.c("Failed to restore receipt: "+A.t(s),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
@@ -391,7 +391,7 @@ x.a.bE3(x.c,x.d,x.e)},
 $S:0}
 C.cJf.prototype={
 $1(d){var x=this,w=null,v=x.a,u=A.bn(w,B.ac,!1,w,!0,B.y,w,A.bq(),v,w,w,w,w,w,2,D.bbI,B.F,!0,w,!0,w,!1,w,B.al,w,w,w,w,w,w,w,w,4,w,w,!1,"\u2022",w,w,w,w,w,!1,w,w,!1,w,!0,w,B.a5,w,w,w,w,w,w,w,w,w,w,w,w,!0,B.O,w,B.P,w,w,w,w)
-return A.bR(A.a([A.b3(B.aY,w,w,w,new C.cJd(d),w,w),A.c_(B.tt,new C.cJe(x.b,x.c,v,d,x.d),w)],y.p),w,w,u,w,w,w,w,D.dsb,w)},
+return A.bR(A.a([A.b3(B.aY,w,w,w,new C.cJd(d),w,w),A.c_(B.tu,new C.cJe(x.b,x.c,v,d,x.d),w)],y.p),w,w,u,w,w,w,w,D.dsb,w)},
 $S:6}
 C.cJd.prototype={
 $0(){A.a3(this.a,!1).M(null)
@@ -416,7 +416,7 @@ break
 case 3:v=2
 o=u.pop()
 s=A.ae(o)
-t.e.a0(A.aN(null,null,null,B.a2,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+t.e.a0(A.aN(null,null,null,B.a0,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
@@ -442,7 +442,7 @@ q=(r==null?$.f=$.J():r).C("[DEFAULT]")
 A.C(q,$.a5(),!0)
 r=A.a1(new A.G(q))
 x=6
-return A.d(new A.nN(r).wa(t.a,t.b.a,B.c.l(t.c.a.a)),$async$$0)
+return A.d(new A.nN(r).wb(t.a,t.b.a,B.c.l(t.c.a.a)),$async$$0)
 case 6:r=t.d
 if(r.e!=null)A.a3(r,!1).M(null)
 t.e.a0(D.cSV)
@@ -452,7 +452,7 @@ break
 case 3:v=2
 o=u.pop()
 s=A.ae(o)
-t.e.a0(A.aN(null,null,null,B.a2,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+t.e.a0(A.aN(null,null,null,B.a0,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
@@ -463,7 +463,7 @@ return A.m($async$$0,w)},
 $S:1}
 C.cJ6.prototype={
 $1(d){var x=this,w=null,v=x.a,u=A.c("Delete "+v+"? This moves it to the recycle bin.",w,w,w,w,w,w,w,w,w)
-return A.bR(A.a([A.b3(B.aY,w,w,w,new C.cJ4(d),w,w),A.c_(B.jj,new C.cJ5(x.b,x.c,d,x.d,v),A.aX(B.a2,w,w,w,w,w,w,w,w,w))],y.p),w,w,u,w,w,w,w,D.dmI,w)},
+return A.bR(A.a([A.b3(B.aY,w,w,w,new C.cJ4(d),w,w),A.c_(B.jj,new C.cJ5(x.b,x.c,d,x.d,v),A.aX(B.a0,w,w,w,w,w,w,w,w,w))],y.p),w,w,u,w,w,w,w,D.dmI,w)},
 $S:6}
 C.cJ4.prototype={
 $0(){A.a3(this.a,!1).M(null)
@@ -478,7 +478,7 @@ q=(r==null?$.f=$.J():r).C("[DEFAULT]")
 A.C(q,$.a5(),!0)
 r=A.a1(new A.G(q))
 x=6
-return A.d(new A.nN(r).ur(t.a,t.b.a),$async$$0)
+return A.d(new A.nN(r).us(t.a,t.b.a),$async$$0)
 case 6:r=t.c
 if(r.e!=null)A.a3(r,!1).M(null)
 t.d.a0(A.aN(null,null,null,B.Y,null,B.y,null,A.c(t.e+" moved to recycle bin",null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
@@ -488,7 +488,7 @@ break
 case 3:v=2
 o=u.pop()
 s=A.ae(o)
-t.d.a0(A.aN(null,null,null,B.a2,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+t.d.a0(A.aN(null,null,null,B.a0,null,B.y,null,A.c(A.dY(s,null),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
@@ -538,7 +538,7 @@ $1(d){var x=null,w=this.a,v=this.b,u=J.dW(d),t=u.ev(d,new C.cJC(w,v)),s=A.X(t,t.
 if(s.length===0){v=u.gai(d)?"No receipts yet":"No matching receipts"
 u=u.gai(d)?"When payments are recorded, generated receipts will appear here.":"Try adjusting your search query or filter criteria."
 t=w.z!=="All"||w.Q!=="All"||w.y.length!==0?"Reset Filters":x
-return A.bO(A.bh(new A.zQ(D.aTf,v,u,t,new C.cJD(w),x),450,x),x,B.F,x,x,B.hw,x,B.ap)}return A.nG(x,new C.cJE(w,s,new A.al(s,new C.cJF(),A.ad(s).i("al<1>")).jF(0,0,new C.cJG(),y.i),v,this.c),s.length+1,D.aNR,x,B.wB,!1)},
+return A.bO(A.bh(new A.zQ(D.aTf,v,u,t,new C.cJD(w),x),450,x),x,B.F,x,x,B.hw,x,B.ap)}return A.nG(x,new C.cJE(w,s,new A.al(s,new C.cJF(),A.ad(s).i("al<1>")).jF(0,0,new C.cJG(),y.i),v,this.c),s.length+1,D.aNR,x,B.wC,!1)},
 $S:2007}
 C.cJC.prototype={
 $1(d){var x,w,v,u,t,s,r,q,p,o=this.b.h(0,d.d)
@@ -582,7 +582,7 @@ if(a0===0){x=A.E(d).ax
 w=x.d
 x=(w==null?x.b:w).k(0.35)
 w=A.i(12)
-v=A.V(B.uV,A.E(d).ax.b,e,e,e,14)
+v=A.V(B.uW,A.E(d).ax.b,e,e,e,14)
 u=f.b.length
 t=u===1?"Receipt":"Receipts"
 s=y.p
@@ -592,7 +592,7 @@ t=A.i(12)
 t=A.a([w,B.D,A.r(e,A.q(A.a([D.b4N,B.ki,A.c(B.l.P(f.c,0)+" Total Collected",e,e,e,e,e,B.atX,e,e,e)],s),B.k,B.f,B.C,0,e,e),B.m,e,e,new A.u(x,e,e,t,e,e,B.p),e,e,e,e,B.iY,e,e,e)],s)
 x=f.a
 if(x.z!=="All"||x.Q!=="All"||x.y.length!==0)B.h.B(t,A.a([B.D,A.bc(!1,A.i(8),!0,new A.P(B.rm,A.c("Clear Filters",e,e,e,e,e,A.z(e,e,A.E(d).ax.fy,e,e,e,e,e,e,e,e,11,e,e,B.W,e,e,!0,e,e,e,e,e,e,e,e),e,e,e),e),e,!0,e,e,e,e,e,e,e,e,e,e,e,new C.cJy(x),e,e,e,e,e,e,e)],s))
-return new A.P(D.aMV,A.bO(A.q(t,B.k,B.f,B.i,0,e,e),e,B.F,e,e,B.x_,e,B.am),e)}x=a0-1
+return new A.P(D.aMV,A.bO(A.q(t,B.k,B.f,B.i,0,e,e),e,B.F,e,e,B.x0,e,B.am),e)}x=a0-1
 r=f.b[x]
 q=r.id===B.mq
 p=f.d.h(0,r.d)
@@ -606,11 +606,11 @@ l=w.boT(v,q)
 k=w.boU(v,q)
 v=q?0.72:1
 u=q?B.id:l.k(0.12)
-u=A.dl(u,e,A.V(k,q?B.cm:l,e,e,e,22),e,e,e)
-t=A.F(A.c(o,e,2,B.R,e,e,B.wb,e,e,e),1,e)
+u=A.dl(u,e,A.V(k,q?B.ck:l,e,e,e,22),e,e,e)
+t=A.F(A.c(o,e,2,B.R,e,e,B.wc,e,e,e),1,e)
 s=B.l.P(r.r,0)
 j=q?B.hg:e
-i=q?B.cm:e
+i=q?B.ck:e
 h=y.p
 i=A.q(A.a([t,B.D,A.c("\u20b9"+s,e,e,e,e,e,A.z(e,e,q?B.aE:A.E(d).ax.b,e,j,i,e,2,e,e,e,16,e,e,B.w,e,e,!0,e,e,e,e,e,e,e,e),e,e,e)],h),B.x,B.f,B.i,0,e,e)
 j=A.c(n,e,e,e,e,e,A.z(e,e,B.bM,e,e,e,e,e,e,e,e,12,e,e,B.W,e,e,!0,e,0.3,e,e,e,e,e,e),e,e,e)
@@ -619,10 +619,10 @@ t=A.i(4)
 g=A.Z(l.k(0.35),1)
 t=A.a([B.aG,A.bo(B.N,A.a([j,A.r(e,A.q(A.a([A.V(k,l,e,e,e,10),B.i4,A.c(m,e,e,e,e,e,A.z(e,e,l,e,e,e,e,e,e,e,e,10,e,e,B.w,e,e,!0,e,e,e,e,e,e,e,e),e,e,e)],h),B.k,B.f,B.C,0,e,e),B.m,e,e,new A.u(s,e,g,t,e,e,B.p),e,e,e,e,B.o6,e,e,e)],h),B.ch,B.N,4,8),B.d6,A.c(w.bnP(r.x,r.y,r.Q),e,e,e,e,e,A.z(e,e,B.aE,e,e,e,e,e,e,e,e,11.5,e,e,e,e,e,!0,e,e,e,e,e,e,e,e),e,e,e)],h)
 s=r.ch
-if(s!=null&&s>0)t.push(new A.P(B.Y1,A.q(A.a([A.V(B.kH,B.cM,e,e,e,12),B.az,A.c("Incl. \u20b9"+B.l.P(s,0)+" Deposit (Refundable)",e,e,e,e,e,A.z(e,e,B.ba,e,e,e,e,e,e,e,e,10.5,e,e,B.W,e,e,!0,e,e,e,e,e,e,e,e),e,e,e)],h),B.k,B.f,B.i,0,e,e),e))
+if(s!=null&&s>0)t.push(new A.P(B.Y1,A.q(A.a([A.V(B.kH,B.cK,e,e,e,12),B.ay,A.c("Incl. \u20b9"+B.l.P(s,0)+" Deposit (Refundable)",e,e,e,e,e,A.z(e,e,B.ba,e,e,e,e,e,e,e,e,10.5,e,e,B.W,e,e,!0,e,e,e,e,e,e,e,e),e,e,e)],h),B.k,B.f,B.i,0,e,e),e))
 if(q){s=A.i(4)
 j=A.Z(B.p9,1)
-t.push(A.r(e,A.q(A.a([A.V(B.il,B.hm,e,e,e,10),B.az,A.c("VOIDED",e,e,e,e,e,A.z(e,e,B.hm,e,e,e,e,e,e,e,e,10,e,e,B.w,e,e,!0,e,0.4,e,e,e,e,e,e),e,e,e)],h),B.k,B.f,B.C,0,e,e),B.m,e,e,new A.u(B.id,e,j,s,e,e,B.p),e,e,e,B.n8,B.fS,e,e,e))}return A.e_g(A.kB(A.bI(A.c0(!1,B.ei,e,e,!0,e,e,e,!0,!0,e,u,e,e,e,e,new C.cJz(d,r),!1,e,e,e,e,e,A.y(t,B.x,e,B.f,B.i,0,B.n),e,e,i,e,A.aL(e,e,e,B.yF,e,e,new C.cJA(w,d,r,f.e),e,e,e,"Actions",e),e),e,e,e,e,B.C0,e),v),x)},
+t.push(A.r(e,A.q(A.a([A.V(B.il,B.hm,e,e,e,10),B.ay,A.c("VOIDED",e,e,e,e,e,A.z(e,e,B.hm,e,e,e,e,e,e,e,e,10,e,e,B.w,e,e,!0,e,0.4,e,e,e,e,e,e),e,e,e)],h),B.k,B.f,B.C,0,e,e),B.m,e,e,new A.u(B.id,e,j,s,e,e,B.p),e,e,e,B.n8,B.fy,e,e,e))}return A.e_g(A.kB(A.bI(A.c0(!1,B.ei,e,e,!0,e,e,e,!0,!0,e,u,e,e,e,e,new C.cJz(d,r),!1,e,e,e,e,e,A.y(t,B.x,e,B.f,B.i,0,B.n),e,e,i,e,A.aL(e,e,e,B.yG,e,e,new C.cJA(w,d,r,f.e),e,e,e,"Actions",e),e),e,e,e,e,B.C1,e),v),x)},
 $S:68}
 C.cJy.prototype={
 $0(){var x=this.a
@@ -656,7 +656,7 @@ x(A.ju,[C.cJs,C.cJR,C.cJG,C.cJE,C.cJO])
 x(A.jt,[C.cJo,C.cJm,C.cJn,C.cJi,C.cJj,C.cJg,C.cJh,C.cJr,C.cJ7,C.cJ8,C.cJ9,C.cJa,C.cJb,C.cJd,C.cJe,C.cJu,C.cJv,C.cJ4,C.cJ5,C.cJJ,C.cJI,C.cJL,C.cJH,C.cJM,C.cJQ,C.cJD,C.cJB,C.cJy,C.cJx,C.cJz,C.cJA,C.cJP])})()
 A.k7(b.typeUniverse,JSON.parse('{"J8":{"aj":[],"v":[]},"aUi":{"an":["J8"]}}'))
 var y=(function rtii(){var x=A.av
-return{J:x("i7"),r:x("bS<R<ie>>"),u:x("bS<R<du>>"),s:x("a4<e>"),p:x("a4<v>"),K:x("T<e,oc>"),w:x("kf"),C:x("a0"),q:x("kG"),i:x("ao"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.aA4=new A.u(B.a2,null,null,null,null,null,B.ax)
+return{J:x("i7"),r:x("bS<R<ie>>"),u:x("bS<R<du>>"),s:x("a4<e>"),p:x("a4<v>"),K:x("T<e,oc>"),w:x("kf"),C:x("a0"),q:x("kG"),i:x("ao"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.aA4=new A.u(B.a0,null,null,null,null,null,B.ax)
 D.aCU=new A.vu(A.av("vu<R<ie>>"))
 D.aMV=new A.ai(0,4,0,8)
 D.aNR=new A.ai(16,8,16,120)
@@ -666,7 +666,7 @@ D.b2g=new A.A(D.a_N,22,null,null,null,null)
 D.b4j=new A.A(B.lk,null,B.bd,null,null,null)
 D.b4N=new A.A(B.pI,14,B.a8,null,null,null)
 D.b8m=new A.A(D.a_N,null,null,null,null,null)
-D.b9A=new A.aU(null,null,null,null,null,null,null,null,null,null,"Search student, receipt #...",null,B.HH,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.tF,!0,null,null,null,null)
+D.b9A=new A.aU(null,null,null,null,null,null,null,null,null,null,"Search student, receipt #...",null,B.HH,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.tG,!0,null,null,null,null)
 D.b9P=new A.aU(null,null,null,"Reason for voiding",null,null,null,null,null,null,"e.g. Duplicate receipt, payment reversed",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
 D.bbI=new A.aU(null,null,null,null,null,null,null,null,null,null,"Internal notes (not shown on receipt)",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
 D.ddS=new A.h("Receipt voided",null,null,null,null,null,null,null,null,null,null)
@@ -688,4 +688,4 @@ D.dph=new A.h("Void Receipt",null,null,null,null,null,null,null,null,null,null)
 D.dsb=new A.h("Admin Notes",null,null,null,null,null,null,null,null,null,null)
 D.dsL=new A.h("Move to recycle bin",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
 x($,"eVf","dS_",()=>A.lI(new C.dFp(),null,!1,null,null,A.av("R<ie>")))})()};
-(a=>{a["wPjJ8BjPZmS6/QEr3OCoTZlID9Q="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["Q8SzKG6n0zAYqS/TkNy5uG2scpg="]=a.current})($__dart_deferred_initializers__);

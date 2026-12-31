@@ -45,7 +45,7 @@ E=c[63]
 F=c[36]
 C.Jb.prototype={
 aa(){return new C.aUj(new A.az(B.aw,$.aA()))},
-gud(){return this.r}}
+gue(){return this.r}}
 C.aUj.prototype={
 au(){var x,w=this
 w.aF()
@@ -158,7 +158,7 @@ m=p.k1
 l=m==null
 k=A.V(B.hZ,l?p.go:m,h,h,h,h)
 r.push(A.r(h,A.q(A.a([k,B.aj,A.F(A.c(q,h,h,h,h,h,A.z(h,h,l?p.go:m,h,h,h,h,h,h,h,h,h,h,h,B.W,h,h,!0,h,h,h,h,h,h,h,h),h,h,h),1,h)],t),B.k,B.f,B.i,0,h,h),B.m,h,h,new A.u(o,h,h,n,h,h,B.p),h,h,h,B.eh,B.bu,h,h,h))}q=i.a.d
-if((q==null?"":q).length!==0){j=v?B.a2:g.ax.b
+if((q==null?"":q).length!==0){j=v?B.a0:g.ax.b
 q=A.i(18)
 p=j.k(0.35)
 o=A.V(v?B.cI:B.hG,j,h,h,h,30)
@@ -177,7 +177,7 @@ r.push(A.bI(new A.P(B.a5,A.y(o,B.x,h,B.f,B.i,0,B.n),h),h,h,0,h,h,new A.ap(q,new 
 if(x)B.h.B(s,A.a([A.bn(h,B.ac,!1,h,!0,B.y,h,A.bq(),i.w,h,h,h,h,h,2,A.c3(h,new A.eT(4,A.i(12),B.dT),h,h,h,h,h,h,!0,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,h,"e.g. REC-2026-0042",h,h,h,h,h,h,h,h,"Receipt Number",!0,!0,!1,h,h,h,h,h,h,h,h,A.aL(h,h,h,E.a2k,h,h,new C.cLD(i),h,h,h,"Verify on Cloud Ledger",h),h,h,h,h,h),B.F,!0,h,!0,h,!1,h,B.al,h,h,h,h,h,h,h,h,1,h,h,!1,"\u2022",h,h,h,new C.cLE(i),h,!1,h,h,!1,h,!0,h,B.a5,h,h,h,h,h,h,h,h,h,h,h,h,!0,B.O,h,B.P,h,h,h,h),B.aa,A.bi(F.a23,D.du9,new C.cLF(i),h)],t))
 else B.h.B(s,A.a([A.bU(B.a1y,D.d8n,new C.cLG(d),h)],t))
 return A.e4(f,A.ct(u,h,A.aF(A.bO(new A.ch(B.UD,A.y(s,B.aZ,h,B.f,B.i,0,B.n),h),h,B.F,h,B.a5,h,h,B.ap),h,h),h,!1,h,h),new C.cLH(d),y.E)},
-bfK(d,e){var x,w,v,u=this,t=null,s="dd MMM yyyy",r=e.id===B.mq,q=r?B.a2:B.Y,p=A.i(18),o=q.k(0.45),n=A.V(r?B.m2:B.ej,q,t,t,t,32),m=r?"VOID / CANCELLED RECEIPT":"Official Verified Receipt",l=d.ok,k=l.w
+bfK(d,e){var x,w,v,u=this,t=null,s="dd MMM yyyy",r=e.id===B.mq,q=r?B.a0:B.Y,p=A.i(18),o=q.k(0.45),n=A.V(r?B.m2:B.ej,q,t,t,t,32),m=r?"VOID / CANCELLED RECEIPT":"Official Verified Receipt",l=d.ok,k=l.w
 if(k==null)k=t
 else k=k.hl(r?B.hm:B.cu,B.w)
 k=A.c(m,t,t,t,t,t,k,t,t,t)
@@ -194,7 +194,7 @@ w=A.aC(s,t)
 v=e.k1
 return A.bI(new A.P(B.a5,A.y(A.a([m,B.f6,k,n,x,u.z9("Issued On",w.a2(v==null?e.x:v)),u.z9("Validity",A.aC(s,t).a2(e.x)+" \u2013 "+A.aC(s,t).a2(e.y)),B.S,A.bh(A.bi(B.a1R,D.dsJ,new C.cLw(u,e),t),t,1/0)],l),B.x,t,B.f,B.i,0,B.n),t),t,t,0,t,t,new A.ap(p,new A.aI(o,1.5,B.X,-1)))},
 z9(d,e){var x=null
-return new A.P(B.ig,A.q(A.a([A.c(d,x,x,x,x,x,B.ts,x,x,x),new A.d3(1,B.bf,A.c(e,x,x,x,x,x,B.hi,B.jI,x,x),x)],y.u),B.k,B.aF,B.i,0,x,x),x)}}
+return new A.P(B.ig,A.q(A.a([A.c(d,x,x,x,x,x,B.tt,x,x,x),new A.d3(1,B.bf,A.c(e,x,x,x,x,x,B.hi,B.jI,x,x),x)],y.u),B.k,B.aF,B.i,0,x,x),x)}}
 var z=a.updateTypes([])
 C.cLI.prototype={
 $1(d){return this.a.bOb()},
@@ -275,4 +275,4 @@ A.k7(b.typeUniverse,JSON.parse('{"Jb":{"aj":[],"v":[]},"aUj":{"an":["Jb"]}}'))
 var y={F:A.av("i7"),B:A.av("na"),u:A.av("a4<v>"),E:A.av("a0"),w:A.av("e"),b:A.av("@"),q:A.av("a0?"),x:A.av("e?"),v:A.av("~")};(function constants(){D.d8n=new A.h("Sign In to Live-Verify on Cloud Ledger",null,null,null,null,null,null,null,null,null,null)
 D.dsJ=new A.h("Open Full Receipt",null,null,null,null,null,null,null,null,null,null)
 D.du9=new A.h("Verify on Cloud Ledger",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["3UmWuiX4Esae9jfE2/yhQm9rX0M="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["cwyUOXQxN4e2joR9YbQE5UEjaX8="]=a.current})($__dart_deferred_initializers__);

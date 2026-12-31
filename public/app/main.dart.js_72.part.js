@@ -102,15 +102,15 @@ bEY(d,e,f){return this.a2R(d,e,f,null)},
 a3z(d,e,f){var x=null,w=f.k(0.12),v=A.i(8),u=A.Z(f.k(0.3),1)
 return A.r(x,A.q(A.a([A.c(d+": ",x,x,x,x,x,A.z(x,x,f,x,x,x,x,x,x,x,x,12,x,x,B.b2,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),A.c(e,x,x,x,x,x,A.z(x,x,f,x,x,x,x,x,x,x,x,12,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x)],y.p),B.k,B.f,B.C,0,x,x),B.m,x,x,new A.u(w,x,u,v,x,x,B.p),x,x,x,x,B.dk,x,x,x)},
 au(){this.aF()
-this.Rp()},
+this.Rq()},
 v(){var x,w=this.w,v=$.aA()
 w.V$=v
 w.a_$=0
 for(w=this.x,w=new A.cE(w,w.r,w.e,A.K(w).i("cE<2>"));w.G();){x=w.d
 x.V$=v
 x.a_$=0}this.aA()},
-Rp(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h
-var $async$Rp=A.j(function(d,e){if(d===1){t.push(e)
+Rq(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h
+var $async$Rq=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:i=r.gL().E($.aD(),y.T)
 if(i==null||i.length===0){r.q(new C.cmw(r))
 x=1
@@ -119,7 +119,7 @@ n=$.f
 m=(n==null?$.f=$.J():n).C("[DEFAULT]")
 A.C(m,$.a5(),!0)
 x=7
-return A.d(A.a1(new A.G(m)).n("libraries").u(i).n("settings").u("grace_period").U(),$async$Rp)
+return A.d(A.a1(new A.G(m)).n("libraries").u(i).n("settings").u("grace_period").U(),$async$Rq)
 case 7:q=e
 if(q.gaM()&&r.c!=null){l=q.F()
 p=l==null?A.I(y.N,y.z):l
@@ -142,9 +142,9 @@ x=s.pop()
 break
 case 6:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$Rp,w)},
-Rq(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6
-var $async$Rq=A.j(function(a7,a8){if(a7===1){t.push(a8)
+return A.m($async$Rq,w)},
+Rr(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6
+var $async$Rr=A.j(function(a7,a8){if(a7===1){t.push(a8)
 x=u}for(;;)switch(x){case 0:a4=r.gL().E($.aD(),y.T)
 if(a4==null||a4.length===0){x=1
 break}r.q(new C.cmD(r))
@@ -183,10 +183,10 @@ j=A.a1(new A.G(e)).n("libraries").u(a4)
 f=a1.a9()
 o.fi(j,A.L(["defaultGraceDays",q,"updatedAt",new A.aa(f,f)],g,d),a0)
 x=7
-return A.d(o.b.eD(),$async$Rq)
+return A.d(o.b.eD(),$async$Rr)
 case 7:u=9
 x=12
-return A.d(A.kg(a4,!0),$async$Rq)
+return A.d(A.kg(a4,!0),$async$Rr)
 case 12:u=4
 x=11
 break
@@ -216,9 +216,9 @@ x=s.pop()
 break
 case 6:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$Rq,w)},
+return A.m($async$Rr,w)},
 R(b0){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6,a7=this,a8=null,a9=a7.gL()
-a9.l4($.aD(),new C.cmI(a7),y.T)
+a9.l3($.aD(),new C.cmI(a7),y.T)
 x=A.E(b0)
 w=a9.W($.fB(),y.g)
 v=a9.W($.c4(),y.a).gA()
@@ -263,18 +263,18 @@ if(a2==null)a2=a9.y
 a3=A.i(8)
 a4=J.p(s.h(0,"source"),"cloud_function_scheduler")?"\u2601 Cloud Scheduler":"\u26a1 Manual Run"
 a5=a9.as
-a0.push(A.r(a8,A.c(a4,a8,a8,a8,a8,a8,A.z(a8,a8,a5==null?a9.z:a5,a8,a8,a8,a8,a8,a8,a8,a8,11,a8,a8,B.w,a8,a8,!0,a8,a8,a8,a8,a8,a8,a8,a8),a8,a8,a8),B.m,a8,a8,new A.u(a2,a8,a8,a3,a8,a8,B.p),a8,a8,a8,a8,B.fy,a8,a8,a8))}a0=A.a([A.q(a0,B.k,B.f,B.i,0,a8,a8)],g)
+a0.push(A.r(a8,A.c(a4,a8,a8,a8,a8,a8,A.z(a8,a8,a5==null?a9.z:a5,a8,a8,a8,a8,a8,a8,a8,a8,11,a8,a8,B.w,a8,a8,!0,a8,a8,a8,a8,a8,a8,a8,a8),a8,a8,a8),B.m,a8,a8,new A.u(a2,a8,a8,a3,a8,a8,B.p),a8,a8,a8,a8,B.fz,a8,a8,a8))}a0=A.a([A.q(a0,B.k,B.f,B.i,0,a8,a8)],g)
 if(a1){a1=s.h(0,"totalChecked")
 a1=a7.a3z("Checked",A.t(a1==null?0:a1),B.lu)
 a2=s.h(0,"totalGrace")
 a2=a7.a3z("In Grace",A.t(a2==null?0:a2),B.bd)
 a3=s.h(0,"totalExpired")
-a3=a7.a3z("Expired",A.t(a3==null?0:a3),B.a2)
+a3=a7.a3z("Expired",A.t(a3==null?0:a3),B.a0)
 a4=s.h(0,"totalReleasedSeats")
 B.h.B(a0,A.a([B.aa,A.bo(B.N,A.a([a1,a2,a3,a7.a3z("Seats Freed",A.t(a4==null?0:a4),B.cp)],g),B.aJ,B.N,6,8)],g))}e=A.r(a8,A.y(a0,B.x,a8,B.f,B.i,0,B.n),B.m,a8,a8,new A.u(f,a8,d,e,a8,a8,B.p),a8,a8,a8,a8,B.aL,a8,a8,a8)
 d=a7.Q
 a0=d?a8:a7.gbG0()
-a1=d?B.kY:B.v2
+a1=d?B.kY:B.v3
 t=A.bI(new A.P(B.eQ,A.y(A.a([h,B.E,k,B.ae,e,B.ae,new A.e0(B.dR,a8,a8,A.iv(a1,A.c(d?"Running Maintenance...":"Run Maintenance Now",a8,a8,a8,a8,a8,a8,a8,a8,a8),a0,a8),a8)],g),B.x,a8,B.f,B.i,0,B.n),a8),a8,t,0,a8,a8,new A.ap(r,new A.aI(p,1,B.X,-1)))
 r=a9.RG
 r=(r==null?f:r).k(0.4)
@@ -290,7 +290,7 @@ else{q=a9.rx
 a9=j.bk(q==null?a9.k3:q)}g=A.fj(A.a([t,B.bq,p,B.b9,r,B.M,A.c("Customize courtesy buffer days for specific membership tiers:",a8,a8,a8,a8,a8,a9,a8,a8,a8),B.E,A.fc(w,new C.cmJ(a7,x),new C.cmK(),new C.cmL()),B.Hi],g),a8,a8,B.a5,a8,a8,!1)
 a9=g}t=a7.z
 r=t?a8:a7.gbpH()
-q=t?B.mu:B.v1
+q=t?B.mu:B.v2
 a6=A.ct(a8,a8,a9,a8,!1,A.O6(a8,a8,q,A.c(t?"Saving...":"Save Settings",a8,a8,a8,a8,a8,a8,a8,a8,a8),r),a8)
 a7.a.toString
 return a6}}
@@ -322,9 +322,9 @@ C.acC.prototype={
 aa(){return new C.amd(new A.az(B.aw,$.aA()))}}
 C.amd.prototype={
 au(){this.aF()
-this.RT()},
-RT(){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j
-var $async$RT=A.j(function(d,e){if(d===1){t.push(e)
+this.RU()},
+RU(){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j
+var $async$RU=A.j(function(d,e){if(d===1){t.push(e)
 x=u}for(;;)switch(x){case 0:k=s.gL().E($.aD(),y.T)
 if(k==null||k.length===0){s.q(new C.cZk(s))
 x=1
@@ -333,7 +333,7 @@ o=$.f
 n=(o==null?$.f=$.J():o).C("[DEFAULT]")
 A.C(n,$.a5(),!0)
 x=7
-return A.d(A.a1(new A.G(n)).n("libraries").u(k).U(),$async$RT)
+return A.d(A.a1(new A.G(n)).n("libraries").u(k).U(),$async$RU)
 case 7:r=e
 if(r.gaM()&&s.c!=null){o=r.F()
 o=A.Q(o==null?null:o.h(0,"rulesText"))
@@ -356,7 +356,7 @@ break
 case 6:if(s.c!=null)s.q(new C.cZl(s))
 case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$RT,w)},
+return A.m($async$RU,w)},
 a34(){var x=0,w=A.n(y.H),v,u=2,t=[],s=[],r=this,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1
 var $async$a34=A.j(function(a2,a3){if(a2===1){t.push(a3)
 x=u}for(;;)switch(x){case 0:d=r.gL()
@@ -419,7 +419,7 @@ x.V$=$.aA()
 x.a_$=0
 this.aA()},
 R(d){var x,w,v,u,t,s,r,q,p,o=this,n=null
-o.gL().l4($.aD(),new C.cZq(o),y.T)
+o.gL().l3($.aD(),new C.cZq(o),y.T)
 x=A.E(d)
 o.a.toString
 if(o.x)w=B.bm
@@ -429,13 +429,13 @@ v=(v==null?w.b:v).k(0.4)
 u=A.i(10)
 t=y.p
 u=A.r(n,A.q(A.a([A.V(B.dl,w.b,n,n,n,20),B.aj,A.F(A.c("These rules will be displayed to students during registration and on their profile screen.",n,n,n,n,n,x.ok.Q,n,n,n),1,n)],t),B.k,B.f,B.i,0,n,n),B.m,n,n,new A.u(v,n,n,u,n,n,B.p),n,n,n,n,B.aL,n,n,n)
-v=A.F(A.c9(n,!1,n,o.w,D.bcT,n,!0,n,n,n,n,n,n,n,n,!1,n,n,n,n,!1,n,n,B.O,B.w7,B.P,n,n),1,n)
+v=A.F(A.c9(n,!1,n,o.w,D.bcT,n,!0,n,n,n,n,n,n,n,n,!1,n,n,n,n,!1,n,n,B.O,B.w8,B.P,n,n),1,n)
 w=A.a([],t)
 o.a.toString
 B.h.B(w,A.a([A.bU(D.b21,D.die,o.gbJj(),A.cB(n,n,n,n,n,n,n,n,n,n,n,n,B.bu,n,n,n,n,n,n,n)),B.aj],t))
 s=o.y
 r=s?n:o.gbGq()
-q=s?B.mu:B.v1
+q=s?B.mu:B.v2
 w.push(A.F(A.bi(q,A.c(s?"Saving...":"Save Rules & Regulations",n,n,n,n,n,n,n,n,n),r,A.aX(n,n,n,n,B.cz,n,n,n,n,n)),1,n))
 w=new A.P(B.a5,A.y(A.a([u,B.S,v,B.S,A.q(w,B.k,B.f,B.i,0,n,n)],t),B.x,n,B.f,B.i,0,B.n),n)}p=A.ct(n,n,w,n,!1,n,n)
 o.a.toString
@@ -533,7 +533,7 @@ s=A.i(12)
 s=A.bI(A.fg(n,n,new C.cqN(o),n,D.doU,D.dsD,o.x),n,n,n,n,n,new A.ap(s,B.G))
 r=o.z
 q=r?n:o.gbvf()
-p=r?B.hK:B.Do
+p=r?B.hK:B.Dp
 return A.fj(A.a([w,B.S,v,B.M,new A.AC(u,new C.cqO(o),t,n,y.h),B.M,s,B.bq,A.bh(A.bi(p,A.c(r?"Saving...":"Save Privacy Policy",n,n,n,n,n,n,n,n,n),q,n),n,1/0)],y.p),n,n,new A.ai(16,16,16,80+x.r.d),n,n,!1)}}
 var z=a.updateTypes(["aq<~>()","~()"])
 C.cmA.prototype={
@@ -547,8 +547,8 @@ t=t==null?v:t.gaqK()
 t=A.c(t==null?"Maintenance Execution Complete":t,v,v,v,v,v,B.bK,v,v,v)
 x=this.b
 w=y.p
-x=A.y(A.a([D.dcf,B.ae,u.bEY(B.CF,"Active/Grace Checked",""+x.a),B.M,u.a2R(B.m7,"Moved to Grace",""+x.b,B.bd),B.M,u.a2R(B.lk,"Auto-Expired Past Grace",""+x.c,B.a2),B.M,u.a2R(B.oj,"Seats Released to Pool",""+x.d,B.cp)],w),B.x,v,B.f,B.C,0,B.n)
-return A.bR(A.a([A.c_(B.wd,new C.cmz(d),v)],w),v,v,x,v,D.b77,v,v,t,v)},
+x=A.y(A.a([D.dcf,B.ae,u.bEY(B.CG,"Active/Grace Checked",""+x.a),B.M,u.a2R(B.m7,"Moved to Grace",""+x.b,B.bd),B.M,u.a2R(B.lk,"Auto-Expired Past Grace",""+x.c,B.a0),B.M,u.a2R(B.oj,"Seats Released to Pool",""+x.d,B.cp)],w),B.x,v,B.f,B.C,0,B.n)
+return A.bR(A.a([A.c_(B.we,new C.cmz(d),v)],w),v,v,x,v,D.b77,v,v,t,v)},
 $S:6}
 C.cmz.prototype={
 $0(){A.a3(this.a,!1).M(null)
@@ -574,7 +574,7 @@ C.cmE.prototype={
 $0(){return this.a.z=!1},
 $S:0}
 C.cmI.prototype={
-$2(d,e){if(d!=e&&e!=null&&e.length!==0)this.a.Rp()},
+$2(d,e){if(d!=e&&e!=null&&e.length!==0)this.a.Rq()},
 $S:94}
 C.cmJ.prototype={
 $1(d){var x,w,v,u=null,t=J.aR(d)
@@ -642,7 +642,7 @@ $0(){A.a3(this.a,!1).M(null)
 return null},
 $S:0}
 C.cZq.prototype={
-$2(d,e){if(d!=e&&e!=null&&e.length!==0)this.a.RT()},
+$2(d,e){if(d!=e&&e!=null&&e.length!==0)this.a.RU()},
 $S:94}
 C.cqF.prototype={
 $0(){return this.a.y=!1},
@@ -676,7 +676,7 @@ else{x=r.to
 if(x==null){x=r.D
 r=x==null?r.k3:x}else r=x}x=t?1.5:1
 w=A.c(d.b,v,v,v,v,v,B.dJ,v,v,v)
-return A.bI(A.abv(v,v,v,v,A.c(d.c,v,v,v,v,v,B.bt,v,v,v),w,u,y.S),v,v,v,v,B.fP,new A.ap(s,new A.aI(r,x,B.X,-1)))},
+return A.bI(A.abv(v,v,v,v,A.c(d.c,v,v,v,v,v,B.bt,v,v,v),w,u,y.S),v,v,v,v,B.fQ,new A.ap(s,new A.aI(r,x,B.X,-1)))},
 $S:2018}
 C.cqN.prototype={
 $1(d){var x=this.a
@@ -688,7 +688,7 @@ $S:0};(function aliases(){var x=C.apm.prototype
 x.b8M=x.v})();(function installTearOffs(){var x=a._instance_0u
 var w
 x(w=C.aj3.prototype,"gbG0","a30",0)
-x(w,"gbpH","Rq",0)
+x(w,"gbpH","Rr",0)
 x(w=C.amd.prototype,"gbGq","a34",0)
 x(w,"gbJj","bJk",1)
 x(C.ajj.prototype,"gbvf","a1a",0)})();(function inheritance(){var x=a.mixinHard,w=a.inheritMany,v=a.inherit
@@ -705,7 +705,7 @@ A.k7(b.typeUniverse,JSON.parse('{"a7q":{"aj":[],"v":[]},"aj3":{"an":["a7q"]},"IV
 var y=(function rtii(){var x=A.av
 return{J:x("i7"),g:x("bS<R<hc>>"),a:x("bS<ej?>"),p:x("a4<v>"),P:x("a9<e,@>"),O:x("T<+(M,e,e),j1>"),w:x("kf"),K:x("a0"),h:x("AC<M>"),N:x("e"),c:x("az"),q:x("kG"),z:x("@"),S:x("M"),Q:x("a9<e,@>?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 D.dsR=new A.h("No plans created yet.",null,null,null,null,null,null,null,null,null,null)
-D.aDG=new A.di(B.a0,null,null,D.dsR,null)
+D.aDG=new A.di(B.a1,null,null,D.dsR,null)
 D.cD_=new A.P(B.a5,D.aDG,null)
 D.aDn=new A.j1(null,null,null,null,null,D.cD_,null)
 D.b1x=new A.A(E.a_F,22,B.Y,null,null,null)
@@ -748,11 +748,11 @@ D.cSY=new A.bt(D.dnG,B.Y,null,null,null,null,null,null,null,null,null,null,null,
 D.dk4=new A.h("ID Photo Retention & Auto-Purge policy saved \u2713",null,null,null,null,null,null,null,null,null,null)
 D.cTp=new A.bt(D.dk4,B.hl,null,null,null,null,null,null,B.a9,null,null,null,null,B.H,!1,null,null,null,B.y,null)
 D.cX5=new A.S(!0,null,null,null,null,null,null,null,null,null,null,null,1.5,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.dcf=new A.h("Daily membership validation, grace period calculations, and seat pool deallocations have finished:",null,B.ts,null,null,null,null,null,null,null,null)
-D.dfw=new A.h("courtesy days after plan ends",null,B.wb,null,null,null,null,null,null,null,null)
+D.dcf=new A.h("Daily membership validation, grace period calculations, and seat pool deallocations have finished:",null,B.tt,null,null,null,null,null,null,null,null)
+D.dfw=new A.h("courtesy days after plan ends",null,B.wc,null,null,null,null,null,null,null,null)
 D.die=new A.h("Preview",null,null,null,null,null,null,null,null,null,null)
 D.dnt=new A.h("d",null,B.jL,null,null,null,null,null,null,null,null)
 D.doU=new A.h("Immediately marks archived/exited student ID images for removal during nightly cleanup.",null,B.bt,null,null,null,null,null,null,null,null)
 D.dpa=new A.h("Unable to load plans right now. Please refresh to try again.",null,null,null,null,null,null,null,null,null,null)
 D.dsD=new A.h("Auto-purge ID photos when student is archived",null,B.dJ,null,null,null,null,null,null,null,null)})()};
-(a=>{a["pXbWb+3nKUcu8yHFfBUgZoLAEV4="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["/1vMVE+jYUV7J3W1jDyvuQibe+I="]=a.current})($__dart_deferred_initializers__);

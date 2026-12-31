@@ -155,22 +155,22 @@ i.d=s!==!1
 s=x?j:d.y
 i.e=s===!0
 r=x?j:d.z
-i.f=r==null?t!==B.to:r
+i.f=r==null?t!==B.tp:r
 q=x?j:d.Q
 i.r=q==null?t===B.kj:q
 p=x?j:d.as
-i.w=p==null?t!==B.to:p
+i.w=p==null?t!==B.tp:p
 o=x?j:d.at
 i.x=o==null?t===B.kj:o
 n=x?j:d.ax
-i.y=n==null?t!==B.to:n
+i.y=n==null?t!==B.tp:n
 m=x?j:d.ay
-i.z=m==null?t!==B.to:m
+i.z=m==null?t!==B.tp:m
 l=x?j:d.ch
-if(l==null)l=t===B.kj||t===B.tn
+if(l==null)l=t===B.kj||t===B.to
 i.Q=l
 k=x?j:d.CW
-if(k==null)k=t===B.kj||t===B.tn||t===B.qn
+if(k==null)k=t===B.kj||t===B.to||t===B.qn
 i.as=k
 x=x?j:d.cx
 i.at=x!==!1
@@ -180,23 +180,23 @@ x=this.c
 x.toString
 A.dJ(j,new C.dal(i,this,new A.ce(j,y.w),d,new A.az(new A.aW(u,B.ak,B.ag),v),new A.az(new A.aW(w,B.ak,B.ag),v),h),x,!0,B.ea,j,!0,!1,y.z)},
 aLd(){return this.aLe(null)},
-QB(d,e){return this.bik(d,e)},
+QC(d,e){return this.bik(d,e)},
 bik(d,e){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j,i,h,g,f
-var $async$QB=A.j(function(a0,a1){if(a0===1){t.push(a1)
+var $async$QC=A.j(function(a0,a1){if(a0===1){t.push(a1)
 x=u}for(;;)switch(x){case 0:h=s.c.J(y.q).f
 g=s.c
 g.toString
 p=d.e
 o=d.d
 x=3
-return A.d(A.aIV(g,"Remove Staff","REMOVE",'Are you sure you want to remove "'+p+'" ('+o+")? Their administrative access to this library will be revoked immediately.","Remove Staff Member?"),$async$QB)
+return A.d(A.aIV(g,"Remove Staff","REMOVE",'Are you sure you want to remove "'+p+'" ('+o+")? Their administrative access to this library will be revoked immediately.","Remove Staff Member?"),$async$QC)
 case 3:if(!a1){x=1
 break}u=5
 r=s.gL().E($.ar8(),y.i)
 g=d.a
 n=d.f
 x=8
-return A.d(r.Xt(e,g,o,n),$async$QB)
+return A.d(r.Xu(e,g,o,n),$async$QC)
 case 8:m=$.f
 l=(m==null?$.f=$.J():m).C("[DEFAULT]")
 m=$.a5()
@@ -213,17 +213,17 @@ break
 case 5:u=4
 f=t.pop()
 q=A.ae(f)
-h.a0(A.aN(null,null,null,B.cm,null,B.y,null,A.c("Failed to remove staff: "+A.rZ(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+h.a0(A.aN(null,null,null,B.ck,null,B.y,null,A.c("Failed to remove staff: "+A.rZ(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=7
 break
 case 4:x=2
 break
 case 7:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$QB,w)},
-Tm(d,e){return this.bMm(d,e)},
+return A.m($async$QC,w)},
+Tn(d,e){return this.bMm(d,e)},
 bMm(d,e){var x=0,w=A.n(y.H),v,u=2,t=[],s=this,r,q,p,o,n,m,l,k,j,i,h,g,f
-var $async$Tm=A.j(function(a0,a1){if(a0===1){t.push(a1)
+var $async$Tn=A.j(function(a0,a1){if(a0===1){t.push(a1)
 x=u}for(;;)switch(x){case 0:j=d.cx
 i=!j
 h=s.c.J(y.q).f
@@ -236,12 +236,12 @@ j=j?"Active":"Paused"
 m=i?"Active":"Paused"
 l=i?"Activate":"Pause Access"
 x=3
-return A.d(A.UX(g,m,j,l,!i,n,p),$async$Tm)
+return A.d(A.UX(g,m,j,l,!i,n,p),$async$Tn)
 case 3:if(!a1){x=1
 break}u=5
 r=s.gL().E($.ar8(),y.i)
 x=8
-return A.d(r.Y_(e,d.bUl(i,new A.af(Date.now(),0,!1))),$async$Tm)
+return A.d(r.Y0(e,d.bUl(i,new A.af(Date.now(),0,!1))),$async$Tn)
 case 8:h.a0(A.aN(null,null,null,B.bX,null,B.y,null,A.c(i?o+" activated":o+" paused",null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 u=2
 x=7
@@ -249,14 +249,14 @@ break
 case 5:u=4
 f=t.pop()
 q=A.ae(f)
-h.a0(A.aN(null,null,null,B.cm,null,B.y,null,A.c("Failed to update status: "+A.rZ(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
+h.a0(A.aN(null,null,null,B.ck,null,B.y,null,A.c("Failed to update status: "+A.rZ(q),null,null,null,null,null,null,null,null,null),null,B.H,null,null,null,null,null,null,null,null,null,null))
 x=7
 break
 case 4:x=2
 break
 case 7:case 1:return A.l(v,w)
 case 2:return A.k(t.at(-1),w)}})
-return A.m($async$Tm,w)},
+return A.m($async$Tn,w)},
 R(a6){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0=this,a1=null,a2=A.E(a6),a3=a0.gL(),a4=a3.W($.c4(),y.P).gA(),a5=a3.W($.aD(),y.T)
 if(a5==null)a5=""
 x=a3.W($.dIc(),y.G)
@@ -281,7 +281,7 @@ o=a3===!0}else o=!0
 a3=A.aL(a1,a1,a1,B.c0,a1,a1,new C.daq(a6),a1,a1,a1,"Back",a1)
 n=A.as(a6,B.Q,y.J)
 n=n==null?a1:n.gabK()
-a3=A.de(a1,a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,a3,a1,!0,a1,a1,a1,a1,a1,A.ic(B.a0,A.c(n==null?"Staff & Admin Access":n,a1,a1,a1,a1,a1,a1,a1,a1,a1),B.cC),a1,a1,a1,1,a1,!0)
+a3=A.de(a1,a1,a1,!0,!0,a1,a1,1,a1,a1,a1,!1,a1,!1,a1,a1,a3,a1,!0,a1,a1,a1,a1,a1,A.ic(B.a1,A.c(n==null?"Staff & Admin Access":n,a1,a1,a1,a1,a1,a1,a1,a1,a1),B.cC),a1,a1,a1,1,a1,!0)
 n=o?A.O6(a1,a1,E.O_,D.d74,new C.dar(a0)):a1
 m=a2.ax
 l=m.d
@@ -289,7 +289,7 @@ l=(l==null?m.b:l).k(0.5)
 k=A.i(12)
 j=a2.ok
 i=y.p
-k=A.r(a1,A.q(A.a([A.V(B.px,m.b,a1,a1,a1,28),B.dA,A.F(A.c("Delegate library operations to co-owners, admins, managers, and front-desk staff with granular role-based permissions.",a1,a1,a1,a1,a1,j.z,a1,a1,a1),1,a1)],i),B.k,B.f,B.i,0,a1,a1),B.m,a1,a1,new A.u(l,a1,a1,k,a1,a1,B.p),a1,a1,a1,a1,B.ay,a1,a1,a1)
+k=A.r(a1,A.q(A.a([A.V(B.px,m.b,a1,a1,a1,28),B.dA,A.F(A.c("Delegate library operations to co-owners, admins, managers, and front-desk staff with granular role-based permissions.",a1,a1,a1,a1,a1,j.z,a1,a1,a1),1,a1)],i),B.k,B.f,B.i,0,a1,a1),B.m,a1,a1,new A.u(l,a1,a1,k,a1,a1,B.p),a1,a1,a1,a1,B.az,a1,a1,a1)
 l=j.w
 h=l==null
 g=A.c("Primary Library Owner",a1,a1,a1,a1,a1,h?a1:l.aV(B.w),a1,a1,a1)
@@ -561,7 +561,7 @@ x=12
 break
 case 13:m=j.bTY(a2,b0,a6,a5,a7,d,a4,a1,a0,a8,a3,a9,b1,q,e,new A.af(Date.now(),0,!1))
 x=15
-return A.d(o.Y_(g,m),$async$$0)
+return A.d(o.Y0(g,m),$async$$0)
 case 15:j=$.f
 b2=(j==null?$.f=$.J():j).C("[DEFAULT]")
 j=$.a5()
@@ -655,10 +655,10 @@ C.dao.prototype={
 $0(){return this.a.aLd()},
 $S:0}
 C.dap.prototype={
-$1(d){var x,w,v,u,t,s,r,q,p,o,n=this,m=null,l=d.f,k=l===B.kj||l===B.tn,j=l===B.qn,i=l===B.Hl
-if(k)x=B.Bo
+$1(d){var x,w,v,u,t,s,r,q,p,o,n=this,m=null,l=d.f,k=l===B.kj||l===B.to,j=l===B.qn,i=l===B.Hl
+if(k)x=B.Bp
 else if(j)x=B.JT
-else{l=i?B.xm:B.Wc
+else{l=i?B.xn:B.Wc
 x=l}if(k)w=B.JX
 else if(j)w=B.lN
 else{l=i?B.nW:B.Kz
@@ -679,7 +679,7 @@ if(d.ch)u.push(n.a.wX("Void Receipts"))
 if(d.CW)u.push(n.a.wX("Edit Dates"))
 t=A.i(14)
 if(k)s=B.im
-else s=j?B.D0:B.fA
+else s=j?B.D1:B.fB
 s=A.dl(x,m,A.V(s,w,m,m,m,20),m,m,20)
 r=A.c(d.e,m,1,B.R,m,m,B.cg,m,m,m)
 q=n.b
@@ -698,8 +698,8 @@ $S:2024}
 C.dan.prototype={
 $1(d){var x=this
 if(d==="edit")x.a.aLe(x.b)
-else if(d==="toggle_active")x.a.Tm(x.b,x.c)
-else if(d==="delete")x.a.QB(x.b,x.c)},
+else if(d==="toggle_active")x.a.Tn(x.b,x.c)
+else if(d==="delete")x.a.QC(x.b,x.c)},
 $S:8}
 C.dam.prototype={
 $1(d){var x=null
@@ -735,7 +735,7 @@ D.aL1=new A.be(B.kj,D.dsM,B.aM,null,y.l)
 D.dhU=new A.h("\ud83d\udcbc Manager (Operations & Billing)",null,null,null,null,null,null,null,null,null,null)
 D.aL9=new A.be(B.qn,D.dhU,B.aM,null,y.l)
 D.d8s=new A.h("\ud83d\udc64 Receptionist / Operator (Front Desk & Seating)",null,null,null,null,null,null,null,null,null,null)
-D.aLI=new A.be(B.to,D.d8s,B.aM,null,y.l)
+D.aLI=new A.be(B.tp,D.d8s,B.aM,null,y.l)
 D.d5p=new A.h("\ud83d\udc41\ufe0f Auditor / Viewer (Read-Only Financials & Logs)",null,null,null,null,null,null,null,null,null,null)
 D.aKR=new A.be(B.Hl,D.d5p,B.aM,null,y.l)
 D.bMo=x([D.aL1,D.aL9,D.aLI,D.aKR],A.av("a4<be<wt>>"))
@@ -768,10 +768,10 @@ D.dl1=new A.h("Export Data & Backups",null,null,null,null,null,null,null,null,nu
 D.dm7=new A.h("No additional administrators or staff members added yet.",null,null,null,null,null,null,null,null,null,null)
 D.dpv=new A.h("Delete Students",null,null,null,null,null,null,null,null,null,null)
 D.dqX=new A.h("Add & Edit Students",null,null,null,null,null,null,null,null,null,null)
-D.drk=new A.h("\ud83d\udc51 OWNER",null,B.wa,null,null,null,null,null,null,null,null)
+D.drk=new A.h("\ud83d\udc51 OWNER",null,B.wb,null,null,null,null,null,null,null,null)
 D.dsm=new A.h("Review and approve new student online requests",null,null,null,null,null,null,null,null,null,null)
 D.dsY=new A.h("Download full database backups and CSV reports",null,null,null,null,null,null,null,null,null,null)
 D.dtX=new A.h("Approve / Reject Admissions",null,null,null,null,null,null,null,null,null,null)
 D.dut=new A.h("View Security & Audit Trail",null,null,null,null,null,null,null,null,null,null)})();(function lazyInitializers(){var x=a.lazyFinal
 x($,"eVJ","dIc",()=>A.lI(new C.dGe(),null,!1,null,null,y.B))})()};
-(a=>{a["UFdAbzG8gsHt35BHd/aHJL0Zgaw="]=a.current})($__dart_deferred_initializers__);
+(a=>{a["Ec8hqqmSXQMhkDs5M83DMdF+Yso="]=a.current})($__dart_deferred_initializers__);
