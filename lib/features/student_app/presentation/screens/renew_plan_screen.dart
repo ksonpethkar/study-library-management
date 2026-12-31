@@ -65,11 +65,13 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
     if (_coverageLoadedForId == key) return;
     _coverageLoadedForId = key;
     try {
+      final authUid = FirebaseAuth.instance.currentUser?.uid;
+      if (authUid == null || authUid.isEmpty) return;
       final snap = await FirebaseFirestore.instance
           .collection('libraries')
           .doc(libraryId)
           .collection('receipts')
-          .where('studentId', isEqualTo: student.id)
+          .where('studentUserId', isEqualTo: authUid)
           .limit(25)
           .get()
           .timeout(const Duration(seconds: 8));
@@ -558,6 +560,35 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
       return;
     }
 
+    // Warn & confirm if student is submitting after a FAILED or PENDING UPI result
+    if (mode == RenewalPaymentMode.upi &&
+        (_lastUpiResult?.status == UpiPaymentStatus.failed ||
+            _lastUpiResult?.status == UpiPaymentStatus.pending)) {
+      final isPending = _lastUpiResult?.status == UpiPaymentStatus.pending;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(isPending ? 'Payment Still Pending' : 'Last UPI Attempt Failed'),
+          content: Text(
+            isPending
+                ? 'Your bank reported this payment as PENDING. Do NOT pay again if money was already debited. Only submit if you have a valid 12-digit UTR for verification.'
+                : 'Your last UPI attempt failed. Only submit if you completed a separate successful payment and entered its valid 12-digit UTR.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Submit Anyway'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
@@ -597,6 +628,16 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
             }
           } catch (e) {
             debugPrint('[RenewPlanScreen] duplicate payment UTR check failed: $e');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Could not verify your UTR right now due to a connection issue. Please retry in a moment.'),
+                  backgroundColor: Colors.orange,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+            return;
           }
 
           // 2. Check if UTR is already in another pending renewal or admission request (scoped by userId for rules safety)
@@ -612,7 +653,10 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
 
             for (final doc in dupReqSnap.docs) {
               final reqStatus = (doc.data()['status'] ?? '').toString().toLowerCase();
-              if (reqStatus == 'pending' || reqStatus == 'approved') {
+              if (reqStatus == 'pending' ||
+                  reqStatus == 'payment_pending' ||
+                  reqStatus == 'desk_payment_pending' ||
+                  reqStatus == 'approved') {
                 if (mounted) {
                   HapticFeedback.heavyImpact();
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -629,6 +673,16 @@ class _RenewPlanScreenState extends ConsumerState<RenewPlanScreen> with WidgetsB
             }
           } catch (e) {
             debugPrint('[RenewPlanScreen] duplicate request UTR check failed: $e');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Could not verify duplicate requests right now. Please check your connection and try again.'),
+                  backgroundColor: Colors.orange,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+            return;
           }
         }
       }

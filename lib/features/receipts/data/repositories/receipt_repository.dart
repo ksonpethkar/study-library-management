@@ -200,7 +200,7 @@ class ReceiptRepository {
         if (amountDelta != 0) 'totalRevenue': FieldValue.increment(amountDelta),
         if (paymentsDelta != 0) 'totalPayments': FieldValue.increment(paymentsDelta),
         if (refundsDelta != 0) 'totalRefunds': FieldValue.increment(refundsDelta),
-        if (amountDelta != 0) 'monthlyRevenue.$month': FieldValue.increment(amountDelta),
+        if (amountDelta != 0) 'monthlyRevenue': {month: FieldValue.increment(amountDelta)},
         'lastUpdated': FieldValue.serverTimestamp(),
       },
       SetOptions(merge: true),
@@ -227,7 +227,7 @@ class ReceiptRepository {
       if (amountDelta != 0) 'totalRevenue': FieldValue.increment(amountDelta),
       if (paymentsDelta != 0) 'totalPayments': FieldValue.increment(paymentsDelta),
       if (refundsDelta != 0) 'totalRefunds': FieldValue.increment(refundsDelta),
-      if (amountDelta != 0) 'monthlyRevenue.$month': FieldValue.increment(amountDelta),
+      if (amountDelta != 0) 'monthlyRevenue': {month: FieldValue.increment(amountDelta)},
       'lastUpdated': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
@@ -265,8 +265,12 @@ class ReceiptRepository {
 
     await _firestore.runTransaction((transaction) async {
       String rNum = providedNum;
-      if (needsAtomicSeq) {
-        final cDoc = await transaction.get(counterRef);
+      // Firestore requires all transaction reads before any writes.
+      final cDoc = needsAtomicSeq ? await transaction.get(counterRef) : null;
+      final amt = receipt.amount;
+      final revDoc = (updateRevenueAggregate && amt > 0) ? await transaction.get(revRef) : null;
+
+      if (needsAtomicSeq && cDoc != null) {
         int nextCount = 1;
         if (cDoc.exists) {
           final data = cDoc.data() ?? {};
@@ -303,15 +307,23 @@ class ReceiptRepository {
 
       transaction.set(doc, newReceipt.toJson());
 
-      final amt = newReceipt.amount;
-      if (updateRevenueAggregate && amt > 0) {
+      if (updateRevenueAggregate && amt > 0 && revDoc != null) {
         final month = resolveMonthKey(newReceipt.createdAt);
+        final revData = revDoc.exists ? (revDoc.data() ?? {}) : const <String, dynamic>{};
+        final prevTotal = (revData['totalRevenue'] as num?)?.toDouble() ?? 0.0;
+        final prevPayments = (revData['totalPayments'] as num?)?.toInt() ?? 0;
+        final rawMonthly = revData['monthlyRevenue'];
+        final prevMonthVal = (rawMonthly is Map && rawMonthly[month] is num)
+            ? (rawMonthly[month] as num).toDouble()
+            : 0.0;
+        // Write plain numbers instead of nested FieldValue.increment inside a sub-map
+        // (avoids Firestore Web serialization/field-path errors inside transactions).
         transaction.set(
           revRef,
           {
-            'totalRevenue': FieldValue.increment(amt),
-            'totalPayments': FieldValue.increment(1),
-            'monthlyRevenue': {month: FieldValue.increment(amt)},
+            'totalRevenue': prevTotal + amt,
+            'totalPayments': prevPayments + 1,
+            'monthlyRevenue': {month: prevMonthVal + amt},
             'lastUpdated': FieldValue.serverTimestamp(),
           },
           SetOptions(merge: true),
