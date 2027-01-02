@@ -245,7 +245,7 @@ class _AdminQrScannerScreenState extends ConsumerState<AdminQrScannerScreen> wit
 
       if (mounted) _showVerification(student);
     } catch (e) {
-      _showError('Verification failed: $e');
+      _showError(AppErrorFormatter.toUserFriendly(e, actionContext: 'qr_verification'));
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }

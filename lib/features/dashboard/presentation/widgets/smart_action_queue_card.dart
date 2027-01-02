@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/features/expenses/presentation/providers/expense_providers.dart';
 import 'package:study_library/features/plans/presentation/providers/plan_providers.dart';
+import 'package:study_library/features/settings/presentation/providers/settings_provider.dart';
 import 'package:study_library/features/students/presentation/providers/student_providers.dart';
 import 'package:study_library/services/student_intelligence_service.dart';
 
@@ -20,19 +22,29 @@ class SmartActionQueueCard extends ConsumerWidget {
 
     final plans = ref.watch(plansStreamProvider).value ?? const [];
     final expenses = ref.watch(expensesStreamProvider).value ?? const [];
+    final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+    final graceDays = AppDateUtils.resolveGraceDays(graceSettings);
     final planPrices = {for (final p in plans) p.id: p.price};
 
     final summary = StudentIntelligenceService.computeSmartQueueSummary(
       students,
       planPrices: planPrices,
+      gracePeriodDays: graceDays,
     );
     final forecast = StudentIntelligenceService.computeCashFlowForecast(
       students: students,
       plans: plans,
       expenses: expenses,
+      gracePeriodDays: graceDays,
     );
-    final guards = StudentIntelligenceService.detectOrphanAndDuplicateGuards(students);
-    final followUpQueue = StudentIntelligenceService.buildPriorityFollowUpQueue(students);
+    final guards = StudentIntelligenceService.detectOrphanAndDuplicateGuards(
+      students,
+      gracePeriodDays: graceDays,
+    );
+    final followUpQueue = StudentIntelligenceService.buildPriorityFollowUpQueue(
+      students,
+      gracePeriodDays: graceDays,
+    );
     final demand = StudentIntelligenceService.computeExamSeasonDemandInsight(students);
     final waitlistMatch = StudentIntelligenceService.suggestWaitlistMatch(students: students);
     const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

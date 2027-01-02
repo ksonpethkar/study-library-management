@@ -33,6 +33,7 @@ import 'package:study_library/services/remote_config_service.dart';
 import 'package:study_library/core/router/app_router.dart';
 import 'package:study_library/core/widgets/cozy_3d_icon_badge.dart';
 import 'package:study_library/core/utils/seat_helper.dart';
+import 'package:study_library/core/utils/app_date_utils.dart';
 import 'package:study_library/core/theme/app_decorations.dart';
 import 'package:study_library/core/widgets/cozy_pressable.dart';
 import 'package:study_library/core/widgets/holographic_card_3d.dart';
@@ -371,7 +372,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
     });
 
     final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
-    _gracePeriodDays = (graceSettings?['gracePeriodDays'] as num?)?.toInt() ?? 3;
+    final currentStudentForGrace = ref.watch(currentStudentProvider).value;
+    _gracePeriodDays = AppDateUtils.resolveGraceDays(
+      graceSettings,
+      planId: currentStudentForGrace?.planId,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -737,7 +742,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
               student.deletedAt != null) {
             final isBlocked = student.membershipStatus == MembershipStatus.blocked;
             final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
-    _gracePeriodDays = (graceSettings?['gracePeriodDays'] as num?)?.toInt() ?? 3;
+    final currentStudentForGrace = ref.watch(currentStudentProvider).value;
+    _gracePeriodDays = AppDateUtils.resolveGraceDays(
+      graceSettings,
+      planId: currentStudentForGrace?.planId,
+    );
 
     return Scaffold(
               body: Center(
@@ -769,7 +778,16 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen>
                       const SizedBox(height: 24),
                       OutlinedButton(
                         onPressed: () async {
-                          await ref.read(authRepositoryProvider).signOut();
+                          await ref.read(authRepositoryProvider).signOut().timeout(
+                            const Duration(seconds: 5),
+                            onTimeout: () {},
+                          );
+                          try {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.remove('cached_current_user_role');
+                            await prefs.remove('persisted_role');
+                            await prefs.remove('persisted_uid');
+                          } catch (_) {}
                           if (context.mounted) context.go(Routes.login);
                         },
                         child: Text(AppLocalizations.of(context)?.signOut ?? 'Sign Out'),

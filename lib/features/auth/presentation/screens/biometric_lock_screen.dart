@@ -2099,7 +2099,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen>
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                         onPressed: () async {
-                          await ref.read(authRepositoryProvider).signOut();
+                          await ref.read(authRepositoryProvider).signOut().timeout(
+                            const Duration(seconds: 5),
+                            onTimeout: () {},
+                          );
                           BiometricService.markUnlocked();
                           InactivityLockService.setLocked(false);
                           try {

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Pure-Flutter CustomPainter Seat Occupancy Donut Chart for Admin Dashboard.
-/// Zero new native plugins — deploys cleanly via Shorebird OTA patch!
+/// Zero new native plugins.
 /// Strictly NO attendance, NO shifts, NO gamification.
 class AdminOccupancyDonutCard extends StatelessWidget {
   final int occupied;

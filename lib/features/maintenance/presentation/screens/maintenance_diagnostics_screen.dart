@@ -697,7 +697,15 @@ class _MaintenanceDiagnosticsScreenState extends ConsumerState<MaintenanceDiagno
           ],
         ),
       ),
-      error: (e, _) => Center(child: Text('Diagnostic scan failed: $e')),
+      error: (e, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            AppErrorFormatter.toUserFriendly(e, actionContext: 'diagnostics_scan'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
       data: (report) {
         if (!report.hasIssues) {
           return Center(

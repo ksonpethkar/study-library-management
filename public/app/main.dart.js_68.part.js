@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,B,A,C={
-eeA(){return new C.FZ(null)},
+eeC(){return new C.FZ(null)},
 FZ:function FZ(d){this.a=d},
 aMM:function aMM(d){var _=this
 _.x=_.w="all"
@@ -114,7 +114,7 @@ F=c[39]
 C.FZ.prototype={
 aa(){return new C.aMM(new B.az(A.aw,$.aA()))}}
 C.aMM.prototype={
-boc(d,e){var x,w,v=this
+bod(d,e){var x,w,v=this
 if(v.as===d&&v.at===e&&v.ax!=null){x=v.ax
 x.toString
 return x}v.as=d
@@ -141,20 +141,20 @@ if(d==="exported")return"EXPORT"
 if(d==="imported")return"RESTORE"
 return d.toUpperCase()},
 afC(d,e){d=d.toLowerCase()
-if(d==="created"||d==="add"||d==="approved")return e?A.hV:A.cu
-if(d==="deleted"||d==="remove"||d==="rejected"||d==="voided")return e?A.jx:A.hm
+if(d==="created"||d==="add"||d==="approved")return e?A.hW:A.cu
+if(d==="deleted"||d==="remove"||d==="rejected"||d==="voided")return e?A.iV:A.h3
 if(d==="updated"||d==="edit")return e?A.nX:A.fi
 if(d==="restored")return e?A.VR:A.VZ
 if(d==="login"||d==="logout")return e?A.u2:A.kx
 if(d==="exported"||d==="imported")return e?A.BC:A.WZ
 return e?A.ca:A.lv},
-aDT(d,e){var x=this.afC(d,e)
+aDU(d,e){var x=this.afC(d,e)
 return x.k(e?0.2:0.12)},
 a2q(d){if(d instanceof B.dz)return B.eQ(d.gbh())
 if(typeof d=="string")return B.dA(d)
 if(y.k.b(d))return d
 return null},
-aDD(d){var x,w,v,u,t,s=d.h(0,"actorName")
+aDE(d){var x,w,v,u,t,s=d.h(0,"actorName")
 if(s==null)s=d.h(0,"userName")
 x=A.c.l(J.B(s==null?"":s))
 s=d.h(0,"actorRole")
@@ -238,7 +238,7 @@ f=x.length!==0?x[0].toUpperCase()+A.c.bs(x,1):"Action"
 e=w.length!==0?w[0].toUpperCase()+A.c.bs(w,1):""
 a2=v==null?"":v
 return A.c.l(f+" "+e+" "+a2)},
-bFr(d){var x,w,v,u,t,s=null,r="entityId",q=d.h(0,"action")
+bFs(d){var x,w,v,u,t,s=null,r="entityId",q=d.h(0,"action")
 q=J.B(q==null?"":q)
 x=d.h(0,"entityType")
 w=J.B(x==null?"":x).toLowerCase()
@@ -258,8 +258,8 @@ q=v.h(0,"studentId")
 t=q==null?s:J.B(q)
 if(t!=null&&t.length!==0)return t
 return s},
-a0c(d){return this.bmP(d)},
-bmP(a2){var x=0,w=B.n(y.H),v,u=this,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1
+a0c(d){return this.bmQ(d)},
+bmQ(a2){var x=0,w=B.n(y.H),v,u=this,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1
 var $async$a0c=B.j(function(a3,a4){if(a3===1)return B.k(a4,w)
 for(;;)switch(x){case 0:a1=u.c
 a1.toString
@@ -298,7 +298,7 @@ case 3:a1=u.c
 if(a1!=null)a1.J(y.q).f.a0(B.aM(null,null,null,null,null,A.y,null,B.c("Exported "+a2.length+" audit records ("+a0+")",null,null,null,null,null,null,null,null,null),null,A.H,null,null,null,null,null,null,null,null,null,null))
 case 1:return B.l(v,w)}})
 return B.m($async$a0c,w)},
-bJe(a3,a4){var x,w,v,u,t,s,r,q,p,o,n,m,l=this,k=null,j="details",i=B.ar(a3,A.Q,y.J),h=B.D(a3).ax.a===A.ar,g=a4.h(0,"action"),f=J.B(g==null?"":g),e=l.afC(f,h),d=l.aDT(f,h),a0=l.a0p(a4),a1=l.a2q(a4.h(0,"timestamp")),a2=a1!=null?B.aC("dd MMMM yyyy, hh:mm:ss a",k).a2(a1):"Unknown date"
+bJf(a3,a4){var x,w,v,u,t,s,r,q,p,o,n,m,l=this,k=null,j="details",i=B.ar(a3,A.Q,y.J),h=B.D(a3).ax.a===A.ar,g=a4.h(0,"action"),f=J.B(g==null?"":g),e=l.afC(f,h),d=l.aDU(f,h),a0=l.a0p(a4),a1=l.a2q(a4.h(0,"timestamp")),a2=a1!=null?B.aC("dd MMMM yyyy, hh:mm:ss a",k).a2(a1):"Unknown date"
 g=a4.h(0,"actorName")
 x=A.c.l(J.B(g==null?"":g))
 g=a4.h(0,"actorRole")
@@ -322,28 +322,28 @@ g=y.f
 o=g.b(a4.h(0,"changes"))?B.cN(g.a(a4.h(0,"changes")),y.N,y.z):k
 g=y.P
 n=g.b(a4.h(0,j))?g.a(a4.h(0,j)):k
-m=l.bFr(a4)
+m=l.bFs(a4)
 g=h?D.aHs:A.B
 B.dJ(g,new C.c42(l,d,e,f,a2,s,h,a0,p,i,t,r,q,o,n,m,a3),a3,!0,A.ea,k,!0,!1,y.z)},
-aDH(d){var x,w
+aDI(d){var x,w
 if(d==null)return"\u2014"
 x=A.c.l(J.B(d))
 if(x.length===0)return"\u2014"
 w=B.dA(x)
 if(w!=null&&A.c.m(x,"T"))return B.aC("dd MMM yyyy",null).a2(w)
 return x},
-aDG(d){var x,w
+aDH(d){var x,w
 if(D.akH.aq(d)){x=D.akH.h(0,d)
 x.toString
 return x}x=B.ns(d,B.ah("([A-Z])",!0,!1,!1),new C.c3V(),null)
 w=A.c.l(B.aB(x,"_"," "))
 if(w.length===0)return d
 return w[0].toUpperCase()+A.c.bs(w,1)},
-ade(d,e,f){var x=null,w=y.p,v=B.a([],w)
-A.h.B(v,B.a([new B.P(A.xK,B.V(f,A.aE,x,x,x,16),x),A.D],w))
-v.push(B.F(B.y(B.a([B.c(d,x,x,x,x,x,B.z(x,x,A.aE,x,x,x,x,x,x,x,x,11.5,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),A.aH,B.c(e,x,x,x,x,x,A.fZ,x,x,x)],w),A.x,x,A.f,A.i,0,A.n),1,x))
+adf(d,e,f){var x=null,w=y.p,v=B.a([],w)
+A.h.B(v,B.a([new B.P(A.xK,B.V(f,A.aD,x,x,x,16),x),A.D],w))
+v.push(B.F(B.y(B.a([B.c(d,x,x,x,x,x,B.z(x,x,A.aD,x,x,x,x,x,x,x,x,11.5,x,x,x,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),A.aH,B.c(e,x,x,x,x,x,A.fZ,x,x,x)],w),A.x,x,A.f,A.i,0,A.n),1,x))
 return new B.P(A.C3,B.q(v,A.x,A.f,A.i,0,x,x),x)},
-bxE(d){var x,w
+bxF(d){var x,w
 if(this.x==="all")return!0
 if(d==null)return!1
 x=new B.af(Date.now(),0,!1)
@@ -352,7 +352,7 @@ if(w==="today")return d.gaY()===B.b1(x)&&d.gaQ()===B.bm(x)&&d.gb9()===B.c6(x)
 if(w==="7d")return d.f0(x.cW(-6048e8))
 if(w==="month")return d.gaY()===B.b1(x)&&d.gaQ()===B.bm(x)
 return!0},
-bcB(d){var x,w,v=d.h(0,"action"),u=J.B(v==null?"":v).toLowerCase()
+bcC(d){var x,w,v=d.h(0,"action"),u=J.B(v==null?"":v).toLowerCase()
 v=d.h(0,"entityType")
 x=J.B(v==null?"":v).toLowerCase()
 switch(this.w){case"student":return x==="student"||A.c.m(u,"student")
@@ -365,10 +365,10 @@ case"request":return x==="request"
 case"staff":return x==="staff"||u==="login"||u==="logout"
 case"system":return u==="exported"||u==="imported"||x==="settings"||x==="recyclebin"||x==="plan"||x==="announcement"
 default:return!0}},
-bxF(d){var x,w,v,u,t,s,r,q,p,o,n=this
+bxG(d){var x,w,v,u,t,s,r,q,p,o,n=this
 if(n.y.length===0)return!0
 x=n.a0p(d)
-w=n.aDD(d)
+w=n.aDE(d)
 v=d.h(0,"userEmail")
 v=J.B(v==null?"":v)
 u=d.h(0,"action")
@@ -387,28 +387,28 @@ p=p==null?null:J.B(p)
 if(p==null)p=""
 o=n.y
 return A.c.m(x.toLowerCase(),o)||A.c.m(w.toLowerCase(),o)||A.c.m(v.toLowerCase(),o)||A.c.m(u.toLowerCase(),o)||A.c.m(t.toLowerCase(),o)||A.c.m(s.toLowerCase(),o)||A.c.m(r.toLowerCase(),o)||A.c.m(q.toLowerCase(),o)||A.c.m(p.toLowerCase(),o)},
-R(d){var x,w=this,v=null,u=y.J,t=B.ar(d,A.Q,u),s=w.gL().W($.aD(),y.T)
+R(d){var x,w=this,v=null,u=y.J,t=B.ar(d,A.Q,u),s=w.gK().W($.aD(),y.T)
 if(s==null)s=""
 x=B.D(d)
 if(s.length===0){t=B.aJ(v,v,v,A.c0,v,v,new C.c4i(d),v,v,v,"Back",v)
 u=B.ar(d,A.Q,u)
 u=u==null?v:u.gM0()
-return B.e3(!1,B.ct(B.de(v,v,v,!0,!0,v,v,1,v,v,v,!1,v,!1,v,v,t,v,!0,v,v,v,v,v,B.c(u==null?"Audit Trail & Activity Log":u,v,v,v,v,v,v,v,v,v),v,v,v,1,v,!0),v,F.VH,v,!1,v,v),new C.c4j(d),y.K)}return B.h6(new C.c4k(w,t,x.ax.a===A.ar),v,w.boc(s,w.z),y.C)},
+return B.e3(!1,B.ct(B.df(v,v,v,!0,!0,v,v,1,v,v,v,!1,v,!1,v,v,t,v,!0,v,v,v,v,v,B.c(u==null?"Audit Trail & Activity Log":u,v,v,v,v,v,v,v,v,v),v,v,v,1,v,!0),v,F.VH,v,!1,v,v),new C.c4j(d),y.K)}return B.h6(new C.c4k(w,t,x.ax.a===A.ar),v,w.bod(s,w.z),y.C)},
 EK(d,e){var x=null,w=this.w
 return B.ee(x,x,x,B.c(d,x,x,x,x,x,x,x,x,x),x,x,new C.c3T(this,e),x,w===e,x,x,A.ab)},
 a_a(d,e){var x=null,w=this.x
-return B.j5(x,x,x,B.c(d,x,x,x,x,x,A.cB,x,x,x),x,new C.c3R(this,e),w===e,x,x,!1,x,A.ab)}}
+return B.j6(x,x,x,B.c(d,x,x,x,x,x,A.cB,x,x,x),x,new C.c3R(this,e),w===e,x,x,!1,x,A.ab)}}
 var z=a.updateTypes([])
 C.c3U.prototype={
 $1(d){return'"'+B.aB(d,'"','""')+'"'},
 $S:16}
 C.c42.prototype={
 $1(d){var x=this
-return B.aF(new B.ch(A.mL,B.oX(new C.c41(x.a,x.b,x.c,x.d,x.e,x.f,x.r,x.w,x.x,x.y,x.z,x.Q,x.as,x.at,x.ax,x.ay,d,x.ch),!1,0.65,0.92,0.4),null),null,null)},
+return B.aF(new B.ch(A.mL,B.oY(new C.c41(x.a,x.b,x.c,x.d,x.e,x.f,x.r,x.w,x.x,x.y,x.z,x.Q,x.as,x.at,x.ax,x.ay,d,x.ch),!1,0.65,0.92,0.4),null),null,null)},
 $S:606}
 C.c41.prototype={
 $2(d,e){var x,w,v,u,t,s,r=this,q=null,p=B.aF(B.r(q,q,A.m,q,q,new B.u(A.ca,q,q,B.i(2),q,q,A.p),q,4,q,A.eh,q,q,q,40),q,q),o=B.i(6),n=r.c,m=B.Z(n,1.2),l=r.a,k=y.p
-o=B.a([B.r(q,B.c(l.afB(r.d),q,q,q,q,q,B.z(q,q,n,q,q,q,q,q,q,q,q,11,q,q,A.w,q,q,!0,q,0.8,q,q,q,q,q,q),q,q,q),A.m,q,q,new B.u(r.b,q,m,o,q,q,A.p),q,q,q,q,A.dk,q,q,q),A.aj,B.F(B.c(r.e,q,q,q,q,q,B.z(q,q,A.aE,q,q,q,q,q,q,q,q,12,q,q,q,q,q,!0,q,q,q,q,q,q,q,q),q,q,q),1,q)],k)
+o=B.a([B.r(q,B.c(l.afB(r.d),q,q,q,q,q,B.z(q,q,n,q,q,q,q,q,q,q,q,11,q,q,A.w,q,q,!0,q,0.8,q,q,q,q,q,q),q,q,q),A.m,q,q,new B.u(r.b,q,m,o,q,q,A.p),q,q,q,q,A.dk,q,q,q),A.aj,B.F(B.c(r.e,q,q,q,q,q,B.z(q,q,A.aD,q,q,q,q,q,q,q,q,12,q,q,q,q,q,!0,q,q,q,q,q,q,q,q),q,q,q),1,q)],k)
 m=r.f
 if(m.length!==0){x=r.r?A.hT:A.eO
 w=B.i(6)
@@ -421,49 +421,49 @@ n=B.V(A.uV,n,q,q,q,16)
 v=r.y
 v=v==null?q:v.galx()
 A.h.B(p,B.a([A.aa,B.r(q,B.q(B.a([n,A.D,B.F(B.c((v==null?"Reason / Note":v)+": "+o,q,q,q,q,q,A.Sp,q,q,q),1,q)],k),A.x,A.f,A.i,0,q,q),A.m,q,q,new B.u(m,q,w,x,q,q,A.p),q,q,q,q,A.c5,q,q,q)],k))}p.push(A.ae)
-p.push(A.h6)
+p.push(A.h7)
 p.push(A.au)
 o=r.y
 n=o==null
 m=n?q:o.galw()
 if(m==null)m="Performed By"
-p.push(l.ade(m,r.z,E.Mt))
+p.push(l.adf(m,r.z,E.Mt))
 m=r.Q
 if(m.length!==0){x=n?q:o.galc()
 if(x==null)x="Entity Category"
-p.push(l.ade(x,m.toUpperCase(),A.a_4))}m=r.as
+p.push(l.adf(x,m.toUpperCase(),A.a_4))}m=r.as
 if(m.length!==0){x=n?q:o.galy()
-p.push(l.ade(x==null?"Entity Record ID":x,m,A.rP))}m=r.at
+p.push(l.adf(x==null?"Entity Record ID":x,m,A.rP))}m=r.at
 if(m!=null&&m.a!==0){x=n?q:o.gald()
 x=B.c(x==null?"Changes (Before \u2192 After)":x,q,q,q,q,q,A.bE,q,q,q)
 w=r.r
 v=w?D.X_:D.aHH
 u=B.i(10)
 t=B.Z(w?A.fh:A.bQ,1)
-s=B.K(m).i("df<1,2>")
-s=B.h1(new B.df(m,s),new C.c3Y(l,w),s.i("O.E"),y.D)
+s=B.K(m).i("dg<1,2>")
+s=B.h1(new B.dg(m,s),new C.c3Y(l,w),s.i("O.E"),y.D)
 m=B.W(s,B.K(s).i("O.E"))
 A.h.B(p,B.a([A.E,x,A.M,B.r(q,B.y(m,A.x,q,A.f,A.i,0,A.n),A.m,q,q,new B.u(v,q,t,u,q,q,A.p),q,q,q,q,A.aL,q,q,1/0)],k))}p.push(new B.cv(new C.c3Z(l,r.ax,o,r.r),q))
 p.push(A.bq)
 m=r.ay
 if(m!=null){l=n?q:o.galv()
 A.h.B(p,B.a([B.bi(D.b8_,B.c(l==null?"Open Student Profile":l,q,q,q,q,q,q,q,q,q),new C.c4_(r.ch,r.CW,m),q),A.M],k))}o=n?q:o.gmj()
-p.push(B.iy(D.b4G,B.c(o==null?"Close":o,q,q,q,q,q,q,q,q,q),new C.c40(r.ch),q))
+p.push(B.iz(D.b4G,B.c(o==null?"Close":o,q,q,q,q,q,q,q,q,q),new C.c40(r.ch),q))
 return B.fj(p,e,q,D.aOh,q,q,!1)},
 $S:1999}
 C.c3Y.prototype={
 $1(d){var x,w,v,u,t,s,r=null,q=d.b,p=y.f.b(q)?B.cN(q,y.N,y.z):A.eS
 q=this.a
-x=q.aDH(p.h(0,"from"))
-w=q.aDH(p.h(0,"to"))
-q=B.c(q.aDG(d.a),r,r,r,r,r,B.z(r,r,A.aE,r,r,r,r,r,r,r,r,11.5,r,r,A.w,r,r,!0,r,r,r,r,r,r,r,r),r,r,r)
-v=A.a0.k(0.12)
+x=q.aDI(p.h(0,"from"))
+w=q.aDI(p.h(0,"to"))
+q=B.c(q.aDH(d.a),r,r,r,r,r,B.z(r,r,A.aD,r,r,r,r,r,r,r,r,11.5,r,r,A.w,r,r,!0,r,r,r,r,r,r,r,r),r,r,r)
+v=A.a3.k(0.12)
 u=B.i(6)
 u=B.r(r,B.c(x,r,r,r,r,r,D.cZ0,r,r,r),A.m,r,r,new B.u(v,r,r,u,r,r,A.p),r,r,r,r,A.cv,r,r,r)
 v=A.Y.k(0.14)
 t=B.i(6)
 s=y.p
-return new B.P(A.ih,B.y(B.a([q,A.aG,B.q(B.a([new B.d3(1,A.bf,u,r),D.cDe,new B.d3(1,A.bf,B.r(r,B.c(w,r,r,r,r,r,B.z(r,r,this.b?A.vD:A.cu,r,r,r,r,r,r,r,r,11.5,r,r,A.V,r,r,!0,r,r,r,r,r,r,r,r),r,r,r),A.m,r,r,new B.u(v,r,r,t,r,r,A.p),r,r,r,r,A.cv,r,r,r),r)],s),A.k,A.f,A.i,0,r,r)],s),A.x,r,A.f,A.i,0,A.n),r)},
+return new B.P(A.ih,B.y(B.a([q,A.aG,B.q(B.a([new B.d4(1,A.bf,u,r),D.cDe,new B.d4(1,A.bf,B.r(r,B.c(w,r,r,r,r,r,B.z(r,r,this.b?A.vD:A.cu,r,r,r,r,r,r,r,r,11.5,r,r,A.V,r,r,!0,r,r,r,r,r,r,r,r),r,r,r),A.m,r,r,new B.u(v,r,r,t,r,r,A.p),r,r,r,r,A.cv,r,r,r),r)],s),A.k,A.f,A.i,0,r,r)],s),A.x,r,A.f,A.i,0,A.n),r)},
 $S:638}
 C.c3Z.prototype={
 $1(d){var x,w,v,u,t,s,r=this,q=null,p=r.b
@@ -475,7 +475,7 @@ p=r.c
 p=p==null?q:p.gali()
 p=B.c(p==null?"Operation Summary & Details":p,q,q,q,q,q,A.bE,q,q,q)
 w=r.d
-v=w?D.X_:A.hz
+v=w?D.X_:A.hA
 u=B.i(10)
 t=B.Z(w?A.fh:A.bQ,1)
 s=B.ad(x).i("T<1,P>")
@@ -489,10 +489,10 @@ x=x!=null&&A.c.l(B.t(x)).length!==0}else x=!1
 return x},
 $S:364}
 C.c3X.prototype={
-$1(d){var x,w=null,v=this.a.aDG(d.a),u=d.b
-if(B.lo(u))x=u?"Yes":"No"
+$1(d){var x,w=null,v=this.a.aDH(d.a),u=d.b
+if(B.ln(u))x=u?"Yes":"No"
 else x=B.t(u)
-return new B.P(A.ih,B.q(B.a([B.bh(B.c(v,w,w,w,w,w,B.z(w,w,A.aE,w,w,w,w,w,w,w,w,12,w,w,A.V,w,w,!0,w,w,w,w,w,w,w,w),w,w,w),w,124),A.D,B.F(B.c(x,w,w,w,w,w,A.atU,w,w,w),1,w)],y.p),A.x,A.f,A.i,0,w,w),w)},
+return new B.P(A.ih,B.q(B.a([B.bh(B.c(v,w,w,w,w,w,B.z(w,w,A.aD,w,w,w,w,w,w,w,w,12,w,w,A.V,w,w,!0,w,w,w,w,w,w,w,w),w,w,w),w,124),A.D,B.F(B.c(x,w,w,w,w,w,A.atU,w,w,w),1,w)],y.p),A.x,A.f,A.i,0,w,w),w)},
 $S:638}
 C.c4_.prototype={
 $0(){B.a5(this.a,!1).M(null)
@@ -540,7 +540,7 @@ r=B.a([B.aJ(k,k,k,A.yB,k,k,new C.c4d(j,v),k,k,k,r,k)],q)
 p=s?k:t.galz()
 if(p==null)p="Search student, phone, receipt, desk, or staff..."
 o=j.y.length!==0?B.aJ(k,k,k,A.yK,k,k,new C.c4e(j),k,k,k,k,k):k
-u=B.de(r,k,k,!0,!0,k,new B.Yc(new B.P(A.Yh,B.bn(k,A.ad,!1,k,!0,A.y,k,B.bq(),j.Q,k,k,k,k,k,2,B.c4(k,new B.eT(4,B.i(10),A.G),k,A.fz,k,k,k,k,!0,k,k,k,k,k,k,k,!0,k,k,k,k,k,k,k,k,k,k,k,k,k,k,p,k,k,k,k,k,!0,k,k,k,!0,!0,!1,k,A.NS,k,k,k,k,k,k,o,k,k,k,k,k),A.F,!0,k,!0,k,!1,k,A.al,k,k,k,k,k,k,k,k,1,k,k,!1,"\u2022",k,new C.c4f(j),k,k,k,!1,k,k,!1,k,!0,k,A.a5,k,k,k,k,k,k,k,k,k,k,k,k,!0,A.O,k,A.P,k,k,k,k),k),D.cRe,k),1,k,k,k,!1,k,!1,k,k,w,k,!0,k,k,k,k,k,u,k,k,k,1,k,!0)
+u=B.df(r,k,k,!0,!0,k,new B.Yc(new B.P(A.Yh,B.bn(k,A.ad,!1,k,!0,A.y,k,B.bq(),j.Q,k,k,k,k,k,2,B.c4(k,new B.eT(4,B.i(10),A.G),k,A.fz,k,k,k,k,!0,k,k,k,k,k,k,k,!0,k,k,k,k,k,k,k,k,k,k,k,k,k,k,p,k,k,k,k,k,!0,k,k,k,!0,!0,!1,k,A.NS,k,k,k,k,k,k,o,k,k,k,k,k),A.F,!0,k,!0,k,!1,k,A.al,k,k,k,k,k,k,k,k,1,k,k,!1,"\u2022",k,new C.c4f(j),k,k,k,!1,k,k,!1,k,!0,k,A.a5,k,k,k,k,k,k,k,k,k,k,k,k,!0,A.O,k,A.P,k,k,k,k),k),D.cRe,k),1,k,k,k,!1,k,!1,k,k,w,k,!0,k,k,k,k,k,u,k,k,k,1,k,!0)
 w=s?k:t.galk()
 w=j.EK(w==null?"All Events":w,"all")
 r=s?k:t.galq()
@@ -569,7 +569,7 @@ $1(d){return d.F()},
 $S:113}
 C.c4b.prototype={
 $1(d){var x=this.a
-return x.bxE(x.a2q(d.h(0,"timestamp")))&&x.bcB(d)&&x.bxF(d)},
+return x.bxF(x.a2q(d.h(0,"timestamp")))&&x.bcC(d)&&x.bxG(d)},
 $S:19}
 C.c4h.prototype={
 $2(d,e){var x,w
@@ -595,7 +595,7 @@ $S:0}
 C.c49.prototype={
 $0(){var x=this.a
 x.y=""
-x.Q.hU(A.fc)},
+x.Q.hU(A.fd)},
 $S:0}
 C.c4f.prototype={
 $1(d){var x=this.a
@@ -617,9 +617,9 @@ return new B.zS(D.aTI,v,x==null?"All administrative actions, fee receipts, expen
 v=w.length
 if(v===0){x=t.d
 x=x==null?s:x.gUd()
-return B.aF(new B.P(A.fl,B.c(x==null?"No matching audit records for this filter.":x,s,s,s,s,s,A.jN,s,s,s),s),s,s)}u=t.a
+return B.aF(new B.P(A.fl,B.c(x==null?"No matching audit records for this filter.":x,s,s,s,s,s,A.jO,s,s,s),s),s,s)}u=t.a
 x=x>=u.z?1:0
-return B.lG(s,new C.c46(u,w,t.d,t.f),v+x,A.ii,s,new C.c47(),!1)},
+return B.lF(s,new C.c46(u,w,t.d,t.f),v+x,A.ii,s,new C.c47(),!1)},
 $S:24}
 C.c47.prototype={
 $2(d,e){return A.cb},
@@ -633,20 +633,20 @@ j=x.h(0,"action")
 w=J.B(j==null?"":j)
 j=l.a
 v=j.a0p(x)
-u=j.aDD(x)
+u=j.aDE(x)
 t=j.a2q(x.h(0,"timestamp"))
 s=t!=null?B.aC("dd MMM yyyy, hh:mm a",k).a2(t):""
 r=l.d
 q=j.afC(w,r)
-p=j.aDT(w,r)
+p=j.aDU(w,r)
 r=B.i(6)
 o=B.Z(q,1.2)
 r=B.r(k,B.c(j.afB(w),k,k,k,k,k,B.z(k,k,q,k,k,k,k,k,k,k,k,10,k,k,A.w,k,k,!0,k,0.6,k,k,k,k,k,k),k,k,k),A.m,k,k,new B.u(p,k,o,r,k,k,A.p),k,k,k,k,A.da,k,k,k)
 o=B.c(v,k,k,k,k,k,A.hM,k,k,k)
 n=y.p
-m=B.a([B.V(E.Mt,A.aE,k,k,k,13),A.ay,B.F(B.c(u,k,1,A.R,k,k,B.z(k,k,A.aE,k,k,k,k,k,k,k,k,11.5,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k),1,k)],n)
+m=B.a([B.V(E.Mt,A.aD,k,k,k,13),A.ay,B.F(B.c(u,k,1,A.R,k,k,B.z(k,k,A.aD,k,k,k,k,k,k,k,k,11.5,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k),1,k)],n)
 if(s.length!==0)A.h.B(m,B.a([A.D,B.c(s,k,k,k,k,k,B.z(k,k,A.eg,k,k,k,k,k,k,k,k,11,k,k,k,k,k,!0,k,k,k,k,k,k,k,k),k,k,k)],n))
-return B.bc(!1,k,!0,new B.P(A.iZ,B.q(B.a([r,A.a7,B.F(B.y(B.a([o,A.aG,B.q(m,A.k,A.f,A.i,0,k,k)],n),A.x,k,A.f,A.i,0,A.n),1,k),A.ao,A.NC],n),A.x,A.f,A.i,0,k,k),k),k,!0,k,k,k,k,k,k,k,k,k,k,k,new C.c45(j,d,x),k,k,k,k,k,k,k)},
+return B.bc(!1,k,!0,new B.P(A.j_,B.q(B.a([r,A.a7,B.F(B.y(B.a([o,A.aG,B.q(m,A.k,A.f,A.i,0,k,k)],n),A.x,k,A.f,A.i,0,A.n),1,k),A.ao,A.NC],n),A.x,A.f,A.i,0,k,k),k),k,!0,k,k,k,k,k,k,k,k,k,k,k,new C.c45(j,d,x),k,k,k,k,k,k,k)},
 $S:70}
 C.c44.prototype={
 $0(){var x=this.a
@@ -656,7 +656,7 @@ C.c43.prototype={
 $0(){return this.a.z+=100},
 $S:0}
 C.c45.prototype={
-$0(){return this.a.bJe(this.b,this.c)},
+$0(){return this.a.bJf(this.b,this.c)},
 $S:0}
 C.c3T.prototype={
 $1(d){var x=this.a
@@ -673,13 +673,13 @@ C.c3Q.prototype={
 $0(){return this.a.x=this.b},
 $S:0};(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(C.FZ,B.jW)
-x(C.aMM,B.jL)
-w(B.iu,[C.c3U,C.c42,C.c3Y,C.c3Z,C.c3W,C.c3X,C.c3V,C.c4a,C.c4b,C.c4f,C.c4g,C.c3T,C.c3R])
-w(B.ju,[C.c41,C.c4j,C.c4k,C.c4h,C.c47,C.c46])
-w(B.jt,[C.c4_,C.c40,C.c4i,C.c4c,C.c4d,C.c4e,C.c49,C.c48,C.c44,C.c43,C.c45,C.c3S,C.c3Q])})()
+x(C.aMM,B.jM)
+w(B.iv,[C.c3U,C.c42,C.c3Y,C.c3Z,C.c3W,C.c3X,C.c3V,C.c4a,C.c4b,C.c4f,C.c4g,C.c3T,C.c3R])
+w(B.jv,[C.c41,C.c4j,C.c4k,C.c4h,C.c47,C.c46])
+w(B.ju,[C.c4_,C.c40,C.c4i,C.c4c,C.c4d,C.c4e,C.c49,C.c48,C.c44,C.c43,C.c45,C.c3S,C.c3Q])})()
 B.k9(b.typeUniverse,JSON.parse('{"FZ":{"aj":[],"v":[]},"aMM":{"an":["FZ"]}}'))
 var y=(function rtii(){var x=B.av
-return{J:x("i7"),k:x("af"),G:x("a4<eM<a8<e,@>>>"),s:x("a4<e>"),p:x("a4<v>"),P:x("a8<e,@>"),f:x("a8<@,@>"),K:x("a0"),D:x("P"),C:x("cR<a8<e,@>>"),N:x("e"),q:x("kG"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.aBH=new B.oY(B.av("oY<bs<e,@>>"))
+return{J:x("i7"),k:x("af"),G:x("a4<eM<a8<e,@>>>"),s:x("a4<e>"),p:x("a4<v>"),P:x("a8<e,@>"),f:x("a8<@,@>"),K:x("a0"),D:x("P"),C:x("cR<a8<e,@>>"),N:x("e"),q:x("kG"),z:x("@"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){D.aBH=new B.oZ(B.av("oZ<bs<e,@>>"))
 D.aHs=new B.X(1,0.11764705882352941,0.11764705882352941,0.11764705882352941,A.A)
 D.aHH=new B.X(1,0.9686274509803922,0.9686274509803922,0.9686274509803922,A.A)
 D.X_=new B.X(1,0.1568627450980392,0.1568627450980392,0.1568627450980392,A.A)
@@ -687,7 +687,7 @@ D.aOh=new B.ai(20,16,20,32)
 D.aTI=new B.a7(61509,"MaterialIcons",null,!1)
 D.b4G=new B.A(A.om,18,null,null,null,null)
 D.b8_=new B.A(A.uW,18,null,null,null,null)
-D.b8H=new B.A(A.hp,18,null,null,null,null)
+D.b8H=new B.A(A.hq,18,null,null,null,null)
 D.cBU={studentName:0,studentId:1,createdStudentId:2,phone:3,email:4,membershipNumber:5,releasedSeat:6,seatId:7,movedToRecycleBin:8,permanentDelete:9,amount:10,voidedAmount:11,oldAmount:12,newAmount:13,receiptNumber:14,paymentMethod:15,method:16,requestType:17,rejectionReason:18,planName:19,planStartDate:20,planEndDate:21,membershipStatus:22,pendingDueBalance:23,walletBalance:24,title:25,category:26,itemType:27,displayName:28}
 D.akH=new B.aN(D.cBU,["Student Name","Student ID","Student ID","Phone","Email","Membership #","Released Seat","Desk / Seat","Moved to Recycle Bin","Permanent Delete","Amount (\u20b9)","Voided Amount (\u20b9)","Previous Amount (\u20b9)","New Amount (\u20b9)","Receipt #","Payment Method","Payment Method","Request Type","Rejection Reason","Plan Name","Plan Start","Plan End","Status","Pending Dues (\u20b9)","Wallet Credit (\u20b9)","Title","Category","Item Type","Item Name"],B.av("aN<e,e>"))
 D.b88=new B.A(A.kJ,14,A.aQ,null,null,null)
@@ -695,5 +695,5 @@ D.cDe=new B.P(A.Cb,D.b88,null)
 D.cRe=new B.as(1/0,60)
 D.cXf=new B.S(!0,null,null,null,null,null,17.5,A.w,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 D.cYt=new B.S(!0,null,null,null,null,null,10.5,A.V,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
-D.cZ0=new B.S(!0,A.hJ,null,null,null,null,11.5,null,null,null,null,null,null,null,null,null,null,A.hh,null,null,null,null,null,null,null,null)})()};
-(a=>{a["bHBXdfp85pBs28ozIR2TQS1DVpw="]=a.current})($__dart_deferred_initializers__);
+D.cZ0=new B.S(!0,A.hJ,null,null,null,null,11.5,null,null,null,null,null,null,null,null,null,null,A.hj,null,null,null,null,null,null,null,null)})()};
+(a=>{a["MIG22sMLi1cGB+Qqve/i8rU+KRI="]=a.current})($__dart_deferred_initializers__);

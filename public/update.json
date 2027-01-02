@@ -2,7 +2,7 @@
     "web":  {
                 "version":  "1.6.0",
                 "buildNumber":  4117,
-                "buildDate":  "2026-12-31"
+                "buildDate":  "2027-01-02"
             },
     "apkType":  "64-Bit ARM (arm64-v8a) — High-Performance \u0026 Instant Download",
     "mandatory":  true,
@@ -845,12 +845,12 @@
                                 "actionLabel":  "My Receipts"
                             }
                         ],
-    "releaseNotes":  "v1.6.0 (Build 4117): Security \u0026 Access Control: weak PIN block, inactivity dispose cleanup, modern root paths, whitelist self-delete \u0026 audit log, staff forceLogoutAt • System Preferences \u0026 About: full cache clear (SettingsRepository + imageCache), RBAC guards, encoded mailto, retry on update check \u0026 Student Portal parity • More Tab: RBAC guards on Quick Launch \u0026 Communications, live Soundbox badge refresh, clean dividers, EN/HI/MR badges \u0026 EditPaymentScreen parallel reads",
     "versionCode":  4117,
     "latestVersionCode":  4117,
     "latestBuild":  4117,
     "latestVersion":  "1.6.0",
     "versionName":  "1.6.0+4117",
     "arm64DownloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
-    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk"
+    "downloadUrl":  "https://github.com/ksonpethkar/study-library-management/releases/download/v1.6.0/StudyLibrary-arm64-v8a.apk",
+    "releaseNotes":  "v1.6.0 (Build 4117): Security \u0026 Access Control: weak PIN block, inactivity dispose cleanup, modern root paths, whitelist self-delete \u0026 audit log, staff forceLogoutAt • System Preferences \u0026 About: full cache clear (SettingsRepository + imageCache), RBAC guards, encoded mailto, retry on update check \u0026 Student Portal parity • More Tab: RBAC guards on Quick Launch \u0026 Communications, live Soundbox badge refresh, clean dividers, EN/HI/MR badges \u0026 EditPaymentScreen parallel reads"
 }

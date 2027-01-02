@@ -7074,14 +7074,14 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
       final colPart = label.split('_c').last;
       final colNum = int.tryParse(colPart);
       if (colNum != null) {
-        return 'Desk #${colNum + 1}';
+        return SeatHelper.formatDeskLabel(rawLabel: '${colNum + 1}');
       }
     }
 
     if (label.isNotEmpty && !label.toLowerCase().startsWith('desk') && !label.toLowerCase().startsWith('seat')) {
       final isDigits = RegExp(r'^\d+$').hasMatch(label);
       if (isDigits) {
-        return 'Desk #$label';
+        return SeatHelper.formatDeskLabel(rawLabel: label);
       }
     }
 

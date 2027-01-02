@@ -452,7 +452,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final helplinePhone = library?.phone.trim() ?? '';
     final whatsapp = ref.read(whatsappServiceProvider);
 
-    final graceSettings = ref.read(gracePeriodSettingsStreamProvider).value;
+    final graceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
     final graceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: s.planId);
     final effStatus = s.effectiveStatusWithGrace(graceDays);
     final isStatusActive = effStatus == MembershipStatus.active;
@@ -4545,9 +4545,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     const SizedBox(height: 16),
                     Builder(
                       builder: (ctx) {
+                        final liveGraceSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
+                        final liveGraceDays = AppDateUtils.resolveGraceDays(liveGraceSettings, planId: s.planId);
                         final nextAction = StudentIntelligenceService.computeSmartNextAction(
                           s,
-                          gracePeriodDays: 3,
+                          gracePeriodDays: liveGraceDays,
                         );
                         if (nextAction.priority != SmartActionPriority.high &&
                             nextAction.priority != SmartActionPriority.medium) {
@@ -5130,7 +5132,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             const SizedBox(height: 8),
                             Builder(builder: (context) {
                               final daysLeft = s.daysRemaining ?? 0;
-                              final gSettings = ref.read(gracePeriodSettingsStreamProvider).value;
+                              final gSettings = ref.watch(gracePeriodSettingsStreamProvider).value;
                               final gDays = AppDateUtils.resolveGraceDays(gSettings, planId: s.planId);
                               final effStatus = s.effectiveStatusWithGrace(gDays);
                               final isGrace = effStatus == MembershipStatus.grace;

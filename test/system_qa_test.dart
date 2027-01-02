@@ -16797,5 +16797,26 @@ Gender: Female
       expect(hub.contains('if (i > 0) spaced.add(const CozySettingsDivider());'), isTrue);
       expect(hub.contains('Icons.chevron_right_rounded'), isTrue);
     });
+
+    test('Test 282: Dynamic gracePeriodDays resolution everywhere (zero hardcoded 3-day UI overrides)', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final detail = readProjFile('lib/features/students/presentation/screens/student_detail_screen.dart');
+      expect(detail.contains('gracePeriodDays: 3,'), isFalse);
+      expect(detail.contains('gracePeriodDays: liveGraceDays,'), isTrue);
+      expect(detail.contains('ref.watch(gracePeriodSettingsStreamProvider).value'), isTrue);
+
+      final home = readProjFile('lib/features/student_app/presentation/screens/student_home_screen.dart');
+      expect(home.contains("graceSettings?['gracePeriodDays']"), isFalse);
+      expect(home.contains('AppDateUtils.resolveGraceDays('), isTrue);
+
+      final card = readProjFile('lib/features/dashboard/presentation/widgets/smart_action_queue_card.dart');
+      expect(card.contains('gracePeriodDays: graceDays,'), isTrue);
+      expect(card.contains('gracePeriodSettingsStreamProvider'), isTrue);
+    });
   });
 }

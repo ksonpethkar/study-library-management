@@ -621,8 +621,8 @@ class SeatRepository {
           }
 
           if (isOccupantActive) {
-            final readableSeat = SeatHelper.formatSeatNumberOnly(seatId: seatId, rawLabel: targetData['label']?.toString());
-            throw Exception('Desk #$readableSeat is already assigned to active student "$occupantName". A desk cannot be assigned to two students simultaneously.');
+            final readableSeat = SeatHelper.formatDeskLabel(seatId: seatId, rawLabel: targetData['label']?.toString());
+            throw Exception('$readableSeat is already assigned to active student "$occupantName". A desk cannot be assigned to two students simultaneously.');
           } else if (occRef != null) {
             // Previous occupant is inactive or vacated: clear their stale student pointer atomically
             if (!staleStudentRefs.any((r) => r.path == occRef!.path)) {
