@@ -405,7 +405,7 @@ class PublicLibraryMicroSiteScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Explore Half-Yearly, Yearly & Entire System Sell plans with instant contract & setup by Krishna Sonpethkar (ksonpethkar@gmail.com • 8625982248).',
+                      'Explore Half-Yearly, Yearly & Entire System Sell plans with instant contract & guided setup.',
                       style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5),
                     ),
                     const SizedBox(height: 12),
