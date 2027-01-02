@@ -123,19 +123,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       case 'All':
         return true;
       case 'Due Soon':
-        // Students in grace period are immediately due for renewal
+        // Strictly active students expiring within the next 14 days (Grace students have their own tab)
         final effStatus = s.effectiveStatusWithGrace(_graceDaysFor(s));
-        if (effStatus == MembershipStatus.grace) return true;
         if (effStatus != MembershipStatus.active) return false;
         final e = s.planEndDate;
         if (e == null) return false;
-        // Include active students expiring within next 14 days
         return !e.isBefore(now.subtract(const Duration(days: 1))) &&
             e.isBefore(now.add(const Duration(days: 14)));
       case 'Has Dues':
         return (s.pendingDueBalance ?? 0) > 0;
       case 'At Risk':
-        return s.isAtChurnRisk;
+        return s.isAtChurnRiskWith(_graceDaysFor(s));
       case 'Incomplete':
         final hasAvatar = s.photoUrl.trim().isNotEmpty || s.avatarType == 'initials';
         return !hasAvatar ||
@@ -764,7 +762,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${filtered.length} Scholars',
+                              '${filtered.length} Students',
                               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: theme.colorScheme.onSurface),
                             ),
                             InkWell(
@@ -908,7 +906,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${filtered.length} Scholars',
+                        '${filtered.length} Students',
                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: theme.colorScheme.onSurface),
                       ),
                       InkWell(
@@ -2622,6 +2620,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     StudentModel student,
     MembershipStatus effStatus, {
     bool compact = false,
+    bool onHighlightedCard = false,
   }) {
     String? text;
     Color? color;
@@ -2648,10 +2647,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       if (student.planEndDate == null && student.graceEndDate == null) {
         text = 'Grace • Expiry not set';
       } else {
-        final graceLeft = student.graceDaysRemainingWith(_graceDaysFor(student));
-        text = graceLeft == 0 ? 'Grace ends today' : '${graceLeft}d grace left';
+        final gTotal = _graceDaysFor(student);
+        final gDay = student.graceDayNumberWith(gTotal);
+        final graceLeft = student.graceDaysRemainingWith(gTotal);
+        text = graceLeft == 0
+            ? 'Grace Day $gDay/$gTotal • Ends today'
+            : 'Grace Day $gDay/$gTotal • ${graceLeft}d left';
       }
-      color = const Color(0xFFF59E0B);
+      color = const Color(0xFFB45309);
     } else if (effStatus == MembershipStatus.expired && daysLeft != null && daysLeft < 0) {
       text = 'Expired ${daysLeft.abs()}d ago';
       color = const Color(0xFFEF4444);
@@ -2665,8 +2668,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       margin: EdgeInsets.only(top: compact ? 2 : 4),
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7, vertical: compact ? 1.5 : 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        color: onHighlightedCard
+            ? Colors.white.withValues(alpha: 0.94)
+            : color.withValues(alpha: 0.12),
+        border: Border.all(
+          color: onHighlightedCard
+              ? color.withValues(alpha: 0.55)
+              : color.withValues(alpha: 0.35),
+        ),
         borderRadius: BorderRadius.circular(compact ? 4 : 6),
       ),
       child: Text(
@@ -3089,7 +3098,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Desk Number (1 → 100)',
+                        'Desk Number (Low → High)',
                         style: TextStyle(
                           fontWeight: _selectedSortOrder == StudentSortOrder.seatNumber ? FontWeight.bold : FontWeight.normal,
                           color: _selectedSortOrder == StudentSortOrder.seatNumber ? theme.colorScheme.primary : null,
@@ -3700,7 +3709,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       case StudentSortOrder.recent:
         return 'Recent Admissions';
       case StudentSortOrder.seatNumber:
-        return 'Desk # (1 → 100)';
+        return 'Desk # (Low → High)';
       case StudentSortOrder.nameAsc:
         return 'Name (A → Z)';
       case StudentSortOrder.expirySoon:
@@ -3730,7 +3739,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       case StudentSortOrder.recent:
         return 'Recent Admissions First';
       case StudentSortOrder.seatNumber:
-        return 'Desk Number (1 → 100)';
+        return 'Desk Number (Low → High)';
       case StudentSortOrder.nameAsc:
         return 'Name (A → Z)';
       case StudentSortOrder.expirySoon:
@@ -3758,7 +3767,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
                 child: Text(
-                  'Sort Scholars List',
+                  'Sort Students List',
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -3928,7 +3937,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 ),
                               ],
                             ),
-                            ?_buildStatusContextPill(student, effStatus, compact: true),
+                            ?_buildStatusContextPill(student, effStatus, compact: true, onHighlightedCard: isFocused),
                           ],
                         ),
                       ),
@@ -3944,18 +3953,19 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            if (student.isAtChurnRisk || effStatus == MembershipStatus.grace) ...[
+                            if (effStatus != MembershipStatus.grace &&
+                                student.isAtChurnRiskWith(_graceDaysFor(student))) ...[
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                                  border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+                                  color: Colors.amber.shade100,
+                                  border: Border.all(color: Colors.amber.shade600.withValues(alpha: 0.6)),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   student.churnRiskReasonWithGrace(_graceDaysFor(student)) ?? student.churnRiskReason ?? 'Renewal Needed',
-                                  style: const TextStyle(
-                                    color: Color(0xFFB45309),
+                                  style: TextStyle(
+                                    color: Colors.amber.shade900,
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -3969,14 +3979,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: Colors.red.withValues(alpha: 0.12),
-                                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                                  color: Colors.red.shade50,
+                                  border: Border.all(color: Colors.red.shade300),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   'Due ₹${student.pendingDueBalance!.toStringAsFixed(0)}',
-                                  style: const TextStyle(
-                                    color: Colors.red,
+                                  style: TextStyle(
+                                    color: Colors.red.shade800,
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -3987,7 +3997,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.12),
+                                color: isFocused
+                                    ? Colors.white.withValues(alpha: 0.92)
+                                    : statusColor.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -4000,7 +4012,6 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                                 ),
                               ),
                             ),
-                            ?_buildStatusContextPill(student, effStatus, compact: true),
                           ],
                         ),
                         if (isFocused) ...[

@@ -2374,8 +2374,8 @@ void main() {
         seatId: 'seat_a1',
         sectionId: 'sec_ground',
         planId: 'plan_monthly',
-        planStartDate: DateTime(2026, 1, 1),
-        planEndDate: DateTime(2026, 12, 31),
+        planStartDate: DateTime.now().subtract(const Duration(days: 5)),
+        planEndDate: DateTime.now().add(const Duration(days: 30)),
         membershipStatus: MembershipStatus.active,
         customFields: const {},
         userId: 'firebase_auth_uid_ganesh',
@@ -13350,7 +13350,7 @@ Gender: Female
       expect(stuListSrc.contains('Widget? _buildStatusContextPill('), isTrue);
       expect(stuListSrc.contains("Valid till \$dateStr (\${daysLeft}d left)"), isTrue);
       expect(stuListSrc.contains("Expired \${daysLeft.abs()}d ago"), isTrue);
-      expect(stuListSrc.contains("\${graceLeft}d grace left"), isTrue);
+      expect(stuListSrc.contains("Grace Day \$gDay/\$gTotal • \${graceLeft}d left"), isTrue);
       expect(stuListSrc.contains('student.membershipStatus.name.toUpperCase()'), isFalse);
     });
 
@@ -14578,7 +14578,7 @@ Gender: Female
       expect(diagSrc.contains('formatFriendlySeatNum('), isTrue);
       expect(diagSrc.contains(r'Desk #$sSeatId'), isFalse);
       expect(diagSrc.contains(r'Desk #$seatId simultaneously'), isFalse);
-      expect(diagSrc.contains(r'Ghost Student ID on Desk #$friendlySeatNum'), isTrue);
+      expect(diagSrc.contains(r'Ghost Student ID on ${SeatHelper.formatDeskLabel(rawLabel: friendlySeatNum)}'), isTrue);
 
       // 9. Global Search, NotificationService, StudentRepository, & AddStudentScreen parity
       final globalSearchSrc = readProjFile('lib/features/search/presentation/screens/global_search_screen.dart');
@@ -14704,7 +14704,7 @@ Gender: Female
       expect(listSrc.contains("Valid till \${DateFormat('dd MMM yyyy').format(end)}"), isTrue);
       expect(listSrc.contains("'Validity not set'"), isTrue);
       expect(listSrc.contains('mainAxisExtent: 164,'), isTrue);
-      expect(listSrc.contains('_buildStatusContextPill(student, effStatus, compact: true)'), isTrue);
+      expect(listSrc.contains('_buildStatusContextPill(student, effStatus, compact: true, onHighlightedCard: isFocused)'), isTrue);
     });
 
     test('Test 223: SeatMapScreen Expiry Heatmap mode (provider, legend & SeatTile color coding)', () {

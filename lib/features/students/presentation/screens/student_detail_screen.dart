@@ -453,7 +453,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     final whatsapp = ref.read(whatsappServiceProvider);
 
     final graceSettings = ref.read(gracePeriodSettingsStreamProvider).value;
-    final graceDays = AppDateUtils.resolveGraceDays(graceSettings);
+    final graceDays = AppDateUtils.resolveGraceDays(graceSettings, planId: s.planId);
     final effStatus = s.effectiveStatusWithGrace(graceDays);
     final isStatusActive = effStatus == MembershipStatus.active;
     final isStatusGrace = effStatus == MembershipStatus.grace;
@@ -2574,7 +2574,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               ),
               if (widget.isEmbeddedInSplitView)
                 Text(
-                  '${s.phone} • Desk ${seatLabel.isNotEmpty ? seatLabel : (s.seatId ?? "Unallocated")}',
+                  '${s.phone} • ${SeatHelper.formatDeskLabel(seatId: s.seatId, rawLabel: seatLabel)}',
                   style: const TextStyle(fontSize: 11.5, color: Colors.grey),
                 ),
             ],
@@ -5130,10 +5130,25 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                             const SizedBox(height: 8),
                             Builder(builder: (context) {
                               final daysLeft = s.daysRemaining ?? 0;
-                              final color = daysLeft > 7 ? Colors.green : daysLeft > 0 ? Colors.orange : Colors.red;
-                              final label = daysLeft > 0
-                                  ? '$daysLeft days remaining'
-                                  : (daysLeft == 0 ? 'Expires Today' : 'Expired ${-daysLeft} days ago');
+                              final gSettings = ref.read(gracePeriodSettingsStreamProvider).value;
+                              final gDays = AppDateUtils.resolveGraceDays(gSettings, planId: s.planId);
+                              final effStatus = s.effectiveStatusWithGrace(gDays);
+                              final isGrace = effStatus == MembershipStatus.grace;
+                              final Color color;
+                              final String label;
+                              if (isGrace) {
+                                final graceDay = s.graceDayNumberWith(gDays);
+                                final graceLeft = s.graceDaysRemainingWith(gDays);
+                                color = Colors.amber.shade800;
+                                label = graceLeft == 0
+                                    ? 'Grace Day $graceDay/$gDays • Ends Today'
+                                    : 'Grace Day $graceDay/$gDays • ${graceLeft}d left';
+                              } else {
+                                color = daysLeft > 7 ? Colors.green : daysLeft > 0 ? Colors.orange : Colors.red;
+                                label = daysLeft > 0
+                                    ? '$daysLeft days remaining'
+                                    : (daysLeft == 0 ? 'Expires Today' : 'Expired ${-daysLeft} days ago');
+                              }
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(

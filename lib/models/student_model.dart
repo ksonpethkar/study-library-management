@@ -951,21 +951,35 @@ class StudentModel {
     return 0;
   }
 
-  /// Evaluates whether the student has predictive churn risk.
+  /// Evaluates whether the student has predictive churn risk using live [gracePeriodDays].
   /// Risk factors per Blueprint Section 4:
   /// 1. Currently in grace period
   /// 2. Has outstanding fee balance (> 0)
   /// 3. Plan expired without renewal
-  bool get isAtChurnRisk {
-    if (membershipStatus == MembershipStatus.grace ||
-        effectiveMembershipStatus == MembershipStatus.grace) {
+  bool isAtChurnRiskWith(int gracePeriodDays) {
+    final eff = effectiveStatusWithGrace(gracePeriodDays);
+    if (eff == MembershipStatus.grace || membershipStatus == MembershipStatus.grace) {
       return true;
     }
-    if (membershipStatus == MembershipStatus.expired || isExpired) return true;
+    if (eff == MembershipStatus.expired || membershipStatus == MembershipStatus.expired || isExpired) {
+      return true;
+    }
     final due = pendingDueBalance ?? 0;
     if (due > 0) return true;
     return false;
   }
+
+  /// Current 1-indexed day inside the grace window (e.g., Day 2 of 3).
+  int graceDayNumberWith(int gracePeriodDays) {
+    final days = daysRemaining;
+    if (days != null && days < 0 && gracePeriodDays > 0) {
+      return (-days).clamp(1, gracePeriodDays);
+    }
+    return 1;
+  }
+
+  /// Evaluates whether the student has predictive churn risk.
+  bool get isAtChurnRisk => isAtChurnRiskWith(0);
 
   /// Explanatory reason for churn risk
   String? get churnRiskReason => churnRiskReasonWithGrace(3);
