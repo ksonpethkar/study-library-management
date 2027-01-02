@@ -16818,5 +16818,22 @@ Gender: Female
       expect(card.contains('gracePeriodDays: graceDays,'), isTrue);
       expect(card.contains('gracePeriodSettingsStreamProvider'), isTrue);
     });
+
+    test('Test 283: Multi-tenant isolation blocks Client #1 logo, motto & orgMeta leaks in portals and BrandLogoWidget', () {
+      String readProjFile(String relPath) {
+        final direct = File(relPath);
+        if (direct.existsSync()) return direct.readAsStringSync();
+        return File('study_library/$relPath').readAsStringSync();
+      }
+
+      final prov = readProjFile('scripts/provision_new_client.ps1');
+      expect(prov.contains(r'<div class="app-icon" id="appLogo">[\s\S]*?</div>'), isTrue);
+      expect(prov.contains('<div class="brand-motto">[^<]*</div>'), isTrue);
+      expect(prov.contains('cozy_corner_logo'), isTrue);
+      expect(prov.contains('orgMeta'), isTrue);
+
+      final logo = readProjFile('lib/core/widgets/brand_logo_widget.dart');
+      expect(logo.contains('isNeutralTenant || TenantConfig.cleanWhiteLabel'), isTrue);
+    });
   });
 }

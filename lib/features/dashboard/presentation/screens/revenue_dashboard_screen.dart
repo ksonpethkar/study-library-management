@@ -80,7 +80,8 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
               .collection('receipts')
               .where('createdAt', isGreaterThanOrEqualTo: since.toIso8601String())
               .orderBy('createdAt', descending: true)
-          : libRef.collection('receipts').orderBy('createdAt', descending: true);
+              .limit(1000)
+          : libRef.collection('receipts').orderBy('createdAt', descending: true).limit(1000);
 
       // Run all Firestore reads in parallel instead of 6 sequential roundtrips.
       // Cache plan & student lookup maps across range-chip toggles.
@@ -89,7 +90,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
             ? libRef.collection('plans').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
             : Future<QuerySnapshot<Map<String, dynamic>>?>.value(null),
         _studentNames.isEmpty
-            ? libRef.collection('students').get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
+            ? libRef.collection('students').limit(1000).get().then<QuerySnapshot<Map<String, dynamic>>?>((s) => s).catchError((_) => null)
             : Future<QuerySnapshot<Map<String, dynamic>>?>.value(null),
         receiptsQuery
             .get()
@@ -97,6 +98,7 @@ class _RevenueDashboardScreenState extends ConsumerState<RevenueDashboardScreen>
             .catchError((_) => null),
         libRef
             .collection('payments')
+            .limit(1000)
             .get()
             .then<QuerySnapshot<Map<String, dynamic>>?>((s) => s)
             .catchError((_) => null),

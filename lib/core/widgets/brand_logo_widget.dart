@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:study_library/core/config/tenant_config.dart';
 
 /// Centralized, memory-safe brand logo renderer used across headers, drawers,
 /// splash/login cards, and empty states.
@@ -56,7 +57,7 @@ class BrandLogoWidget extends StatelessWidget {
   }
 
   Widget _buildFallback(BuildContext context, BorderRadius radius) {
-    if (isNeutralTenant) {
+    if (isNeutralTenant || TenantConfig.cleanWhiteLabel) {
       final primary = Theme.of(context).colorScheme.primary;
       return Container(
         width: size,

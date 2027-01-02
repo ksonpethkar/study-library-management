@@ -230,8 +230,8 @@ final dailyCounterClosingProvider =
   final libRef = FirebaseFirestore.instance.collection('libraries').doc(libraryId);
 
   final snaps = await Future.wait([
-    libRef.collection('payments').get(),
-    libRef.collection('expenses').get(),
+    libRef.collection('payments').limit(1000).get(),
+    libRef.collection('expenses').limit(1000).get(),
   ]);
 
   double cash = 0;

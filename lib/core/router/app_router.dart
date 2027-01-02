@@ -262,6 +262,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         final query = uri.hasQuery ? '?${uri.query}' : '';
         return '$stripped$query';
       }
+      if (rawPath == '/privacy') {
+        final query = uri.hasQuery ? '?${uri.query}' : '';
+        return '${Routes.privacyPolicy}$query';
+      }
+      if (rawPath == '/pricing' && TenantConfig.isDemoMode) {
+        final query = uri.hasQuery ? '?${uri.query}' : '';
+        return '${Routes.publicPlans}$query';
+      }
 
       final path = uri.toString();
 

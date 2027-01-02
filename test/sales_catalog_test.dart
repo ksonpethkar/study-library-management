@@ -10,9 +10,9 @@ void main() {
       expect(cfg.salesContact.phone, '8625982248');
 
       final terms = cfg.plans.map((p) => p.billingTerm).toSet();
+      expect(terms.contains(BillingTerm.quarterly), isTrue);
       expect(terms.contains(BillingTerm.halfYearly), isTrue);
       expect(terms.contains(BillingTerm.yearly), isTrue);
-      expect(terms.contains(BillingTerm.lifetimeBuyout), isTrue);
 
       for (final p in cfg.plans) {
         expect(p.name.toLowerCase().contains('d2h'), isFalse);

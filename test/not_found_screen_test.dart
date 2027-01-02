@@ -48,14 +48,14 @@ void main() {
 
     // Verify path chip
     expect(find.text('/test/invalid/route'), findsOneWidget);
-    expect(find.text('View Technical Diagnostics'), findsOneWidget);
+    expect(find.text('View Technical Details'), findsOneWidget);
 
     // Tap to expand diagnostics
-    await tester.ensureVisible(find.text('View Technical Diagnostics'));
-    await tester.tap(find.text('View Technical Diagnostics'));
+    await tester.ensureVisible(find.text('View Technical Details'));
+    await tester.tap(find.text('View Technical Details'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Simulated test route failure'), findsOneWidget);
-    expect(find.text('Hide Diagnostics'), findsOneWidget);
+    expect(find.text('Hide Technical Details'), findsOneWidget);
   });
 }

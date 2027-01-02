@@ -124,6 +124,12 @@ try {
         }
     }
 
+    # Delete any Client #1 branded images from staged public/images so they can never be served
+    $stagedImagesDir = Join-Path $stagePublic "images"
+    if (Test-Path $stagedImagesDir) {
+        Get-ChildItem -Path $stagedImagesDir -Filter "*cozy*" -File -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+
     # 3. Scrub ALL Client #1 (Cozy Corner) info, logos, and Firebase IDs from staged HTML & update.json
     Write-Host "`n[3/4] Scrubbing Client #1 branding and wiring $ProjectId into staged portals..." -ForegroundColor Yellow
     $htmlFiles = Get-ChildItem -Path $stagePublic -Filter "*.html" -Recurse
@@ -152,10 +158,16 @@ try {
         $c = $c -replace '8625982248', ''
         $c = $c -replace 'thecozycornersc@gmail\.com', ''
         $c = $c -replace 'Where focus meets comfort', 'Smart Study Centre'
+        $c = $c -replace '<div class="brand-motto">[^<]*</div>', ''
+        $c = $c -replace 'स्वाध्यायेन ज्ञानवृद्धिः', ''
+        $c = $c -replace '6:00 AM – 11:00 PM', ''
+        $c = $c -replace '/images/cozy_corner_logo\.jpg', '/app/favicon.png'
+        # Strip hardcoded Client #1 orgMeta block (address/phone/email/hours) until live Firestore loads tenant data
+        $c = $c -replace '<div class="org-meta" id="orgMeta">[\s\S]*?</div>\s*</div>', '<div class="org-meta" id="orgMeta" style="display:none;"><span class="org-address" id="orgAddress"></span><div class="org-links" id="orgLinks"></div></div>'
 
-        # Replace Cozy Corner loader img tags with the neutral StudyHub emblem (keep valid favicon links!)
+        # Replace Cozy Corner loader img tags & multi-line appLogo container with the neutral StudyHub emblem
         $c = $c -replace '<img\s+id="loader-logo-img"[\s\S]*?</span>'';">', '<img id="loader-logo-img" src="/app/favicon.png" alt="Logo" style="width:52px;height:52px;border-radius:12px;object-fit:contain;" />'
-        $c = $c -replace '<div class="app-icon" id="appLogo">[^<]*</div>', '<div class="app-icon" id="appLogo" style="background:transparent;box-shadow:none;"><img src="/app/favicon.png" alt="Logo" style="width:72px;height:72px;border-radius:18px;object-fit:contain;" /></div>'
+        $c = $c -replace '<div class="app-icon" id="appLogo">[\s\S]*?</div>', '<div class="app-icon" id="appLogo" style="background:transparent;box-shadow:none;"><img src="/app/favicon.png" alt="Logo" style="width:72px;height:72px;border-radius:18px;object-fit:contain;" /></div>'
         # Cache-bust favicon links so browsers immediately drop any stale cached tab icon
         $c = $c -replace 'href="/app/favicon\.ico"', "href=`"/app/favicon.ico?v=$ProjectId`""
         $c = $c -replace 'href="/app/favicon\.png"', "href=`"/app/favicon.png?v=$ProjectId`""
@@ -242,6 +254,19 @@ try {
         }
     }
     if ($ProjectId -ne "study-lib-mgmt-2026") {
+        foreach ($leakedImg in @("images\cozy_corner_logo.jpg")) {
+            $lp = Join-Path $stagePublic $leakedImg
+            if (Test-Path $lp) {
+                throw "ISOLATION GATE ABORT: Client #1 image '$leakedImg' leaked into staged portal!"
+            }
+        }
+        $stagedRootHtml = Join-Path $stagePublic "index.html"
+        if (Test-Path $stagedRootHtml) {
+            $rootHtmlText = [System.IO.File]::ReadAllText((Resolve-Path $stagedRootHtml).Path)
+            if ($rootHtmlText.Contains("cozy_corner_logo") -or $rootHtmlText.Contains("स्वाध्यायेन")) {
+                throw "ISOLATION GATE ABORT: Staged index.html still contains Client #1 logo or motto!"
+            }
+        }
         foreach ($stagedRel in @("favicon.png", "app\favicon.png", "app\icons\Icon-192.png", "app\assets\assets\images\app_logo_transparent.webp")) {
             $sp = Join-Path $stagePublic $stagedRel
             if (-not (Test-Path $sp)) {

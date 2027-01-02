@@ -3,6 +3,7 @@ import 'package:study_library/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:study_library/core/router/app_router.dart';
+import 'package:study_library/core/utils/seat_helper.dart';
 
 /// Zero-auth, 100% isolated Client Demo Sandbox (`/demo`) for live sales demos.
 /// Simulates Admin <-> Student bidirectional sync, Safe-Mode WhatsApp previews,
@@ -36,7 +37,9 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
 
   void _resetSandbox() {
     setState(() {
+      _brandCtrl.text = 'Vidya Abhyasika (Demo)';
       _isStudentView = false;
+      _lang = 'mr';
       _selectedSeat = 14;
       _utrApproved = false;
       _occupiedSeats
@@ -141,7 +144,11 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
               }
             },
           ),
-          title: const Text('Interactive Demo'),
+          title: const Text(
+            'Interactive Demo',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
             IconButton(
               tooltip: 'Reset Demo',
@@ -150,11 +157,13 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
             ),
             TextButton(
               onPressed: () => context.go(Routes.login),
-              child: const Text('Exit Demo'),
+              child: const Text('Exit'),
             ),
           ],
           bottom: const TabBar(
-            isScrollable: false,
+            isScrollable: true,
+            tabAlignment: TabAlignment.center,
+            labelPadding: EdgeInsets.symmetric(horizontal: 14),
             tabs: [
               Tab(icon: Icon(Icons.grid_view_rounded, size: 18), text: 'Seat Map'),
               Tab(icon: Icon(Icons.badge_outlined, size: 18), text: 'Digital ID'),
@@ -212,7 +221,7 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
                       controller: _brandCtrl,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
-                        labelText: 'Preview with Any Library Name',
+                        labelText: 'Library Name Preview',
                         prefixIcon: Icon(Icons.storefront_outlined),
                         border: OutlineInputBorder(),
                         isDense: true,
@@ -380,7 +389,7 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
                   const CircleAvatar(radius: 34, child: Icon(Icons.person_rounded, size: 36)),
                   const SizedBox(height: 10),
                   const Text('Aarav Deshmukh', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                  Text('Desk #$_selectedSeat • Aadhaar: XXXX-XXXX-4821', style: const TextStyle(fontSize: 13)),
+                  Text('${SeatHelper.formatDeskLabel(rawLabel: '$_selectedSeat')} • Aadhaar: XXXX-XXXX-4821', style: const TextStyle(fontSize: 13)),
                   const SizedBox(height: 10),
                   Text(
                     _utrApproved ? 'Valid till: 14 Jan 2027' : 'Approve UTR in Seat Map tab to activate live!',
@@ -399,21 +408,33 @@ class _LiveDemoPreviewScreenState extends State<LiveDemoPreviewScreen> {
   }
 
   Widget _buildWhatsAppSafeTab(String brandName) {
+    final deskLabel = SeatHelper.formatDeskLabel(rawLabel: '$_selectedSeat');
     final msg = _lang == 'mr'
-        ? '✅ *शुल्क पावती — $brandName*\n\nसस्नेह नमस्कार *Aarav Deshmukh*,\nआपले ₹1,000 शुल्क जमा झाले आहे.\n💺 *डेस्क क्रमांक:* Seat #$_selectedSeat\n🗓️ *कालावधी:* 14 Dec 2026 ते 14 Jan 2027'
-        : '✅ *Fee Receipt — $brandName*\n\nHello *Aarav Deshmukh*,\nYour payment of ₹1,000 is confirmed.\n💺 *Desk:* Seat #$_selectedSeat\n🗓️ *Validity:* 14 Dec 2026 to 14 Jan 2027';
+        ? '✅ *शुल्क पावती — $brandName*\n\nसस्नेह नमस्कार *Aarav Deshmukh*,\nआपले ₹1,000 शुल्क जमा झाले आहे.\n💺 *डेस्क क्रमांक:* $deskLabel\n🗓️ *कालावधी:* 14 Dec 2026 ते 14 Jan 2027'
+        : _lang == 'hi'
+            ? '✅ *शुल्क रसीद — $brandName*\n\nनमस्ते *Aarav Deshmukh*,\nआपका ₹1,000 शुल्क जमा हो गया है।\n💺 *डेस्क क्रमांक:* $deskLabel\n🗓️ *अवधि:* 14 Dec 2026 से 14 Jan 2027'
+            : '✅ *Fee Receipt — $brandName*\n\nHello *Aarav Deshmukh*,\nYour payment of ₹1,000 is confirmed.\n💺 *Desk:* $deskLabel\n🗓️ *Validity:* 14 Dec 2026 to 14 Jan 2027';
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
             ChoiceChip(
               label: const Text('मराठी (Marathi)'),
               selected: _lang == 'mr',
               onSelected: (_) => setState(() {
                 _lang = 'mr';
+                _completedSteps.add(3);
+              }),
+            ),
+            ChoiceChip(
+              label: const Text('हिन्दी (Hindi)'),
+              selected: _lang == 'hi',
+              onSelected: (_) => setState(() {
+                _lang = 'hi';
                 _completedSteps.add(3);
               }),
             ),

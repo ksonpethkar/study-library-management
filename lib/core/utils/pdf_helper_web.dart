@@ -41,7 +41,9 @@ Future<PdfRasterResult> renderPdfFirstPageAsJpegPlatform(
     }
     return const PdfRasterResult(errorMessage: 'Could not render PDF page.');
   } catch (e) {
-    return PdfRasterResult(errorMessage: 'PDF render failed: $e');
+    return const PdfRasterResult(
+      errorMessage: 'Unable to preview this PDF. Please try downloading it instead.',
+    );
   }
 }
 

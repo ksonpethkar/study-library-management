@@ -1,6 +1,6 @@
 ((a,b)=>{a[b]=a[b]||{}})(self,"$__dart_deferred_initializers__")
 $__dart_deferred_initializers__.current=function(a,b,c,$){var J,A,B,E,C={
-dJs(){return new C.Gf(null)},
+dJu(){return new C.Gf(null)},
 Gf:function Gf(d){this.a=d},
 ahn:function ahn(d,e,f,g,h,i,j,k){var _=this
 _.w=!0
@@ -434,7 +434,7 @@ case 7:if(r.c!=null)r.q(new C.cb6(r))
 i=r.c
 if(i!=null&&!c1){i=i.J(y.q).f
 i.GC()
-i.a0(D.cTO)}s.push(6)
+i.a0(D.cTQ)}s.push(6)
 x=5
 break
 case 4:u=3
@@ -457,7 +457,7 @@ a3Y(){var x=0,w=A.n(y.H),v,u=this,t,s,r,q,p,o,n
 var $async$a3Y=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:o=B.c.l(u.ax.a.a)
 n=B.c.l(u.ay.a.a)
-if(o.length===0||n.length===0){u.c.J(y.q).f.a0(D.cSa)
+if(o.length===0||n.length===0){u.c.J(y.q).f.a0(D.cSc)
 x=1
 break}u.q(new C.cbg(u))
 t=u.gK()
@@ -474,11 +474,11 @@ return A.m($async$a3Y,w)},
 a3V(){var x=0,w=A.n(y.H),v,u=this,t,s,r,q
 var $async$a3V=A.j(function(d,e){if(d===1)return A.k(e,w)
 for(;;)switch(x){case 0:q=B.c.l(u.cy.a.a)
-if(q.length===0){u.c.J(y.q).f.a0(D.cU0)
+if(q.length===0){u.c.J(y.q).f.a0(D.cU2)
 x=1
 break}u.q(new C.cba(u))
 x=3
-return A.d(u.gK().E($.dSj(),y.U).a8A(q),$async$a3V)
+return A.d(u.gK().E($.dSl(),y.U).a8A(q),$async$a3V)
 case 3:t=e
 if(u.c!=null){u.q(new C.cbb(u))
 s=u.c.J(y.q).f
@@ -509,12 +509,12 @@ p=u.gK()
 o=p.E($.c2(),y.P).gA()
 n=o==null
 m=(n?null:o.e.length!==0)===!0?o.e:""
-if(r.length===0||q.length===0){u.c.J(y.q).f.a0(D.cU7)
+if(r.length===0||q.length===0){u.c.J(y.q).f.a0(D.cU9)
 x=1
-break}if(m.length===0){u.c.J(y.q).f.a0(D.asg)
+break}if(m.length===0){u.c.J(y.q).f.a0(D.ash)
 x=1
 break}u.q(new C.cbc(u))
-t=p.E($.dIt(),y.r)
+t=p.E($.dIv(),y.r)
 p=n?null:o.b
 x=3
 return A.d(t.a9u(q,p==null?"Study Library":p,r,m),$async$a3W)
@@ -531,12 +531,12 @@ q=u.gK()
 p=q.E($.c2(),y.P).gA()
 o=p==null
 n=(o?null:p.e.length!==0)===!0?p.e:""
-if(r.length===0){u.c.J(y.q).f.a0(D.cTR)
+if(r.length===0){u.c.J(y.q).f.a0(D.cTT)
 x=1
-break}if(n.length===0){u.c.J(y.q).f.a0(D.asg)
+break}if(n.length===0){u.c.J(y.q).f.a0(D.ash)
 x=1
 break}u.q(new C.cbe(u))
-t=q.E($.dIt(),y.r)
+t=q.E($.dIv(),y.r)
 q=B.c.l(u.k2.a.a)
 o=o?null:p.b
 x=3
@@ -574,7 +574,7 @@ v=w.k2
 v.V$=x
 v.a_$=0
 w.aA()},
-R(d){var x,w,v,u,t=this,s=null,r=A.D(d),q=A.aE(d,s,y.w).w.a.a<600,p=A.aJ(s,s,s,B.c0,s,s,new C.cbo(d),s,s,s,"Back to Settings",s),o=A.aJ(s,s,s,D.b7f,s,s,new C.cbp(d),s,s,s,"WhatsApp & Message Template Studio",s),n=q?10:16
+R(d){var x,w,v,u,t=this,s=null,r=A.D(d),q=A.aE(d,s,y.w).w.a.a<600,p=A.aJ(s,s,s,B.c0,s,s,new C.cbo(d),s,s,s,"Back to Settings",s),o=A.aJ(s,s,s,D.b7g,s,s,new C.cbp(d),s,s,s,"WhatsApp & Message Template Studio",s),n=q?10:16
 n=A.aX(s,s,s,s,new A.ai(n,8,n,8),new A.ap(A.i(10),B.G),s,s,s,s)
 x=t.x
 w=x?s:t.gbGx()
@@ -583,7 +583,7 @@ if(x)x="Saving..."
 else if(t.bD)x=q?"Save*":"Save Changes*"
 else x=q?"Save":"Save Changes"
 u=y.p
-p=A.df(A.a([o,new A.P(B.C1,A.bi(v,A.c(x,s,s,s,s,s,B.bE,s,s,s),w,n),s)],u),s,s,!0,!0,s,D.cVE,1,s,s,s,!1,s,!1,s,s,p,s,!0,s,s,s,s,s,D.aRS,s,s,s,1,s,!0)
+p=A.df(A.a([o,new A.P(B.C1,A.bi(v,A.c(x,s,s,s,s,s,B.bE,s,s,s),w,n),s)],u),s,s,!0,!0,s,D.cVE,1,s,s,s,!1,s,!1,s,s,p,s,!0,s,s,s,s,s,D.aRT,s,s,s,1,s,!0)
 return A.e3(!1,A.a5K(A.ct(p,s,t.w?B.bm:A.wA(A.a([t.bd7(r),t.bdq(r),t.bfi(r)],u),s),s,!1,s,s),0,3),new C.cbq(d),y.K)},
 bdq(a2){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e=this,d=null,a0="\u2022",a1=e.c
 a1.toString
@@ -596,58 +596,58 @@ x=x.b
 u=x.k(0.3)
 t=a2.ok
 s=y.p
-u=A.bI(new A.P(B.bu,A.q(A.a([A.V(D.aWy,x,d,d,d,d),B.a7,A.F(A.c("Configure your 100% free communication channels. Automated receipts, expiry warnings, and admission alerts dispatch across your enabled rails with zero paid API fees.",d,d,d,d,d,t.z,d,d,d),1,d)],s),B.x,B.f,B.i,0,d,d),d),d,w,0,d,d,new A.ap(v,new A.aI(u,1,B.X,-1)))
+u=A.bI(new A.P(B.bu,A.q(A.a([A.V(D.aWz,x,d,d,d,d),B.a7,A.F(A.c("Configure your 100% free communication channels. Automated receipts, expiry warnings, and admission alerts dispatch across your enabled rails with zero paid API fees.",d,d,d,d,d,t.z,d,d,d),1,d)],s),B.x,B.f,B.i,0,d,d),d),d,w,0,d,d,new A.ap(v,new A.aI(u,1,B.X,-1)))
 v=e.Qd("Push",e.Q,B.el)
 w=e.Qd("WhatsApp",e.CW,B.bK)
 r=e.Qd("Telegram",e.at,B.bp)
 q=e.Qd("Meta API",e.fr,E.xw)
 w=A.bo(B.N,A.a([v,w,r,q,e.Qd("SMS",e.as||e.id,B.eT)],s),B.aJ,B.N,6,8)
-v=A.r(d,D.b26,B.m,d,d,new A.u(B.el.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+v=A.r(d,D.b27,B.m,d,d,new A.u(B.el.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 r=t.w
 q=r==null
 t=t.Q
 v=A.a([A.q(A.a([v,B.a7,A.F(A.y(A.a([A.c("Mobile & Web Push Notifications",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("100% Free Instant Mobile & Web Notifications (In-App Push Alerts)",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cap(e),d,d,d,d,d,d,d,d,e.Q)],s),B.k,B.f,B.i,0,d,d)],s)
-if(e.Q)B.h.B(v,A.a([B.f7,A.c("Pops notifications directly in the student and admin status bar on Android, iOS, and Web browsers.",d,d,d,d,d,t==null?d:t.bk(B.aD),d,d,d),B.aa,A.bV(D.b80,D.d7p,e.gbLd(),d)],s))
+if(e.Q)B.h.B(v,A.a([B.f7,A.c("Pops notifications directly in the student and admin status bar on Android, iOS, and Web browsers.",d,d,d,d,d,t==null?d:t.bk(B.aD),d,d,d),B.aa,A.bV(D.b81,D.d7s,e.gbLd(),d)],s))
 v=A.bI(new A.P(B.az,A.y(v,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-p=A.r(d,D.b4H,B.m,d,d,new A.u(B.Y.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
-p=A.bI(new A.P(B.az,A.y(A.a([A.q(A.a([p,B.a7,A.F(A.y(A.a([A.c("WhatsApp Direct (1-Tap)",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Direct WhatsApp links prefilled with receipts & fee reminders",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.caq(e),d,d,d,d,d,d,d,d,e.CW)],s),B.k,B.f,B.i,0,d,d),B.aa,A.bV(D.b6P,D.dcY,new C.car(e),A.cB(d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,B.ab))],s),B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
+p=A.r(d,D.b4I,B.m,d,d,new A.u(B.Y.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+p=A.bI(new A.P(B.az,A.y(A.a([A.q(A.a([p,B.a7,A.F(A.y(A.a([A.c("WhatsApp Direct (1-Tap)",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Direct WhatsApp links prefilled with receipts & fee reminders",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.caq(e),d,d,d,d,d,d,d,d,e.CW)],s),B.k,B.f,B.i,0,d,d),B.aa,A.bV(D.b6Q,D.dcZ,new C.car(e),A.cB(d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,d,B.ab))],s),B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
 o=e.fr||e.cx||e.at||e.as||e.id||e.dx
-x=A.V(D.aUS,x,d,d,d,d)
-n=A.r(d,D.aZQ,B.m,d,d,new A.u(E.xw.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+x=A.V(D.aUT,x,d,d,d,d)
+n=A.r(d,D.aZR,B.m,d,d,new A.u(E.xw.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 n=A.a([A.q(A.a([n,B.a7,A.F(A.y(A.a([A.c("Direct Meta WhatsApp Cloud API",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("100% hands-free background delivery of payment receipts & alerts (0 taps)",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cas(e),d,d,d,d,d,d,d,d,e.fr)],s),B.k,B.f,B.i,0,d,d)],s)
-if(e.fr){m=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.fx,d,d,d,d,d,2,D.b9z,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
-l=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.fy,d,d,d,d,d,2,D.bb0,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!0,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+if(e.fr){m=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.fx,d,d,d,d,d,2,D.b9A,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+l=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.fy,d,d,d,d,d,2,D.bb1,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!0,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
 k=e.go
 j=k?d:e.gbLe()
-B.h.B(n,A.a([B.f7,m,B.E,l,B.E,A.bV(k?B.kZ:B.yF,D.d8A,j,d)],s))}n=A.bI(new A.P(B.az,A.y(n,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-m=A.r(d,D.aZv,B.m,d,d,new A.u(B.cp.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+B.h.B(n,A.a([B.f7,m,B.E,l,B.E,A.bV(k?B.kZ:B.yF,D.d8C,j,d)],s))}n=A.bI(new A.P(B.az,A.y(n,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
+m=A.r(d,D.aZw,B.m,d,d,new A.u(B.cp.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 m=A.a([A.q(A.a([m,B.a7,A.F(A.y(A.a([A.c("Reception Desk WhatsApp Connector",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Automated background WhatsApp via reception desk computer",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cat(e),d,d,d,d,d,d,d,d,e.cx)],s),B.k,B.f,B.i,0,d,d)],s)
-if(e.cx){l=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.cy,d,d,d,d,d,2,D.bba,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+if(e.cx){l=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.cy,d,d,d,d,d,2,D.bbb,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
 k=e.db
 j=k?d:e.gbLc()
-B.h.B(m,A.a([B.f7,l,B.E,A.bV(k?B.kZ:D.b3J,D.d9C,j,d)],s))}m=A.bI(new A.P(B.az,A.y(m,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-l=A.r(d,B.a2y,B.m,d,d,new A.u(B.Q7.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+B.h.B(m,A.a([B.f7,l,B.E,A.bV(k?B.kZ:D.b3K,D.d9E,j,d)],s))}m=A.bI(new A.P(B.az,A.y(m,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
+l=A.r(d,B.a2z,B.m,d,d,new A.u(B.Q7.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 l=A.a([A.q(A.a([l,B.a7,A.F(A.y(A.a([A.c("Telegram Bot Alerts",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Free admin briefings, receipts & system alerts",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cau(e),d,d,d,d,d,d,d,d,e.at)],s),B.k,B.f,B.i,0,d,d)],s)
-if(e.at){k=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.ax,d,d,d,d,d,2,D.bbj,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
-j=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.ay,d,d,d,d,d,2,D.b9p,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+if(e.at){k=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.ax,d,d,d,d,d,2,D.bbk,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+j=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.ay,d,d,d,d,d,2,D.b9q,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
 i=e.ch
 h=i?d:e.gbLg()
-B.h.B(l,A.a([B.f7,k,B.E,j,B.E,A.bV(i?B.kZ:D.aY6,D.dua,h,d)],s))}l=A.bI(new A.P(B.az,A.y(l,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-k=A.r(d,B.a16,B.m,d,d,new A.u(B.bp.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+B.h.B(l,A.a([B.f7,k,B.E,j,B.E,A.bV(i?B.kZ:D.aY7,D.dub,h,d)],s))}l=A.bI(new A.P(B.az,A.y(l,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
+k=A.r(d,B.a17,B.m,d,d,new A.u(B.bp.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 k=A.a([A.q(A.a([k,B.a7,A.F(A.y(A.a([A.c("Native Device SMS",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Free SMS dispatch using your phone SIM plan",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cav(e),d,d,d,d,d,d,d,d,e.as)],s),B.k,B.f,B.i,0,d,d)],s)
 if(e.as)B.h.B(k,A.a([B.f7,A.c("Pre-fills recipient and fee confirmation into your native SMS app without requiring dangerous SMS read permissions.",d,d,d,d,d,t==null?d:t.bk(B.aD),d,d,d)],s))
 k=A.bI(new A.P(B.az,A.y(k,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-j=A.r(d,D.b_7,B.m,d,d,new A.u(B.eT.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+j=A.r(d,D.b_8,B.m,d,d,new A.u(B.eT.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 j=A.a([A.q(A.a([j,B.a7,A.F(A.y(A.a([A.c("SMS Gateway (Fast2SMS / DLT)",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Automated background SMS delivery to students",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.caw(e),d,d,d,d,d,d,d,d,e.id)],s),B.k,B.f,B.i,0,d,d)],s)
-if(e.id){i=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.k1,d,d,d,d,d,2,D.bb_,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!0,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
-h=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.k2,d,d,d,d,d,2,D.bbC,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+if(e.id){i=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.k1,d,d,d,d,d,2,D.bb0,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!0,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
+h=A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.k2,d,d,d,d,d,2,D.bbD,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)
 g=e.k3
 f=g?d:e.gbLf()
-B.h.B(j,A.a([B.f7,i,B.E,h,B.E,A.bV(g?B.kZ:D.b89,D.dgD,f,d)],s))}j=A.bI(new A.P(B.az,A.y(j,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
-i=A.r(d,D.b6Y,B.m,d,d,new A.u(B.fb.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
+B.h.B(j,A.a([B.f7,i,B.E,h,B.E,A.bV(g?B.kZ:D.b8a,D.dgE,f,d)],s))}j=A.bI(new A.P(B.az,A.y(j,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)
+i=A.r(d,D.b6Z,B.m,d,d,new A.u(B.fb.k(0.15),d,d,A.i(8),d,d,B.p),d,d,d,d,B.aU,d,d,d)
 t=A.a([A.q(A.a([i,B.a7,A.F(A.y(A.a([A.c("External Webhooks (Zapier & Make)",d,d,d,d,d,q?d:r.aV(B.w),d,d,d),A.c("Trigger external workflows and automations on key events",d,d,d,d,d,t,d,d,d)],s),B.x,d,B.f,B.i,0,B.n),1,d),A.vj(d,d,d,d,d,!1,B.F,d,d,d,d,d,d,new C.cax(e),d,d,d,d,d,d,d,d,e.dx)],s),B.k,B.f,B.i,0,d,d)],s)
 if(e.dx)B.h.B(t,A.a([B.f7,A.bn(d,B.ad,!1,d,!0,B.y,d,A.bq(),e.dy,d,d,d,d,d,2,D.bcE,B.F,!0,d,!0,d,!1,d,B.al,d,d,d,d,d,d,d,d,1,d,d,!1,a0,d,d,d,d,d,!1,d,d,!1,d,!0,d,B.a5,d,d,d,d,d,d,d,d,d,d,d,d,!0,B.O,d,B.P,d,d,d,d)],s))
-return A.aF(new A.ch(B.lG,A.fj(A.a([u,B.S,new A.P(B.cZ,w,d),v,B.ae,p,B.ae,A.bI(A.CB(A.a([n,B.ae,m,B.ae,l,B.ae,k,B.ae,j,B.ae,A.bI(new A.P(B.az,A.y(t,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)],s),D.aN3,o,d,x,d,d,D.dkE,d,D.dd7,d),d,d,d,d,d,d),B.ae,A.bI(new A.P(B.az,A.iw(new C.cay(e,a2)),d),d,d,d,d,d,d)],s),d,d,new A.ai(16,16,16,80+a1.r.d),d,d,!1),d),d,d)},
+return A.aF(new A.ch(B.lG,A.fj(A.a([u,B.S,new A.P(B.cZ,w,d),v,B.ae,p,B.ae,A.bI(A.CB(A.a([n,B.ae,m,B.ae,l,B.ae,k,B.ae,j,B.ae,A.bI(new A.P(B.az,A.y(t,B.x,d,B.f,B.i,0,B.n),d),d,d,d,d,d,d)],s),D.aN4,o,d,x,d,d,D.dkF,d,D.dd8,d),d,d,d,d,d,d),B.ae,A.bI(new A.P(B.az,A.iw(new C.cay(e,a2)),d),d,d,d,d,d,d)],s),d,d,new A.ai(16,16,16,80+a1.r.d),d,d,!1),d),d,d)},
 bfi(d){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h=this,g=null,f="Dispatching...",e=h.c
 e.toString
 e=A.aE(e,g,y.w).w
@@ -658,14 +658,14 @@ v=h.c
 v.toString
 v=A.ar(v,B.Q,y.x)
 v=v==null?g:v.gakG()
-w=A.bI(A.fg(g,g,new C.caL(h),g,D.dfj,A.c(v==null?"All Automations":v,g,g,g,g,g,B.bL,g,g,g),h.k4),g,w,g,g,g,g)
+w=A.bI(A.fg(g,g,new C.caL(h),g,D.dfk,A.c(v==null?"All Automations":v,g,g,g,g,g,B.bL,g,g,g),h.k4),g,w,g,g,g,g)
 v=d.ok
 u=v.at
 t=u==null
 s=A.c("CORE AUTOMATIONS",g,g,g,g,g,t?g:u.CG(x.b,B.w,1.2),g,g,g)
 r=A.i(14)
 q=B.bp.k(0.3)
-p=A.r(g,D.b2o,B.m,g,g,new A.u(B.bp.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
+p=A.r(g,D.b2p,B.m,g,g,new A.u(B.bp.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
 o=v.x
 n=o==null
 v=v.Q
@@ -673,60 +673,60 @@ m=y.p
 l=A.F(A.y(A.a([A.c("Renewal Reminders",g,g,g,g,g,n?g:o.aV(B.w),g,g,g),A.c("Notify students before and upon membership expiry",g,g,g,g,g,v,g,g,g)],m),B.x,g,B.f,B.i,0,B.n),1,g)
 k=h.rx&&h.k4
 p=A.a([A.q(A.a([p,B.a7,l,A.vj(g,g,g,g,g,!1,B.F,g,g,g,g,g,g,h.k4?new C.caM(h):g,g,g,g,g,g,g,g,g,k)],m),B.k,B.f,B.i,0,g,g)],m)
-if(h.rx&&h.k4)B.h.B(p,A.a([B.iW,D.dck,B.au,h.adE("3 Days Before","Advance reminder sent to student app",B.eT),B.aG,h.adE("Expiry Day","Due date alert with instant UPI renewal link",B.ba),B.aG,h.adE("Grace Period","Final notice before seat is released to waitlist",B.h3),B.aa,A.bV(D.aXN,D.dpP,h.gbMN(),g)],m))
+if(h.rx&&h.k4)B.h.B(p,A.a([B.iW,D.dcl,B.au,h.adE("3 Days Before","Advance reminder sent to student app",B.eT),B.aG,h.adE("Expiry Day","Due date alert with instant UPI renewal link",B.ba),B.aG,h.adE("Grace Period","Final notice before seat is released to waitlist",B.h3),B.aa,A.bV(D.aXO,D.dpQ,h.gbMN(),g)],m))
 r=A.bI(new A.P(B.bu,A.y(p,B.x,g,B.f,B.i,0,B.n),g),g,g,1,g,g,new A.ap(r,new A.aI(q,1,B.X,-1)))
 q=A.i(14)
 p=B.cp.k(0.3)
-l=A.r(g,D.b8J,B.m,g,g,new A.u(B.cp.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
+l=A.r(g,D.b8K,B.m,g,g,new A.u(B.cp.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
 l=A.q(A.a([l,B.a7,A.F(A.y(A.a([A.c("Daily Owner Briefings",g,g,g,g,g,n?g:o.aV(B.w),g,g,g),A.c("Morning occupancy & nightly revenue summaries",g,g,g,g,g,v,g,g,g)],m),B.x,g,B.f,B.i,0,B.n),1,g)],m),B.k,B.f,B.i,0,g,g)
 k=h.ry&&h.k4
-l=A.a([l,B.iW,A.fg(B.ac,g,h.k4?new C.caN(h):g,D.b20,D.dry,D.dmY,k)],m)
+l=A.a([l,B.iW,A.fg(B.ac,g,h.k4?new C.caN(h):g,D.b21,D.drz,D.dmZ,k)],m)
 if(h.ry&&h.k4){k=h.x2
 j=k?g:h.gbML()
-i=k?B.l_:D.a1a
-l.push(new A.P(D.aON,A.bV(i,A.c(k?f:"Preview Morning Briefing",g,g,g,g,g,g,g,g,g),j,g),g))}l.push(B.h6)
+i=k?B.l_:D.a1b
+l.push(new A.P(D.aOO,A.bV(i,A.c(k?f:"Preview Morning Briefing",g,g,g,g,g,g,g,g,g),j,g),g))}l.push(B.h6)
 k=h.to&&h.k4
-l.push(A.fg(B.ac,g,h.k4?new C.caQ(h):g,D.b4D,D.dpv,D.drD,k))
+l.push(A.fg(B.ac,g,h.k4?new C.caQ(h):g,D.b4E,D.dpw,D.drE,k))
 if(h.to&&h.k4){k=h.xr
 j=k?g:h.gbMM()
-i=k?B.l_:D.a1a
-l.push(new A.P(D.aOM,A.bV(i,A.c(k?f:"Preview Nightly Settlement",g,g,g,g,g,g,g,g,g),j,g),g))}q=A.bI(new A.P(B.bu,A.y(l,B.x,g,B.f,B.i,0,B.n),g),g,g,1,g,g,new A.ap(q,new A.aI(p,1,B.X,-1)))
+i=k?B.l_:D.a1b
+l.push(new A.P(D.aON,A.bV(i,A.c(k?f:"Preview Nightly Settlement",g,g,g,g,g,g,g,g,g),j,g),g))}q=A.bI(new A.P(B.bu,A.y(l,B.x,g,B.f,B.i,0,B.n),g),g,g,1,g,g,new A.ap(q,new A.aI(p,1,B.X,-1)))
 p=A.i(14)
 l=B.fb.k(0.3)
-k=A.r(g,D.b68,B.m,g,g,new A.u(B.fb.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
+k=A.r(g,D.b69,B.m,g,g,new A.u(B.fb.k(0.15),g,g,A.i(8),g,g,B.p),g,g,g,g,B.aU,g,g,g)
 o=A.F(A.y(A.a([A.c("Auto Waitlist Allocation",g,g,g,g,g,n?g:o.aV(B.w),g,g,g),A.c("Fills newly opened seats quickly and fairly",g,g,g,g,g,v,g,g,g)],m),B.x,g,B.f,B.i,0,B.n),1,g)
 n=h.x1&&h.k4
 o=A.a([A.q(A.a([k,B.a7,o,A.vj(g,g,g,g,g,!1,B.F,g,g,g,g,g,g,h.k4?new C.caR(h):g,g,g,g,g,g,g,g,g,n)],m),B.k,B.f,B.i,0,g,g)],m)
 if(h.x1&&h.k4){v=A.c("When a seat becomes available, it is held for 2 hours for the first student on the waiting list before offering it to the next in line.",g,g,g,g,g,v==null?g:v.bk(B.aD),g,g,g)
 n=h.y1
 k=n?g:h.gbMO()
-j=n?B.l_:B.a2F
+j=n?B.l_:B.a2G
 B.h.B(o,A.a([B.iW,v,B.aa,A.bV(j,A.c(n?"Scanning Waitlist...":"Check & Allocate Seats",g,g,g,g,g,g,g,g,g),k,g)],m))}v=A.bI(new A.P(B.bu,A.y(o,B.x,g,B.f,B.i,0,B.n),g),g,g,1,g,g,new A.ap(p,new A.aI(l,1,B.X,-1)))
 p=A.c("ADMIN DESK ALERTS",g,g,g,g,g,t?g:u.CG(x.b,B.w,1.2),g,g,g)
 o=h.ok&&h.k4
 n=h.k4
-o=A.fg(g,g,n?new C.caS(h):g,D.b7B,D.dgb,D.dip,o)
+o=A.fg(g,g,n?new C.caS(h):g,D.b7C,D.dgc,D.diq,o)
 l=h.p1&&n
-l=A.fg(g,g,n?new C.caT(h):g,D.b5p,D.dkD,D.dof,l)
+l=A.fg(g,g,n?new C.caT(h):g,D.b5q,D.dkE,D.dog,l)
 k=h.p2&&n
-o=A.bI(A.y(A.a([o,B.cb,l,B.cb,A.fg(g,g,n?new C.caU(h):g,D.b5_,D.diO,D.dpV,k)],m),B.k,g,B.f,B.i,0,B.n),g,g,g,g,g,g)
+o=A.bI(A.y(A.a([o,B.cb,l,B.cb,A.fg(g,g,n?new C.caU(h):g,D.b50,D.diP,D.dpW,k)],m),B.k,g,B.f,B.i,0,B.n),g,g,g,g,g,g)
 x=A.c("STUDENT AUTOMATIONS",g,g,g,g,g,t?g:u.CG(x.b,B.w,1.2),g,g,g)
 u=h.p3&&h.k4
 t=h.k4
-u=A.fg(g,g,t?new C.caV(h):g,D.aYS,D.di3,D.dt2,u)
+u=A.fg(g,g,t?new C.caV(h):g,D.aYT,D.di4,D.dt3,u)
 n=h.p4&&t
-n=A.fg(g,g,t?new C.caW(h):g,D.aXa,D.dba,D.dq2,n)
+n=A.fg(g,g,t?new C.caW(h):g,D.aXb,D.dbc,D.dq3,n)
 l=h.R8&&t
-l=A.fg(g,g,t?new C.caX(h):g,D.b5H,D.daw,D.d7c,l)
+l=A.fg(g,g,t?new C.caX(h):g,D.b5I,D.day,D.d7f,l)
 k=h.RG&&t
-return A.aF(new A.ch(B.lG,A.fj(A.a([new A.cv(new C.caO(),g),w,B.ep,s,B.M,r,B.ae,q,B.ae,v,B.b9,p,B.M,o,B.b9,x,B.M,A.bI(A.y(A.a([u,B.cb,n,B.cb,l,B.cb,A.fg(g,g,t?new C.caP(h):g,D.b2l,D.dpG,D.diX,k)],m),B.k,g,B.f,B.i,0,B.n),g,g,g,g,g,g)],m),g,g,new A.ai(16,16,16,80+e.r.d),g,g,!1),g),g,g)},
+return A.aF(new A.ch(B.lG,A.fj(A.a([new A.cv(new C.caO(),g),w,B.ep,s,B.M,r,B.ae,q,B.ae,v,B.b9,p,B.M,o,B.b9,x,B.M,A.bI(A.y(A.a([u,B.cb,n,B.cb,l,B.cb,A.fg(g,g,t?new C.caP(h):g,D.b2m,D.dpH,D.diY,k)],m),B.k,g,B.f,B.i,0,B.n),g,g,g,g,g,g)],m),g,g,new A.ai(16,16,16,80+e.r.d),g,g,!1),g),g,g)},
 Qd(d,e,f){var x=null,w=e?f:B.aQ,v=w.k(0.12),u=A.i(20),t=A.Z(w.k(0.35),1),s=A.r(x,x,B.m,x,x,new A.u(w,x,x,x,x,x,B.ax),x,7,x,x,x,x,x,7),r=e?"On":"Off"
 return A.r(x,A.q(A.a([s,B.ao,A.c(d+": "+r,x,x,x,x,x,A.z(x,x,w,x,x,x,x,x,x,x,x,11.5,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x)],y.p),B.k,B.f,B.C,0,x,x),B.m,x,x,new A.u(v,x,t,u,x,x,B.p),x,x,x,x,B.iZ,x,x,x)},
 adE(d,e,f){var x=null,w=f.k(0.15),v=A.i(6),u=A.Z(f.k(0.4),1)
 return A.q(A.a([A.r(x,A.c(d,x,x,x,x,x,A.z(x,x,f,x,x,x,x,x,x,x,x,10.5,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),B.m,x,x,new A.u(w,x,u,v,x,x,B.p),x,x,x,x,B.fm,x,x,x),B.D,A.F(A.c(e,x,x,x,x,x,B.qw,x,x,x),1,x)],y.p),B.k,B.f,B.i,0,x,x)},
 bd7(c8){var x,w,v,u,t,s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,c0,c1,c2=this,c3=null,c4=864e8,c5="isNudgeSentToday",c6=c2.gK(),c7=c6.W($.fH(),y.u)
 if(c7.glU()!=null&&c7.gld()==null)return B.bm
-if(c7.gqC()!=null)return A.aF(new A.P(B.bg,A.c(A.dU(c7.gMM(),"announcement"),c3,c3,c3,c3,c3,c3,c3,c3,c3),c3),c3,c3)
+if(c7.gqD()!=null)return A.aF(new A.P(B.bg,A.c(A.dU(c7.gMM(),"announcement"),c3,c3,c3,c3,c3,c3,c3,c3,c3),c3),c3,c3)
 x=c7.gA()
 if(x==null)x=B.pZ
 w=c6.W($.fB(),y.g).gA()
@@ -754,7 +754,7 @@ if((f==null?c3:f.length!==0)===!0){f.toString
 e=f}else{f=g==null?c3:g.c
 e=f==null?"Monthly":f}d=m.fy
 a0=d!=null&&d.length!==0
-a1=a0?A.cU(c3,c3,d):c3
+a1=a0?A.cO(c3,c3,d):c3
 a2=m.k4
 if(!(a2!=null&&a2>0)){f=g==null?c3:g.f
 a2=f==null?0:f}a3=B.h.m(m.a6,o)
@@ -794,7 +794,7 @@ u=v.d
 u=(u==null?v.b:u).k(0.35)
 t=A.i(16)
 s=v.b.k(0.3)
-m=A.r(c3,D.b4R,B.m,c3,c3,new A.u(B.bK.k(0.15),c3,c3,c3,c3,c3,B.ax),c3,c3,c3,c3,B.c5,c3,c3,c3)
+m=A.r(c3,D.b4S,B.m,c3,c3,new A.u(B.bK.k(0.15),c3,c3,c3,c3,c3,B.ax),c3,c3,c3,c3,B.c5,c3,c3,c3)
 l=c8.ok
 f=l.w
 b6=f==null
@@ -805,7 +805,7 @@ if(b8)b9=c3
 else{b9=v.rx
 b9=l.bk(b9==null?v.k3:b9)}c0=y.p
 s=A.bI(new A.P(B.az,A.q(A.a([m,B.dA,A.F(A.y(A.a([b7,B.d6,A.c("1-Tap WhatsApp follow-ups for students expiring soon, due today, or in grace period.",c3,c3,c3,c3,c3,b9,c3,c3,c3)],c0),B.x,c3,B.f,B.i,0,B.n),1,c3)],c0),B.k,B.f,B.i,0,c3,c3),c3),c3,u,0,c3,c3,new A.ap(t,new A.aI(s,1,B.X,-1)))
-t=A.q(A.a([A.F(c2.adt(B.aF,b2,B.cV,"In Grace",c8),1,c3),B.aj,A.F(c2.adt(B.bn,b3,D.aVu,"Expires Today",c8),1,c3),B.aj,A.F(c2.adt(B.cR,b4,B.m2,"Upcoming (3d)",c8),1,c3)],c0),B.k,B.f,B.i,0,c3,c3)
+t=A.q(A.a([A.F(c2.adt(B.aF,b2,B.cV,"In Grace",c8),1,c3),B.aj,A.F(c2.adt(B.bn,b3,D.aVv,"Expires Today",c8),1,c3),B.aj,A.F(c2.adt(B.cR,b4,B.m2,"Upcoming (3d)",c8),1,c3)],c0),B.k,B.f,B.i,0,c3,c3)
 u=c2.y
 b9=A.j6(c3,c3,c3,A.c("All Actions ("+n.length+")",c3,c3,c3,c3,c3,c3,c3,c3,c3),c3,new C.ca3(c2),u==="all",c3,c3,c3,c3,c3)
 u=A.j6(c3,c3,c3,A.c("In Grace ("+b2+")",c3,c3,c3,c3,c3,c3,c3,c3,c3),c3,new C.ca4(c2),u==="grace",B.aF.k(0.2),c3,c3,c3,c3)
@@ -818,12 +818,12 @@ t=c8.ch.k(0.2)
 s=A.c("All Student Memberships Up to Date!",c3,c3,c3,c3,c3,b6?c3:f.aV(B.w),c3,c3,c3)
 if(b8)v=c3
 else{f=v.rx
-v=l.bk(f==null?v.k3:f)}B.h.B(m,A.a([A.bI(new A.P(D.aOm,A.y(A.a([D.b2i,B.E,s,B.au,A.c("No members are currently in grace period or expiring within the next 3 days.",c3,c3,c3,c3,c3,v,B.af,c3,c3)],c0),B.k,c3,B.f,B.C,0,B.n),c3),c3,c3,0,c3,c3,new A.ap(u,new A.aI(t,1,B.X,-1)))],c0))}else{v=A.a([],c0)
+v=l.bk(f==null?v.k3:f)}B.h.B(m,A.a([A.bI(new A.P(D.aOn,A.y(A.a([D.b2j,B.E,s,B.au,A.c("No members are currently in grace period or expiring within the next 3 days.",c3,c3,c3,c3,c3,v,B.af,c3,c3)],c0),B.k,c3,B.f,B.C,0,B.n),c3),c3,c3,0,c3,c3,new A.ap(u,new A.aI(t,1,B.X,-1)))],c0))}else{v=A.a([],c0)
 for(u=b5.length,c1=0;c1<b5.length;b5.length===u||(0,A.a_)(b5),++c1)B.h.B(v,A.a([c2.bfv(b5[c1],c8),B.aa],c0))
-B.h.B(m,v)}m.push(D.cRw)
+B.h.B(m,v)}m.push(D.cRy)
 return A.aF(new A.ch(B.lG,A.fj(m,c3,c3,new A.ai(16,16,16,80+c6.r.d),c3,c3,!1),c3),c3,c3)},
 adt(d,e,f,g,h){var x=null,w=d.k(0.08),v=A.i(12),u=A.Z(d.k(0.25),1),t=y.p
-return A.r(x,A.y(A.a([A.q(A.a([A.c(B.j.p(e),x,x,x,x,x,A.z(x,x,d,x,x,x,x,x,x,x,x,22,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),A.V(f,d,x,x,x,18)],t),B.k,B.aE,B.i,0,x,x),B.aG,A.c(g,x,x,B.R,x,x,B.ats,x,x,x)],t),B.x,x,B.f,B.i,0,B.n),B.m,x,x,new A.u(w,x,u,v,x,x,B.p),x,x,x,x,B.aL,x,x,x)},
+return A.r(x,A.y(A.a([A.q(A.a([A.c(B.j.p(e),x,x,x,x,x,A.z(x,x,d,x,x,x,x,x,x,x,x,22,x,x,B.w,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),A.V(f,d,x,x,x,18)],t),B.k,B.aE,B.i,0,x,x),B.aG,A.c(g,x,x,B.R,x,x,B.atu,x,x,x)],t),B.x,x,B.f,B.i,0,B.n),B.m,x,x,new A.u(w,x,u,v,x,x,B.p),x,x,x,x,B.aL,x,x,x)},
 bfv(a0,a1){var x,w,v,u,t,s,r,q,p,o=null,n=A.bj(a0.h(0,"name")),m=A.bj(a0.h(0,"phone")),l=A.Q(a0.h(0,"seatLabel")),k=A.bj(a0.h(0,"planName")),j=A.fL(a0.h(0,"planFee")),i=A.bj(a0.h(0,"badgeText")),h=y.G.a(a0.h(0,"badgeColor")),g=A.iP(a0.h(0,"isNudgeSentToday")),f=this.z,e=a0.h(0,"id"),d=f==null?e==null:f===e
 e=A.i(14)
 f=h.k(0.35)
@@ -847,13 +847,13 @@ B.h.B(r,A.a([A.q(A.a([p,B.ay,A.c(l,o,o,o,o,o,A.z(o,o,w?t.k3:v,o,o,o,o,o,o,o,o,12
 r.push(A.q(A.a([p,B.ay,A.c(k,o,o,o,o,o,A.z(o,o,w?t.k3:v,o,o,o,o,o,o,o,o,12,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],s),B.k,B.f,B.C,0,o,o))
 x=A.q(A.a([x,B.a7,A.F(A.y(A.a([u,B.aG,A.bo(B.N,r,B.aJ,B.N,4,10)],s),B.x,o,B.f,B.i,0,B.n),1,o)],s),B.x,B.f,B.i,0,o,o)
 u=A.a([],s)
-if(g)u.push(A.q(A.a([B.Dq,B.ao,A.c("Nudge Sent Today",o,o,o,o,o,A.z(o,o,B.bW,o,o,o,o,o,o,o,o,12,o,o,B.V,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],s),B.k,B.f,B.i,0,o,o))
+if(g)u.push(A.q(A.a([B.Dr,B.ao,A.c("Nudge Sent Today",o,o,o,o,o,A.z(o,o,B.bW,o,o,o,o,o,o,o,o,12,o,o,B.V,o,o,!0,o,o,o,o,o,o,o,o),o,o,o)],s),B.k,B.f,B.i,0,o,o))
 else{r=j>0?"Fee: \u20b9"+B.l.P(j,0):"Renewal Pending"
 u.push(A.c(r,o,o,o,o,o,A.z(o,o,w?t.k3:v,o,o,o,o,o,o,o,o,12,o,o,o,o,o,!0,o,o,o,o,o,o,o,o),o,o,o))}w=A.a([],s)
-if(q)w.push(A.bV(D.aZ7,D.d9Q,new C.caY(this,m),A.cB(o,o,o,o,o,o,o,o,o,o,o,o,o,o,new A.ap(A.i(10),B.G),o,o,o,o,B.ab)))
+if(q)w.push(A.bV(D.aZ8,D.d9S,new C.caY(this,m),A.cB(o,o,o,o,o,o,o,o,o,o,o,o,o,o,new A.ap(A.i(10),B.G),o,o,o,o,B.ab)))
 v=A.aX(B.bK,o,B.B,o,o,new A.ap(A.i(10),B.G),o,o,o,B.ab)
 t=d?o:new C.caZ(this,a0)
-r=d?B.jJ:D.b6Q
+r=d?B.jJ:D.b6R
 w.push(A.bi(r,A.c(g?"Re-send WhatsApp":"Nudge on WhatsApp",o,o,o,o,o,B.c7,o,o,o),t,v))
 u.push(A.bo(B.N,w,B.aJ,B.N,6,8))
 return A.bI(new A.P(B.bu,A.y(A.a([x,B.iW,A.bo(B.jn,u,B.ch,B.N,8,8)],s),B.x,o,B.f,B.i,0,B.n),o),o,o,0,o,o,new A.ap(e,new A.aI(f,1.2,B.X,-1)))},
@@ -904,7 +904,7 @@ a4=(i==null?$.f=$.H():i).C("[DEFAULT]")
 A.C(a4,$.a3(),!0)
 i=A.a1(new A.G(a4)).n("libraries").u(k).n("students").u(b3)
 h=$.aH().LW(A.yT([l]))
-h=A.cT(A.L(["remindedStages",new A.aa(h,h)],y.K,y.X))
+h=A.cU(A.L(["remindedStages",new A.aa(h,h)],y.K,y.X))
 h.toString
 x=10
 return A.d(i.a.aU(h),$async$T_)
@@ -978,7 +978,7 @@ j=A.a([],y.s)
 i=0
 u=14
 x=17
-return A.d(c5.n("students").tB(0,"membershipStatus",["active","grace"]).U(),$async$yD)
+return A.d(c5.n("students").tC(0,"membershipStatus",["active","grace"]).U(),$async$yD)
 case 17:h=d4
 for(b0=h.ga3(),b1=b0.length,a9=0;a9<b0.length;b0.length===b1||(0,A.a_)(b0),++a9){g=b0[a9]
 f=g.F()
@@ -989,7 +989,7 @@ d=null
 if(e instanceof A.dz){b6=e
 b6=b6.a*1e6+B.j.a8(b6.b,1000)
 b7=B.j.ab(b6,1000)
-d=new A.af(A.e9(B.j.a8(b6-b7,1000),b7,!1),b7,!1)}else if(typeof e=="string")d=A.dA(e)
+d=new A.af(A.ea(B.j.a8(b6-b7,1000),b7,!1),b7,!1)}else if(typeof e=="string")d=A.dA(e)
 if(d==null)continue
 a0=A.am(A.b1(d),A.bm(d),A.c6(d),0,0,0,0)
 b6=a0
@@ -1075,7 +1075,7 @@ p=0
 o=0
 u=5
 x=8
-return A.d(b0.n("payments").AL(0,"date",A.cS(a9.gbh())).U(),$async$E_)
+return A.d(b0.n("payments").AL(0,"date",A.cT(a9.gbh())).U(),$async$E_)
 case 8:n=b8
 for(b1=n.ga3(),e=b1.length,d=0;d<b1.length;b1.length===e||(0,A.a_)(b1),++d){m=b1[d]
 l=m.F()
@@ -1092,19 +1092,19 @@ a2=J.aR(a0)
 a3=a2.gH(a0)
 if(0>a3)A.au(A.eX(0,0,a2.gH(a0),null,null))
 a2=!0
-if(!A.cQ(a0,"upi",0)){a0=j
+if(!A.cR(a0,"upi",0)){a0=j
 a3=J.aR(a0)
 a4=a3.gH(a0)
 if(0>a4)A.au(A.eX(0,0,a3.gH(a0),null,null))
-if(!A.cQ(a0,"qr",0)){a0=j
+if(!A.cR(a0,"qr",0)){a0=j
 a3=J.aR(a0)
 a4=a3.gH(a0)
 if(0>a4)A.au(A.eX(0,0,a3.gH(a0),null,null))
-if(!A.cQ(a0,"online",0)){a0=j
+if(!A.cR(a0,"online",0)){a0=j
 a2=J.aR(a0)
 a3=a2.gH(a0)
 if(0>a3)A.au(A.eX(0,0,a2.gH(a0),null,null))
-a0=A.cQ(a0,"gpay",0)}else a0=a2}else a0=a2}else a0=a2
+a0=A.cR(a0,"gpay",0)}else a0=a2}else a0=a2}else a0=a2
 if(a0)q+=k
 else p+=k}u=2
 x=7
@@ -1118,7 +1118,7 @@ break
 case 7:i=0
 u=10
 x=13
-return A.d(b0.n("receipts").AL(0,"createdAt",A.cS(a9.gbh())).U(),$async$E_)
+return A.d(b0.n("receipts").AL(0,"createdAt",A.cT(a9.gbh())).U(),$async$E_)
 case 13:h=b8
 i=h.ga3().length
 u=2
@@ -1133,7 +1133,7 @@ break
 case 12:g=0
 u=15
 x=18
-return A.d(b0.n("students").AL(0,"createdAt",A.cS(a9.gbh())).U(),$async$E_)
+return A.d(b0.n("students").AL(0,"createdAt",A.cT(a9.gbh())).U(),$async$E_)
 case 18:f=b8
 g=f.ga3().length
 u=2
@@ -1562,7 +1562,7 @@ $S:0}
 C.cay.prototype={
 $3(d,e,f){var x,w,v,u,t,s=null,r=e.W($.M2(),y.j),q=e.W($.c2(),y.P).gA(),p=q==null?s:q.b
 if(p==null)p="The Cozy Corner Study Centre"
-q=A.dm(B.a8.k(0.15),s,D.b2H,s,s,s)
+q=A.dm(B.a8.k(0.15),s,D.b2I,s,s,s)
 x=this.b.ok
 w=x.w
 v=y.p
@@ -1571,10 +1571,10 @@ w=A.a([A.q(A.a([q,B.a7,A.F(A.y(A.a([A.c("Payment Soundbox Audio Alerts",s,s,s,s,
 if(r.b){q=x.x
 q=A.c("Spoken Readout Language",s,s,s,s,s,q==null?s:q.aV(B.w),s,s,s)
 x=r.c
-x=A.bo(B.N,A.a([A.ee(s,s,s,B.aur,s,s,new C.cac(u,r),s,x==="en",s,s,s),A.ee(s,s,s,B.au7,s,s,new C.cad(u,r),s,x==="hi",s,s,s),A.ee(s,s,s,B.SG,s,s,new C.cah(u,r),s,x==="mr",s,s,s)],v),B.aJ,B.N,0,8)
+x=A.bo(B.N,A.a([A.e9(s,s,s,B.aus,s,s,new C.cac(u,r),s,x==="en",s,s,s),A.e9(s,s,s,B.Sr,s,s,new C.cad(u,r),s,x==="hi",s,s,s),A.e9(s,s,s,B.SH,s,s,new C.cah(u,r),s,x==="mr",s,s,s)],v),B.aJ,B.N,0,8)
 u=A.i(10)
 t=A.Z(B.co,1)
-B.h.B(w,A.a([B.f7,q,B.M,x,B.E,A.r(s,A.q(A.a([B.a2b,B.D,A.F(A.c(r.bZ3(500,p,"14","Rahul Sharma"),s,s,s,s,s,B.atP,s,s,s),1,s)],v),B.k,B.f,B.i,0,s,s),B.m,s,s,new A.u(B.fx,s,t,u,s,s,B.p),s,s,s,s,B.aL,s,s,s),B.E,A.bo(B.N,A.a([A.bV(B.a0V,B.au4,new C.cai(r),s),A.bi(B.a1N,D.dsB,new C.caj(r,p),A.aX(B.a8,s,s,s,s,s,s,s,s,s))],v),B.aJ,B.N,8,10)],v))}return A.y(w,B.x,s,B.f,B.i,0,B.n)},
+B.h.B(w,A.a([B.f7,q,B.M,x,B.E,A.r(s,A.q(A.a([B.a2c,B.D,A.F(A.c(r.bZ3(500,p,"14","Rahul Sharma"),s,s,s,s,s,B.atR,s,s,s),1,s)],v),B.k,B.f,B.i,0,s,s),B.m,s,s,new A.u(B.fx,s,t,u,s,s,B.p),s,s,s,s,B.aL,s,s,s),B.E,A.bo(B.N,A.a([A.bV(B.a0W,B.au6,new C.cai(r),s),A.bi(B.a1O,D.dsC,new C.caj(r,p),A.aX(B.a8,s,s,s,s,s,s,s,s,s))],v),B.aJ,B.N,8,10)],v))}return A.y(w,B.x,s,B.f,B.i,0,B.n)},
 $C:"$3",
 $R:3,
 $S:285}
@@ -1641,7 +1641,7 @@ C.ca7.prototype={
 $0(){},
 $S:0}
 C.cai.prototype={
-$0(){A.dFw()
+$0(){A.dFy()
 return null},
 $S:0}
 C.caj.prototype={
@@ -1649,7 +1649,7 @@ $0(){var x=this.a
 return x.XK(x.c,this.b)},
 $S:0}
 C.caO.prototype={
-$1(d){var x=null,w=A.e_N(new A.af(Date.now(),0,!1)),v=w?B.a8:B.eT,u=v.k(0.1),t=A.i(10),s=A.Z(v.k(0.3),1),r=A.V(w?B.ln:D.aUq,v,x,x,x,16),q=w?"Active Reminder Window (9 AM \u2013 8 PM) \u2022 Safe to send alerts":"Quiet Hours Active (8 PM \u2013 9 AM) \u2022 Auto-reminders paused"
+$1(d){var x=null,w=A.e_P(new A.af(Date.now(),0,!1)),v=w?B.a8:B.eT,u=v.k(0.1),t=A.i(10),s=A.Z(v.k(0.3),1),r=A.V(w?B.ln:D.aUr,v,x,x,x,16),q=w?"Active Reminder Window (9 AM \u2013 8 PM) \u2022 Safe to send alerts":"Quiet Hours Active (8 PM \u2013 9 AM) \u2022 Auto-reminders paused"
 return A.r(x,A.q(A.a([r,B.D,A.F(A.c(q,x,x,x,x,x,A.z(x,x,v,x,x,x,x,x,x,x,x,12,x,x,B.V,x,x,!0,x,x,x,x,x,x,x,x),x,x,x),1,x)],y.p),B.k,B.f,B.i,0,x,x),B.m,x,x,new A.u(u,x,s,t,x,x,B.p),x,x,x,B.cZ,B.cr,x,x,x)},
 $S:40}
 C.caL.prototype={
@@ -1821,120 +1821,120 @@ w(A.a0,[C.aal,C.aDb])})()
 A.k9(b.typeUniverse,JSON.parse('{"Gf":{"aj":[],"v":[]},"ahn":{"an":["Gf"]}}'))
 var y=(function rtii(){var x=A.av
 return{x:x("i7"),g:x("bT<R<hc>>"),u:x("bT<R<dv>>"),b:x("bT<a8<e,@>>"),P:x("bT<ek?>"),G:x("X"),_:x("ei<a8<e,@>>"),J:x("a4<aq<ei<a8<e,@>>>>"),t:x("a4<a8<e,@>>"),Y:x("a4<hc>"),s:x("a4<e>"),p:x("a4<v>"),U:x("Dh"),a:x("a8<e,@>"),w:x("kh"),r:x("Dj"),K:x("a0"),I:x("aal"),n:x("hc"),j:x("K7"),N:x("e"),l:x("Eq"),O:x("al<a8<e,@>>"),q:x("kG"),y:x("ab"),z:x("@"),S:x("M"),Q:x("af?"),h:x("a8<e,@>?"),X:x("a0?"),T:x("e?"),H:x("~")}})();(function constants(){var x=a.makeConstList
-D.aN3=new A.ai(12,0,12,12)
-D.aOm=new A.ai(20,40,20,40)
-D.aOM=new A.ai(40,0,0,4)
-D.aON=new A.ai(40,0,0,8)
-D.d5v=new A.h("Communications Hub",null,B.atp,null,null,null,null,null,null,null,null)
-D.aRS=new A.t0(B.cC,B.cw,D.d5v,null)
-D.aUq=new A.a7(62904,"MaterialIcons",null,!1)
-D.aUS=new A.a7(63276,"MaterialIcons",null,!1)
-D.aVu=new A.a7(983077,"MaterialIcons",null,!1)
-D.aWy=new A.a7(984598,"MaterialIcons",null,!1)
-D.aXa=new A.A(B.v_,null,B.el,null,null,null)
-D.aXN=new A.A(E.N9,16,null,null,null,null)
-D.aU5=new A.a7(62293,"MaterialIcons",null,!0)
-D.aY6=new A.A(D.aU5,null,null,null,null,null)
-D.aYS=new A.A(B.d0,null,B.Y,null,null,null)
-D.aZ7=new A.A(B.k0,14,null,null,null,null)
-D.aUH=new A.a7(63135,"MaterialIcons",null,!1)
-D.aZv=new A.A(D.aUH,null,B.cp,null,null,null)
-D.aVm=new A.a7(63653,"MaterialIcons",null,!1)
-D.aZQ=new A.A(D.aVm,null,E.xw,null,null,null)
-D.b_7=new A.A(E.N9,null,B.eT,null,null,null)
-D.a1a=new A.A(B.nn,15,null,null,null,null)
-D.b20=new A.A(B.D6,null,B.bd,null,null,null)
-D.b26=new A.A(B.ln,null,B.el,null,null,null)
-D.b2i=new A.A(B.bP,56,B.Y,null,null,null)
-D.b2l=new A.A(B.hd,null,B.fb,null,null,null)
-D.b2o=new A.A(B.j2,null,B.bp,null,null,null)
-D.b2H=new A.A(B.Na,null,B.a8,null,null,null)
-D.aWk=new A.a7(983746,"MaterialIcons",null,!1)
-D.b3J=new A.A(D.aWk,null,null,null,null,null)
-D.aT9=new A.a7(58415,"MaterialIcons",null,!1)
-D.b4D=new A.A(D.aT9,null,B.eT,null,null,null)
-D.b4H=new A.A(B.k2,null,B.Y,null,null,null)
-D.b4R=new A.A(B.hp,28,B.bK,null,null,null)
-D.b5_=new A.A(B.a0c,null,B.bd,null,null,null)
-D.b5p=new A.A(B.a_q,null,B.b_,null,null,null)
-D.b5H=new A.A(B.m7,null,B.a3,null,null,null)
-D.b68=new A.A(B.m8,null,B.fb,null,null,null)
-D.b6P=new A.A(B.mc,17,null,null,null,null)
-D.b6Q=new A.A(B.uP,14,null,null,null,null)
-D.aWs=new A.a7(983990,"MaterialIcons",null,!1)
-D.b6Y=new A.A(D.aWs,null,B.fb,null,null,null)
-D.b7f=new A.A(F.a_U,null,B.bK,null,null,null)
-D.b7B=new A.A(B.N_,null,B.bp,null,null,null)
-D.aVE=new A.a7(983175,"MaterialIcons",null,!1)
-D.b80=new A.A(D.aVE,18,null,null,null,null)
-D.aU8=new A.a7(62381,"MaterialIcons",null,!1)
-D.b89=new A.A(D.aU8,null,null,null,null,null)
-D.b8J=new A.A(B.a_V,null,B.cp,null,null,null)
-D.b9p=new A.aU(null,null,null,"Chat ID or Channel Username",null,null,null,null,null,null,"e.g. -1001234567890 or @mylibrary_alerts",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.v5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.b9z=new A.aU(null,null,null,"Meta Phone Number ID",null,null,null,"Found in Meta WhatsApp App Dashboard > API Setup",null,null,"e.g. 104829375829104",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.ow,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.aWi=new A.a7(983708,"MaterialIcons",null,!1)
-D.a17=new A.A(D.aWi,null,null,null,null,null)
-D.bb_=new A.aU(null,null,null,"SMS Gateway API Key",null,null,null,null,null,null,"e.g. Fast2SMS Authorization Key",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.a17,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.bb0=new A.aU(null,null,null,"System User Permanent Access Token",null,null,null,"Permanent access token with whatsapp_business_messaging scope",null,null,"EAAG...",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.a17,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.b8c=new A.A(B.CV,null,null,null,null,null)
-D.bba=new A.aU(null,null,null,"Reception Desk Connector Address (URL)",null,null,null,null,null,null,"e.g. http://192.168.1.50:3000/send",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b8c,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.aXl=new A.A(B.a0m,null,null,null,null,null)
-D.bbj=new A.aU(null,null,null,"Telegram Bot Token",null,null,null,null,null,null,"e.g. 123456789:ABCdefGhIJKlmNoPQR",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.aXl,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.aUs=new A.a7(62943,"MaterialIcons",null,!1)
-D.b2p=new A.A(D.aUs,null,null,null,null,null)
-D.bbC=new A.aU(null,null,null,"Sender ID / DLT Header (Optional)",null,null,null,"Default: Fast2SMS Quick Route (DLT-free)",null,null,"e.g. COZYCR or FSTSMS",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b2p,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.aVc=new A.a7(63494,"MaterialIcons",null,!1)
-D.b85=new A.A(D.aVc,null,null,null,null,null)
-D.bcE=new A.aU(null,null,null,"Connector Webhook URL",null,null,null,null,null,null,"https://hooks.zapier.com/hooks/catch/...",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b85,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
-D.cRw=new A.cX(null,40,null,null)
-D.dis=new A.h("Please enter both Bot Token and Chat ID first!",null,null,null,null,null,null,null,null,null,null)
-D.cSa=new A.bt(D.dis,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.da_=new A.h("Communications & Automation Hub saved successfully! \u2705",null,null,null,null,null,null,null,null,null,null)
-D.cTO=new A.bt(D.da_,B.Y,null,null,null,null,null,null,B.a9,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.dek=new A.h("Please enter your SMS Gateway API Key first!",null,null,null,null,null,null,null,null,null,null)
-D.cTR=new A.bt(D.dek,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.dhj=new A.h("Please enter the Reception Desk Connector address first!",null,null,null,null,null,null,null,null,null,null)
-D.cU0=new A.bt(D.dhj,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.dgN=new A.h("Please enter both Meta Phone Number ID and Access Token!",null,null,null,null,null,null,null,null,null,null)
-D.cU7=new A.bt(D.dgN,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.daO=new A.h("Please configure an official library helpline/phone number in profile first!",null,null,null,null,null,null,null,null,null,null)
-D.asg=new A.bt(D.daO,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
-D.cVT=new A.iO("Queue",null,B.Di,null)
-D.b4r=new A.A(B.D8,null,null,null,null,null)
-D.cVW=new A.iO("Channels",null,D.b4r,null)
-D.aX2=new A.A(B.j1,null,null,null,null,null)
-D.cW_=new A.iO("Automations",null,D.aX2,null)
-D.csN=x([D.cVT,D.cVW,D.cW_],y.p)
-D.cVE=new A.RB(D.csN,null,!0,null,null,2,null,null,null,null,null,null,null,B.lA,null)
-D.d7c=new A.h("Plan Expiry Notice",null,B.dJ,null,null,null,null,null,null,null,null)
-D.d7p=new A.h("Send Test Push on This Device",null,null,null,null,null,null,null,null,null,null)
-D.d8A=new A.h("Send Test Meta Cloud WhatsApp Message",null,null,null,null,null,null,null,null,null,null)
-D.d9C=new A.h("Test Reception Desk Connection",null,null,null,null,null,null,null,null,null,null)
-D.d9Q=new A.h("Call",null,B.c7,null,null,null,null,null,null,null,null)
-D.daw=new A.h("Notice sent on the day of membership expiry",null,null,null,null,null,null,null,null,null,null)
-D.dba=new A.h("Remind students 7 days and 3 days before membership expires",null,null,null,null,null,null,null,null,null,null)
-D.dck=new A.h("Reminder Schedule:",null,B.dF,null,null,null,null,null,null,null,null)
-D.dcY=new A.h("Edit WhatsApp Templates (EN / HI / MR)",null,null,null,null,null,null,null,null,null,null)
-D.dd7=new A.h("Advanced & Automated APIs (Optional)",null,B.e_,null,null,null,null,null,null,null,null)
-D.dfj=new A.h("Master toggle for all automated reminders & alerts",null,null,null,null,null,null,null,null,null,null)
-D.dgb=new A.h("Instant alert when a student submits an admission form",null,null,null,null,null,null,null,null,null,null)
-D.dgD=new A.h("Send Test Gateway SMS",null,null,null,null,null,null,null,null,null,null)
-D.di3=new A.h("Automatic receipt dispatch via WhatsApp & SMS upon payment",null,null,null,null,null,null,null,null,null,null)
-D.dip=new A.h("New Admission Requests",null,B.dJ,null,null,null,null,null,null,null,null)
-D.diO=new A.h("Instant alert when students report issues or request seat changes",null,null,null,null,null,null,null,null,null,null)
-D.diX=new A.h("Broadcast Announcements",null,B.dJ,null,null,null,null,null,null,null,null)
-D.dkD=new A.h("8:00 AM digest of expired seats & renewals due",null,null,null,null,null,null,null,null,null,null)
-D.dkE=new A.h("Meta Cloud API, Local Bridge, Telegram, Native/Gateway SMS, Webhooks",null,B.bt,null,null,null,null,null,null,null,null)
-D.dmY=new A.h("8:00 AM Morning Briefing",null,B.bE,null,null,null,null,null,null,null,null)
-D.dof=new A.h("Daily Expiry Morning Summary",null,B.dJ,null,null,null,null,null,null,null,null)
-D.dpv=new A.h("Daily collections, UPI vs Cash split & receipts",null,B.c9,null,null,null,null,null,null,null,null)
-D.dpG=new A.h("Instant push to all enrolled students on new announcements",null,null,null,null,null,null,null,null,null,null)
-D.dpP=new A.h("Send Test Reminder",null,null,null,null,null,null,null,null,null,null)
-D.dpV=new A.h("Student Issue & Seat Change Alerts",null,B.dJ,null,null,null,null,null,null,null,null)
-D.dq2=new A.h("Upcoming Expiry Reminders",null,B.dJ,null,null,null,null,null,null,null,null)
-D.dry=new A.h("Occupancy, expiring memberships & pending requests",null,B.c9,null,null,null,null,null,null,null,null)
-D.drD=new A.h("11:00 PM Nightly Settlement",null,B.bE,null,null,null,null,null,null,null,null)
-D.dsB=new A.h("Test \u20b9500 Voice",null,null,null,null,null,null,null,null,null,null)
-D.dt2=new A.h("Fee Payment Receipts",null,B.dJ,null,null,null,null,null,null,null,null)
-D.dua=new A.h("Send Test Telegram Message",null,null,null,null,null,null,null,null,null,null)})()};
-(a=>{a["llmcmyrHSNOGrhftUc+yD5qEYQw="]=a.current})($__dart_deferred_initializers__);
+D.aN4=new A.ai(12,0,12,12)
+D.aOn=new A.ai(20,40,20,40)
+D.aON=new A.ai(40,0,0,4)
+D.aOO=new A.ai(40,0,0,8)
+D.d5y=new A.h("Communications Hub",null,B.atr,null,null,null,null,null,null,null,null)
+D.aRT=new A.t0(B.cC,B.cw,D.d5y,null)
+D.aUr=new A.a7(62904,"MaterialIcons",null,!1)
+D.aUT=new A.a7(63276,"MaterialIcons",null,!1)
+D.aVv=new A.a7(983077,"MaterialIcons",null,!1)
+D.aWz=new A.a7(984598,"MaterialIcons",null,!1)
+D.aXb=new A.A(B.v_,null,B.el,null,null,null)
+D.aXO=new A.A(E.N9,16,null,null,null,null)
+D.aU6=new A.a7(62293,"MaterialIcons",null,!0)
+D.aY7=new A.A(D.aU6,null,null,null,null,null)
+D.aYT=new A.A(B.d0,null,B.Y,null,null,null)
+D.aZ8=new A.A(B.k0,14,null,null,null,null)
+D.aUI=new A.a7(63135,"MaterialIcons",null,!1)
+D.aZw=new A.A(D.aUI,null,B.cp,null,null,null)
+D.aVn=new A.a7(63653,"MaterialIcons",null,!1)
+D.aZR=new A.A(D.aVn,null,E.xw,null,null,null)
+D.b_8=new A.A(E.N9,null,B.eT,null,null,null)
+D.a1b=new A.A(B.nn,15,null,null,null,null)
+D.b21=new A.A(B.D7,null,B.bd,null,null,null)
+D.b27=new A.A(B.ln,null,B.el,null,null,null)
+D.b2j=new A.A(B.bP,56,B.Y,null,null,null)
+D.b2m=new A.A(B.hd,null,B.fb,null,null,null)
+D.b2p=new A.A(B.j2,null,B.bp,null,null,null)
+D.b2I=new A.A(B.Na,null,B.a8,null,null,null)
+D.aWl=new A.a7(983746,"MaterialIcons",null,!1)
+D.b3K=new A.A(D.aWl,null,null,null,null,null)
+D.aTa=new A.a7(58415,"MaterialIcons",null,!1)
+D.b4E=new A.A(D.aTa,null,B.eT,null,null,null)
+D.b4I=new A.A(B.k2,null,B.Y,null,null,null)
+D.b4S=new A.A(B.hp,28,B.bK,null,null,null)
+D.b50=new A.A(B.a0d,null,B.bd,null,null,null)
+D.b5q=new A.A(B.a_r,null,B.b_,null,null,null)
+D.b5I=new A.A(B.m7,null,B.a3,null,null,null)
+D.b69=new A.A(B.m8,null,B.fb,null,null,null)
+D.b6Q=new A.A(B.mc,17,null,null,null,null)
+D.b6R=new A.A(B.uP,14,null,null,null,null)
+D.aWt=new A.a7(983990,"MaterialIcons",null,!1)
+D.b6Z=new A.A(D.aWt,null,B.fb,null,null,null)
+D.b7g=new A.A(F.a_V,null,B.bK,null,null,null)
+D.b7C=new A.A(B.N_,null,B.bp,null,null,null)
+D.aVF=new A.a7(983175,"MaterialIcons",null,!1)
+D.b81=new A.A(D.aVF,18,null,null,null,null)
+D.aU9=new A.a7(62381,"MaterialIcons",null,!1)
+D.b8a=new A.A(D.aU9,null,null,null,null,null)
+D.b8K=new A.A(B.a_W,null,B.cp,null,null,null)
+D.b9q=new A.aU(null,null,null,"Chat ID or Channel Username",null,null,null,null,null,null,"e.g. -1001234567890 or @mylibrary_alerts",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.v5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.b9A=new A.aU(null,null,null,"Meta Phone Number ID",null,null,null,"Found in Meta WhatsApp App Dashboard > API Setup",null,null,"e.g. 104829375829104",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,B.ow,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.aWj=new A.a7(983708,"MaterialIcons",null,!1)
+D.a18=new A.A(D.aWj,null,null,null,null,null)
+D.bb0=new A.aU(null,null,null,"SMS Gateway API Key",null,null,null,null,null,null,"e.g. Fast2SMS Authorization Key",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.a18,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.bb1=new A.aU(null,null,null,"System User Permanent Access Token",null,null,null,"Permanent access token with whatsapp_business_messaging scope",null,null,"EAAG...",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.a18,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.b8d=new A.A(B.CW,null,null,null,null,null)
+D.bbb=new A.aU(null,null,null,"Reception Desk Connector Address (URL)",null,null,null,null,null,null,"e.g. http://192.168.1.50:3000/send",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b8d,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.aXm=new A.A(B.a0n,null,null,null,null,null)
+D.bbk=new A.aU(null,null,null,"Telegram Bot Token",null,null,null,null,null,null,"e.g. 123456789:ABCdefGhIJKlmNoPQR",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.aXm,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.aUt=new A.a7(62943,"MaterialIcons",null,!1)
+D.b2q=new A.A(D.aUt,null,null,null,null,null)
+D.bbD=new A.aU(null,null,null,"Sender ID / DLT Header (Optional)",null,null,null,"Default: Fast2SMS Quick Route (DLT-free)",null,null,"e.g. COZYCR or FSTSMS",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b2q,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.aVd=new A.a7(63494,"MaterialIcons",null,!1)
+D.b86=new A.A(D.aVd,null,null,null,null,null)
+D.bcE=new A.aU(null,null,null,"Connector Webhook URL",null,null,null,null,null,null,"https://hooks.zapier.com/hooks/catch/...",null,null,null,null,null,!0,!0,!1,null,null,null,null,null,null,null,null,null,D.b86,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,B.T,!0,null,null,null,null)
+D.cRy=new A.cX(null,40,null,null)
+D.dit=new A.h("Please enter both Bot Token and Chat ID first!",null,null,null,null,null,null,null,null,null,null)
+D.cSc=new A.bt(D.dit,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.da1=new A.h("Communications & Automation Hub saved successfully! \u2705",null,null,null,null,null,null,null,null,null,null)
+D.cTQ=new A.bt(D.da1,B.Y,null,null,null,null,null,null,B.a9,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.del=new A.h("Please enter your SMS Gateway API Key first!",null,null,null,null,null,null,null,null,null,null)
+D.cTT=new A.bt(D.del,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.dhk=new A.h("Please enter the Reception Desk Connector address first!",null,null,null,null,null,null,null,null,null,null)
+D.cU2=new A.bt(D.dhk,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.dgO=new A.h("Please enter both Meta Phone Number ID and Access Token!",null,null,null,null,null,null,null,null,null,null)
+D.cU9=new A.bt(D.dgO,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.daQ=new A.h("Please configure an official library helpline/phone number in profile first!",null,null,null,null,null,null,null,null,null,null)
+D.ash=new A.bt(D.daQ,null,null,null,null,null,null,null,null,null,null,null,null,B.H,!1,null,null,null,B.y,null)
+D.cVU=new A.iO("Queue",null,B.Dj,null)
+D.b4s=new A.A(B.D9,null,null,null,null,null)
+D.cVX=new A.iO("Channels",null,D.b4s,null)
+D.aX3=new A.A(B.j1,null,null,null,null,null)
+D.cW0=new A.iO("Automations",null,D.aX3,null)
+D.csO=x([D.cVU,D.cVX,D.cW0],y.p)
+D.cVE=new A.RB(D.csO,null,!0,null,null,2,null,null,null,null,null,null,null,B.lA,null)
+D.d7f=new A.h("Plan Expiry Notice",null,B.dJ,null,null,null,null,null,null,null,null)
+D.d7s=new A.h("Send Test Push on This Device",null,null,null,null,null,null,null,null,null,null)
+D.d8C=new A.h("Send Test Meta Cloud WhatsApp Message",null,null,null,null,null,null,null,null,null,null)
+D.d9E=new A.h("Test Reception Desk Connection",null,null,null,null,null,null,null,null,null,null)
+D.d9S=new A.h("Call",null,B.c7,null,null,null,null,null,null,null,null)
+D.day=new A.h("Notice sent on the day of membership expiry",null,null,null,null,null,null,null,null,null,null)
+D.dbc=new A.h("Remind students 7 days and 3 days before membership expires",null,null,null,null,null,null,null,null,null,null)
+D.dcl=new A.h("Reminder Schedule:",null,B.dF,null,null,null,null,null,null,null,null)
+D.dcZ=new A.h("Edit WhatsApp Templates (EN / HI / MR)",null,null,null,null,null,null,null,null,null,null)
+D.dd8=new A.h("Advanced & Automated APIs (Optional)",null,B.e_,null,null,null,null,null,null,null,null)
+D.dfk=new A.h("Master toggle for all automated reminders & alerts",null,null,null,null,null,null,null,null,null,null)
+D.dgc=new A.h("Instant alert when a student submits an admission form",null,null,null,null,null,null,null,null,null,null)
+D.dgE=new A.h("Send Test Gateway SMS",null,null,null,null,null,null,null,null,null,null)
+D.di4=new A.h("Automatic receipt dispatch via WhatsApp & SMS upon payment",null,null,null,null,null,null,null,null,null,null)
+D.diq=new A.h("New Admission Requests",null,B.dJ,null,null,null,null,null,null,null,null)
+D.diP=new A.h("Instant alert when students report issues or request seat changes",null,null,null,null,null,null,null,null,null,null)
+D.diY=new A.h("Broadcast Announcements",null,B.dJ,null,null,null,null,null,null,null,null)
+D.dkE=new A.h("8:00 AM digest of expired seats & renewals due",null,null,null,null,null,null,null,null,null,null)
+D.dkF=new A.h("Meta Cloud API, Local Bridge, Telegram, Native/Gateway SMS, Webhooks",null,B.bt,null,null,null,null,null,null,null,null)
+D.dmZ=new A.h("8:00 AM Morning Briefing",null,B.bE,null,null,null,null,null,null,null,null)
+D.dog=new A.h("Daily Expiry Morning Summary",null,B.dJ,null,null,null,null,null,null,null,null)
+D.dpw=new A.h("Daily collections, UPI vs Cash split & receipts",null,B.c9,null,null,null,null,null,null,null,null)
+D.dpH=new A.h("Instant push to all enrolled students on new announcements",null,null,null,null,null,null,null,null,null,null)
+D.dpQ=new A.h("Send Test Reminder",null,null,null,null,null,null,null,null,null,null)
+D.dpW=new A.h("Student Issue & Seat Change Alerts",null,B.dJ,null,null,null,null,null,null,null,null)
+D.dq3=new A.h("Upcoming Expiry Reminders",null,B.dJ,null,null,null,null,null,null,null,null)
+D.drz=new A.h("Occupancy, expiring memberships & pending requests",null,B.c9,null,null,null,null,null,null,null,null)
+D.drE=new A.h("11:00 PM Nightly Settlement",null,B.bE,null,null,null,null,null,null,null,null)
+D.dsC=new A.h("Test \u20b9500 Voice",null,null,null,null,null,null,null,null,null,null)
+D.dt3=new A.h("Fee Payment Receipts",null,B.dJ,null,null,null,null,null,null,null,null)
+D.dub=new A.h("Send Test Telegram Message",null,null,null,null,null,null,null,null,null,null)})()};
+(a=>{a["hIiaup8J8FrcSMlYK3mjIbOOwSQ="]=a.current})($__dart_deferred_initializers__);

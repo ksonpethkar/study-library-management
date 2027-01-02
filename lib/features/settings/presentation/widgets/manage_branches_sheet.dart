@@ -37,7 +37,7 @@ class _ManageBranchesSheetState extends ConsumerState<ManageBranchesSheet> {
 
   bool get _isMasterAdmin {
     final email = FirebaseAuth.instance.currentUser?.email?.toLowerCase() ?? '';
-    return email == 'ksonpethkar@gmail.com' || email == 'thecozycornersc@gmail.com';
+    return email == 'ksonpethkar@gmail.com';
   }
 
   Stream<List<LibraryModel>> _branchesStream() {

@@ -7,6 +7,7 @@ import 'package:study_library/core/widgets/not_found_screen.dart';
 import 'package:study_library/features/dashboard/presentation/widgets/quick_control_center_sheet.dart';
 import 'package:study_library/features/qr_share/presentation/widgets/entrance_poster_card.dart';
 import 'package:study_library/features/seats/presentation/providers/seat_providers.dart';
+import 'package:study_library/features/staff/presentation/providers/staff_providers.dart';
 import 'package:study_library/l10n/app_localizations.dart';
 import 'package:study_library/models/library_model.dart';
 import 'package:study_library/services/poster_config_service.dart';
@@ -143,6 +144,9 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            currentUserStaffProvider.overrideWithValue(const AsyncValue.data(null)),
+          ],
           child: MaterialApp(
             locale: Locale(localeCode),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -162,7 +166,9 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      // Cozy3DIconBadge uses floatIdle: true (infinite animation), so pump fixed frames.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(tester.takeException(), isNull);
     });
